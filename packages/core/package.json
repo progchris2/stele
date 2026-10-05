@@ -1,0 +1,50 @@
+{
+  "name": "@stele/core",
+  "version": "0.1.0",
+  "description": "Stele — a minimal, modular HTTP framework for Bun",
+  "type": "module",
+  "main": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./server": "./server.ts",
+    "./router": "./router/definitions.ts",
+    "./modules": "./modules/application-module.ts",
+    "./resources": "./resources/lifecycle.ts",
+    "./services/config": "./services/config.service.ts",
+    "./services/logger": "./services/logger/index.ts",
+    "./services/metrics": "./services/metrics.ts",
+    "./services/deadline": "./services/deadline.ts",
+    "./services/readiness": "./services/readiness.ts",
+    "./DI": "./DI/container.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "bun": ">=1.0.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@eslint/js": "^10.0.1",
+    "@types/bun": "latest",
+    "@typescript-eslint/eslint-plugin": "^8.69.0",
+    "@typescript-eslint/parser": "^8.69.0",
+    "eslint": "^10.10.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.12.0",
+    "prettier": "^3.9.6",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "typescript": "^5.0.0"
+  },
+  "keywords": [
+    "bun",
+    "http",
+    "framework",
+    "router",
+    "di",
+    "modules",
+    "stele"
+  ],
+  "license": "MIT"
+}

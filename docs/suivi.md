@@ -1,0 +1,101 @@
+# Suivi produit et gates — Stele
+
+> Rebaseline du 5 octobre 2026. Remplace les pourcentages estimés et dates arbitraires du suivi initial. « Présent dans le code » n'est pas « livré » ; aucun jalon ci-dessous n'est accepté à ce jour.
+
+## Tableau de décision
+
+| Gate | Résultat utilisateur | Statut | Prérequis |
+|---|---|---|---|
+| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | Bloqué : couplages et dépendances | Aucun |
+| G1 — Contrats HTTP | Construire et tester une API prévisible | À faire | G0 |
+| G2 — Qualification | Déployer, diagnostiquer et arrêter sous panne | À qualifier | G1 |
+| G3 — Beta communauté | Contribuer et migrer sans aide privée | À faire | G0–G2 |
+| G4 — Stable | Maintenir une API avec preuves et utilisateurs pilotes | Différé | G3 + retours |
+
+Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capacité avant estimation. Plusieurs tâches peuvent avancer ensemble, mais un gate ne peut pas être déclaré vert avant ses prérequis.
+
+## G0 — Distribution et extraction, P0
+
+| ID | Travail | Acceptation vérifiable | Statut |
+|---|---|---|---|
+| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | À faire |
+| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | À faire |
+| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | À faire |
+| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | À faire |
+| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | À faire |
+| LEGAL-01 | Confirmer provenance et licence du code extrait | Ayants droit confirmés et LICENSE présent dans archives | À faire |
+| DI-01 | Garantir singleton concurrent et remplacement du provider | Factory appelée une fois pour résolutions simultanées ; politique de remplacement testée ; échec et retry définis | À faire |
+| SRV-01 | Rendre start/stop transactionnels et sérialisés | Port métriques occupé : aucun listener principal laissé ouvert ; start concurrent et stop pendant start testés | À faire |
+
+**Gate G0 :** une application indépendante peut installer, importer, démarrer, répondre et s'arrêter avec les seuls packages déclarés. Le smoke doit utiliser les artefacts candidats, pas des liens workspace.
+
+## G1 — Contrats HTTP et expérience développeur, P1
+
+| ID | Travail | Acceptation vérifiable | Statut |
+|---|---|---|---|
+| HTTP-01 | Erreurs typées + Problem Details RFC 9457 | Statuts connus, erreur inconnue expurgée, headers contractuels et tests pipeline | À faire |
+| HTTP-02 | Stabiliser matching et composition middleware | Collisions, doublons, 404/405/HEAD, URL invalide, ordre et double `next` testés | À faire |
+| TEST-02 | Harnais d'application en mémoire et overrides DI | Même pipeline que serveur, ressources fermées en succès/échec, exemple testé | À faire |
+| VAL-01 | Validation Standard Schema avec inférence | Body/query/params/headers ; JSON invalide, 413/415, coercitions et tests de types | À faire |
+| SEC-01 | Request ID, CORS et headers de sécurité | Preflight, credentials, origine refusée, valeur ID invalide et réponses d'erreur testés | À faire |
+| SEC-02 | Quotas bornés et policy proxy explicite | Stockage expiré, IP non usurpable par header arbitraire, portée mémoire documentée | À faire |
+| OBS-01 | Métriques indépendantes d'OIDC | Patterns issus du router ; cardinalité bornée ; 404/refus/500 ; migration des noms | À faire |
+| TYPE-01 | Types routes TypeScript et API publique | Assertions de compilation pour params obligatoires/optionnels et handlers | À faire |
+
+**Gate G1 :** une application exemple crée et teste une route validée, une erreur et un middleware avec un contrat documenté. La documentation n'importe aucune API cible non livrée.
+
+## G2 — Production, P1
+
+| ID | Travail | Acceptation vérifiable | Statut |
+|---|---|---|---|
+| LIFE-01 | Ownership unique et rollback start/stop | Démarrage partiel, arrêt répété, erreurs multiples et ordre inverse testés | À qualifier |
+| LIFE-02 | Readiness réelle, récupération et budgets | Faux pendant startup/drain, 503 en panne, récupération, probes bornées | À qualifier |
+| LIFE-03 | Annulation et drain sur réseau réel | SIGTERM/SIGINT en processus enfant, requête lente/stream, dépassement de budget et timer nettoyé | À qualifier |
+| OBS-02 | Logs expurgés et corrélés | Fixtures token/cookie/PII ; erreur et request ID corrélés sans body sensible | À qualifier |
+| PERF-01 | Charge et fault injection | Rapport reproductible latence/mémoire/saturation et récupération | À faire |
+| OPS-01 | Exemple déployable et rollback | Image/exemple exécuté ; probes, arrêt, smoke et retour arrière prouvés | À faire |
+
+**Gate G2 :** checklist [production](./production.md) satisfaite pour un scénario précis, rapport de preuve archivé. Aucun badge « production-ready » fondé sur la seule présence de méthodes stop/readiness.
+
+## G3 — Communauté, P1/P2
+
+| ID | Travail | Acceptation vérifiable | Statut |
+|---|---|---|---|
+| OSS-01 | CONTRIBUTING, SECURITY, modèles PR/issues et rôles | Canaux vérifiés, mainteneurs nommés, parcours contributeur exécutable | À faire |
+| CI-01 | CI par PR et release candidate | Matrice Bun/plateformes annoncée ; unité/types/archive/scaffold ; intégrations séparées | À faire |
+| DOC-01 | Getting started anglais et référence publique | Exemples testés ; 3 utilisateurs externes sur 5 autonomes en moins de 15 min | À faire |
+| REL-01 | SemVer, changelog et migrations | Notes par package ; rupture explicitée ; archive candidate testée | À faire |
+| PILOT-01 | Deux applications indépendantes | Retours d'exploitation documentés et blocages triés | À faire |
+
+**Gate G3 :** beta publiable et supportable ; règles de maintenance effectivement appliquées, pas seulement rédigées dans un guide.
+
+## G4 — Extensions, P2, non engagées
+
+Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
+
+- `@stele/openapi` : contrat de schéma et génération OpenAPI vérifiés ; pas de schema dérivé divergent du validateur.
+- WebSockets natifs : upgrade, auth, backpressure, quotas, fermeture et pub/sub documentés/testés.
+- Plugins PostgreSQL/Redis : lifecycle et probe via contrats publics, aucune importation privée dans core.
+- CLI `generate module/handler`, `routes`, `dev/build` : usage validé avant développement ; pas de wrapper sans gain sur Bun.
+- Tracing optionnel et écosystème : versionnement d'extensions et tests de compatibilité.
+
+**Gate stable :** aucun P0 ouvert, G0–G3 acceptés, API publique revue, stratégie de migration et maintien explicite. Une version 1.0 ne suit pas automatiquement une liste de fonctionnalités cochée.
+
+## Journal et preuves
+
+### 2026-10-05 — Revue produit et rebaseline documentaire
+
+- Documentation initiale confrontée au dépôt réel ; qualification production retirée des promesses.
+- Ajout de vision, contrats cibles, qualification et politique communautaire.
+- Couplages privés, packaging et scaffold placés avant extensions.
+- Baseline locale et import public consignés dans l'[audit](./audit.md).
+- Revue technique indépendante intégrée : défauts singleton concurrent/remplacement et startup serveur ajoutés aux P0 ; protections existantes distinguées des garanties non prouvées.
+- Aucun correctif runtime ni livraison de fonctionnalité effectué dans cette révision.
+
+### 2026-10-05 — Historique initial
+
+Monorepo core/CLI et documentation audit/suivi présents en version déclarée 0.1.0. L'extraction fournit du code et des tests, mais leur simple présence ne valide ni distribution ni production.
+
+## Règle de mise à jour
+
+Pour chaque ID : préciser responsable, état, dépendances et lien de preuve. Passer à « accepté » seulement après tests, documentation et revue ; ne pas transformer une proposition ou un test non exécutable en tâche livrée.

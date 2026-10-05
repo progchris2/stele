@@ -1,0 +1,28 @@
+{
+  "id": "b84bbd0fd",
+  "name": "Baseline tests et types",
+  "command": "bun --version; bun run test; TEST_STATUS=$?; bun run typecheck; TYPE_STATUS=$?; printf '\\nBASELINE test=%s typecheck=%s\\n' \"$TEST_STATUS\" \"$TYPE_STATUS\"; if [ \"$TEST_STATUS\" -ne 0 ] || [ \"$TYPE_STATUS\" -ne 0 ]; then exit 1; fi",
+  "status": "failed",
+  "outputPath": ".pi/tasks/01a10b26-58e9-7182-a15c-4d404b710bc8-64590/b84bbd0fd.output",
+  "cwd": "/Users/chris/perso/framework",
+  "startTime": 1791188753669,
+  "endTime": 1791188754230,
+  "exitCode": 1,
+  "signal": null,
+  "pid": 65892,
+  "bytesWritten": 9510,
+  "isAgent": false,
+  "surviveReload": false,
+  "error": "Exited with code 1",
+  "notified": true,
+  "notifyOnCompletion": true,
+  "triggerOnCompletion": true,
+  "shellPolicy": {
+    "policy": "inherit",
+    "executable": "/bin/zsh",
+    "argvPrefix": [
+      "-c"
+    ],
+    "dialect": "posix"
+  }
+}

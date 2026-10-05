@@ -1,0 +1,68 @@
+import type {
+  LogContext,
+  LogEntry,
+  LogLevel,
+  LoggerContract,
+} from "@stele/services/logger/logger.contract";
+
+const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
+  debug: 10,
+  info: 20,
+  warn: 30,
+  error: 40,
+};
+
+export class InMemoryLoggerAdapter implements LoggerContract {
+  readonly entries: LogEntry[] = [];
+
+  constructor(
+    private readonly minimumLevel: LogLevel = "info",
+    private readonly onEntry?: (entry: LogEntry) => void,
+  ) {}
+
+  log(message: string, context?: LogContext): void {
+    this.info(message, context);
+  }
+
+  debug(message: string, context?: LogContext): void {
+    this.write("debug", message, context);
+  }
+
+  info(message: string, context?: LogContext): void {
+    this.write("info", message, context);
+  }
+
+  warn(message: string, context?: LogContext): void {
+    this.write("warn", message, context);
+  }
+
+  error(message: string, error?: unknown, context?: LogContext): void {
+    this.write("error", message, {
+      ...context,
+      ...(error === undefined ? {} : { error: serializeError(error) }),
+    });
+  }
+
+  private write(level: LogLevel, message: string, context?: LogContext): void {
+    if (LOG_LEVEL_PRIORITY[level] < LOG_LEVEL_PRIORITY[this.minimumLevel])
+      return;
+
+    const entry: LogEntry = {
+      timestamp: new Date().toISOString(),
+      level,
+      message,
+      ...(context && Object.keys(context).length > 0 ? { context } : {}),
+    };
+    this.entries.push(entry);
+    this.onEntry?.(entry);
+  }
+}
+
+function serializeError(error: unknown): unknown {
+  if (!(error instanceof Error)) return error;
+  return {
+    name: error.name,
+    message: error.message,
+    stack: error.stack,
+  };
+}

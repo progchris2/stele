@@ -1,0 +1,30 @@
+# Documentation Stele
+
+**Stele 0.1.0 est un socle extrait en consolidation, pas un framework qualifié production.** Cette documentation distingue code présent, preuves obtenues et contrats proposés.
+
+## Parcours de lecture
+
+| Document | Question traitée | Nature |
+|---|---|---|
+| [Audit](./audit.md) | Que fonctionne-t-il réellement et qu'est-ce qui bloque ? | Diagnostic du dépôt |
+| [Vision produit](./vision-produit.md) | Pour qui construire Stele et pourquoi ? | Cadrage PO proposé |
+| [Suivi et gates](./suivi.md) | Que livrer ensuite et comment accepter une livraison ? | Backlog priorisé |
+| [Contrats framework](./contrats-framework.md) | Quelles garanties stabiliser ? | Spécification cible |
+| [Production](./production.md) | Quelles preuves réunir avant de déployer ? | Qualification cible |
+| [Communauté](./communaute.md) | Comment contribuer et maintenir le produit ? | Politique proposée |
+| [README core](../packages/core/README.md) | Quelle structure et quelle API sont présentes ? | Présentation technique avec réserves |
+
+## Règles documentaires
+
+- « Présent » signifie observable dans le code ; « vérifié » exige une commande et son résultat.
+- Un statut livré exige tests, exemple indépendant, documentation et revue.
+- Une proposition d'API n'est pas un import utilisable. Ne pas copier un contrat cible comme exemple de production.
+- Aucun pourcentage subjectif ni date de livraison inventée. L'ordre des gates détermine la séquence.
+- Un seul suivi : les IDs et statuts restent dans `suivi.md`, pas dans plusieurs checklists concurrentes.
+- Remplacer les liens `file:///Users/…` par des chemins relatifs utilisables après clonage.
+
+## Mise à jour
+
+À chaque changement public : corriger le guide concerné, joindre les preuves, mettre à jour le ticket du suivi et publier la migration si nécessaire.
+
+Vérification minimale : `bun run test`, `bun run typecheck`, puis smoke des exemples modifiés. Ces commandes ne prouvent pas seules la qualification production.
