@@ -19,7 +19,8 @@ Le framework ne garantit ni disponibilité de la base, ni livraison exactement u
 - [ ] Passer tests unitaires, types, tests de distribution et intégrations sur les plateformes supportées.
 - [x] Vérifier chaque export documenté et les deux templates du CLI.
 - [ ] Publier limites connues, migration et versions validées.
-- [ ] Vérifier licence et dépendances transitives avant distribution.
+- [x] Confirmer la provenance du code et l'autorisation de distribution sous MIT.
+- [ ] Auditer les licences des dépendances transitives avant publication registry.
 
 Le manifest déclare actuellement Bun `>=1.0.0`. Ce n'est pas une matrice testée. Définir une version minimale depuis des preuves, puis vérifier la version stable courante à chaque release.
 

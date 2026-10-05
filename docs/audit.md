@@ -1,6 +1,8 @@
 # Audit du dépôt — Stele 0.1.0
 
 > Revue du 5 octobre 2026. Cible : dépôt local, core et create-stele. Diagnostic documentaire et produit, sans correction du runtime. Les versions sont celles des manifests, pas une preuve de publication.
+>
+> **Mise à jour du 6 octobre 2026 :** ce document reste le constat historique initial. Les blocages G0 listés ci-dessous sont corrigés et qualifiés dans le [suivi](./suivi.md) ; la provenance originale et l'autorisation MIT ont été confirmées par le détenteur des droits.
 
 ## Verdict Product Owner
 

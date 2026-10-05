@@ -6,7 +6,7 @@
 
 | Gate | Résultat utilisateur | Statut | Prérequis |
 |---|---|---|---|
-| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | En revue : preuves techniques vertes, LEGAL-01 à confirmer | Aucun |
+| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | Terminé : preuves techniques et confirmation juridique acquises | Aucun |
 | G1 — Contrats HTTP | Construire et tester une API prévisible | À faire | G0 |
 | G2 — Qualification | Déployer, diagnostiquer et arrêter sous panne | À qualifier | G1 |
 | G3 — Beta communauté | Contribuer et migrer sans aide privée | À faire | G0–G2 |
@@ -18,14 +18,14 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | En revue |
-| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | En revue |
-| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | En revue |
-| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | En revue |
-| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | En revue |
-| LEGAL-01 | Confirmer provenance et licence du code extrait | Ayants droit confirmés et LICENSE présent dans archives | À faire |
-| DI-01 | Garantir singleton concurrent et remplacement du provider | Factory appelée une fois pour résolutions simultanées ; politique de remplacement testée ; échec et retry définis | En revue |
-| SRV-01 | Rendre start/stop transactionnels et sérialisés | Port métriques occupé : aucun listener principal laissé ouvert ; start concurrent et stop pendant start testés | En revue |
+| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | Terminé |
+| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | Terminé |
+| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | Terminé |
+| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | Terminé |
+| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | Terminé |
+| LEGAL-01 | Confirmer provenance et licence du code extrait | Ayants droit confirmés et LICENSE présent dans archives | Terminé |
+| DI-01 | Garantir singleton concurrent et remplacement du provider | Factory appelée une fois pour résolutions simultanées ; politique de remplacement testée ; échec et retry définis | Terminé |
+| SRV-01 | Rendre start/stop transactionnels et sérialisés | Port métriques occupé : aucun listener principal laissé ouvert ; start concurrent et stop pendant start testés | Terminé |
 
 **Gate G0 :** une application indépendante peut installer, importer, démarrer, répondre et s'arrêter avec les seuls packages déclarés. Le smoke doit utiliser les artefacts candidats, pas des liens workspace.
 
@@ -96,6 +96,12 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 - DI-01 coalesce les résolutions singleton concurrentes, retente après rejet et invalide explicitement le cache lors d'un réenregistrement sans laisser une ancienne résolution écraser la nouvelle.
 - SRV-01 sérialise `start`/`stop`, traite `stop` pendant `start`, ferme le listener principal si le port métriques est occupé et permet un nouveau démarrage après cet échec. Les deux tickets passent en revue.
 - Validation G0 complète : installation figée et typecheck des deux workspaces, 8 tests CLI, 69 tests unitaires core, 5 tests d'intégration, smokes des scaffolds base/module, smoke de l'archive et contrôle `git diff --check` réussis.
+
+### 2026-10-06 — Clôture G0
+
+- Le détenteur des droits confirme que Stele est du code original et autorise sa distribution sous licence MIT.
+- `packages/core/LICENSE` est présent et inclus dans l'archive qualifiée ; LEGAL-01 est terminé sur cette déclaration du détenteur des droits.
+- Tous les tickets G0 sont terminés. La publication sur un registry et la qualification production relèvent des gates suivants.
 
 ### 2026-10-05 — Revue produit et rebaseline documentaire
 

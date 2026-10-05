@@ -166,4 +166,4 @@ Cette commande construit l'archive, contrôle sa liste de fichiers, l'installe d
 
 ## License
 
-MIT déclaré dans le manifest et matérialisé dans `LICENSE`. La provenance et les ayants droit restent à confirmer via LEGAL-01 avant publication.
+MIT déclaré dans le manifest et matérialisé dans `LICENSE`. Le détenteur des droits confirme que Stele est du code original et autorise sa distribution sous licence MIT.

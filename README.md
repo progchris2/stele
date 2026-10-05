@@ -2,7 +2,7 @@
 
 > A minimal, modular HTTP framework for [Bun](https://bun.sh).
 
-**Statut : socle 0.1.0 en consolidation, non qualifié production.** Le core est autonome et son archive ainsi que les deux scaffolds passent des smokes locaux hors workspace. La publication registry, les droits du code extrait et les scénarios de panne G0 restent à qualifier. Voir l'[audit vérifié](./docs/audit.md) avant installation ou déploiement.
+**Statut : gate G0 d'autonomie terminé, socle 0.1.0 non qualifié production.** Le core est autonome et son archive ainsi que les deux scaffolds passent des smokes locaux hors workspace. La publication registry et la qualification production restent à réaliser. Voir l'[audit vérifié](./docs/audit.md) avant installation ou déploiement.
 
 ```
 🗿 create-stele
@@ -151,4 +151,4 @@ bun run packages/create-stele/bin/create-stele.ts my-app \
 
 ## License
 
-MIT est déclaré dans les manifests et `packages/core/LICENSE` est inclus dans l'archive core. La provenance et les ayants droit du code extrait restent à confirmer avant distribution.
+MIT est déclaré dans les manifests et `packages/core/LICENSE` est inclus dans l'archive core. Le détenteur des droits a confirmé que Stele est du code original et autorise sa distribution sous licence MIT.
