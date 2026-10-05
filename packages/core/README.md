@@ -4,7 +4,7 @@
 
 Stele est la structure centrale d'une plante — le tube conducteur invisible qui achemine tout. Ce framework applique la même philosophie : un noyau solide, sans superflu, qui achemine les requêtes de l'entrée jusqu'au handler, avec des primitives de cycle de vie et d'exploitation à consolider.
 
-**État 0.1.0 : non qualifié production.** L'import public échoue dans l'environnement audité et des couplages applicatifs restent présents. Voir l'[audit](../../docs/audit.md), les [contrats cibles](../../docs/contrats-framework.md) et les [gates](../../docs/suivi.md).
+**État 0.1.0 : non qualifié production.** Le noyau n'importe plus de sources applicatives et une archive candidate s'installe, se type et exécute un smoke HTTP hors workspace. Le lifecycle sous panne et la publication registry restent à qualifier. Voir l'[audit](../../docs/audit.md), les [contrats cibles](../../docs/contrats-framework.md) et les [gates](../../docs/suivi.md).
 
 ## Features
 
@@ -12,7 +12,7 @@ Stele est la structure centrale d'une plante — le tube conducteur invisible qu
 - 🧩 **Modules composites** — organisez votre app en modules avec lifecycle propre
 - 💉 **DI container** — injection de dépendances async, sans décorateurs
 - 🗺️ **Router** — file-based YAML routes + handlers programmatiques, params, wildcards, optional segments
-- 🛡️ **Primitives d'exploitation présentes** — shutdown, limite de body, deadline, métriques et readiness ; garanties à tester après découplage
+- 🛡️ **Primitives d'exploitation présentes** — shutdown, limite de body, deadline, métriques et readiness avec probes injectables ; garanties à qualifier sous panne
 - 📋 **Logger structuré** — Pino + InMemory adapter pour les tests
 - ⚙️ **ConfigService** — env vars typées (`string`, `number`, `boolean`, `list`)
 
@@ -20,7 +20,7 @@ Stele est la structure centrale d'une plante — le tube conducteur invisible qu
 
 ## Installation
 
-Commande cible après qualification des artefacts. La disponibilité registry n'a pas été vérifiée ; le package actuel n'a pas encore passé de smoke d'installation indépendante.
+Commande cible après publication. La disponibilité registry n'a pas été vérifiée ; seule l'archive candidate locale a passé le smoke d'installation indépendante.
 
 ```bash
 bun add @stele/core
@@ -146,6 +146,24 @@ Toutes les valeurs sont lues depuis `process.env` par défaut :
 
 ---
 
+## Contrats DI et serveur
+
+- Les résolutions simultanées d'un singleton partagent une seule factory.
+- Une factory rejetée n'est pas mise en cache et peut être retentée.
+- Réenregistrer un provider invalide son singleton. Une ancienne résolution déjà en cours peut encore répondre à son appelant, mais ne remplace jamais la nouvelle valeur.
+- Les appels concurrents à `Server.start()` et `Server.stop()` sont sérialisés. Un `stop()` demandé pendant le démarrage attend celui-ci, puis ferme les listeners.
+- Si le listener métriques échoue au démarrage, le listener HTTP principal est fermé avant propagation de l'erreur.
+
+Le serveur ne possède pas les handlers de signaux du processus ; l'application ou le scaffold reste l'orchestrateur de SIGTERM/SIGINT et de ses ressources.
+
+## Qualification de l'archive
+
+```bash
+bun run test:package
+```
+
+Cette commande construit l'archive, contrôle sa liste de fichiers, l'installe dans une application temporaire hors workspace, lance son typecheck puis un smoke HTTP.
+
 ## License
 
-MIT déclaré dans le manifest ; fichier LICENSE et provenance à confirmer avant distribution.
+MIT déclaré dans le manifest et matérialisé dans `LICENSE`. La provenance et les ayants droit restent à confirmer via LEGAL-01 avant publication.

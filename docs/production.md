@@ -14,10 +14,10 @@ Le framework ne garantit ni disponibilité de la base, ni livraison exactement u
 
 ## Avant de déployer
 
-- [ ] Installer l'archive candidate dans une application propre ; aucun alias privé ni dépendance implicite.
+- [x] Installer l'archive candidate dans une application propre ; aucun alias privé ni dépendance implicite.
 - [ ] Épingler Bun, dépendances et lockfile ; installer avec `bun install --frozen-lockfile`.
 - [ ] Passer tests unitaires, types, tests de distribution et intégrations sur les plateformes supportées.
-- [ ] Vérifier chaque export documenté et les deux templates du CLI.
+- [x] Vérifier chaque export documenté et les deux templates du CLI.
 - [ ] Publier limites connues, migration et versions validées.
 - [ ] Vérifier licence et dépendances transitives avant distribution.
 
@@ -27,7 +27,7 @@ Le manifest déclare actuellement Bun `>=1.0.0`. Ce n'est pas une matrice testé
 
 Une liveness confirme que le processus peut répondre. Une readiness décide s'il peut recevoir du trafic métier. Une réponse YAML statique 200 à `/health/ready` n'établit pas l'état des dépendances.
 
-Le template actuel contient cette readiness statique. Ne pas l'utiliser comme preuve de disponibilité. Le module health du core dépend encore de services applicatifs absents ; sa généralisation est un préalable.
+Les templates utilisent désormais `HealthModule` et ses handlers injectés. Sans probe applicative, readiness confirme seulement qu'aucune dépendance n'a été déclarée ; une application avec DB, cache ou service externe doit injecter ses probes et tester leurs pannes.
 
 Contrat cible : readiness false pendant startup et drain, probes bornées, erreurs et dépendances présentées sans secrets. Liveness ne doit pas déclencher de coûteuse cascade vers la base.
 
@@ -48,7 +48,7 @@ Le délai de l'orchestrateur doit dépasser le budget total d'arrêt plus une ma
 - [ ] Ressource dont stop échoue : les autres fermetures ont quand même lieu.
 - [ ] Budget dépassé : politique de sortie documentée ; aucun succès silencieux.
 
-Le serveur actuel n'enregistre pas de handlers de signaux ; le scaffold traite SIGTERM dans le point d'entrée. Qualifier leur orchestration et ajouter une politique SIGINT explicite. Un listener seul ne prouve pas un arrêt correct.
+Le serveur n'enregistre pas lui-même les signaux. Les deux scaffolds en possèdent l'orchestration et leur smoke en processus enfant vérifie SIGTERM pour le template base et SIGINT pour le template module. Les requêtes lentes, streams et dépassements de budget restent à qualifier.
 
 ## Exposition réseau et données
 
@@ -97,6 +97,7 @@ Dockerfile, manifeste Kubernetes et CI ne sont pas fournis actuellement. Les ajo
 bun --version
 bun run test
 bun run typecheck
+bun run test:package
 ```
 
 Ces commandes sont des premières vérifications, pas les gates complets ci-dessus. Le [suivi](./suivi.md) indique les preuves encore absentes.

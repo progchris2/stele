@@ -6,7 +6,7 @@
 
 | Gate | Résultat utilisateur | Statut | Prérequis |
 |---|---|---|---|
-| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | Bloqué : couplages et dépendances | Aucun |
+| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | En revue : preuves techniques vertes, LEGAL-01 à confirmer | Aucun |
 | G1 — Contrats HTTP | Construire et tester une API prévisible | À faire | G0 |
 | G2 — Qualification | Déployer, diagnostiquer et arrêter sous panne | À qualifier | G1 |
 | G3 — Beta communauté | Contribuer et migrer sans aide privée | À faire | G0–G2 |
@@ -18,14 +18,14 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | À faire |
-| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | À faire |
-| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | À faire |
-| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | À faire |
-| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | À faire |
+| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | En revue |
+| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | En revue |
+| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | En revue |
+| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | En revue |
+| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | En revue |
 | LEGAL-01 | Confirmer provenance et licence du code extrait | Ayants droit confirmés et LICENSE présent dans archives | À faire |
-| DI-01 | Garantir singleton concurrent et remplacement du provider | Factory appelée une fois pour résolutions simultanées ; politique de remplacement testée ; échec et retry définis | À faire |
-| SRV-01 | Rendre start/stop transactionnels et sérialisés | Port métriques occupé : aucun listener principal laissé ouvert ; start concurrent et stop pendant start testés | À faire |
+| DI-01 | Garantir singleton concurrent et remplacement du provider | Factory appelée une fois pour résolutions simultanées ; politique de remplacement testée ; échec et retry définis | En revue |
+| SRV-01 | Rendre start/stop transactionnels et sérialisés | Port métriques occupé : aucun listener principal laissé ouvert ; start concurrent et stop pendant start testés | En revue |
 
 **Gate G0 :** une application indépendante peut installer, importer, démarrer, répondre et s'arrêter avec les seuls packages déclarés. Le smoke doit utiliser les artefacts candidats, pas des liens workspace.
 
@@ -82,6 +82,20 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 **Gate stable :** aucun P0 ouvert, G0–G3 acceptés, API publique revue, stratégie de migration et maintien explicite. Une version 1.0 ne suit pas automatiquement une liste de fonctionnalités cochée.
 
 ## Journal et preuves
+
+### 2026-10-06 — Démarrage PKG-01, PKG-02 et TEST-01
+
+- Suppression des imports applicatifs `@/…` et des alias internes `@stele/*` dans le core ; imports relatifs vérifiés par test de régression.
+- `HealthModule` découplé de Prisma, Redis et OIDC : probes de readiness et de startup désormais injectables.
+- Dépendances runtime `pino`, `pino-pretty` et `yaml` déclarées ; installation frozen locale sans changement.
+- Tests applicatifs hérités sortis du package et préservés sous `tests/application-origin/` ; unités Bun sans Docker et smoke d'intégration des points d'entrée séparés par commandes dédiées.
+- Preuve en copie propre sans `.git` ni `node_modules` : installation frozen, typecheck des deux workspaces, 65 tests unitaires et 2 tests d'intégration verts.
+- PKG-01, PKG-02 et TEST-01 passent en revue après ces preuves automatisées.
+- PKG-03 ajoute une whitelist d'archive, un `LICENSE`, un contrôle de tous les exports et `test:package` : l'archive candidate est installée hors workspace, typecheckée puis exercée par un smoke HTTP. Le ticket passe en revue ; publication registry non effectuée.
+- CLI-01 refuse atomiquement une cible existante, conserve les fichiers générés si l'installation échoue et fournit un mode non interactif testable. Les templates base/module installent l'archive candidate, passent le typecheck, répondent sur HTTP et s'arrêtent respectivement via SIGTERM et SIGINT. Le ticket passe en revue.
+- DI-01 coalesce les résolutions singleton concurrentes, retente après rejet et invalide explicitement le cache lors d'un réenregistrement sans laisser une ancienne résolution écraser la nouvelle.
+- SRV-01 sérialise `start`/`stop`, traite `stop` pendant `start`, ferme le listener principal si le port métriques est occupé et permet un nouveau démarrage après cet échec. Les deux tickets passent en revue.
+- Validation G0 complète : installation figée et typecheck des deux workspaces, 8 tests CLI, 69 tests unitaires core, 5 tests d'intégration, smokes des scaffolds base/module, smoke de l'archive et contrôle `git diff --check` réussis.
 
 ### 2026-10-05 — Revue produit et rebaseline documentaire
 

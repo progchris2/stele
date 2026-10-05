@@ -2,7 +2,7 @@
 
 > A minimal, modular HTTP framework for [Bun](https://bun.sh).
 
-**Statut : socle 0.1.0 en consolidation, non qualifié production.** Le dépôt contient encore des imports applicatifs et des dépendances non déclarées. Voir l'[audit vérifié](./docs/audit.md) avant installation ou déploiement.
+**Statut : socle 0.1.0 en consolidation, non qualifié production.** Le core est autonome et son archive ainsi que les deux scaffolds passent des smokes locaux hors workspace. La publication registry, les droits du code extrait et les scénarios de panne G0 restent à qualifier. Voir l'[audit vérifié](./docs/audit.md) avant installation ou déploiement.
 
 ```
 🗿 create-stele
@@ -19,7 +19,7 @@
 
 ## Quick Start
 
-Parcours cible du scaffolder. La publication registry n'a pas été vérifiée ; ces commandes ne constituent pas une installation validée de la version présente. Le CLI nécessite Bun, même avec npm/pnpm pour installer les dépendances.
+Parcours du scaffolder validé localement contre une archive candidate de `@stele/core`. La publication registry n'a pas été vérifiée. Le CLI nécessite Bun, même avec npm/pnpm pour installer les dépendances.
 
 ```bash
 npx create-stele my-app
@@ -124,12 +124,15 @@ packages/core/
 # Depuis la racine
 bun install
 
-# Lancer les tests de @stele/core
-cd packages/core && bun test
+# Tests unitaires, intégration et scaffolds
+bun run test
 
-# Tester le CLI
-cd packages/create-stele
-bun run bin/create-stele.ts my-app
+# Qualification de l'archive core
+bun run test:package
+
+# Utilisation non interactive du CLI
+bun run packages/create-stele/bin/create-stele.ts my-app \
+  --template base --package-manager bun --no-install
 ```
 
 ---
@@ -148,4 +151,4 @@ bun run bin/create-stele.ts my-app
 
 ## License
 
-MIT est déclaré dans les manifests. Le fichier LICENSE et la provenance du code extrait restent à confirmer avant distribution.
+MIT est déclaré dans les manifests et `packages/core/LICENSE` est inclus dans l'archive core. La provenance et les ayants droit du code extrait restent à confirmer avant distribution.
