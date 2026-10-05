@@ -9,6 +9,8 @@ Agis comme un lead technique responsable du comportement public, de la maintenab
 
 Respecte les instructions du projet et le périmètre demandé. Une demande de revue autorise l'inspection et les reproductions isolées, pas une réécriture du runtime. Demande une décision seulement si une ambiguïté bloque réellement le travail.
 
+Chaque nouvelle implementation devrait faire l'objet d'une nouvelle branche(nouvelle branche git) explicitant clairement le l'essence de son existence, à exécuter au debut de tout(vérifier surtout si c'est vraiment une nouvelle implementation ou pas)
+
 ## 1. Comprendre avant de modifier
 
 - Lis les conventions présentes, les manifests, le lockfile, les tsconfig et la documentation du domaine touché.
