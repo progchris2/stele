@@ -1,11 +1,12 @@
 export type ProjectTemplate = {
   projectName: string;
   pkgManager: string;
+  coreDependency?: string;
 };
 
 const templates: Record<string, (ctx: ProjectTemplate) => string> = {
   // ── package.json ──────────────────────────────────────────────────────────
-  "package.json": ({ projectName, pkgManager }) => JSON.stringify({
+  "package.json": ({ projectName, coreDependency }) => JSON.stringify({
     name: projectName,
     version: "0.0.1",
     private: true,
@@ -17,7 +18,7 @@ const templates: Record<string, (ctx: ProjectTemplate) => string> = {
       typecheck: "tsc --noEmit",
     },
     dependencies: {
-      "@stele/core": "^0.1.0",
+      "@stele/core": coreDependency ?? "^0.1.0",
     },
     devDependencies: {
       "@types/bun": "latest",
@@ -35,7 +36,7 @@ const templates: Record<string, (ctx: ProjectTemplate) => string> = {
       exactOptionalPropertyTypes: true,
       noUncheckedIndexedAccess: true,
       lib: ["ESNext"],
-      types: ["bun-types"],
+      types: ["bun"],
       baseUrl: ".",
       paths: {
         "@app/*": ["src/*"],
@@ -93,67 +94,118 @@ main.ts                    # Entry point
 `,
 
   // ── main.ts (base) ────────────────────────────────────────────────────────
-  "main-base.ts": () => `import { Server } from "@stele/core";
+  "main-base.ts": () => `import { HealthModule, Server } from "@stele/core";
 
-const server = new Server();
-
-process.on("SIGTERM", async () => {
-  await server.stop();
+const health = new HealthModule();
+const server = new Server({
+  routeHandlers: await health.getRouteHandlers(),
 });
+let stopping: Promise<void> | undefined;
+
+async function shutdown(): Promise<void> {
+  stopping ??= server.stop();
+  await stopping;
+}
+
+function handleSignal(): void {
+  void shutdown().catch((error: unknown) => {
+    console.error("Failed to stop the server", error);
+    process.exitCode = 1;
+  });
+}
+
+process.once("SIGTERM", handleSignal);
+process.once("SIGINT", handleSignal);
 
 await server.start();
 `,
 
   // ── main.ts (module) ─────────────────────────────────────────────────────
-  "main-module.ts": () => `import { Server, CompositeApplicationModule } from "@stele/core";
+  "main-module.ts": () => `import {
+  CompositeApplicationModule,
+  HealthModule,
+  Server,
+} from "@stele/core";
 import { HelloModule } from "@app/modules/hello/hello.module";
 
 const app = new CompositeApplicationModule([
+  new HealthModule(),
   new HelloModule(),
 ]);
-
-await app.start();
-
 const server = new Server({
   routeHandlers: await app.getRouteHandlers(),
 });
+let stopping: Promise<void> | undefined;
 
-process.on("SIGTERM", async () => {
-  await server.stop();
-  await app.stop();
-});
+async function shutdown(): Promise<void> {
+  if (!stopping) {
+    stopping = (async () => {
+      const errors: unknown[] = [];
+      try {
+        await server.stop();
+      } catch (error) {
+        errors.push(error);
+      }
+      try {
+        await app.stop();
+      } catch (error) {
+        errors.push(error);
+      }
+      if (errors.length > 0) {
+        throw new AggregateError(errors, "Failed to stop the application");
+      }
+    })();
+  }
+  await stopping;
+}
 
-await server.start();
+function handleSignal(): void {
+  void shutdown().catch((error: unknown) => {
+    console.error("Failed to stop the application", error);
+    process.exitCode = 1;
+  });
+}
+
+process.once("SIGTERM", handleSignal);
+process.once("SIGINT", handleSignal);
+
+await app.start();
+try {
+  await server.start();
+} catch (error) {
+  try {
+    await app.stop();
+  } catch (cleanupError) {
+    throw new AggregateError(
+      [error, cleanupError],
+      "Failed to start the server and stop the application",
+      { cause: error },
+    );
+  }
+  throw error;
+}
 `,
 
   // ── routes (base) ─────────────────────────────────────────────────────────
   "routes-base.yml": () => `routes:
   - method: GET
     path: /health/live
-    response:
-      status: 200
-      json: { status: "ok" }
+    handlerKey: health.live
 
   - method: GET
     path: /health/ready
-    response:
-      status: 200
-      json: { status: "ok" }
+    handlerKey: health.ready
 `,
 
   // ── routes (module) ───────────────────────────────────────────────────────
   "routes-module.yml": () => `routes:
   - method: GET
     path: /health/live
-    response:
-      status: 200
-      json: { status: "ok" }
+    handlerKey: health.live
 
   - method: GET
     path: /health/ready
-    response:
-      status: 200
-      json: { status: "ok" }
+    handlerKey: health.ready
 
   - method: GET
     path: /hello/:name

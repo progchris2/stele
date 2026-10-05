@@ -1,55 +1,156 @@
 import * as p from "@clack/prompts";
 import pc from "picocolors";
-import { scaffold } from "./scaffold";
+import { scaffold, type PackageManager } from "./scaffold";
 import { validateProjectName } from "./validate";
 
+export type CliArguments = Readonly<{
+  projectName?: string;
+  template?: "base" | "module";
+  pkgManager?: PackageManager;
+  install?: boolean;
+}>;
+
+export function parseCliArguments(args: string[]): CliArguments {
+  let projectName: string | undefined;
+  let template: "base" | "module" | undefined;
+  let pkgManager: PackageManager | undefined;
+  let install: boolean | undefined;
+
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (!argument) continue;
+
+    if (!argument.startsWith("--")) {
+      if (projectName) {
+        throw new Error(`Argument inattendu: ${argument}`);
+      }
+      projectName = argument;
+      continue;
+    }
+
+    if (argument === "--install") {
+      install = true;
+      continue;
+    }
+    if (argument === "--no-install") {
+      install = false;
+      continue;
+    }
+    if (argument === "--template") {
+      const value = args[index + 1];
+      if (value !== "base" && value !== "module") {
+        throw new Error("--template doit valoir base ou module");
+      }
+      template = value;
+      index += 1;
+      continue;
+    }
+    if (argument === "--package-manager") {
+      const value = args[index + 1];
+      if (value !== "bun" && value !== "npm" && value !== "pnpm") {
+        throw new Error("--package-manager doit valoir bun, npm ou pnpm");
+      }
+      pkgManager = value;
+      index += 1;
+      continue;
+    }
+
+    throw new Error(`Option inconnue: ${argument}`);
+  }
+
+  return {
+    ...(projectName ? { projectName } : {}),
+    ...(template ? { template } : {}),
+    ...(pkgManager ? { pkgManager } : {}),
+    ...(install !== undefined ? { install } : {}),
+  };
+}
+
 export async function run(): Promise<void> {
-  const cliArg = process.argv[2];
+  const cliArguments = parseCliArguments(process.argv.slice(2));
 
   console.log("");
   p.intro(pc.bold(pc.cyan("🗿 create-stele")));
 
-  // ── Project name ──────────────────────────────────────────────────────────
-  let projectName: string;
+  const projectName = await resolveProjectName(cliArguments.projectName);
+  const template =
+    cliArguments.template ?? (await promptForTemplate());
+  const pkgManager =
+    cliArguments.pkgManager ?? (await promptForPackageManager());
+  const shouldInstall =
+    cliArguments.install ?? (await promptForInstallation());
 
-  if (cliArg) {
-    const error = validateProjectName(cliArg);
-    if (error) {
-      p.cancel(error);
-      process.exit(1);
-    }
-    projectName = cliArg;
-  } else {
-    const answer = await p.text({
-      message: "Project name",
-      placeholder: "my-app",
-      validate: validateProjectName,
+  const spinner = p.spinner();
+  spinner.start("Création du projet...");
+
+  try {
+    await scaffold({
+      projectName,
+      template,
+      pkgManager,
+      install: shouldInstall,
+      onStep: (message) => spinner.message(message),
     });
-
-    if (p.isCancel(answer)) {
-      p.cancel("Cancelled.");
-      process.exit(0);
-    }
-
-    projectName = answer as string;
+  } catch (error) {
+    spinner.stop("Erreur lors de la création du projet", 1);
+    p.cancel(String(error));
+    process.exit(1);
   }
 
-  // ── Template ──────────────────────────────────────────────────────────────
-  const template = await p.select({
-    message: "Template",
-    options: [
-      { value: "base", label: "Base", hint: "Server HTTP minimal + health check" },
-      { value: "module", label: "Module", hint: "Base + un module exemple avec handler" },
-    ],
-  });
+  spinner.stop("Projet créé ✓");
+  p.note(
+    [
+      `${pc.cyan("cd")} ${projectName}`,
+      shouldInstall ? "" : `${pc.cyan(pkgManager)} install`,
+      `${pc.cyan(pkgManager)} run dev`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    "Prochaines étapes",
+  );
+  p.outro(
+    `${pc.bold("Stele")} est prêt. ${pc.dim("https://github.com/stele-js/stele")}`,
+  );
+}
 
-  if (p.isCancel(template)) {
+async function resolveProjectName(cliValue: string | undefined): Promise<string> {
+  if (cliValue) {
+    const error = validateProjectName(cliValue);
+    if (error) {
+      throw new Error(error);
+    }
+    return cliValue;
+  }
+
+  const answer = await p.text({
+    message: "Project name",
+    placeholder: "my-app",
+    validate: validateProjectName,
+  });
+  if (p.isCancel(answer)) {
     p.cancel("Cancelled.");
     process.exit(0);
   }
+  return answer;
+}
 
-  // ── Package manager ───────────────────────────────────────────────────────
-  const pkgManager = await p.select({
+async function promptForTemplate(): Promise<"base" | "module"> {
+  const answer = await p.select({
+    message: "Template",
+    options: [
+      { value: "base", label: "Base", hint: "Serveur HTTP minimal + health check" },
+      { value: "module", label: "Module", hint: "Base + un module exemple avec handler" },
+    ],
+  });
+  if (p.isCancel(answer)) {
+    p.cancel("Cancelled.");
+    process.exit(0);
+  }
+  return answer as "base" | "module";
+}
+
+async function promptForPackageManager(): Promise<PackageManager> {
+  const answer = await p.select({
     message: "Package manager",
     options: [
       { value: "bun", label: "bun", hint: "recommandé" },
@@ -57,56 +158,21 @@ export async function run(): Promise<void> {
       { value: "pnpm", label: "pnpm" },
     ],
   });
-
-  if (p.isCancel(pkgManager)) {
+  if (p.isCancel(answer)) {
     p.cancel("Cancelled.");
     process.exit(0);
   }
+  return answer as PackageManager;
+}
 
-  // ── Install ───────────────────────────────────────────────────────────────
-  const shouldInstall = await p.confirm({
+async function promptForInstallation(): Promise<boolean> {
+  const answer = await p.confirm({
     message: "Installer les dépendances maintenant ?",
     initialValue: true,
   });
-
-  if (p.isCancel(shouldInstall)) {
+  if (p.isCancel(answer)) {
     p.cancel("Cancelled.");
     process.exit(0);
   }
-
-  // ── Scaffold ──────────────────────────────────────────────────────────────
-  const spinner = p.spinner();
-  spinner.start("Création du projet...");
-
-  try {
-    await scaffold({
-      projectName,
-      template: template as "base" | "module",
-      pkgManager: pkgManager as "bun" | "npm" | "pnpm",
-      install: shouldInstall as boolean,
-      onStep: (msg) => spinner.message(msg),
-    });
-  } catch (err) {
-    spinner.stop("Erreur lors de la création du projet", 1);
-    p.cancel(String(err));
-    process.exit(1);
-  }
-
-  spinner.stop("Projet créé ✓");
-
-  // ── Next steps ────────────────────────────────────────────────────────────
-  p.note(
-    [
-      `${pc.cyan("cd")} ${projectName}`,
-      shouldInstall ? "" : `${pc.cyan(pkgManager as string)} install`,
-      `${pc.cyan(pkgManager as string)} run dev`,
-    ]
-      .filter(Boolean)
-      .join("\n"),
-    "Prochaines étapes",
-  );
-
-  p.outro(
-    `${pc.bold("Stele")} est prêt. ${pc.dim("https://github.com/stele-js/stele")}`,
-  );
+  return answer;
 }

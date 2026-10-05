@@ -7,6 +7,9 @@
     "create-stele": "./bin/create-stele.ts"
   },
   "scripts": {
+    "test": "bun run test:unit && bun run test:integration",
+    "test:unit": "bun test ./__tests__",
+    "test:integration": "bun run ./scripts/verify-scaffold.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
