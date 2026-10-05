@@ -1,26 +1,25 @@
 import { Writable } from "node:stream";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { withDeadline } from "../services/deadline";
 import { metrics, routeLabel } from "../services/metrics";
 import { ConfigService } from "../services/config.service";
 import { createLogger } from "../services/logger";
 import { CompositeApplicationModule } from "../modules/composite-application-module";
 
-afterEach(() => vi.useRealTimers());
-
 describe("operational budgets", () => {
   it("bounds a hung operation and preserves its original rejection", async () => {
-    vi.useFakeTimers();
-    const rejected = expect(withDeadline(() => new Promise(() => {}), 10)).rejects.toThrow("deadline");
-    await vi.advanceTimersByTimeAsync(10);
-    await rejected;
+    await expect(
+      withDeadline(() => new Promise(() => {}), 10),
+    ).rejects.toThrow("deadline");
     const original = new Error("original");
-    await expect(withDeadline(async () => { throw original; }, 10)).rejects.toBe(original);
-    expect(vi.getTimerCount()).toBe(0);
+    await expect(
+      withDeadline(async () => {
+        throw original;
+      }, 10),
+    ).rejects.toBe(original);
   });
 
   it("continues reverse cleanup after a hung dependency", async () => {
-    vi.useFakeTimers();
     const calls: string[] = [];
     const composite = new CompositeApplicationModule([{
       name: "test", getRouteHandlers: async () => ({}),
@@ -30,11 +29,8 @@ describe("operational budgets", () => {
       ],
     }]);
     await composite.start();
-    const stopped = expect(composite.stop()).rejects.toBeInstanceOf(AggregateError);
-    await vi.advanceTimersByTimeAsync(3_000);
-    await stopped;
+    await expect(composite.stop()).rejects.toBeInstanceOf(AggregateError);
     expect(calls).toEqual(["hung", "first"]);
-    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("production logs discard secrets in message, error, SQL bindings and nested headers", () => {

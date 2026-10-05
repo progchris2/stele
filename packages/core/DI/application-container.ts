@@ -1,11 +1,11 @@
-import { HttpErrorInterceptor } from "@stele/http/http-error.interceptor";
-import { ConfigService } from "@stele/services/config.service";
-import { createLogger, type Logger } from "@stele/services/logger";
-import type { ServerApp } from "@stele/server";
-import { Container } from "@stele/DI/container";
-import type { Handler } from "@stele/router/definitions";
-import { Router } from "@stele/router/router";
-import { RoutesLoader } from "@stele/router/routes-loader";
+import { HttpErrorInterceptor } from "../http/http-error.interceptor";
+import { ConfigService } from "../services/config.service";
+import { createLogger, type Logger } from "../services/logger";
+import type { ServerApp } from "../server";
+import { Container } from "./container";
+import type { Handler } from "../router/definitions";
+import { Router } from "../router/router";
+import { RoutesLoader } from "../router/routes-loader";
 
 export type ApplicationServices = {
   routesFilePaths: string[];

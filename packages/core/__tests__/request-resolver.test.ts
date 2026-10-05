@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
-import { withInput, type RequestResolver } from "@stele/http/request-resolver";
-import type { RouteContext } from "@stele/router/definitions";
+import { describe, expect, it, mock } from "bun:test";
+import { withInput, type RequestResolver } from "../http/request-resolver";
+import type { RouteContext } from "../router/definitions";
 
 const context: RouteContext = {
   method: "GET",
@@ -13,9 +13,9 @@ const context: RouteContext = {
 describe("withInput", () => {
   it("resolves typed input before calling the handler", async () => {
     const resolver: RequestResolver<{ id: string }> = {
-      resolve: vi.fn().mockResolvedValue({ id: "42" }),
+      resolve: mock().mockResolvedValue({ id: "42" }),
     };
-    const typedHandler = vi.fn().mockResolvedValue(Response.json({ id: "42" }));
+    const typedHandler = mock().mockResolvedValue(Response.json({ id: "42" }));
     const handler = withInput(resolver, typedHandler);
     const request = new Request("http://localhost/users/42");
 
@@ -29,12 +29,11 @@ describe("withInput", () => {
   it("delegates resolver errors to the route error handler", async () => {
     const error = new Error("invalid input");
     const resolver: RequestResolver<never> = {
-      resolve: vi.fn().mockRejectedValue(error),
+      resolve: mock().mockRejectedValue(error),
     };
-    const onError = vi
-      .fn()
+    const onError = mock()
       .mockReturnValue(Response.json({ error: "invalid" }, { status: 400 }));
-    const handler = withInput(resolver, vi.fn(), onError);
+    const handler = withInput(resolver, mock(), onError);
     const request = new Request("http://localhost/users/42");
 
     const response = await handler(request, context);

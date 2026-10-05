@@ -2,7 +2,7 @@ import type {
   ApiResponse,
   Handler,
   RouteContext,
-} from "@stele/router/definitions";
+} from "../router/definitions";
 
 export interface RequestResolver<TInput> {
   resolve(request: Request, context: RouteContext): Promise<TInput>;

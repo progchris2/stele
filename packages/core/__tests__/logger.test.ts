@@ -1,14 +1,14 @@
 import { Writable } from "node:stream";
-import { describe, expect, it } from "vitest";
-import { createApplicationContainer } from "@stele/DI/application-container";
-import { ConfigService } from "@stele/services/config.service";
+import { describe, expect, it } from "bun:test";
+import { createApplicationContainer } from "../DI/application-container";
+import { ConfigService } from "../services/config.service";
 import {
   createLogger,
   InMemoryLoggerAdapter,
   Logger,
   PinoLoggerAdapter,
   type LogEntry,
-} from "@stele/services/logger";
+} from "../services/logger";
 
 function captureDestination() {
   const chunks: string[] = [];

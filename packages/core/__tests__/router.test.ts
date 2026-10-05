@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { Router } from "@stele/router/router";
+import { describe, expect, it } from "bun:test";
+import { Router } from "../router/router";
 
 describe("Router", () => {
   it("matches dynamic and optional segments", async () => {

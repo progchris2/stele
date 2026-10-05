@@ -1,7 +1,7 @@
-import type { ApplicationModule } from "@stele/modules/application-module";
-import type { Handler } from "@stele/router/definitions";
-import type { LifecycleResource } from "@stele/resources/lifecycle";
-import { withDeadline } from "@stele/services/deadline";
+import type { ApplicationModule } from "./application-module";
+import type { Handler } from "../router/definitions";
+import type { LifecycleResource } from "../resources/lifecycle";
+import { withDeadline } from "../services/deadline";
 
 export class CompositeApplicationModule implements ApplicationModule {
   readonly name = "application";

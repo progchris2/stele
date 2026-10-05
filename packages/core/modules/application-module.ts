@@ -1,5 +1,5 @@
-import type { Handler } from "@stele/router/definitions";
-import type { LifecycleResource } from "@stele/resources/lifecycle";
+import type { Handler } from "../router/definitions";
+import type { LifecycleResource } from "../resources/lifecycle";
 
 export interface ApplicationModule {
   readonly name: string;

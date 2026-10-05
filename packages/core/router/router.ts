@@ -6,7 +6,15 @@ import type {
   Route,
   RouteContext,
   RouteRecord,
-} from "@stele/router/definitions";
+} from "./definitions";
+
+function parseRequestUrl(url: string): URL | undefined {
+  try {
+    return new URL(url);
+  } catch {
+    return undefined;
+  }
+}
 
 export class Router implements IRouter {
   private routes: RouteRecord[] = [];
@@ -42,7 +50,10 @@ export class Router implements IRouter {
 
   async handleRequest(req: Request): Promise<Response> {
     const composed = this.compose(this.middlewares, async (request) => {
-      const url = new URL(request.url);
+      const url = parseRequestUrl(request.url);
+      if (!url) {
+        return Response.json({ error: "Bad Request" }, { status: 400 });
+      }
       const match = this.matchRoute(request.method, url.pathname);
 
       if (!match) {
@@ -260,7 +271,12 @@ export class Router implements IRouter {
 
         const fn = middlewares[i];
         if (!fn) {
-          const url = new URL(req.url);
+          const url = parseRequestUrl(req.url);
+          if (!url) {
+            return Promise.resolve(
+              Response.json({ error: "Bad Request" }, { status: 400 }),
+            );
+          }
           return Promise.resolve(
             handler(req, {
               method: req.method,

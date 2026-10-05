@@ -1,15 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
-import type { ApplicationModule } from "@stele/modules/application-module";
-import { CompositeApplicationModule } from "@stele/modules/composite-application-module";
-import type { LifecycleResource } from "@stele/resources/lifecycle";
+import { describe, expect, it, mock } from "bun:test";
+import type { ApplicationModule } from "../application-module";
+import { CompositeApplicationModule } from "../composite-application-module";
+import type { LifecycleResource } from "../../resources/lifecycle";
 
 function resource(name: string, calls: string[]): LifecycleResource {
   return {
     name,
-    start: vi.fn(async () => {
+    start: mock(async () => {
       calls.push(`start:${name}`);
     }),
-    stop: vi.fn(async () => {
+    stop: mock(async () => {
       calls.push(`stop:${name}`);
     }),
   };
@@ -64,11 +64,11 @@ describe("CompositeApplicationModule", () => {
     const database = resource("database", calls);
     const redis: LifecycleResource = {
       name: "redis",
-      start: vi.fn(async () => {
+      start: mock(async () => {
         calls.push("start:redis");
         throw new Error("redis unavailable");
       }),
-      stop: vi.fn(async () => {
+      stop: mock(async () => {
         calls.push("stop:redis");
       }),
     };

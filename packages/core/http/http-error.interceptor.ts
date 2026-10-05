@@ -1,5 +1,5 @@
-import type { Middleware } from "@stele/router/definitions";
-import type { Logger } from "@stele/services/logger";
+import type { Middleware } from "../router/definitions";
+import type { Logger } from "../services/logger";
 
 export type RequestContext = {
   requestId: string;
@@ -61,10 +61,18 @@ export class HttpErrorInterceptor {
         ? suppliedRequestId
         : this.createRequestId();
 
+    let pathname = "/";
+    try {
+      pathname = new URL(request.url).pathname;
+    } catch {
+      // Request normally guarantees an absolute URL. Keep error handling safe
+      // for custom Request implementations that violate that contract.
+    }
+
     return {
       requestId,
       method: request.method,
-      pathname: new URL(request.url).pathname,
+      pathname,
     };
   }
 

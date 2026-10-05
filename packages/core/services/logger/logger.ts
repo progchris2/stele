@@ -1,7 +1,7 @@
 import type {
   LogContext,
   LoggerContract,
-} from "@stele/services/logger/logger.contract";
+} from "./logger.contract";
 
 export class Logger implements LoggerContract {
   constructor(private readonly adapter: LoggerContract) {}

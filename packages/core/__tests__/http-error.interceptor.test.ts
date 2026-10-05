@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { HttpErrorInterceptor } from "@stele/http/http-error.interceptor";
+import { describe, expect, it } from "bun:test";
+import { HttpErrorInterceptor } from "../http/http-error.interceptor";
 import {
   InMemoryLoggerAdapter,
   Logger,
   type LogEntry,
-} from "@stele/services/logger";
+} from "../services/logger";
 
 describe("HttpErrorInterceptor", () => {
   it("propagates the request id on successful responses", async () => {

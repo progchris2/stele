@@ -28,6 +28,14 @@ export abstract class IRouter {
 
 export type HandlerRegistry = Record<string, Handler>;
 
+export type RouteData =
+  | null
+  | string
+  | number
+  | boolean
+  | RouteData[]
+  | { [key: string]: RouteData };
+
 export type ResponseBranchConfig = {
   if: ConditionConfig;
   response: ResponseConfig;
@@ -36,14 +44,14 @@ export type ResponseBranchConfig = {
 export type ConditionConfig = {
   method?: string;
   pathname?: string;
-  params?: Record<string, unknown>;
-  query?: Record<string, unknown>;
+  params?: Record<string, RouteData>;
+  query?: Record<string, RouteData>;
 };
 
 export type ResponseConfig = {
   status?: number;
-  body?: unknown;
-  json?: unknown;
+  body?: RouteData;
+  json?: RouteData;
   text?: string;
   headers?: Record<string, string>;
   contentType?: string;
@@ -56,8 +64,8 @@ export type RouteConfig = {
   handlerKey?: string;
   response?: ResponseConfig;
   status?: number;
-  body?: unknown;
-  json?: unknown;
+  body?: RouteData;
+  json?: RouteData;
   text?: string;
   headers?: Record<string, string>;
   contentType?: string;

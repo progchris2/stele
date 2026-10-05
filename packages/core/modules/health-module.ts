@@ -1,31 +1,52 @@
-import type { Container } from "@stele/DI/container";
 import type { ApplicationModule } from "./application-module";
-import type { PrismaService } from "@/modules/database/prisma/prisma.service";
-import type { CacheService } from "@/modules/database/redis/cache-service";
-import type { SigningKeyService } from "@/modules/oidc/infrastructure/services/signing-key.service";
-import { BoundedProbe, Readiness } from "@stele/services/readiness";
+import type { Handler } from "../router/definitions";
+import type { LifecycleResource } from "../resources/lifecycle";
+import {
+  BoundedProbe,
+  Readiness,
+  type HealthProbe,
+} from "../services/readiness";
+
+export type HealthModuleOptions = Readonly<{
+  readinessProbes?: readonly HealthProbe[];
+  startupProbes?: readonly HealthProbe[];
+  probeBudgetMs?: number;
+  probeCacheMs?: number;
+}>;
 
 export class HealthModule implements ApplicationModule {
   readonly name = "health";
-  private readiness?: Readiness;
+  private readonly readiness: Readiness;
+  private readonly startupProbes: readonly HealthProbe[];
+  private readonly probeBudgetMs: number;
 
-  constructor(
-    private readonly container: Container,
-    private readonly production: boolean,
-  ) {}
+  constructor(options: HealthModuleOptions = {}) {
+    this.probeBudgetMs = options.probeBudgetMs ?? 750;
+    this.startupProbes = options.startupProbes ?? [];
+    this.readiness = new Readiness(
+      options.readinessProbes ?? [],
+      this.probeBudgetMs,
+      options.probeCacheMs,
+    );
+  }
 
-  getResources() {
+  getResources(): readonly LifecycleResource[] {
+    if (this.startupProbes.length === 0) {
+      return [];
+    }
+
     return [
       {
-        name: "production-signing-validation",
+        name: "health-startup-validation",
         start: async () => {
-          if (!this.production) return;
-          const keys =
-            await this.container.resolve<SigningKeyService>(
-              "signingKeyService",
-            );
-          if (!(await new BoundedProbe(() => keys.snapshot(), 2000).check())) {
-            throw new Error("Signing startup validation failed");
+          const results = await Promise.all(
+            this.startupProbes.map((probe) =>
+              new BoundedProbe(probe, this.probeBudgetMs, 0).check(),
+            ),
+          );
+
+          if (!results.every(Boolean)) {
+            throw new Error("Startup health validation failed");
           }
         },
         stop: async () => {},
@@ -33,16 +54,7 @@ export class HealthModule implements ApplicationModule {
     ];
   }
 
-  async getRouteHandlers() {
-    const db = await this.container.resolve<PrismaService>("prismaService");
-    const redis = await this.container.resolve<CacheService>("cacheService");
-    const keys =
-      await this.container.resolve<SigningKeyService>("signingKeyService");
-    this.readiness ??= new Readiness([
-      () => db.probe(),
-      () => redis.probe(),
-      () => keys.snapshot(),
-    ]);
+  async getRouteHandlers(): Promise<Record<string, Handler>> {
     return {
       "health.live": this.readiness.live,
       "health.ready": this.readiness.ready,

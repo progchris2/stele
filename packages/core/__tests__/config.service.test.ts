@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { ConfigService } from "@stele/services/config.service";
+import { describe, expect, it } from "bun:test";
+import { ConfigService } from "../services/config.service";
 
 describe("ConfigService", () => {
   it("loads defined string values from its source", () => {

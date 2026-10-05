@@ -7,6 +7,7 @@
   "scripts": {
     "build": "bun run --filter='*' build",
     "test": "bun run --filter='*' test",
+    "test:package": "bun run --cwd packages/core test:package",
     "typecheck": "bun run --filter='*' typecheck"
   }
 }

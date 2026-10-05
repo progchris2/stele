@@ -8,11 +8,7 @@
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
     "lib": ["ESNext"],
-    "types": ["bun-types"],
-    "baseUrl": ".",
-    "paths": {
-      "@stele/*": ["./*"]
-    },
+    "types": ["bun"],
     "skipLibCheck": true
   },
   "include": [

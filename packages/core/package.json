@@ -4,6 +4,18 @@
   "description": "Stele — a minimal, modular HTTP framework for Bun",
   "type": "module",
   "main": "./index.ts",
+  "files": [
+    "DI",
+    "http",
+    "modules/*.ts",
+    "resources",
+    "router",
+    "services",
+    "index.ts",
+    "server.ts",
+    "README.md",
+    "LICENSE"
+  ],
   "exports": {
     ".": "./index.ts",
     "./server": "./server.ts",
@@ -18,11 +30,22 @@
     "./DI": "./DI/container.ts"
   },
   "scripts": {
-    "test": "bun test",
+    "test": "bun run test:unit && bun run test:integration",
+    "test:unit": "bun test ./__tests__ ./modules/__tests__",
+    "test:integration": "bun test ./integration-tests",
+    "test:package": "bun run ./scripts/verify-package.ts",
     "typecheck": "tsc --noEmit"
   },
-  "peerDependencies": {
+  "dependencies": {
+    "pino": "^10.4.0",
+    "pino-pretty": "^13.2.0",
+    "yaml": "^2.9.1"
+  },
+  "engines": {
     "bun": ">=1.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",

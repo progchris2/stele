@@ -3,7 +3,7 @@ import type {
   LogEntry,
   LogLevel,
   LoggerContract,
-} from "@stele/services/logger/logger.contract";
+} from "./logger.contract";
 
 const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   debug: 10,
@@ -58,11 +58,19 @@ export class InMemoryLoggerAdapter implements LoggerContract {
   }
 }
 
-function serializeError(error: unknown): unknown {
-  if (!(error instanceof Error)) return error;
+type SerializedError =
+  | string
+  | Readonly<{
+      name: string;
+      message: string;
+      stack?: string;
+    }>;
+
+function serializeError(error: unknown): SerializedError {
+  if (!(error instanceof Error)) return String(error);
   return {
     name: error.name,
     message: error.message,
-    stack: error.stack,
+    ...(error.stack ? { stack: error.stack } : {}),
   };
 }

@@ -1,10 +1,10 @@
-import type { ConfigService } from "@stele/services/config.service";
+import type { ConfigService } from "../config.service";
 import {
   PinoLoggerAdapter,
   type PinoLoggerAdapterOptions,
-} from "@stele/services/logger/logger.adapter";
-import type { LogLevel } from "@stele/services/logger/logger.contract";
-import { Logger } from "@stele/services/logger/logger";
+} from "./logger.adapter";
+import type { LogLevel } from "./logger.contract";
+import { Logger } from "./logger";
 
 const LOG_LEVELS: readonly LogLevel[] = ["debug", "info", "warn", "error"];
 
@@ -17,9 +17,9 @@ export function createLogger(
   const adapter = new PinoLoggerAdapter({
     level,
     pretty: prettyOutput,
-        safe: !prettyOutput,
+    safe: !prettyOutput,
     colorize: !config.has("NO_COLOR"),
-    destination: options.destination,
+    ...(options.destination ? { destination: options.destination } : {}),
   });
 
   return new Logger(adapter);

@@ -6,10 +6,18 @@ import type {
   HandlerRegistry,
   ResponseConfig,
   Route,
+  RouteData,
   RouteConfig,
   RoutesDocument,
-} from "@stele/router/definitions";
-import { isObject, isString } from "@/conf/guard";
+} from "./definitions";
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
 
 export class RoutesLoader {
   constructor(
@@ -130,19 +138,28 @@ export class RoutesLoader {
 
   private normalizeResponseConfig(route: RouteConfig): ResponseConfig {
     const response = route.response ?? {};
-
-    return {
-      status: response.status ?? route.status,
-      body: response.body ?? route.body,
-      json: response.json ?? route.json,
-      text: response.text ?? route.text,
+    const normalized: ResponseConfig = {
       headers: {
         ...(route.headers ?? {}),
         ...(response.headers ?? {}),
       },
-      contentType: response.contentType ?? route.contentType,
-      when: response.when ?? route.when,
     };
+
+    const status = response.status ?? route.status;
+    const body = response.body ?? route.body;
+    const json = response.json ?? route.json;
+    const text = response.text ?? route.text;
+    const contentType = response.contentType ?? route.contentType;
+    const when = response.when ?? route.when;
+
+    if (status !== undefined) normalized.status = status;
+    if (body !== undefined) normalized.body = body;
+    if (json !== undefined) normalized.json = json;
+    if (text !== undefined) normalized.text = text;
+    if (contentType !== undefined) normalized.contentType = contentType;
+    if (when !== undefined) normalized.when = when;
+
+    return normalized;
   }
 
   private resolveConditionalResponse(
@@ -162,14 +179,15 @@ export class RoutesLoader {
     base: ResponseConfig,
     override: ResponseConfig,
   ): ResponseConfig {
+    const { when: _nestedConditions, ...overrideWithoutConditions } = override;
+
     return {
       ...base,
-      ...override,
+      ...overrideWithoutConditions,
       headers: {
         ...(base.headers ?? {}),
         ...(override.headers ?? {}),
       },
-      when: base.when,
     };
   }
 
@@ -200,7 +218,7 @@ export class RoutesLoader {
   }
 
   private matchesRecord(
-    expected: Record<string, unknown> | undefined,
+    expected: Record<string, RouteData> | undefined,
     actual: Record<string, string>,
   ) {
     if (!expected) {
@@ -224,7 +242,7 @@ export class RoutesLoader {
   }
 
   private matchesQuery(
-    expected: Record<string, unknown> | undefined,
+    expected: Record<string, RouteData> | undefined,
     actual: URLSearchParams,
   ) {
     if (!expected) {
@@ -248,9 +266,9 @@ export class RoutesLoader {
   }
 
   private interpolateValue(
-    value: unknown,
+    value: RouteData,
     ctx: Parameters<Handler>[1],
-  ): unknown {
+  ): RouteData {
     if (isString(value)) {
       return this.interpolateString(value, ctx);
     }
@@ -260,7 +278,7 @@ export class RoutesLoader {
     }
 
     if (isObject(value)) {
-      return this.interpolateObject(value as Record<string, unknown>, ctx);
+      return this.interpolateObject(value, ctx);
     }
 
     return value;
@@ -312,10 +330,10 @@ export class RoutesLoader {
   }
 
   private interpolateObject(
-    record: Record<string, unknown>,
+    record: Record<string, RouteData>,
     ctx: Parameters<Handler>[1],
   ) {
-    const result: Record<string, unknown> = {};
+    const result: Record<string, RouteData> = {};
 
     for (const [key, value] of Object.entries(record)) {
       result[key] = this.interpolateValue(value, ctx);

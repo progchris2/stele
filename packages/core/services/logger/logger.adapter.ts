@@ -4,11 +4,11 @@ import type {
   LogContext,
   LogLevel,
   LoggerContract,
-} from "@stele/services/logger/logger.contract";
+} from "./logger.contract";
 
 export type PinoLoggerAdapterOptions = Readonly<{
   level?: LogLevel;
-    safe?: boolean;
+  safe?: boolean;
   pretty?: boolean;
   colorize?: boolean;
   destination?: DestinationStream | NodeJS.WritableStream;
@@ -16,14 +16,16 @@ export type PinoLoggerAdapterOptions = Readonly<{
 
 export class PinoLoggerAdapter implements LoggerContract {
   private readonly logger: PinoLogger;
-    private readonly safe: boolean;
+  private readonly safe: boolean;
 
   constructor(options: PinoLoggerAdapterOptions = {}) {
     this.safe = options.safe ?? false;
-        const destination = options.pretty
+    const destination = options.pretty
       ? pretty({
           colorize: options.colorize ?? true,
-          destination: options.destination,
+          ...(options.destination
+            ? { destination: options.destination }
+            : {}),
           ignore: "pid,hostname",
           singleLine: false,
           sync: true,
@@ -33,7 +35,7 @@ export class PinoLoggerAdapter implements LoggerContract {
 
     this.logger = pino(
       {
-        base: undefined,
+        base: null,
         level: options.level ?? "info",
         timestamp: pino.stdTimeFunctions.isoTime,
         serializers: { err: pino.stdSerializers.err },

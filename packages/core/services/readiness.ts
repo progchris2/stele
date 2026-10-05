@@ -1,11 +1,13 @@
+export type HealthProbe = () => unknown | Promise<unknown>;
+
 // A timeout bounds the caller, not the underlying driver operation. Keep that
 // operation coalesced until it settles, including across timed-out requests.
 export class BoundedProbe {
-  private pending?: Promise<boolean>;
-  private cached?: { value: boolean; expires: number };
+  private pending: Promise<boolean> | undefined;
+  private cached: { value: boolean; expires: number } | undefined;
 
   constructor(
-    private readonly probe: () => Promise<unknown>,
+    private readonly probe: HealthProbe,
     private readonly budgetMs = 750,
     private readonly cacheMs = 250,
   ) {}
@@ -42,11 +44,11 @@ export class BoundedProbe {
 
 export class Readiness {
   private readonly probes: BoundedProbe[];
-  private pending?: Promise<boolean>;
-  private cached?: { value: boolean; expires: number };
+  private pending: Promise<boolean> | undefined;
+  private cached: { value: boolean; expires: number } | undefined;
 
   constructor(
-    probes: (() => Promise<unknown>)[],
+    probes: readonly HealthProbe[],
     budgetMs = 750,
     private readonly cacheMs = 250,
   ) {

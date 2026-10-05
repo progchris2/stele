@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
 import { Readiness } from "../services/readiness";
 
 describe("health probes", () => {
@@ -24,7 +24,7 @@ describe("health probes", () => {
 
   it("bounds latency and never multiplies hung operations after timeout", async () => {
     let finish!: () => void;
-    const probe = vi.fn(
+    const probe = mock(
       () =>
         new Promise<void>((resolve) => {
           finish = resolve;
@@ -45,7 +45,7 @@ describe("health probes", () => {
   });
 
   it("caches brief results and checks dependencies in parallel", async () => {
-    const probes = Array.from({ length: 3 }, () => vi.fn(async () => {}));
+    const probes = Array.from({ length: 3 }, () => mock(async () => {}));
     const health = new Readiness(probes);
     await health.ready();
     await health.ready();
