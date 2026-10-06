@@ -63,5 +63,11 @@ export { withDeadline } from "./services/deadline";
 export type { HealthProbe } from "./services/readiness";
 
 // HTTP
+export { HttpError } from "./http/http-error";
+export type {
+  HttpErrorHeaders,
+  HttpErrorOptions,
+  ProblemDetails,
+} from "./http/http-error";
 export { HttpErrorInterceptor } from "./http/http-error.interceptor";
 export type { RequestContext } from "./http/http-error.interceptor";

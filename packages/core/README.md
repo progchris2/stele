@@ -91,6 +91,24 @@ routes:
       json: { status: "ok" }
 ```
 
+### Erreurs HTTP
+
+Les handlers peuvent lever une erreur publique typée :
+
+```ts
+import { HttpError } from "@stele/core";
+
+throw new HttpError({
+  status: 404,
+  type: "https://example.com/problems/account-not-found",
+  title: "Account not found",
+  detail: "No account exists for this identifier.",
+  code: "ACCOUNT_NOT_FOUND",
+});
+```
+
+`HttpErrorInterceptor` produit un document RFC 9457 avec le content type `application/problem+json`, `cache-control: no-store` et `x-request-id`. Le champ `detail` est public : ne jamais y placer de secret. Toute erreur non typée devient une réponse 500 expurgée ; son message n'est jamais envoyé au client.
+
 ---
 
 ## Architecture

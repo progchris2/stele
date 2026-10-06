@@ -1,3 +1,4 @@
+import { HttpError, type ProblemDetails } from "./http-error";
 import type { Middleware } from "../router/definitions";
 import type { Logger } from "../services/logger";
 
@@ -22,36 +23,67 @@ export class HttpErrorInterceptor {
       const response = await next();
       return this.withRequestId(response, context.requestId);
     } catch (error) {
-      return this.toInternalErrorResponse(error, context);
+      return this.toErrorResponse(error, context);
     }
   };
 
   handleBunError(error: Error): Response {
-    return this.toInternalErrorResponse(error, {
+    return this.toErrorResponse(error, {
       requestId: this.createRequestId(),
     });
   }
 
-  private toInternalErrorResponse(
-    error: unknown,
-    context: RequestContext,
-  ): Response {
+  private toErrorResponse(error: unknown, context: RequestContext): Response {
+    if (error instanceof HttpError) {
+      this.logger.warn("HTTP request rejected", {
+        ...context,
+        status: error.status,
+        code: error.code,
+      });
+
+      return this.toProblemResponse(
+        {
+          type: error.type,
+          title: error.title,
+          status: error.status,
+          ...(error.detail === undefined ? {} : { detail: error.detail }),
+          ...(context.pathname === undefined
+            ? {}
+            : { instance: context.pathname }),
+          code: error.code,
+          requestId: context.requestId,
+        },
+        error.headers,
+      );
+    }
+
     this.logger.error("Unhandled HTTP request error", error, context);
 
-    return Response.json(
-      {
-        error: "Internal Server Error",
-        code: "INTERNAL_SERVER_ERROR",
-        requestId: context.requestId,
-      },
-      {
-        status: 500,
-        headers: {
-          "x-request-id": context.requestId,
-          "cache-control": "no-store",
-        },
-      },
-    );
+    return this.toProblemResponse({
+      type: "about:blank",
+      title: "Internal Server Error",
+      status: 500,
+      ...(context.pathname === undefined
+        ? {}
+        : { instance: context.pathname }),
+      code: "INTERNAL_SERVER_ERROR",
+      requestId: context.requestId,
+    });
+  }
+
+  private toProblemResponse(
+    problem: ProblemDetails,
+    additionalHeaders?: Headers,
+  ): Response {
+    const headers = new Headers(additionalHeaders);
+    headers.set("content-type", "application/problem+json");
+    headers.set("cache-control", "no-store");
+    headers.set("x-request-id", problem.requestId);
+
+    return new Response(JSON.stringify(problem), {
+      status: problem.status,
+      headers,
+    });
   }
 
   private toRequestContext(request: Request): RequestContext {
