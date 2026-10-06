@@ -36,7 +36,7 @@ describe("Router", () => {
     );
 
     expect(response.status).toBe(405);
-    expect(response.headers.get("allow")).toBe("GET");
+    expect(response.headers.get("allow")).toBe("GET, HEAD");
     expect(await response.json()).toEqual({ error: "Method Not Allowed" });
   });
 
@@ -132,7 +132,79 @@ describe("Router", () => {
     },
   );
 
-  it("executes middlewares before the route handler", async () => {
+  it("rejects duplicate and structurally colliding routes", () => {
+    const handler = () => new Response("ok");
+    const router = new Router([{ method: "GET", path: "/users/:id", handle: handler }]);
+
+    expect(() => router.addRoute("get", "/users/:id", handler)).toThrow(
+      'Duplicate route "GET /users/:id"',
+    );
+    expect(() => router.addRoute("GET", "/users/:name", handler)).toThrow(
+      'Route collision "GET /users/:name" conflicts with "GET /users/:id"',
+    );
+    expect(() => router.addRoute("GET", "/users/:id/", handler)).toThrow(
+      'Duplicate route "GET /users/:id/"',
+    );
+
+    expect(() => router.addRoute("POST", "/users/:name", handler)).not.toThrow();
+  });
+
+  it("uses GET for HEAD unless an explicit HEAD route exists", async () => {
+    const router = new Router([
+      {
+        method: "GET",
+        path: "/resource",
+        handle: (_request, context) =>
+          new Response(`get:${context.method}`, {
+            status: 201,
+            headers: { "x-handler": "get" },
+          }),
+      },
+    ]);
+
+    const fallback = await router.handleRequest(
+      new Request("http://localhost/resource", { method: "HEAD" }),
+    );
+    expect(fallback.status).toBe(201);
+    expect(fallback.headers.get("x-handler")).toBe("get");
+    expect(await fallback.text()).toBe("");
+
+    router.addRoute("HEAD", "/resource", () =>
+      new Response("head", { status: 202, headers: { "x-handler": "head" } }),
+    );
+    const explicit = await router.handleRequest(
+      new Request("http://localhost/resource", { method: "HEAD" }),
+    );
+    expect(explicit.status).toBe(202);
+    expect(explicit.headers.get("x-handler")).toBe("head");
+    expect(await explicit.text()).toBe("");
+  });
+
+  it("reports GET and implicit HEAD in a deterministic Allow header", async () => {
+    const router = new Router([
+      { method: "POST", path: "/resource", handle: () => new Response() },
+      { method: "GET", path: "/resource", handle: () => new Response() },
+    ]);
+
+    const response = await router.handleRequest(
+      new Request("http://localhost/resource", { method: "DELETE" }),
+    );
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, HEAD, POST");
+  });
+
+  it("returns 400 for a request object with an invalid URL", async () => {
+    const router = new Router();
+    const request = { method: "GET", url: "not an absolute URL" } as Request;
+
+    const response = await router.handleRequest(request);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Bad Request" });
+  });
+
+  it("executes middleware in onion order", async () => {
     const calls: string[] = [];
     const router = new Router([
       {
@@ -146,9 +218,15 @@ describe("Router", () => {
     ]);
 
     router.use(async (_req, next) => {
-      calls.push("middleware:before");
+      calls.push("first:before");
       const response = await next();
-      calls.push("middleware:after");
+      calls.push("first:after");
+      return response;
+    });
+    router.use(async (_req, next) => {
+      calls.push("second:before");
+      const response = await next();
+      calls.push("second:after");
       return response;
     });
 
@@ -157,6 +235,26 @@ describe("Router", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(calls).toEqual(["middleware:before", "handler", "middleware:after"]);
+    expect(calls).toEqual([
+      "first:before",
+      "second:before",
+      "handler",
+      "second:after",
+      "first:after",
+    ]);
+  });
+
+  it("rejects middleware that calls next more than once", async () => {
+    const router = new Router([
+      { method: "GET", path: "/", handle: () => new Response("ok") },
+    ]);
+    router.use(async (_request, next) => {
+      await next();
+      return next();
+    });
+
+    await expect(
+      router.handleRequest(new Request("http://localhost/")),
+    ).rejects.toThrow("next() called multiple times");
   });
 });

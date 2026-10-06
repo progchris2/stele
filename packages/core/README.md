@@ -109,6 +109,8 @@ throw new HttpError({
 
 `HttpErrorInterceptor` produit un document RFC 9457 avec le content type `application/problem+json`, `cache-control: no-store` et `x-request-id`. Le champ `detail` est public : ne jamais y placer de secret. Toute erreur non typée devient une réponse 500 expurgée ; son message n'est jamais envoyé au client.
 
+Le router refuse les doublons et les patterns ambigus pour une même méthode. `HEAD` utilise une route `HEAD` explicite ou, à défaut, la route `GET`, puis retire le body. Le header `Allow` est trié et inclut implicitement `HEAD` quand `GET` existe. Les middlewares suivent un ordre onion et ne peuvent appeler `next()` qu'une seule fois.
+
 ---
 
 ## Architecture

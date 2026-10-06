@@ -31,13 +31,31 @@ export class Router implements IRouter {
   }
 
   addRoute(method: string, path: string, handler: Handler) {
-    const normalizedMethod = method.toUpperCase();
+    const normalizedMethod = method.trim().toUpperCase();
     const segments = this.splitPath(path);
     this.validateWildcard(path, segments);
 
-    this.routes = this.routes.filter(
-      (route) => !(route.method === normalizedMethod && route.path === path),
+    const sameMethodRoutes = this.routes.filter(
+      (route) => route.method === normalizedMethod,
     );
+    const duplicate = sameMethodRoutes.find(
+      (route) =>
+        this.routePattern(route.segments, true) ===
+        this.routePattern(segments, true),
+    );
+    if (duplicate) {
+      throw new Error(`Duplicate route "${normalizedMethod} ${path}"`);
+    }
+
+    const pattern = this.routePattern(segments, false);
+    const collision = sameMethodRoutes.find(
+      (route) => this.routePattern(route.segments, false) === pattern,
+    );
+    if (collision) {
+      throw new Error(
+        `Route collision "${normalizedMethod} ${path}" conflicts with "${collision.method} ${collision.path}"`,
+      );
+    }
 
     this.routes.push({
       method: normalizedMethod,
@@ -54,7 +72,11 @@ export class Router implements IRouter {
       if (!url) {
         return Response.json({ error: "Bad Request" }, { status: 400 });
       }
-      const match = this.matchRoute(request.method, url.pathname);
+      const match =
+        this.matchRoute(request.method, url.pathname) ??
+        (request.method.toUpperCase() === "HEAD"
+          ? this.matchRoute("GET", url.pathname)
+          : null);
 
       if (!match) {
         const allowedMethods = this.getAllowedMethods(url.pathname);
@@ -85,11 +107,33 @@ export class Router implements IRouter {
       return match.route.handle(request, context);
     });
 
-    return composed(req);
+    const response = await composed(req);
+    if (req.method.toUpperCase() !== "HEAD") {
+      return response;
+    }
+
+    return new Response(null, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
   }
 
   private splitPath(path: string) {
     return path.split("/").filter(Boolean);
+  }
+
+  private routePattern(segments: string[], preserveParameterNames: boolean) {
+    return segments
+      .map((segment) => {
+        if (preserveParameterNames || !segment.startsWith(":")) {
+          return segment.startsWith("*") && !preserveParameterNames
+            ? "*"
+            : segment;
+        }
+        return segment.endsWith("?") ? ":?" : ":";
+      })
+      .join("/");
   }
 
   private matchRoute(method: string, pathname: string): MatchResult {
@@ -120,7 +164,14 @@ export class Router implements IRouter {
       }
     }
 
-    return [...allowedMethods];
+    if (allowedMethods.has("GET")) {
+      allowedMethods.add("HEAD");
+    }
+
+    return [...allowedMethods].sort((left, right) => {
+      if (left === right) return 0;
+      return left < right ? -1 : 1;
+    });
   }
 
   private matchSegments(routeSegments: string[], requestSegments: string[]) {
@@ -230,9 +281,11 @@ export class Router implements IRouter {
       .filter((index) => index >= 0);
     if (wildcardIndexes.length === 0) return;
 
-    const wildcardIndex = wildcardIndexes[0]!;
-    const wildcard = segments[wildcardIndex]!;
+    const wildcardIndex = wildcardIndexes[0];
+    if (wildcardIndex === undefined) return;
+    const wildcard = segments[wildcardIndex];
     if (
+      wildcard === undefined ||
       wildcardIndexes.length > 1 ||
       wildcardIndex !== segments.length - 1 ||
       wildcard.length === 1
