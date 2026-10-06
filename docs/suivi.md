@@ -33,7 +33,7 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| HTTP-01 | Erreurs typées + Problem Details RFC 9457 | Statuts connus, erreur inconnue expurgée, headers contractuels et tests pipeline | À faire |
+| HTTP-01 | Erreurs typées + Problem Details RFC 9457 | Statuts connus, erreur inconnue expurgée, headers contractuels et tests pipeline | En revue |
 | HTTP-02 | Stabiliser matching et composition middleware | Collisions, doublons, 404/405/HEAD, URL invalide, ordre et double `next` testés | À faire |
 | TEST-02 | Harnais d'application en mémoire et overrides DI | Même pipeline que serveur, ressources fermées en succès/échec, exemple testé | À faire |
 | VAL-01 | Validation Standard Schema avec inférence | Body/query/params/headers ; JSON invalide, 413/415, coercitions et tests de types | À faire |
@@ -102,6 +102,12 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 - Le détenteur des droits confirme que Stele est du code original et autorise sa distribution sous licence MIT.
 - `packages/core/LICENSE` est présent et inclus dans l'archive qualifiée ; LEGAL-01 est terminé sur cette déclaration du détenteur des droits.
 - Tous les tickets G0 sont terminés. La publication sur un registry et la qualification production relèvent des gates suivants.
+
+### 2026-10-06 — Démarrage G1 avec HTTP-01
+
+- `HttpError` expose un contrat public typé avec statut 4xx/5xx, URI de type, titre, détail public, code stable et headers additionnels.
+- `HttpErrorInterceptor` rend les erreurs typées et inconnues au format Problem Details RFC 9457, impose les headers contractuels et n'expose jamais le message d'une erreur inconnue.
+- Les tests couvrent le pipeline router/middleware, les statuts invalides, les erreurs connues, le fallback Bun et l'expurgation. HTTP-01 passe en revue.
 
 ### 2026-10-05 — Revue produit et rebaseline documentaire
 
