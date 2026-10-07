@@ -1,6 +1,6 @@
 # Production : conditions de qualification
 
-> Checklist cible, pas certification. Au 5 octobre 2026, aucune qualification production n'est établie. Voir les blocages dans l'[audit](./audit.md).
+> Checklist cible, pas certification. Au 7 octobre 2026, G0 est réaccepté sur a7654c7 (Bun 1.4.2/macOS arm64), mais aucune qualification production n'est établie. Voir les risques actuels dans l'[évaluation de maturité](./evaluation-marche.md) et le [suivi](./suivi.md), distincts de l'audit historique.
 
 ## Responsabilités
 

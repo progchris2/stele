@@ -73,4 +73,4 @@ Chaque proposition doit préciser : utilisateur, problème, comportement public,
 
 ## Prochaine étape
 
-Livrer le jalon G0 du [suivi](./suivi.md), puis faire essayer une application générée à des utilisateurs Bun externes. Réviser ce cadrage à partir des retours, pas d'une liste de fonctionnalités concurrentes.
+G0 est réaccepté sur a7654c7 pour les artefacts locaux. Prioriser DI-02/LIFE-01 et compléter le parcours G1 du [suivi](./suivi.md), puis faire essayer une application générée à des utilisateurs Bun externes. Réviser ce cadrage à partir des retours, pas d'une liste de fonctionnalités concurrentes.

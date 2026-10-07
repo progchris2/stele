@@ -1,12 +1,12 @@
 # Suivi produit et gates — Stele
 
-> Rebaseline du 5 octobre 2026, actualisée le 7 octobre 2026. « Présent dans le code » n'est pas « livré ». G0, clôturé le 6 octobre puis rouvert après régression, est en attente de réacceptation : les blocages d'exports, tests et types ont été corrigés et les validations core/scaffolds sont vertes. Voir l'[évaluation de maturité et marché](./evaluation-marche.md) pour le verdict, les preuves et les critères de progression.
+> Rebaseline du 5 octobre 2026, actualisée le 7 octobre 2026. « Présent dans le code » n'est pas « livré ». G0, clôturé le 6 octobre puis rouvert après régression, est réaccepté sur a7654c7 après qualification complète depuis clone propre (Bun 1.4.2, macOS arm64). Cette acceptation porte sur l'autonomie locale des artefacts, pas sur la publication registry ni la production. Voir l'[évaluation de maturité et marché](./evaluation-marche.md) pour le verdict, les preuves et les critères de progression.
 
 ## Tableau de décision
 
 | Gate | Résultat utilisateur | Statut | Prérequis |
 |---|---|---|---|
-| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | En attente de réacceptation : exports, tests, types et smokes core/scaffolds verts | Aucun |
+| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | Accepté sur a7654c7 : clone propre, archives core/CLI et binaire qualifiés | Aucun |
 | G1 — Contrats HTTP | Construire et tester une API prévisible | À faire | G0 |
 | G2 — Qualification | Déployer, diagnostiquer et arrêter sous panne | À qualifier | G1 |
 | G3 — Beta communauté | Contribuer et migrer sans aide privée | À faire | G0–G2 |
@@ -18,14 +18,14 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | En revue : imports corrigés et contrôle d'autonomie réussi |
-| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | En revue : installation frozen depuis clone propre, tests/types et smokes réussis sur e9dacb4 |
-| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | En revue : Kernel/Server alignés, archive et smokes indépendants réussis |
-| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | En revue : tests de composition corrigés ; suite complète verte |
-| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | En revue : binaire installé depuis archive, templates base/module, refus de cible existante, HTTP et signaux vérifiés |
+| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | Accepté : contrôle d'autonomie et consommateurs indépendants sur a7654c7 |
+| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | Accepté : installation frozen, tests/types et smokes depuis clone propre sur a7654c7 |
+| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | Accepté : exports, archives, licences et smokes indépendants sur a7654c7 |
+| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | Accepté : suite core/CLI et intégrations autonomes vertes sur a7654c7 |
+| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | Accepté : binaire empaqueté, templates, refus d'écrasement, HTTP/signaux et tests d'échec d'installation sur a7654c7 |
 | LEGAL-01 | Confirmer provenance et licence du code extrait | Ayants droit confirmés et LICENSE présent dans archives | Terminé |
 | DI-01 | Garantir singleton concurrent et remplacement du provider | Factory appelée une fois pour résolutions simultanées ; politique de remplacement testée ; échec et retry définis | Terminé |
-| DI-02 | Garantir les cycles concurrents et le nettoyage des acquisitions tardives | Cycle entre racines simultanées rejeté sans blocage ; dispose/réinscription pendant factory : ownership et fermeture testés | À faire |
+
 | SRV-01 | Rendre start/stop transactionnels et sérialisés | Port métriques occupé : aucun listener principal laissé ouvert ; start concurrent et stop pendant start testés | Terminé |
 
 **Gate G0 :** une application indépendante peut installer, importer, démarrer, répondre et s'arrêter avec les seuls packages déclarés. Le smoke doit utiliser les artefacts candidats, pas des liens workspace.
@@ -49,6 +49,7 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
+| DI-02 | Garantir les cycles concurrents et le nettoyage des acquisitions tardives | Cycle entre racines simultanées rejeté sans blocage ; dispose/réinscription pendant factory : ownership et fermeture testés | À faire |
 | LIFE-01 | Ownership unique et rollback start/stop | Démarrage partiel, arrêt répété, erreurs multiples, ordre inverse et concurrence start/start/start-stop testés ; cleanup DI relié au propriétaire applicatif | À qualifier |
 | LIFE-02 | Readiness réelle, récupération et budgets | Faux pendant startup/drain, 503 en panne, récupération, probes bornées | À qualifier |
 | LIFE-03 | Annulation et drain sur réseau réel | SIGTERM/SIGINT en processus enfant, requête lente/stream, dépassement de budget et timer nettoyé | À qualifier |
@@ -83,6 +84,15 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 **Gate stable :** aucun P0 ouvert, G0–G3 acceptés, API publique revue, stratégie de migration et maintien explicite. Une version 1.0 ne suit pas automatiquement une liste de fonctionnalités cochée.
 
 ## Journal et preuves
+
+### 2026-10-07 — Réacceptation G0 sur candidate commitée
+
+- Confirmation utilisateur complétée par une vérification agent depuis un clone `--no-local` temporaire sans node_modules, sur **a7654c7e2495c4643746535e345e7a6e4bdc4632**, Bun 1.4.2, macOS arm64.
+- Commandes réussies : `bun install --frozen-lockfile`, `bun run test` (148/148, 21 fichiers), `bun run typecheck`, `bun run packages/core/scripts/verify-package.ts`, `bun run packages/create-stele/scripts/verify-scaffold.ts --packed-cli`. Tous les codes de sortie sont 0 ; copie temporaire nettoyée.
+- Revue des preuves : imports publics et contrôle des sources privées, contenu/licences des archives, consommateurs hors workspace, identité Kernel/Server, binaire CLI installé, génération base/module, refus de cible existante, typecheck, HTTP et signaux vérifiés. L'échec d'installation est couvert séparément par les tests CLI de la suite.
+- PKG-01/02/03, TEST-01 et CLI-01 acceptés ; LEGAL-01, DI-01 et SRV-01 conservent leur acceptation antérieure sur leur périmètre. **G0 réaccepté pour l'autonomie des artefacts locaux.**
+- DI-02 est classé sous G2 avec LIFE-01 : extension de qualification concurrence/ownership, distincte du singleton nominal DI-01. Aucun de ces risques n'est déclaré corrigé ; DI-02/LIFE-01 sont la prochaine priorité technique.
+- Limites inchangées : pas de publication registry, parcours npx/bunx registry ou npm/pnpm non qualifiés, aucune matrice multi-plateforme ni qualification production. Les preuves antérieures restent historiques ; les statuts courants sont ceux des tableaux.
 
 ### 2026-10-07 — Qualification du binaire CLI empaqueté
 

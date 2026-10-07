@@ -2,6 +2,14 @@
 
 > Dernière évaluation : **7 octobre 2026**. Référence de décision évolutive, fondée sur la documentation, le code présent et les validations locales. Les IDs et statuts de livraison restent exclusivement dans [suivi.md](./suivi.md).
 
+## État courant — G0 réaccepté
+
+Qualification finale sur **a7654c7e2495c4643746535e345e7a6e4bdc4632**, depuis clone propre, avec Bun 1.4.2 sur macOS arm64 : installation frozen, 148/148 tests, typecheck des deux packages, archive core et binaire CLI empaqueté réussis. G0 est réaccepté pour l'autonomie locale des artefacts. Publication registry, autres plateformes et production restent non qualifiées. Prochaine priorité : DI-02/LIFE-01, puis parcours G1 complet.
+
+## Historique des vérifications intermédiaires
+
+Les paragraphes suivants décrivent les états successifs avant la réacceptation finale ; ils ne constituent pas le statut courant.
+
 **Mise à jour après correction de la composition, le 7 octobre :** les 10 tests de composition passent. La suite complète donne désormais 147 réussites et 1 échec sur 148 tests (`@stele/core/server`). Le typecheck reste bloqué par les imports Server absents dans l'entrée publique et le harnais. Les imports privés et le type logger de composition ont été corrigés ; les routes health/documentation ne sont plus ajoutées implicitement. La baseline ci-dessous conserve les résultats de l'évaluation initiale ; voir le journal du suivi pour les nouvelles preuves. G0 reste rouvert.
 
 **Dernière mise à jour technique, le 7 octobre — Kernel/Server :** les noms canoniques et les alias de compatibilité sont alignés. Les 148 tests et le typecheck des deux packages passent. Le smoke de l'archive core et les smokes des scaffolds base/module passent hors workspace. Le blocage Server/Kernel est corrigé ; les constats et baselines ci-dessous restent historiques, et les risques de lifecycle/ownership ainsi que la qualification production restent ouverts. Voir le journal du suivi pour les commandes et preuves.
@@ -14,7 +22,7 @@
 
 **La vision est pertinente, mais l'implémentation actuelle n'est pas encore au niveau d'une adoption professionnelle autonome en production.** Stele est un prototype technique avancé à consolider avant une alpha publique fiable.
 
-Les fondations sont réelles : DI asynchrone, routing, modules, traitement d'erreurs, ressources, readiness, métriques et scaffolder. Le frein principal n'est pas le nombre de fonctionnalités : c'est l'écart entre garanties annoncées et comportements démontrés, notamment sur l'API distribuée, la concurrence du lifecycle et la propriété des ressources.
+Les fondations sont réelles : DI asynchrone, routing, modules, traitement d'erreurs, ressources, readiness, métriques et scaffolder. Le frein principal n'est pas le nombre de fonctionnalités : c'est l'écart entre garanties annoncées et comportements démontrés, désormais sur la concurrence du lifecycle, la propriété des ressources et le parcours HTTP validé/typé. Le blocage de l'API distribuée a été corrigé et son autonomie locale est qualifiée.
 
 Cette évaluation n'est ni une étude d'adoption du marché, ni un benchmark concurrentiel, ni une certification de sécurité. Les risques issus de lecture statique sont distingués des échecs exécutés.
 
@@ -33,7 +41,7 @@ Bun-native, modules et DI ne sont pas des différences suffisantes isolément. L
 
 Comparaison qualitative de positionnements, sans audit des versions actuelles des concurrents ni affirmation de supériorité. Bun-only réduit le public accessible ; il doit rester un choix explicite, pas une compatibilité Node implicite.
 
-## Baseline vérifiée — 2026-10-07
+## Baseline initiale historique — 2026-10-07
 
 Commandes exécutées depuis la racine du dépôt :
 
@@ -47,7 +55,7 @@ Les échecs de tests concernent l'autonomie des entrées publiques et la composi
 
 La distribution de TypeScript source pour Bun est un choix valide ; une compilation n'est pas obligatoire. En revanche, les commandes annoncées doivent fonctionner ou être retirées explicitement du parcours.
 
-**La clôture G0 rapportée le 6 octobre est une preuve historique, pas une garantie sur l'état actuel.** Les validations du 7 octobre imposent sa réouverture, sans invalider rétroactivement les résultats antérieurs.
+La baseline initiale a imposé la réouverture de G0 sans invalider les résultats du 6 octobre. Après corrections et qualification complète sur a7654c7, G0 est réaccepté ; ces échecs ne décrivent plus l'état courant.
 
 ## Forces observées
 
@@ -62,14 +70,14 @@ La distribution de TypeScript source pour Bun est un choix valide ; une compilat
 | Domaine | État actualisé au 7 octobre | Suivi | Preuves obtenues ou attendues |
 |---|---|---|---|
 | API publique et archive | Blocage corrigé et vérifié : exports canoniques Kernel et alias Server alignés ; `kernel.ts` et harnais public inclus, tests internes exclus | PKG-03 | Imports publics testés ; archive core installée, typecheckée et exercée hors workspace ; templates base/module validés depuis archive |
-| Extraction et typage | Blocages corrigés et vérifiés : imports de composition relatifs, types Kernel/logger cohérents, attentes métier remplacées par modules injectés | PKG-01, PKG-02, TEST-01 | 148/148 tests et typecheck des deux packages verts ; contrôle d'imports privés réussi. Installation frozen depuis clone propre et smokes core/scaffolds réussis sur e9dacb4 avec Bun 1.4.2 (macOS arm64) ; revue finale encore nécessaire |
+| Extraction et typage | Blocages corrigés et vérifiés : imports de composition relatifs, types Kernel/logger cohérents, attentes métier remplacées par modules injectés | PKG-01, PKG-02, TEST-01 | 148/148 tests et typecheck des deux packages verts ; contrôle d'imports privés réussi. Installation frozen et qualification complète core/CLI depuis clone propre sur a7654c7 ; revue G0 achevée |
 | Lifecycle concurrent | Lecture statique : le composite peut retourner d'un second start avant la fin du premier ; composition non sérialisée de bout en bout | LIFE-01 | Tests start/start, start/stop et propagation du même échec à tous les appelants |
 | Ownership DI | Lecture statique : cycle entre deux résolutions racines concurrentes et acquisition terminant après dispose non couverts | DI-02, LIFE-01 | Tests dédiés, absence de blocage et fermeture de chaque ressource acquise |
 | Validation et inférence | Parcours complet params/query/body validés et types inférés non livré | VAL-01, TYPE-01 | Exemple consommateur et assertions de compilation |
 | Contrats HTTP | Validation YAML partielle ; payload systématique incompatible avec statuts sans corps comme 204 | HTTP-02 | Rejet de configuration invalide au chargement et tests des réponses sans corps |
 | Annulation et drain | Reconstruction de Request avec corps sans conservation du signal ; timeout ne signifie pas annulation | LIFE-03 | Tests réseau client lent, déconnexion, stream et opération tardive |
 | Observabilité | Métriques orientées OIDC ; logs production parfois trop pauvres ; erreurs précoces non uniformes | OBS-01, OBS-02, SEC-01 | Corrélation de bout en bout avec champs sûrs et cardinalité bornée |
-| Distribution et maintenance | Commandes documentées non raccordées, CI non trouvée, archive CLI et versions Bun à qualifier | CLI-01, CI-01, REL-01 | Gates automatisés sur artefacts et matrice de support explicite |
+| Distribution et maintenance | Archives core/CLI qualifiées localement sur Bun 1.4.2/macOS arm64 ; automatisation CI, matrice de support et publication registry restent à préparer | CLI-01, CI-01, REL-01 | Gates automatisés sur artefacts et matrice de support explicite |
 
 Les risques statiques de concurrence et de fuite n'ont pas été reproduits par de nouveaux tests pendant cette évaluation. L'absence d'authentification, d'ORM ou de WebSockets natifs n'est pas en soi une vulnérabilité ni un obstacle : des intégrations explicites peuvent être préférables à un core plus large.
 
@@ -79,13 +87,13 @@ Les risques statiques de concurrence et de fuite n'ont pas été reproduits par 
 |---|---|
 | Expérimentation personnelle | Adapté avec corrections et ruptures acceptées |
 | Pilote accompagné | Envisageable : blocage de l'API publique corrigé ; limites de lifecycle/ownership à accepter explicitement |
-| Alpha publique autonome | Validations core et scaffolds vertes ; binaire CLI installé depuis archive vérifié ; réacceptation globale de G0 encore nécessaire |
+| Alpha publique autonome | Validations core et scaffolds vertes ; binaire CLI installé depuis archive vérifié ; G0 accepté pour les artefacts locaux, publication/support public encore à préparer |
 | API métier critique en production | Non recommandé actuellement |
 | Alternative généraliste établie | Trop tôt : valeur utilisateur et maintenance non démontrées |
 
 ## Ordre de progression
 
-1. **Rétablir un produit consommable** : exports, archive, imports, templates, commandes et baseline ; qualifier core et CLI hors workspace.
+1. **Préserver l'autonomie acquise** : maintenir les preuves G0 et automatiser tests/qualification des artefacts pour éviter les régressions.
 2. **Prouver la différenciation** : lifecycle sérialisé, ownership unifié, cycles DI concurrents, annulation et acquisitions tardives.
 3. **Achever le parcours développeur** : route TypeScript validée et inférée, erreurs cohérentes, overrides DI et tests fidèles.
 4. **Qualifier l'exploitation** : charge, pannes, récupération, logs, métriques, déploiement et rollback.
@@ -104,4 +112,4 @@ Reporter les extensions qui n'améliorent pas ces parcours. Une version plus pet
 5. Aligner les README et guides publics sur le nouvel état. Ne pas déclarer production-ready sur la seule base de tests unitaires verts.
 6. Consigner les retours des pilotes sans confondre objectifs d'adoption et résultats obtenus.
 
-**Prochaine revue :** après correction des blocages G0 et nouvelle qualification des artefacts. Aucune date de livraison engagée.
+**Prochaine revue :** après traitement de DI-02/LIFE-01 et progression du parcours G1. Aucune date de livraison engagée.

@@ -2,7 +2,7 @@
 
 > A minimal, modular HTTP framework for [Bun](https://bun.sh).
 
-**Statut au 7 octobre 2026 : gate G0 en attente de réacceptation, socle 0.1.0 non qualifié production.** Le blocage Server/Kernel est corrigé : 148 tests, typecheck des deux packages, smoke d'archive core et smokes des scaffolds hors workspace réussissent. La qualification globale de G0 et la production restent à accepter. Voir l'[évaluation de maturité et marché](./docs/evaluation-marche.md) et le [suivi](./docs/suivi.md) avant installation ou déploiement.
+**Statut au 7 octobre 2026 : gate G0 réaccepté sur a7654c7, socle 0.1.0 non qualifié production.** Installation frozen depuis clone propre, 148 tests, typecheck, archive core et binaire CLI empaqueté sont qualifiés sur Bun 1.4.2/macOS arm64. Publication registry, autres plateformes et qualification production restent à réaliser. Voir l'[évaluation de maturité et marché](./docs/evaluation-marche.md) et le [suivi](./docs/suivi.md) avant installation ou déploiement.
 
 ```
 🗿 create-stele
@@ -128,7 +128,10 @@ bun install
 bun run test
 
 # Qualification de l'archive core
-bun run test:package
+bun run packages/core/scripts/verify-package.ts
+
+# Qualification du binaire CLI empaqueté et des deux templates
+bun run packages/create-stele/scripts/verify-scaffold.ts --packed-cli
 
 # Utilisation non interactive du CLI
 bun run packages/create-stele/bin/create-stele.ts my-app \

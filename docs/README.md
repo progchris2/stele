@@ -26,6 +26,6 @@
 
 ## Mise à jour
 
-À chaque changement public : corriger le guide concerné, joindre les preuves, mettre à jour le ticket du suivi et publier la migration si nécessaire. À chaque revue de maturité ou candidate de release, actualiser l'[évaluation marché](./evaluation-marche.md) selon son protocole ; conserver les résultats antérieurs dans le journal du suivi. Les validations du 7 octobre 2026 rouvrent G0 : son ancienne clôture ne qualifie pas l'état actuel.
+À chaque changement public : corriger le guide concerné, joindre les preuves, mettre à jour le ticket du suivi et publier la migration si nécessaire. À chaque revue de maturité ou candidate de release, actualiser l'[évaluation marché](./evaluation-marche.md) selon son protocole ; conserver les résultats antérieurs dans le journal du suivi. Après régression et correction, G0 est réaccepté sur a7654c7 : clone propre et artefacts core/CLI qualifiés sur Bun 1.4.2/macOS arm64. Les résultats historiques ne remplacent pas les tableaux courants du suivi.
 
 Vérification minimale : `bun run test`, `bun run typecheck`, puis smoke des exemples modifiés. Ces commandes ne prouvent pas seules la qualification production.

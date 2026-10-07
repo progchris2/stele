@@ -12,9 +12,9 @@ bun run test
 bun run typecheck
 ```
 
-La baseline actuelle est incomplète : les erreurs constatées sont dans l'[audit](./audit.md). Ne pas contourner un échec en installant localement une dépendance non déclarée sans corriger le manifest.
+La baseline sur a7654c7 est verte depuis clone propre : 148 tests, types et qualification des archives core/CLI réussis avec Bun 1.4.2/macOS arm64. G0 est réaccepté ; voir le [suivi](./suivi.md) pour les preuves et limites. Ne pas contourner un échec en installant localement une dépendance non déclarée sans corriger le manifest.
 
-Le dépôt fourni ne contient ni `.git`, ni CI, ni guide de contribution racine. L'URL GitHub présente dans le template n'a pas été vérifiée ; ne pas la traiter comme canal de support officiel.
+Le dépôt est versionné ; la qualification courante ne prouve pas l'existence d'une CI de release ni d'un guide de contribution racine opérationnel. L'URL GitHub présente dans le template n'a pas été vérifiée ; ne pas la traiter comme canal de support officiel.
 
 ## Proposition de contribution
 
@@ -55,9 +55,9 @@ Créer `SECURITY.md` avec un canal privé réellement surveillé, versions suppo
 
 Définir le propriétaire des accès registry, protéger les releases et documenter récupération des comptes. Activer publication avec provenance lorsque l'infrastructure le permet et tester ce mécanisme.
 
-Avant toute distribution : ajouter un fichier LICENSE après confirmation des ayants droit et de l'origine du code extrait. La mention MIT du manifest ne suffit pas à établir les droits sur toutes les sources.
+La provenance originale et l'autorisation MIT sont confirmées dans le suivi ; les archives core et CLI contiennent leur LICENSE. Toute nouvelle source ou dépendance doit conserver une provenance et des droits de distribution vérifiables.
 
-Un audit de dépendances complète la revue des flux et des logs ; il ne garantit pas l'absence de vulnérabilités. Le core dépend actuellement de bibliothèques runtime absentes de son manifest : régler cela avant l'audit d'une archive.
+Un audit de dépendances complète la revue des flux et des logs ; il ne garantit pas l'absence de vulnérabilités. Les dépendances runtime du core sont déclarées et l'installation indépendante est qualifiée. L'audit des dépendances et de leurs licences transitives reste à réaliser avant publication registry.
 
 ## Gouvernance proposée
 

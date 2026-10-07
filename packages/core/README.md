@@ -4,7 +4,7 @@
 
 Stele est la structure centrale d'une plante — le tube conducteur invisible qui achemine tout. Ce framework applique la même philosophie : un noyau solide, sans superflu, qui achemine les requêtes de l'entrée jusqu'au handler, avec des primitives de cycle de vie et d'exploitation à consolider.
 
-**État 0.1.0 : non qualifié production.** Le noyau n'importe plus de sources applicatives et une archive candidate s'installe, se type et exécute un smoke HTTP hors workspace. Le lifecycle sous panne et la publication registry restent à qualifier. Voir l'[audit](../../docs/audit.md), les [contrats cibles](../../docs/contrats-framework.md) et les [gates](../../docs/suivi.md).
+**État 0.1.0 : G0 réaccepté sur a7654c7 (Bun 1.4.2/macOS arm64), non qualifié production.** Le noyau n'importe plus de sources applicatives et une archive candidate s'installe, se type et exécute un smoke HTTP hors workspace. Le lifecycle sous panne et la publication registry restent à qualifier. Voir l'[audit](../../docs/audit.md), les [contrats cibles](../../docs/contrats-framework.md) et les [gates](../../docs/suivi.md).
 
 ## Features
 
@@ -208,7 +208,8 @@ Le serveur ne possède pas les handlers de signaux du processus ; l'application 
 ## Qualification de l'archive
 
 ```bash
-bun run test:package
+# Depuis la racine du dépôt
+bun run packages/core/scripts/verify-package.ts
 ```
 
 Cette commande construit l'archive, contrôle sa liste de fichiers, l'installe dans une application temporaire hors workspace, lance son typecheck puis un smoke HTTP.

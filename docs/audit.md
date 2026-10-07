@@ -2,7 +2,7 @@
 
 > Revue du 5 octobre 2026. Cible : dépôt local, core et create-stele. Diagnostic documentaire et produit, sans correction du runtime. Les versions sont celles des manifests, pas une preuve de publication.
 >
-> **Mise à jour du 6 octobre 2026 :** ce document reste le constat historique initial. Les blocages G0 listés ci-dessous sont corrigés et qualifiés dans le [suivi](./suivi.md) ; la provenance originale et l'autorisation MIT ont été confirmées par le détenteur des droits.
+> **Mise à jour du 7 octobre 2026 :** ce document reste le constat historique initial. Après régression et correction, G0 est réaccepté sur a7654c7 : qualification depuis clone propre et archives core/CLI avec Bun 1.4.2/macOS arm64. Les résultats rouges et recommandations ci-dessous ne décrivent pas tous l'état courant ; consulter le [suivi](./suivi.md) et l'[évaluation de maturité](./evaluation-marche.md). Provenance originale et autorisation MIT confirmées ; production non qualifiée.
 
 ## Verdict Product Owner
 
