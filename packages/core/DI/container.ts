@@ -7,7 +7,7 @@ export type Provider<T> = (resolver: Resolver) => T | Promise<T>;
 
 export type ProviderOptions<T = unknown> = {
   singleton?: boolean | undefined;
-  /** Appelé par container.dispose(), uniquement pour les singletons déjà créés. */
+  /** Nettoie chaque singleton acquis, même si son provider a été remplacé. */
   dispose?: (instance: T) => void | Promise<void>;
 };
 
@@ -37,6 +37,8 @@ export class Container {
   private readonly entries = new Map<string, Entry>();
   private readonly singletons = new Map<string, Promise<unknown>>();
   private readonly disposers: Array<() => void | Promise<void>> = [];
+  private readonly acquisitions = new Set<Promise<unknown>>();
+  private readonly dependencies = new Map<Promise<unknown>, Set<Promise<unknown>>>();
 
   forServices<Services>(): ServiceContainer<Services> {
     return {
@@ -65,6 +67,7 @@ export class Container {
   }
 
   async dispose(): Promise<void> {
+    await Promise.allSettled([...this.acquisitions]);
     const disposers = this.disposers.splice(0).reverse();
     this.singletons.clear();
 
@@ -99,27 +102,52 @@ export class Container {
 
     const childPath = [...path, key];
     const resolver: Resolver = {
-      resolve: <U>(dep: string) => this.resolveWithPath<U>(dep, childPath),
+      resolve: <U>(dep: string) => {
+        const dependency = this.resolveWithPath<U>(dep, childPath);
+        if (this.reaches(dependency, pending)) {
+          return Promise.reject(new Error(`Circular dependency: ${[...childPath, dep].join(" -> ")}`));
+        }
+        this.dependencies.get(pending)?.add(dependency);
+        return dependency;
+      },
       has: (dep) => this.has(dep),
     };
 
     const pending = Promise.resolve().then(() => entry.provider(resolver)) as Promise<T>;
 
-    if (entry.options.singleton === false) return pending;
-
-    this.singletons.set(key, pending);
+    this.dependencies.set(pending, new Set());
+    const singleton = entry.options.singleton !== false;
+    if (singleton) {
+      this.singletons.set(key, pending);
+      this.acquisitions.add(pending);
+    }
     pending.then(
       (instance) => {
-        // Ignorer si le provider a été ré-enregistré entre-temps.
-        if (this.singletons.get(key) !== pending) return;
+        this.dependencies.delete(pending);
+        this.acquisitions.delete(pending);
         const { dispose } = entry.options;
-        if (dispose) this.disposers.push(() => dispose(instance));
+        if (singleton && dispose) this.disposers.push(() => dispose(instance));
       },
       () => {
+        this.dependencies.delete(pending);
+        this.acquisitions.delete(pending);
         // Ne pas mettre un échec en cache.
         if (this.singletons.get(key) === pending) this.singletons.delete(key);
       },
     );
     return pending;
+  }
+
+  private reaches(from: Promise<unknown>, target: Promise<unknown>): boolean {
+    const visited = new Set<Promise<unknown>>();
+    const queue = [from];
+    while (queue.length > 0) {
+      const current = queue.pop()!;
+      if (current === target) return true;
+      if (visited.has(current)) continue;
+      visited.add(current);
+      queue.push(...(this.dependencies.get(current) ?? []));
+    }
+    return false;
   }
 }

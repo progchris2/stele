@@ -612,7 +612,7 @@ describe("Feature: Container", () => {
       expect(factory).toHaveBeenCalledTimes(2);
     });
 
-    it("does not dispose a stale instance replaced while in flight", async () => {
+    it("retains ownership of a stale instance replaced while in flight", async () => {
       const container = new Container();
       const gate = deferred<string>();
       const staleDispose = vi.fn();
@@ -620,12 +620,19 @@ describe("Feature: Container", () => {
       const stale = container.resolve("value");
       await Promise.resolve();
 
-      container.register("value", () => "new");
+      const currentDispose = vi.fn();
+      container.register("value", () => "new", { dispose: currentDispose });
+      expect(await container.resolve("value")).toBe("new");
       gate.resolve("old");
-      await stale;
+      expect(await stale).toBe("old");
+      expect(await container.resolve("value")).toBe("new");
       await container.dispose();
 
-      expect(staleDispose).not.toHaveBeenCalled();
+      expect(staleDispose).toHaveBeenCalledExactlyOnceWith("old");
+      expect(currentDispose).toHaveBeenCalledExactlyOnceWith("new");
+      await container.dispose();
+      expect(staleDispose).toHaveBeenCalledOnce();
+      expect(currentDispose).toHaveBeenCalledOnce();
     });
   });
 
