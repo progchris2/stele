@@ -94,10 +94,10 @@ main.ts                    # Entry point
 `,
 
   // ── main.ts (base) ────────────────────────────────────────────────────────
-  "main-base.ts": () => `import { HealthModule, Server } from "@stele/core";
+  "main-base.ts": () => `import { HealthModule, Kernel } from "@stele/core";
 
 const health = new HealthModule();
-const server = new Server({
+const server = new Kernel({
   routeHandlers: await health.getRouteHandlers(),
 });
 let stopping: Promise<void> | undefined;
@@ -124,7 +124,7 @@ await server.start();
   "main-module.ts": () => `import {
   CompositeApplicationModule,
   HealthModule,
-  Server,
+  Kernel,
 } from "@stele/core";
 import { HelloModule } from "@app/modules/hello/hello.module";
 
@@ -132,7 +132,7 @@ const app = new CompositeApplicationModule([
   new HealthModule(),
   new HelloModule(),
 ]);
-const server = new Server({
+const server = new Kernel({
   routeHandlers: await app.getRouteHandlers(),
 });
 let stopping: Promise<void> | undefined;

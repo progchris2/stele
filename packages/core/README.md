@@ -31,25 +31,29 @@ bun add @stele/core
 ## Quick Start
 
 ```ts
-import { Server } from "@stele/core";
+import { Kernel } from "@stele/core";
 
-const server = new Server();
+const server = new Kernel();
 await server.start();
 // Server started on 0.0.0.0:4444
 ```
+
+### Compatibilité Server / Kernel
+
+`Kernel`, `createKernelApp`, `KernelApp` et `KernelOptions` sont les noms canoniques, disponibles depuis `@stele/core` et `@stele/core/kernel`. Les anciens noms `Server`, `createServerApp`, `ServerApp` et `ServerOptions`, ainsi que le sous-chemin `@stele/core/server`, restent des alias de compatibilité vers la même implémentation.
 
 ### Avec des modules
 
 Extrait de composition des handlers, pas orchestration complète : les ressources doivent être démarrées et fermées par un propriétaire unique. Le cycle start/stop et les signaux doivent être qualifiés avant déploiement.
 
 ```ts
-import { Server, CompositeApplicationModule } from "@stele/core";
+import { Kernel, CompositeApplicationModule } from "@stele/core";
 import { MyModule } from "./my-module";
 
 const app = new CompositeApplicationModule([new MyModule()]);
 const handlers = await app.getRouteHandlers();
 
-const server = new Server({ routeHandlers: handlers });
+const server = new Kernel({ routeHandlers: handlers });
 await server.start();
 ```
 
@@ -139,7 +143,7 @@ const body = await withTestApplication(
 
 ```
 @stele/core
-├── server.ts                   # Server + createServerApp
+├── kernel.ts                   # Kernel + createKernelApp
 ├── index.ts                    # Public API
 ├── DI/
 │   ├── container.ts            # Container async DI
@@ -196,7 +200,7 @@ Toutes les valeurs sont lues depuis `process.env` par défaut :
 - Les résolutions simultanées d'un singleton partagent une seule factory.
 - Une factory rejetée n'est pas mise en cache et peut être retentée.
 - Réenregistrer un provider invalide son singleton. Une ancienne résolution déjà en cours peut encore répondre à son appelant, mais ne remplace jamais la nouvelle valeur.
-- Les appels concurrents à `Server.start()` et `Server.stop()` sont sérialisés. Un `stop()` demandé pendant le démarrage attend celui-ci, puis ferme les listeners.
+- Les appels concurrents à `Kernel.start()` et `Kernel.stop()` sont sérialisés. Un `stop()` demandé pendant le démarrage attend celui-ci, puis ferme les listeners.
 - Si le listener métriques échoue au démarrage, le listener HTTP principal est fermé avant propagation de l'erreur.
 
 Le serveur ne possède pas les handlers de signaux du processus ; l'application ou le scaffold reste l'orchestrateur de SIGTERM/SIGINT et de ses ressources.
