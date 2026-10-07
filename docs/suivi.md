@@ -84,6 +84,16 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 
 ## Journal et preuves
 
+### 2026-10-07 — Alignement Kernel et compatibilité Server
+
+- `Kernel`/`createKernelApp` et leurs types sont les noms canoniques ; ajout du sous-chemin `@stele/core/kernel`. Les noms Server et le sous-chemin `/server` restent des alias vers la même implémentation.
+- Alias Vitest corrigés, test d'autonomie renforcé sur l'identité des exports, templates et exemples migrés vers Kernel.
+- Harnais public conservé dans `testing/`, inclus dans l'archive ; whitelist DI/HTTP limitée aux sources pour exclure leurs tests imbriqués.
+- `bun run test` : 148 tests réussis sur 148, 21 fichiers réussis. `bun run typecheck` : les deux packages passent.
+- `bun run packages/core/scripts/verify-package.ts` : archive contrôlée, installation indépendante et frozen, typecheck et smoke HTTP réussis ; identité des alias Kernel/Server vérifiée hors workspace.
+- `bun run packages/create-stele/scripts/verify-scaffold.ts` : templates base/module typecheckés et smokes HTTP/signaux réussis depuis une archive candidate.
+- Ces preuves corrigent le blocage Server/Kernel ; G0 reste en attente de réacceptation globale et la qualification production n'est pas acquise.
+
 ### 2026-10-07 — Correction des tests et contrats de composition
 
 - Les tests de composition utilisent désormais des modules et ressources explicitement injectés, sans attentes implicites Prisma/Redis/OIDC/Swagger. Le rollback ferme la même ressource injectée ; l'idempotence séquentielle reste vérifiée.

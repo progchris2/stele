@@ -2,7 +2,7 @@
 
 > A minimal, modular HTTP framework for [Bun](https://bun.sh).
 
-**Statut au 7 octobre 2026 : gate G0 rouvert, socle 0.1.0 non qualifié production.** Les validations actuelles échouent sur les exports publics, certains tests et le typecheck core. Les smokes hors workspace du 6 octobre sont des preuves historiques, à renouveler après correction. Voir l'[évaluation de maturité et marché](./docs/evaluation-marche.md) et le [suivi](./docs/suivi.md) avant installation ou déploiement.
+**Statut au 7 octobre 2026 : gate G0 en attente de réacceptation, socle 0.1.0 non qualifié production.** Le blocage Server/Kernel est corrigé : 148 tests, typecheck des deux packages, smoke d'archive core et smokes des scaffolds hors workspace réussissent. La qualification globale de G0 et la production restent à accepter. Voir l'[évaluation de maturité et marché](./docs/evaluation-marche.md) et le [suivi](./docs/suivi.md) avant installation ou déploiement.
 
 ```
 🗿 create-stele
@@ -72,7 +72,7 @@ curl http://localhost:4444/hello/stele
 
 ```
 packages/core/
-├── server.ts                    # Server (Bun.serve) + graceful shutdown
+├── kernel.ts                    # Kernel (Bun.serve) + graceful shutdown
 ├── index.ts                     # Public API
 ├── DI/
 │   ├── container.ts             # Container DI async
