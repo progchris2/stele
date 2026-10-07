@@ -127,11 +127,15 @@ import {
   Container,
   HealthModule,
   Logger,
+  Kernel,
+  Server,
+  createKernelApp,
   createServerApp,
   metrics,
   withDeadline,
 } from "@stele/core";
-import { createServerApp as createServerAppFromSubpath } from "@stele/core/server";
+import { Kernel as KernelFromSubpath, createKernelApp as createKernelAppFromSubpath } from "@stele/core/kernel";
+import { Server as ServerFromSubpath, createServerApp as createServerAppFromSubpath } from "@stele/core/server";
 import { IRouter } from "@stele/core/router";
 import type { ApplicationModule } from "@stele/core/modules";
 import type { LifecycleResource } from "@stele/core/resources";
@@ -143,7 +147,13 @@ import { Readiness } from "@stele/core/services/readiness";
 import { Container as ContainerFromSubpath } from "@stele/core/DI";
 
 const routeFile = new URL("./routes.yml", import.meta.url).pathname;
-const app = await createServerApp([routeFile]);
+if (Kernel !== Server || Kernel !== KernelFromSubpath || Kernel !== ServerFromSubpath) {
+  throw new Error("Kernel and Server compatibility exports differ");
+}
+if (createKernelApp !== createServerApp || createKernelApp !== createKernelAppFromSubpath || createKernelApp !== createServerAppFromSubpath) {
+  throw new Error("Application factory compatibility exports differ");
+}
+const app = await createKernelApp([routeFile]);
 const response = await app.fetch(new Request("http://localhost/archive"));
 if (response.status !== 200) throw new Error(\`Unexpected status: \${response.status}\`);
 const payload = await response.json() as { source?: string };

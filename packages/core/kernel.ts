@@ -10,6 +10,9 @@ export type KernelApp = {
   fetch: (req: Request) => Promise<Response>;
 };
 
+/** @deprecated Use KernelApp. */
+export type ServerApp = KernelApp;
+
 export type KernelOptions = {
   routesFilePaths?: string[];
   routeHandlers?: Record<string, Handler>;
@@ -24,6 +27,12 @@ export async function createKernelApp(
   const container = createApplicationContainer(routesFilePaths, routeHandlers);
   return container.resolve<KernelApp>("app");
 }
+
+/** @deprecated Use KernelOptions. */
+export type ServerOptions = KernelOptions;
+
+// Compatibility aliases share the implementation; no second lifecycle is introduced.
+export { Kernel as Server, createKernelApp as createServerApp };
 
 function startupNumber(
   config: ConfigService,

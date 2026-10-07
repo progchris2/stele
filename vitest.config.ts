@@ -16,7 +16,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@stele/core/server": path.resolve(root, "packages/core/server.ts"),
+      "@stele/core/kernel": path.resolve(root, "packages/core/kernel.ts"),
+      "@stele/core/server": path.resolve(root, "packages/core/kernel.ts"),
       "@stele/core/router": path.resolve(root, "packages/core/router/definitions.ts"),
       "@stele/core/modules": path.resolve(root, "packages/core/modules/application-module.ts"),
       "@stele/core/resources": path.resolve(root, "packages/core/resources/lifecycle.ts"),

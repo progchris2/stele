@@ -5,8 +5,8 @@
   "type": "module",
   "main": "./index.ts",
   "files": [
-    "DI",
-    "http",
+    "DI/*.ts",
+    "http/*.ts",
     "modules/*.ts",
     "resources",
     "router",
@@ -19,6 +19,7 @@
   ],
   "exports": {
     ".": "./index.ts",
+    "./kernel": "./kernel.ts",
     "./server": "./kernel.ts",
     "./router": "./router/definitions.ts",
     "./modules": "./modules/application-module.ts",
