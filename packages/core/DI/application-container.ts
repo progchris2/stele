@@ -21,7 +21,28 @@ export type ApplicationServices = {
 export type ApplicationContainerOptions = Readonly<{
   configService?: ConfigService;
   logger?: Logger;
+  /** Optional application-owned admission; omitted means dependency-only readiness. */
+  isReady?: () => boolean;
 }>;
+
+export function withApplicationAdmission(
+  handlers: Record<string, Handler>,
+  isReady?: () => boolean,
+): Record<string, Handler> {
+  const ready = handlers["health.ready"];
+  if (!isReady || !ready) return handlers;
+  const unavailable = () => Response.json({ status: "unavailable" }, {
+    status: 503, headers: { "Cache-Control": "no-store" },
+  });
+  return {
+    ...handlers,
+    "health.ready": async (request, context) => {
+      if (!isReady()) return unavailable();
+      const response = await ready(request, context);
+      return isReady() ? response : unavailable();
+    },
+  };
+}
 
 export function createApplicationContainer(
   routesFilePaths?: string[],
@@ -73,7 +94,7 @@ export function createApplicationContainer(
   );
   container.register<ApplicationServices["routeHandlers"]>(
     "routeHandlers",
-    () => routeHandlers,
+    () => withApplicationAdmission(routeHandlers, options.isReady),
   );
 
   container.register<ApplicationServices["routesLoader"]>(

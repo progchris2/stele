@@ -12,6 +12,8 @@ export type HealthModuleOptions = Readonly<{
   startupProbes?: readonly HealthProbe[];
   probeBudgetMs?: number;
   probeCacheMs?: number;
+  /** Application-owned admission state; defaults to dependency-only readiness. */
+  isReady?: () => boolean;
 }>;
 
 export class HealthModule implements ApplicationModule {
@@ -27,6 +29,7 @@ export class HealthModule implements ApplicationModule {
       options.readinessProbes ?? [],
       this.probeBudgetMs,
       options.probeCacheMs,
+      options.isReady,
     );
   }
 

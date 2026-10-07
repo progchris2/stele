@@ -18,6 +18,46 @@ async function invoke(handler: Handler | undefined) {
 }
 
 describe("HealthModule", () => {
+  it("uses instance-local admission without coupling liveness to startup or drain", async () => {
+    let admitted = false;
+    const probe = mock(() => undefined);
+    const handlers = await new HealthModule({
+      isReady: () => admitted,
+      readinessProbes: [probe],
+      probeCacheMs: 0,
+    }).getRouteHandlers();
+    expect((await invoke(handlers["health.ready"])).status).toBe(503);
+    expect((await invoke(handlers["health.live"])).status).toBe(200);
+    expect(probe).not.toHaveBeenCalled();
+    admitted = true;
+    expect((await invoke(handlers["health.ready"])).status).toBe(200);
+    admitted = false;
+    expect((await invoke(handlers["health.ready"])).status).toBe(503);
+    const independent = await new HealthModule().getRouteHandlers();
+    expect((await invoke(independent["health.ready"])).status).toBe(200);
+  });
+
+  it("bounds never-settling startup validation and hides mixed failures", async () => {
+    vi.useFakeTimers();
+    try {
+      const module = new HealthModule({
+        probeBudgetMs: 20,
+        startupProbes: [
+          () => { throw new Error("password=secret"); },
+          () => Promise.reject(new Error("private address")),
+          () => new Promise(() => {}),
+        ],
+      });
+      const result = expect(module.getResources()[0]!.start()).rejects.toThrow(
+        "Startup health validation failed",
+      );
+      await vi.advanceTimersByTimeAsync(20);
+      await result;
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("exposes liveness and readiness without application services", async () => {
     const probe = mock(async () => "ready");
     const handlers = await new HealthModule({

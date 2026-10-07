@@ -4,6 +4,7 @@ export type HealthProbe = () => unknown | Promise<unknown>;
 // operation coalesced until it settles, including across timed-out requests.
 export class BoundedProbe {
   private pending: Promise<boolean> | undefined;
+  private outcome: Promise<boolean> | undefined;
   private cached: { value: boolean; expires: number } | undefined;
 
   constructor(
@@ -23,22 +24,21 @@ export class BoundedProbe {
           () => false,
         );
       this.pending = operation;
-      void operation.then((value) => {
-        this.cached = { value, expires: Date.now() + this.cacheMs };
-        this.pending = undefined;
+      // Share one bounded outcome for the entire raw-operation lifetime.
+      // Retrying Promise.race after timeout would retain a new reaction on the
+      // still-pending operation (and allocate a new timer) for every caller.
+      this.outcome = new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => resolve(false), this.budgetMs);
+        void operation.then((value) => {
+          clearTimeout(timer);
+          this.cached = { value, expires: Date.now() + this.cacheMs };
+          this.pending = undefined;
+          this.outcome = undefined;
+          resolve(value);
+        });
       });
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      return await Promise.race([
-        this.pending,
-        new Promise<false>((resolve) => {
-          timer = setTimeout(() => resolve(false), this.budgetMs);
-        }),
-      ]);
-    } finally {
-      clearTimeout(timer);
-    }
+    return this.outcome!;
   }
 }
 
@@ -51,13 +51,22 @@ export class Readiness {
     probes: readonly HealthProbe[],
     budgetMs = 750,
     private readonly cacheMs = 250,
+    private readonly isReady: () => boolean = () => true,
   ) {
     this.probes = probes.map(
       (probe) => new BoundedProbe(probe, budgetMs, cacheMs),
     );
   }
 
-  check(): Promise<boolean> {
+  async check(): Promise<boolean> {
+    // Lifecycle withdrawal must bypass dependency caches and win over probes
+    // that were admitted before shutdown began.
+    if (!this.isReady()) return false;
+    const healthy = await this.checkDependencies();
+    return this.isReady() && healthy;
+  }
+
+  private checkDependencies(): Promise<boolean> {
     if (this.cached && this.cached.expires > Date.now())
       return Promise.resolve(this.cached.value);
     return (this.pending ??= Promise.all(
