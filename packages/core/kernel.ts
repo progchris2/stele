@@ -6,6 +6,9 @@ import type { Logger } from "./services/logger";
 import { withDeadline } from "./services/deadline";
 import { metrics, routeLabel } from "./services/metrics";
 
+import { getResponseWork } from "./http/response-work";
+export { trackResponseWork } from "./http/response-work";
+
 export type KernelApp = {
   fetch: (req: Request) => Promise<Response>;
 };
@@ -18,6 +21,8 @@ export type KernelOptions = {
   routeHandlers?: Record<string, Handler>;
   configService?: ConfigService;
   logger?: Logger;
+  /** Graceful HTTP drain budget; does not cancel non-cooperative handlers. */
+  shutdownTimeoutMs?: number;
 };
 
 export async function createKernelApp(
@@ -54,6 +59,10 @@ export class Kernel {
   private stopOperation: Promise<void> | undefined;
   private draining = false;
   private active = 0;
+  private readonly requests = new Set<AbortController>();
+  private readonly responseBodies = new Set<{ tracked: boolean; cancel(reason: unknown): Promise<void> }>();
+  private uncertainStreamWork = false;
+  private readonly shutdownTimeoutMs: number;
   private readonly routesFilePaths: string[] | undefined;
   private readonly routeHandlers: Record<string, Handler>;
   private readonly configService: ConfigService | undefined;
@@ -64,6 +73,10 @@ export class Kernel {
     this.routeHandlers = options.routeHandlers ?? {};
     this.configService = options.configService;
     this.logger = options.logger;
+    this.shutdownTimeoutMs = options.shutdownTimeoutMs ?? 10_000;
+    if (!Number.isSafeInteger(this.shutdownTimeoutMs) || this.shutdownTimeoutMs < 1) {
+      throw new Error("shutdownTimeoutMs must be a positive safe integer");
+    }
   }
 
   async start(): Promise<void> {
@@ -77,6 +90,9 @@ export class Kernel {
       return this.startOperation;
     }
 
+    if (this.hasPendingWork()) {
+      throw new Error("Cannot start while previous requests are still active");
+    }
     const operation = this.startInternal();
     this.startOperation = operation;
     const clear = () => {
@@ -86,6 +102,10 @@ export class Kernel {
     };
     void operation.then(clear, clear);
     return operation;
+  }
+
+  hasPendingWork(): boolean {
+    return this.active > 0 || this.uncertainStreamWork;
   }
 
   async stop(): Promise<void> {
@@ -160,10 +180,23 @@ export class Kernel {
         fetch: async (request, bunServer) => {
           if (this.draining) return new Response(null, { status: 503 });
           this.active += 1;
+          const cancellation = new AbortController();
+          this.requests.add(cancellation);
           metrics.active += 1;
           const started = performance.now();
           const route = routeLabel(request.url);
           let status = 500;
+          let retained = false;
+          let finished = false;
+          const finish = () => {
+            if (finished) return;
+            finished = true;
+            metrics.observe(route, status, (performance.now() - started) / 1000);
+            metrics.active -= 1;
+            this.requests.delete(cancellation);
+            this.active -= 1;
+          };
+          const signal = AbortSignal.any([request.signal, cancellation.signal]);
           bunServer.timeout(request, 10);
           try {
             const admitted = await this.admitRequest(
@@ -177,17 +210,13 @@ export class Kernel {
             if (admitted instanceof Response) {
               return admitted;
             }
-            const response = await app.fetch(admitted);
+            const response = await app.fetch(new Request(admitted, { signal }));
             status = response.status;
-            return response;
+            const result = this.retainResponse(response, signal, finish);
+            retained = true;
+            return result;
           } finally {
-            metrics.observe(
-              route,
-              status,
-              (performance.now() - started) / 1000,
-            );
-            metrics.active -= 1;
-            this.active -= 1;
+            if (!retained) finish();
           }
         },
         error(error) {
@@ -226,6 +255,70 @@ export class Kernel {
       }
       throw error;
     }
+  }
+
+  private retainResponse(response: Response, signal: AbortSignal, finish: () => void): Response {
+    const producer = getResponseWork(response);
+    if (!response.body) {
+      if (producer) void producer.then(finish);
+      else finish();
+      return response;
+    }
+
+    // A handler can return a stream only after the drain deadline has fired.
+    // Its hidden producer is just as uncertain as a stream present at timeout.
+    if (signal.aborted && !producer && this.draining) this.uncertainStreamWork = true;
+    const reader = response.body.getReader();
+    let ended = false;
+    let cancelling: Promise<void> | undefined;
+    let cancellationSettled = false;
+    const end = () => {
+      // reader.cancel() closes pending reads before the source's async cancel
+      // settles. Only cancellation settlement may release that body lifetime.
+      if (ended || (cancelling && !cancellationSettled)) return;
+      ended = true;
+      signal.removeEventListener("abort", aborted);
+      this.responseBodies.delete(body);
+      if (producer) void producer.then(finish);
+      else finish();
+    };
+    const body = {
+      tracked: producer !== undefined,
+      cancel: (reason: unknown): Promise<void> => {
+        cancelling ??= Promise.resolve().then(() => reader.cancel(reason)).finally(() => {
+          cancellationSettled = true;
+          end();
+        });
+        return cancelling;
+      },
+    };
+    const aborted = () => { void body.cancel(signal.reason).catch(() => undefined); };
+    this.responseBodies.add(body);
+    signal.addEventListener("abort", aborted, { once: true });
+    if (signal.aborted) aborted();
+    const stream = new ReadableStream<Uint8Array>({
+      pull: async (controller) => {
+        try {
+          const chunk = await reader.read();
+          if (ended || cancelling) {
+            // Abort can settle a pending read without cancelling the outer stream.
+            try { controller.close(); } catch { /* Already cancelled by the client. */ }
+          } else if (chunk.done) {
+            controller.close();
+            end();
+          } else {
+            controller.enqueue(chunk.value);
+          }
+        } catch (error) {
+          if (!ended) controller.error(error);
+          end();
+        }
+      },
+      cancel: (reason) => body.cancel(reason),
+    });
+    return new Response(stream, {
+      status: response.status, statusText: response.statusText, headers: response.headers,
+    });
   }
 
   private async admitRequest(
@@ -273,6 +366,7 @@ export class Kernel {
     return new Request(request.url, {
       method: request.method,
       headers: request.headers,
+      signal: request.signal,
       body: bytes,
     });
   }
@@ -306,6 +400,7 @@ export class Kernel {
     const primaryServer = this.instance;
     const metricsServer = this.metricsServer;
     if (!primaryServer && !metricsServer) {
+      if (this.hasPendingWork()) throw new Error("Cannot complete shutdown while previous work is still active");
       return;
     }
 
@@ -320,15 +415,22 @@ export class Kernel {
     }
 
     if (primaryServer) {
+      let waiting = true;
       try {
         await withDeadline(async () => {
           await primaryServer.stop(false);
-          while (this.active > 0) {
+          while (waiting && this.active > 0) {
             await new Promise((resolve) => setTimeout(resolve, 10));
           }
-        }, 10_000);
+        }, this.shutdownTimeoutMs);
       } catch (error) {
+        waiting = false;
         errors.push(error);
+        // A raw stream does not expose hidden producer work. Do not infer quiescence
+        // from socket cancellation when no producer lifetime was declared.
+        if ([...this.responseBodies].some((body) => !body.tracked)) this.uncertainStreamWork = true;
+        for (const request of this.requests) request.abort(error);
+        for (const body of this.responseBodies) void body.cancel(error).catch(() => undefined);
         try {
           await withDeadline(async () => {
             await primaryServer.stop(true);
@@ -336,6 +438,9 @@ export class Kernel {
         } catch (forceStopError) {
           errors.push(forceStopError);
         }
+      } finally {
+        // Stop the late polling branch even if the handler ignores cancellation.
+        waiting = false;
       }
     }
 

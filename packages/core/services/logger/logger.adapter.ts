@@ -1,10 +1,11 @@
 import pino, { type DestinationStream, type Logger as PinoLogger } from "pino";
 import pretty from "pino-pretty";
-import type {
-  LogContext,
-  LogLevel,
-  LoggerContract,
-} from "./logger.contract";
+import {
+  isSafeHttpMethod,
+  isSafeRequestIdHash,
+  logRequestCorrelation,
+} from "./logger";
+import type { LogContext, LogLevel, LoggerContract } from "./logger.contract";
 
 export type PinoLoggerAdapterOptions = Readonly<{
   level?: LogLevel;
@@ -23,9 +24,7 @@ export class PinoLoggerAdapter implements LoggerContract {
     const destination = options.pretty
       ? pretty({
           colorize: options.colorize ?? true,
-          ...(options.destination
-            ? { destination: options.destination }
-            : {}),
+          ...(options.destination ? { destination: options.destination } : {}),
           ignore: "pid,hostname",
           singleLine: false,
           sync: true,
@@ -39,6 +38,34 @@ export class PinoLoggerAdapter implements LoggerContract {
         level: options.level ?? "info",
         timestamp: pino.stdTimeFunctions.isoTime,
         serializers: { err: pino.stdSerializers.err },
+        // Known structured fields only; arbitrary application strings are not scrubbed.
+        redact: {
+          paths: [
+            "authorization",
+            "Authorization",
+            "cookie",
+            "Cookie",
+            '["set-cookie"]',
+            '["Set-Cookie"]',
+            "token",
+            "access_token",
+            "refresh_token",
+            "password",
+            "email",
+            "body",
+            "headers",
+            "req.headers",
+            "req.body",
+            "res.headers",
+            "*.authorization",
+            "*.cookie",
+            "*.token",
+            "*.password",
+            "*.email",
+            "*.body",
+          ],
+          censor: "[Redacted]",
+        },
       },
       destination,
     );
@@ -49,6 +76,7 @@ export class PinoLoggerAdapter implements LoggerContract {
     const events: Record<string, string> = {
       "HTTP request": "http_request",
       "Unhandled HTTP request error": "http_error",
+      "HTTP request rejected": "http_rejected",
       "Server started": "server_started",
       "OIDC authorization transaction created": "authorization_created",
     };
@@ -60,10 +88,24 @@ export class PinoLoggerAdapter implements LoggerContract {
     const safe: Record<string, unknown> = {};
     for (const key of ["port", "durationMs", "status"] as const) {
       const value = context?.[key];
-      if (typeof value === "number" && Number.isFinite(value)) safe[key] = value;
+      if (typeof value === "number" && Number.isFinite(value))
+        safe[key] = value;
     }
+    // Production allowlist: numeric port/duration/status, UUID or SHA-256
+    // correlation, standard method, and fixed error categories. No raw path.
+    // All other structured fields (including arbitrary top-level PII) are omitted.
     const requestId = context?.["requestId"];
-    if (typeof requestId === "string" && /^[a-f0-9-]{36}$/.test(requestId)) safe["requestId"] = requestId;
+    if (typeof requestId === "string") {
+      Object.assign(safe, logRequestCorrelation(requestId));
+    } else if (isSafeRequestIdHash(context?.["requestIdHash"])) {
+      safe["requestIdHash"] = context["requestIdHash"];
+    }
+    const method = context?.["method"];
+    if (isSafeHttpMethod(method)) safe["method"] = method;
+
+    const category = context?.["category"];
+    if (category === "unhandled" || category === "http_exception")
+      safe["category"] = category;
     return safe;
   }
 
@@ -85,7 +127,10 @@ export class PinoLoggerAdapter implements LoggerContract {
 
   error(message: string, error?: unknown, context?: LogContext): void {
     if (this.safe) {
-      this.logger.error({ ...this.context(context), code: "INTERNAL_ERROR" }, this.message(message));
+      this.logger.error(
+        { ...this.context(context), code: "INTERNAL_ERROR" },
+        this.message(message),
+      );
       return;
     }
     this.logger.error(

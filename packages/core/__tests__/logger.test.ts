@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { createApplicationContainer } from "../DI/application-container";
@@ -23,6 +24,130 @@ function captureDestination() {
 }
 
 describe("Logger", () => {
+  it("retains only known safe production fields, never raw errors or arbitrary PII", () => {
+    const { chunks, destination } = captureDestination();
+    const logger = createLogger(new ConfigService({ NODE_ENV: "production" }), {
+      destination,
+    });
+    const cause = new Error("cause-secret");
+    const error = new Error("message-secret", { cause });
+    error.stack = "stack-secret";
+    logger.error("Unhandled HTTP request error", error, {
+      requestId: "123e4567-e89b-42d3-a456-426614174000",
+      method: "POST",
+      pathname: "/accounts?token=query-secret",
+      status: 500,
+      category: "unhandled",
+      email: "pii-secret@example.test",
+      Authorization: "Bearer auth-secret",
+      Cookie: "cookie-secret",
+      "Set-Cookie": "set-cookie-secret",
+      password: "password-secret",
+      body: { email: "body-secret@example.test" },
+      custom: "extra-secret",
+    });
+    const output = chunks.join("");
+    expect(JSON.parse(output)).toMatchObject({
+      msg: "http_error",
+      method: "POST",
+      status: 500,
+      requestId: "123e4567-e89b-42d3-a456-426614174000",
+      category: "unhandled",
+    });
+    for (const secret of [
+      "cause-secret",
+      "message-secret",
+      "stack-secret",
+      "pii-secret",
+      "auth-secret",
+      "cookie-secret",
+      "set-cookie-secret",
+      "query-secret",
+      "password-secret",
+      "body-secret",
+      "extra-secret",
+    ]) {
+      expect(output).not.toContain(secret);
+    }
+    expect(JSON.parse(output)).not.toHaveProperty("pathname");
+    expect(error.cause).toBe(cause);
+    expect(error.message).toBe("message-secret");
+    expect(error.stack).toBe("stack-secret");
+  });
+
+  it.each(["/reset/token-secret-ABC123", "/users/15551234567"])(
+    "omits raw production path %s and hashes arbitrary IDs",
+    (pathname) => {
+      const { chunks, destination } = captureDestination();
+      const logger = new Logger(
+        new PinoLoggerAdapter({ safe: true, destination }),
+      );
+      logger.info("HTTP request", {
+        requestId: "------------------------------------",
+        method: "method-secret",
+        pathname,
+        category: "category-secret",
+      });
+      const entry = JSON.parse(chunks.join(""));
+      expect(entry).not.toHaveProperty("requestId");
+      expect(entry.requestIdHash).toBe(
+        createHash("sha256")
+          .update("------------------------------------")
+          .digest("hex"),
+      );
+      expect(chunks.join("")).not.toContain(pathname);
+      expect(entry).not.toHaveProperty("method");
+      expect(entry).not.toHaveProperty("pathname");
+      expect(entry).not.toHaveProperty("category");
+    },
+  );
+
+  it.each(["not-a-digest-secret", "A".repeat(64), "a".repeat(63)])(
+    "rejects malformed requestIdHash %s in safe mode",
+    (requestIdHash) => {
+      const { chunks, destination } = captureDestination();
+      const logger = new Logger(
+        new PinoLoggerAdapter({ safe: true, destination }),
+      );
+      logger.info("HTTP request", { requestIdHash });
+      expect(JSON.parse(chunks.join(""))).not.toHaveProperty("requestIdHash");
+    },
+  );
+
+  it("redacts known structured credential fields outside production without claiming arbitrary string safety", () => {
+    const { chunks, destination } = captureDestination();
+    const logger = new Logger(new PinoLoggerAdapter({ destination }));
+    logger.info("Custom application message", {
+      authorization: "auth-secret",
+      cookie: "cookie-secret",
+      "set-cookie": "set-cookie-secret",
+      token: "token-secret",
+      password: "password-secret",
+      email: "email-secret",
+      headers: {
+        Authorization: "header-secret",
+        Cookie: "header-cookie-secret",
+        "Set-Cookie": "header-set-secret",
+      },
+      body: { arbitrary: "body-secret" },
+      custom: "caller-owned-text",
+    });
+    const output = chunks.join("");
+    for (const secret of [
+      "auth-secret",
+      "cookie-secret",
+      "set-cookie-secret",
+      "token-secret",
+      "password-secret",
+      "email-secret",
+      "header-secret",
+      "header-cookie-secret",
+      "header-set-secret",
+      "body-secret",
+    ])
+      expect(output).not.toContain(secret);
+    expect(output).toContain("caller-owned-text");
+  });
   it("delegates structured entries to its adapter", () => {
     const entries: LogEntry[] = [];
     const adapter = new InMemoryLoggerAdapter("info", (entry) =>

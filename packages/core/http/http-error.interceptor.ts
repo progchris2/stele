@@ -1,6 +1,12 @@
 import { HttpException, type ProblemDetails } from "./http.exception";
+import { transferResponseWork } from "./response-work";
 import type { Middleware } from "../router/definitions";
 import type { Logger } from "../services/logger";
+import {
+  isSafeHttpMethod,
+  logRequestCorrelation,
+} from "../services/logger/logger";
+import type { LogContext } from "../services/logger/logger.contract";
 
 export type RequestContext = {
   requestId: string;
@@ -17,7 +23,7 @@ export class HttpErrorInterceptor {
   readonly middleware: Middleware = async (request, next) => {
     const context = this.toRequestContext(request);
 
-    this.logger.info("HTTP request", context);
+    this.logger.info("HTTP request", this.logContext(context));
 
     try {
       const response = await next();
@@ -36,9 +42,9 @@ export class HttpErrorInterceptor {
   private toErrorResponse(error: unknown, context: RequestContext): Response {
     if (error instanceof HttpException) {
       this.logger.warn("HTTP request rejected", {
-        ...context,
+        ...this.logContext(context),
         status: error.status,
-        code: error.code,
+        category: "http_exception",
       });
 
       return this.toProblemResponse(
@@ -57,15 +63,18 @@ export class HttpErrorInterceptor {
       );
     }
 
-    this.logger.error("Unhandled HTTP request error", error, context);
+    // Keep the original error/cause untouched; arbitrary exception text is not a log field.
+    this.logger.error("Unhandled HTTP request error", undefined, {
+      ...this.logContext(context),
+      status: 500,
+      category: "unhandled",
+    });
 
     return this.toProblemResponse({
       type: "about:blank",
       title: "Internal Server Error",
       status: 500,
-      ...(context.pathname === undefined
-        ? {}
-        : { instance: context.pathname }),
+      ...(context.pathname === undefined ? {} : { instance: context.pathname }),
       code: "INTERNAL_SERVER_ERROR",
       requestId: context.requestId,
     });
@@ -108,14 +117,26 @@ export class HttpErrorInterceptor {
     };
   }
 
+  private logContext(context: RequestContext): LogContext {
+    // Raw paths can contain tokens or PII even with ordinary alphanumeric syntax.
+    // No guaranteed-static route identifier is available at this boundary.
+    return {
+      ...logRequestCorrelation(context.requestId),
+      ...(isSafeHttpMethod(context.method) ? { method: context.method } : {}),
+    };
+  }
+
   private withRequestId(response: Response, requestId: string): Response {
     const headers = new Headers(response.headers);
     headers.set("x-request-id", requestId);
 
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
+    return transferResponseWork(
+      response,
+      new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      }),
+    );
   }
 }

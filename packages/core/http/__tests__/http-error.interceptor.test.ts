@@ -1,9 +1,9 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { HttpErrorInterceptor } from "../http-error.interceptor";
 import { InMemoryLoggerAdapter, LogEntry, Logger } from "../../services/logger";
 import { HttpException } from "../http.exception";
 import { Router } from "../../router/router";
-
 
 function createInterceptor(
   entries: LogEntry[] = [],
@@ -17,7 +17,7 @@ function createInterceptor(
   );
 }
 
-describe("HttpError", () => {
+describe("HttpException", () => {
   it("rejects non-error HTTP statuses", () => {
     expect(
       () => new HttpException({ status: 200, code: "NOT_AN_ERROR" }),
@@ -28,7 +28,10 @@ describe("HttpError", () => {
   });
 
   it("uses the standard title for known statuses", () => {
-    const error = new HttpException({ status: 404, code: "RESOURCE_NOT_FOUND" });
+    const error = new HttpException({
+      status: 404,
+      code: "RESOURCE_NOT_FOUND",
+    });
 
     expect(error.title).toBe("Not Found");
     expect(error.type).toBe("about:blank");
@@ -36,6 +39,139 @@ describe("HttpError", () => {
 });
 
 describe("HttpErrorInterceptor", () => {
+  it.each([
+    "Bearer auth-fixture",
+    "alice@example.test",
+    "------------------------------------",
+    "123e4567-e89b-42d3-a456-426614174000?token=secret",
+    " request-123 ",
+    "test-request-id",
+    "id",
+  ])(
+    "preserves public supplied correlation %j but logs only its digest",
+    async (supplied) => {
+      const entries: LogEntry[] = [];
+      const id = supplied.trim();
+      const hash = createHash("sha256").update(id).digest("hex");
+      const interceptor = createInterceptor(entries, id);
+      const error = new Error("message-secret", {
+        cause: new Error("cause-secret"),
+      });
+      const response = await interceptor.middleware(
+        new Request("http://localhost/accounts?token=query-secret", {
+          headers: { "x-request-id": supplied },
+        }),
+        async () => {
+          throw error;
+        },
+      );
+      expect(response.headers.get("x-request-id")).toBe(id);
+      expect(await response.json()).toMatchObject({ requestId: id });
+      expect(entries[0]?.context).toMatchObject({
+        requestIdHash: hash,
+        status: 500,
+        category: "unhandled",
+      });
+      expect(entries[0]?.context).not.toHaveProperty("requestId");
+      expect(entries[0]?.context).not.toHaveProperty("pathname");
+      expect(JSON.stringify(entries)).not.toContain(id);
+      expect(JSON.stringify(entries)).not.toContain("message-secret");
+      expect(JSON.stringify(entries)).not.toContain("cause-secret");
+      expect(JSON.stringify(entries)).not.toContain("query-secret");
+    },
+  );
+  it.each(["", "   ", "x".repeat(129)])(
+    "uses the injected public ID for empty or overlong header %j",
+    async (supplied) => {
+      const adapter = new InMemoryLoggerAdapter();
+      const interceptor = new HttpErrorInterceptor(
+        new Logger(adapter),
+        () => "id",
+      );
+      const response = await interceptor.middleware(
+        new Request("http://localhost/", {
+          headers: { "x-request-id": supplied },
+        }),
+        async () => {
+          throw new Error("error-secret");
+        },
+      );
+      expect(response.headers.get("x-request-id")).toBe("id");
+      expect(await response.json()).toMatchObject({ requestId: "id" });
+      for (const entry of adapter.entries) {
+        expect(entry.context?.requestIdHash).toBe(
+          createHash("sha256").update("id").digest("hex"),
+        );
+        expect(entry.context).not.toHaveProperty("requestId");
+        expect(entry.context).not.toHaveProperty("pathname");
+      }
+    },
+  );
+
+  it("accepts a trimmed 128-character public ID without emitting its text", async () => {
+    const adapter = new InMemoryLoggerAdapter();
+    const id = "x".repeat(128);
+    const interceptor = new HttpErrorInterceptor(new Logger(adapter));
+    const response = await interceptor.middleware(
+      new Request("http://localhost/", {
+        headers: { "x-request-id": ` ${id} ` },
+      }),
+      async () => new Response("ok"),
+    );
+    expect(response.headers.get("x-request-id")).toBe(id);
+    expect(adapter.entries[0]?.context?.requestIdHash).toBe(
+      createHash("sha256").update(id).digest("hex"),
+    );
+    expect(JSON.stringify(adapter.entries)).not.toContain(id);
+  });
+
+  it("preserves injected IDs and omits all raw path/method secrets without mutating the error", async () => {
+    const adapter = new InMemoryLoggerAdapter();
+    const interceptor = new HttpErrorInterceptor(
+      new Logger(adapter),
+      () => "generator-secret",
+    );
+    const cause = new Error("cause-secret");
+    const error = new Error("message-secret", { cause });
+    const request = new Request(
+      "http://localhost/users/alice%40example.test?token=query-secret",
+    );
+    Object.defineProperty(request, "method", { value: "SECRET" });
+    const response = await interceptor.middleware(request, async () => {
+      throw error;
+    });
+    const id = response.headers.get("x-request-id");
+    expect(id).toBe("generator-secret");
+    for (const entry of adapter.entries) {
+      expect(entry.context?.requestIdHash).toBe(
+        createHash("sha256").update("generator-secret").digest("hex"),
+      );
+      expect(entry.context).not.toHaveProperty("requestId");
+      expect(entry.context).not.toHaveProperty("pathname");
+      expect(entry.context).not.toHaveProperty("method");
+    }
+    expect(JSON.stringify(adapter.entries)).not.toMatch(
+      /generator-secret|message-secret|cause-secret|query-secret|alice/,
+    );
+    expect(error.cause).toBe(cause);
+    expect(error.message).toBe("message-secret");
+  });
+
+  it("omits Bun error text and causes from framework logs", () => {
+    const adapter = new InMemoryLoggerAdapter();
+    const interceptor = new HttpErrorInterceptor(new Logger(adapter));
+    const response = interceptor.handleBunError(
+      new Error("bun-secret", { cause: new Error("cause-secret") }),
+    );
+    expect(response.status).toBe(500);
+    expect(adapter.entries[0]?.context).toMatchObject({
+      status: 500,
+      category: "unhandled",
+      requestId: response.headers.get("x-request-id"),
+    });
+    expect(JSON.stringify(adapter.entries)).not.toContain("secret");
+  });
+
   it("propagates the request id on successful responses", async () => {
     const interceptor = createInterceptor();
     const request = new Request("http://localhost/health", {
@@ -120,9 +256,12 @@ describe("HttpErrorInterceptor", () => {
     expect(entries[0]).toMatchObject({
       level: "error",
       context: {
-        requestId: "generated-request-id",
+        requestIdHash: createHash("sha256")
+          .update("generated-request-id")
+          .digest("hex"),
         method: "POST",
-        pathname: "/chat",
+        status: 500,
+        category: "unhandled",
       },
     });
   });

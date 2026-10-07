@@ -1,6 +1,6 @@
 // Stele — public API
 // HTTP kernel and compatibility aliases
-export { Kernel, createKernelApp, Server, createServerApp } from "./kernel";
+export { Kernel, createKernelApp, Server, createServerApp, trackResponseWork } from "./kernel";
 export type { KernelApp, KernelOptions, ServerApp, ServerOptions } from "./kernel";
 
 // Router
@@ -33,8 +33,8 @@ export type {
 } from "./resources/lifecycle";
 
 // DI
-export { Container } from "./DI/container";
-export type { Provider, ProviderOptions } from "./DI/container";
+export { Container, ContainerTimeoutError } from "./DI/container";
+export type { ContainerOptions, Provider, ProviderOptions } from "./DI/container";
 export {
   createApplicationContainer,
 } from "./DI/application-container";
