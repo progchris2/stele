@@ -84,6 +84,14 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 
 ## Journal et preuves
 
+### 2026-10-07 — Correction des tests et contrats de composition
+
+- Les tests de composition utilisent désormais des modules et ressources explicitement injectés, sans attentes implicites Prisma/Redis/OIDC/Swagger. Le rollback ferme la même ressource injectée ; l'idempotence séquentielle reste vérifiée.
+- La résolution des routes conserve uniquement `ROUTES_FILE` ou son défaut ; elle n'ajoute plus de fichiers health/documentation applicatifs. Les applications doivent déclarer ces fichiers et modules explicitement.
+- Imports de types de composition rendus relatifs ; `KernelOptions` et le logger Stele remplacent les types hérités Server/Pino.
+- `bun --bun vitest run packages/core/composition/__tests__` : 10 tests réussis sur 10. `bun run test` : 147 réussis, 1 échoué sur 148 ; l'échec restant concerne `@stele/core/server`.
+- `bun run typecheck` échoue encore sur `./server` dans `index.ts` et `../server` dans le harnais de test. G0 reste rouvert ; aucun smoke d'archive effectué.
+
 ### 2026-10-07 — Évaluation de maturité et réouverture G0
 
 - Ajout de l'[évaluation de maturité et adéquation au marché](./evaluation-marche.md), référence évolutive liée au présent suivi, sans deuxième backlog.

@@ -2,6 +2,8 @@
 
 > Dernière évaluation : **7 octobre 2026**. Référence de décision évolutive, fondée sur la documentation, le code présent et les validations locales. Les IDs et statuts de livraison restent exclusivement dans [suivi.md](./suivi.md).
 
+**Mise à jour après correction de la composition, le 7 octobre :** les 10 tests de composition passent. La suite complète donne désormais 147 réussites et 1 échec sur 148 tests (`@stele/core/server`). Le typecheck reste bloqué par les imports Server absents dans l'entrée publique et le harnais. Les imports privés et le type logger de composition ont été corrigés ; les routes health/documentation ne sont plus ajoutées implicitement. La baseline ci-dessous conserve les résultats de l'évaluation initiale ; voir le journal du suivi pour les nouvelles preuves. G0 reste rouvert.
+
 ## Verdict de référence
 
 **La vision est pertinente, mais l'implémentation actuelle n'est pas encore au niveau d'une adoption professionnelle autonome en production.** Stele est un prototype technique avancé à consolider avant une alpha publique fiable.
