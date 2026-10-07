@@ -102,9 +102,12 @@ const server = new Kernel({
 });
 let stopping: Promise<void> | undefined;
 
-async function shutdown(): Promise<void> {
-  stopping ??= server.stop();
-  await stopping;
+export function shutdown(): Promise<void> {
+  stopping ??= server.stop().catch((error: unknown) => {
+    stopping = undefined;
+    throw error;
+  });
+  return stopping;
 }
 
 function handleSignal(): void {
@@ -137,14 +140,22 @@ const server = new Kernel({
 });
 let stopping: Promise<void> | undefined;
 
-async function shutdown(): Promise<void> {
+export function shutdown(): Promise<void> {
   if (!stopping) {
     stopping = (async () => {
+      // A timeout does not settle the underlying resource cleanup.
+      if (app.hasPendingCleanup()) {
+        throw new Error("Cannot complete shutdown while previous module cleanup is still active");
+      }
       const errors: unknown[] = [];
       try {
         await server.stop();
       } catch (error) {
         errors.push(error);
+        // Only explicit quiescence permits releasing handler dependencies.
+        if (server.hasPendingWork?.() !== false) {
+          throw new AggregateError(errors, "Failed to stop the application");
+        }
       }
       try {
         await app.stop();
@@ -154,9 +165,12 @@ async function shutdown(): Promise<void> {
       if (errors.length > 0) {
         throw new AggregateError(errors, "Failed to stop the application");
       }
-    })();
+    })().catch((error: unknown) => {
+      stopping = undefined;
+      throw error;
+    });
   }
-  await stopping;
+  return stopping;
 }
 
 function handleSignal(): void {
