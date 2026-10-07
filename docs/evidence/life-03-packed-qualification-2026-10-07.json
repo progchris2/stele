@@ -1,0 +1,388 @@
+{
+  "bun": "1.4.2",
+  "platform": "darwin",
+  "arch": "arm64",
+  "budgets": {
+    "gracefulDrainMs": 1000,
+    "timeoutDrainMs": 100,
+    "supervisorGraceMs": 800,
+    "observationMs": 5000
+  },
+  "artifacts": [
+    {
+      "name": "stele-core-0.1.0.tgz",
+      "sha256": "6eb6e0ab835c6351af301ad4dc44da33c6f083deb044abf29163341acf82bb3e"
+    },
+    {
+      "name": "create-stele-0.1.0.tgz",
+      "sha256": "edf88aedbf5884008990469fc34581239cd813f11edabec0245f04e8d19a3c42"
+    }
+  ],
+  "originalGeneratedMainSha256": "211c54e3924f753628c3f419e52f25f7507b9a62a419e4289d35245bec15e26f",
+  "qualificationSources": [
+    {
+      "path": "verify-scaffold.ts",
+      "sha256": "750286a21ecb5f1ae538933c61fec315908ad7709e8ca85b01918698c1465413"
+    },
+    {
+      "path": "qualify-traffic.ts",
+      "sha256": "a79d42c3297cb76b2b8baaf96c73293e12125254fac15ee090676e9878798f80"
+    },
+    {
+      "path": "traffic-module.fixture.txt",
+      "sha256": "d6b28173e39c8eb011d9785963d60eaaaa88832dcd7ac6f6a4eb690ee351c553"
+    },
+    {
+      "path": "traffic-entry.fixture.ts",
+      "sha256": "eaa62ec7a9fe1bfafd407289db5f6faa8756b192e3b1cb986cc2ae92d2019601"
+    }
+  ],
+  "scenarios": [
+    {
+      "mode": "graceful",
+      "drainMs": 1000,
+      "events": [
+        {
+          "event": "resource:started",
+          "at": 1791401019420
+        },
+        {
+          "event": "entry:ready",
+          "at": 1791401019435
+        },
+        {
+          "event": "handler:entered",
+          "at": 1791401019438
+        },
+        {
+          "event": "stream:entered",
+          "at": 1791401019438
+        },
+        {
+          "event": "signal:callback",
+          "signal": "SIGTERM",
+          "sameOperation": true,
+          "pending": true,
+          "at": 1791401019442
+        },
+        {
+          "event": "signal:callback",
+          "signal": "SIGINT",
+          "sameOperation": true,
+          "pending": true,
+          "at": 1791401019442
+        },
+        {
+          "event": "handler:settled",
+          "at": 1791401019448
+        },
+        {
+          "event": "stream:settled",
+          "at": 1791401019448
+        },
+        {
+          "event": "resource:stop",
+          "at": 1791401019448
+        },
+        {
+          "event": "resource:closed",
+          "at": 1791401019448
+        }
+      ],
+      "emergencyCleanup": false,
+      "workPolicy": "IPC-gated work observes abort but settles only on explicit release",
+      "exercisedSources": [
+        {
+          "path": "main.ts",
+          "sha256": "e5d2a3966726c408a6af56a8ed121c83f8d9ceb824d6e9ee5cc077590ca370e9"
+        },
+        {
+          "path": "qualification.ts",
+          "sha256": "eaa62ec7a9fe1bfafd407289db5f6faa8756b192e3b1cb986cc2ae92d2019601"
+        },
+        {
+          "path": "src/modules/hello/hello.module.ts",
+          "sha256": "d6b28173e39c8eb011d9785963d60eaaaa88832dcd7ac6f6a4eb690ee351c553"
+        },
+        {
+          "path": "src/conf/routes/routes.yml",
+          "sha256": "e6452d7f80f465e9daffa43b936cd7c858f5e2eb1fc2b38fc6afc9e28e0b5b1b"
+        },
+        {
+          "path": ".env",
+          "sha256": "6d1db1ed9b79cb3cce6d96a1be849d12f99e9be3c2dcf951eb230a452c1c28cd"
+        },
+        {
+          "path": "tsconfig.json",
+          "sha256": "6af13ce18403bacf10050d20e5e6643fc729b2eb8caba0a128d134df30507ff5"
+        }
+      ],
+      "signalAt": 1791401019441,
+      "signals": [
+        "SIGTERM",
+        "SIGINT"
+      ],
+      "overlappingShutdownObserved": true,
+      "releaseAt": 1791401019448,
+      "exitCode": 0,
+      "signalCode": null,
+      "exitAt": 1791401019455,
+      "signalToExitMs": 14,
+      "naturalExit": true,
+      "portReusable": true,
+      "requests": [
+        {
+          "route": "slow",
+          "status": 200,
+          "body": "complete"
+        },
+        {
+          "route": "stream",
+          "status": 200,
+          "body": "started\n"
+        }
+      ],
+      "passed": true,
+      "stdout": "[2026-10-07 21:23:39.430 +0200] INFO: Server started\n    port: 53226\n[2026-10-07 21:23:39.437 +0200] INFO: HTTP request\n    requestId: \"88fa7eb2-a137-4c7c-bd8c-63cbb90723da\"\n    method: \"GET\"\n    pathname: \"/qualification/slow\"\n[2026-10-07 21:23:39.438 +0200] INFO: HTTP request\n    requestId: \"0df3bb54-7a3b-44c6-a060-e6dd2c69166b\"\n    method: \"GET\"\n    pathname: \"/qualification/stream\"\n",
+      "stderr": ""
+    },
+    {
+      "mode": "late-settlement-timeout",
+      "drainMs": 100,
+      "events": [
+        {
+          "event": "resource:started",
+          "at": 1791401019495
+        },
+        {
+          "event": "entry:ready",
+          "at": 1791401019509
+        },
+        {
+          "event": "handler:entered",
+          "at": 1791401019511
+        },
+        {
+          "event": "stream:entered",
+          "at": 1791401019511
+        },
+        {
+          "event": "signal:callback",
+          "signal": "SIGTERM",
+          "sameOperation": true,
+          "pending": true,
+          "at": 1791401019515
+        },
+        {
+          "event": "signal:callback",
+          "signal": "SIGINT",
+          "sameOperation": true,
+          "pending": true,
+          "at": 1791401019515
+        },
+        {
+          "event": "handler:aborted",
+          "at": 1791401019616
+        },
+        {
+          "event": "stream:aborted",
+          "at": 1791401019616
+        },
+        {
+          "event": "stream:cancelled",
+          "at": 1791401019616
+        },
+        {
+          "event": "shutdown:timeout-observed",
+          "at": 1791401019619
+        },
+        {
+          "event": "handler:settled",
+          "at": 1791401019625
+        },
+        {
+          "event": "stream:settled",
+          "at": 1791401019625
+        },
+        {
+          "event": "resource:stop",
+          "at": 1791401019631
+        },
+        {
+          "event": "resource:closed",
+          "at": 1791401019631
+        },
+        {
+          "event": "shutdown:retry-complete",
+          "at": 1791401019631
+        }
+      ],
+      "emergencyCleanup": false,
+      "workPolicy": "IPC-gated work observes abort but settles only on explicit release",
+      "exercisedSources": [
+        {
+          "path": "main.ts",
+          "sha256": "5ff46bea112834e8dfd34511352f662236959ff5bda0f868e80b1c3af9c31290"
+        },
+        {
+          "path": "qualification.ts",
+          "sha256": "eaa62ec7a9fe1bfafd407289db5f6faa8756b192e3b1cb986cc2ae92d2019601"
+        },
+        {
+          "path": "src/modules/hello/hello.module.ts",
+          "sha256": "d6b28173e39c8eb011d9785963d60eaaaa88832dcd7ac6f6a4eb690ee351c553"
+        },
+        {
+          "path": "src/conf/routes/routes.yml",
+          "sha256": "e6452d7f80f465e9daffa43b936cd7c858f5e2eb1fc2b38fc6afc9e28e0b5b1b"
+        },
+        {
+          "path": ".env",
+          "sha256": "0dfd0a49eb453e0b1ab63e1893dfd79491c53e6452a453d640ece84f667e63ab"
+        },
+        {
+          "path": "tsconfig.json",
+          "sha256": "6af13ce18403bacf10050d20e5e6643fc729b2eb8caba0a128d134df30507ff5"
+        }
+      ],
+      "signalAt": 1791401019515,
+      "signals": [
+        "SIGTERM",
+        "SIGINT"
+      ],
+      "overlappingShutdownObserved": true,
+      "releaseAt": 1791401019625,
+      "exitCode": 1,
+      "signalCode": null,
+      "exitAt": 1791401019636,
+      "signalToExitMs": 121,
+      "naturalExit": true,
+      "portReusable": true,
+      "requests": [
+        {
+          "route": "slow",
+          "error": "TypeError: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()"
+        },
+        {
+          "route": "stream",
+          "error": "TypeError: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()"
+        }
+      ],
+      "passed": true,
+      "stdout": "[2026-10-07 21:23:39.504 +0200] INFO: Server started\n    port: 53229\n[2026-10-07 21:23:39.511 +0200] INFO: HTTP request\n    requestId: \"0fd2a677-3490-463a-8481-b9b72bed347d\"\n    method: \"GET\"\n    pathname: \"/qualification/slow\"\n[2026-10-07 21:23:39.511 +0200] INFO: HTTP request\n    requestId: \"1177a4f9-a40b-436b-89b5-398c20614076\"\n    method: \"GET\"\n    pathname: \"/qualification/stream\"\n",
+      "stderr": "Failed to stop the application  6 |   let timer: ReturnType<typeof setTimeout> | undefined;\n 7 |   try {\n 8 |     return await Promise.race([\n 9 |       Promise.resolve().then(operation),\n10 |       new Promise<never>((_, reject) => {\n11 |         timer = setTimeout(() => reject(new Error(\"Operation deadline exceeded\")), milliseconds);\n                                                 ^\nerror: Operation deadline exceeded\n      at <anonymous> (/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-kesaRI/create-stele-smoke-aQORnn/module-app/node_modules/@stele/core/services/deadline.ts:11:45)\n\nFailed to stop the application  6 |   let timer: ReturnType<typeof setTimeout> | undefined;\n 7 |   try {\n 8 |     return await Promise.race([\n 9 |       Promise.resolve().then(operation),\n10 |       new Promise<never>((_, reject) => {\n11 |         timer = setTimeout(() => reject(new Error(\"Operation deadline exceeded\")), milliseconds);\n                                                 ^\nerror: Operation deadline exceeded\n      at <anonymous> (/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-kesaRI/create-stele-smoke-aQORnn/module-app/node_modules/@stele/core/services/deadline.ts:11:45)\n\n"
+    },
+    {
+      "mode": "noncooperative",
+      "drainMs": 100,
+      "events": [
+        {
+          "event": "resource:started",
+          "at": 1791401019677
+        },
+        {
+          "event": "entry:ready",
+          "at": 1791401019691
+        },
+        {
+          "event": "handler:entered",
+          "at": 1791401019693
+        },
+        {
+          "event": "stream:entered",
+          "at": 1791401019694
+        },
+        {
+          "event": "signal:callback",
+          "signal": "SIGTERM",
+          "sameOperation": true,
+          "pending": true,
+          "at": 1791401019698
+        },
+        {
+          "event": "signal:callback",
+          "signal": "SIGINT",
+          "sameOperation": true,
+          "pending": true,
+          "at": 1791401019698
+        },
+        {
+          "event": "handler:aborted",
+          "at": 1791401019799
+        },
+        {
+          "event": "stream:aborted",
+          "at": 1791401019799
+        },
+        {
+          "event": "stream:cancelled",
+          "at": 1791401019800
+        },
+        {
+          "event": "shutdown:timeout-observed",
+          "at": 1791401019806
+        }
+      ],
+      "emergencyCleanup": false,
+      "workPolicy": "IPC-gated work observes abort but settles only on explicit release",
+      "exercisedSources": [
+        {
+          "path": "main.ts",
+          "sha256": "5ff46bea112834e8dfd34511352f662236959ff5bda0f868e80b1c3af9c31290"
+        },
+        {
+          "path": "qualification.ts",
+          "sha256": "eaa62ec7a9fe1bfafd407289db5f6faa8756b192e3b1cb986cc2ae92d2019601"
+        },
+        {
+          "path": "src/modules/hello/hello.module.ts",
+          "sha256": "d6b28173e39c8eb011d9785963d60eaaaa88832dcd7ac6f6a4eb690ee351c553"
+        },
+        {
+          "path": "src/conf/routes/routes.yml",
+          "sha256": "e6452d7f80f465e9daffa43b936cd7c858f5e2eb1fc2b38fc6afc9e28e0b5b1b"
+        },
+        {
+          "path": ".env",
+          "sha256": "9ee81af40f5d997933d53ab981499e7a1888cc03ac560600594ddf1206712eda"
+        },
+        {
+          "path": "tsconfig.json",
+          "sha256": "6af13ce18403bacf10050d20e5e6643fc729b2eb8caba0a128d134df30507ff5"
+        }
+      ],
+      "signalAt": 1791401019698,
+      "signals": [
+        "SIGTERM",
+        "SIGINT"
+      ],
+      "overlappingShutdownObserved": true,
+      "liveAtPolicyDeadline": true,
+      "policyEscalation": {
+        "signal": "SIGKILL",
+        "at": 1791401020499,
+        "reason": "fixed supervisor grace deadline",
+        "gracefulCleanup": false
+      },
+      "exitCode": 137,
+      "signalCode": "SIGKILL",
+      "exitAt": 1791401020504,
+      "signalToExitMs": 806,
+      "naturalExit": false,
+      "portReusable": true,
+      "requests": [
+        {
+          "route": "slow",
+          "error": "TypeError: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()"
+        },
+        {
+          "route": "stream",
+          "error": "TypeError: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()"
+        }
+      ],
+      "passed": true,
+      "stdout": "[2026-10-07 21:23:39.686 +0200] INFO: Server started\n    port: 53232\n[2026-10-07 21:23:39.693 +0200] INFO: HTTP request\n    requestId: \"bfb5f2f6-4e48-422b-a051-ae16ad80025d\"\n    method: \"GET\"\n    pathname: \"/qualification/slow\"\n[2026-10-07 21:23:39.693 +0200] INFO: HTTP request\n    requestId: \"c814c3e9-9a04-4a8e-836c-73c19b231eff\"\n    method: \"GET\"\n    pathname: \"/qualification/stream\"\n",
+      "stderr": "Failed to stop the application  6 |   let timer: ReturnType<typeof setTimeout> | undefined;\n 7 |   try {\n 8 |     return await Promise.race([\n 9 |       Promise.resolve().then(operation),\n10 |       new Promise<never>((_, reject) => {\n11 |         timer = setTimeout(() => reject(new Error(\"Operation deadline exceeded\")), milliseconds);\n                                                 ^\nerror: Operation deadline exceeded\n      at <anonymous> (/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-kesaRI/create-stele-smoke-aQORnn/module-app/node_modules/@stele/core/services/deadline.ts:11:45)\n\nFailed to stop the application  6 |   let timer: ReturnType<typeof setTimeout> | undefined;\n 7 |   try {\n 8 |     return await Promise.race([\n 9 |       Promise.resolve().then(operation),\n10 |       new Promise<never>((_, reject) => {\n11 |         timer = setTimeout(() => reject(new Error(\"Operation deadline exceeded\")), milliseconds);\n                                                 ^\nerror: Operation deadline exceeded\n      at <anonymous> (/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-kesaRI/create-stele-smoke-aQORnn/module-app/node_modules/@stele/core/services/deadline.ts:11:45)\n\n"
+    }
+  ]
+}

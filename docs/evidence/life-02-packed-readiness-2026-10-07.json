@@ -1,0 +1,781 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "timestamp": "2026-10-07T20:25:24.076Z",
+  "runtime": {
+    "bun": "1.4.2",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "hashes": {
+    "archiveSha256": "6a5b4df3a4c3e8df9c6fe8a40b6f52b80697737dd28b16a739edda41b17fa48d",
+    "readinessConsumerSha256": "1bfb355f22bf1c4385f79fbb4a2fe4afc7b3bc85e046efae8768667be7ce551f",
+    "smokeConsumerSha256": "53918f56335902ee8d2812a7963b7383699b63b2efe40b92022f64fa6138c2b9",
+    "consumerLockSha256": "8215891924d37b0d9fa4dc2bea9227b11dd2b10fd4c2f9fd11f2eb58e44233e0"
+  },
+  "validation": [
+    "archive contents",
+    "isolated archive install",
+    "frozen lockfile install",
+    "consumer tsc --noEmit",
+    "compatibility smoke",
+    "real Bun HTTP readiness"
+  ],
+  "qualification": {
+    "budgets": {
+      "probeMs": 80,
+      "cacheMs": 5000,
+      "requestMs": 3000,
+      "elapsedMs": 1500,
+      "drainMs": 2000,
+      "concurrency": 20
+    },
+    "assertions": [
+      {
+        "name": "startup closed",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "startup does not invoke dependency",
+        "actual": 0,
+        "expected": 0
+      },
+      {
+        "name": "startup liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "independent instance remains ready",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "owner opens admission after ready",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "success invokes dependency once",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "withdrawal bypasses cached success",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "withdrawal does not retry cached dependency",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "withdrawal liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "dependency initially healthy",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "dependency outage sanitized 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "outage liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "dependency recovery 200",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 0 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 1 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 2 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 3 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 4 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 5 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 6 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 7 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 8 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 9 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 10 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 11 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 12 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 13 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 14 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 15 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 16 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 17 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 18 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 19 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung batch within elapsed ceiling",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "hung concurrent raw operation coalesced",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "hung retry 0 remains 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung retry 1 remains 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung retry 2 remains 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung retries do not duplicate raw work",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "hung liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending request active before withdrawal (drain=false)",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "withdraw while probe pending returns 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "no late 200 after pending withdrawal (drain=false)",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending probe invoked once (drain=false)",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "late success cache cannot reopen withdrawal",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending withdrawal liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending request active before withdrawal (drain=true)",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "no late 200 after pending withdrawal (drain=true)",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending probe invoked once (drain=true)",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "graceful drain releases active work",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "public Readiness.check closed",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "public Readiness closed skips probe",
+        "actual": 0,
+        "expected": 0
+      },
+      {
+        "name": "public Readiness.check open",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "public Readiness.check withdrawal overrides cache",
+        "actual": false,
+        "expected": false
+      }
+    ],
+    "limitations": [
+      "Application owner explicitly controls admission; no automatic Kernel state or internal composition qualification.",
+      "Synthetic injected dependency probes; no Redis driver, external dependency, cancellation, or forced Redis mock qualification.",
+      "Real loopback Bun HTTP and graceful drain only; elapsed ceilings are qualification budgets, not production latency guarantees.",
+      "Timeout bounds callers, not raw operations; hung raw probe is released during cleanup.",
+      "TCP port allocation has a close/rebind race; no distributed or deployment readiness qualification."
+    ]
+  }
+}

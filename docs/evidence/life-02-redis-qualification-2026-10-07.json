@@ -1,0 +1,134 @@
+{
+  "qualification": "LIFE-02 opt-in real Redis adapter with explicit application admission",
+  "scope": "Public source Readiness API and actual ioredis PING over HTTP; not internal composition, packaged lifecycle, production acceptance, or exhaustive leak absence",
+  "startedAt": "2026-10-07T20:40:41.304Z",
+  "imageRequested": "sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99",
+  "owner": "life02-b48669e9-c4aa-4c4e-b42e-1b22536cc552",
+  "clientName": "life02-b48669e9-c4aa-4c4e-b42e-1b22536cc552-app",
+  "budgets": {
+    "testMs": 90000,
+    "commandMs": 5000,
+    "httpMs": 1000,
+    "pollMs": 8000,
+    "probeMs": 150,
+    "redisCommandMs": 1000,
+    "redisConnectMs": 700,
+    "retryMs": 100,
+    "retryAttempts": 300,
+    "disconnectObservationMs": 1000,
+    "cleanupMs": 25000
+  },
+  "observations": [
+    {
+      "phase": "initial",
+      "readiness": 200,
+      "namedConnections": 1
+    },
+    {
+      "phase": "stop-start",
+      "cycle": 1,
+      "stoppedRunning": false,
+      "outageReadiness": 503,
+      "liveness": 200,
+      "recoveredReadiness": 200,
+      "namedConnections": 1,
+      "sameClient": true
+    },
+    {
+      "phase": "stop-start",
+      "cycle": 2,
+      "stoppedRunning": false,
+      "outageReadiness": 503,
+      "liveness": 200,
+      "recoveredReadiness": 200,
+      "namedConnections": 1,
+      "sameClient": true
+    },
+    {
+      "phase": "stop-start",
+      "cycle": 3,
+      "stoppedRunning": false,
+      "outageReadiness": 503,
+      "liveness": 200,
+      "recoveredReadiness": 200,
+      "namedConnections": 1,
+      "sameClient": true
+    },
+    {
+      "phase": "paused",
+      "concurrentRequests": 32,
+      "sequentialRetries": 5,
+      "rawOperations": 1,
+      "maxActiveRaw": 1,
+      "maxHttpLatencyMs": 152,
+      "readiness": 503,
+      "liveness": 200
+    },
+    {
+      "phase": "unpause-recovery",
+      "readiness": 200,
+      "namedConnections": 1,
+      "sameClient": true
+    },
+    {
+      "phase": "disconnect",
+      "namedConnections": 0,
+      "redisStoppedDuringObservation": true,
+      "status": "end",
+      "reconnectEventsBefore": 10,
+      "reconnectEventsAfter": 10,
+      "observationMs": 1000,
+      "exhaustiveLeakAbsence": false
+    }
+  ],
+  "passed": true,
+  "developmentAttempts": [
+    {
+      "containerID": "257e2a382c75bcb0d309217656779e6481006579222d8211b31671515f84c2a7",
+      "passed": false,
+      "error": "Unexpected volumes: image-declared /data created an anonymous Docker volume",
+      "containerRemoved": true,
+      "anonymousVolumeCleanup": "Not verified; initial rm omitted --volumes. No unidentified volumes were deleted. Final script overrides /data with tmpfs and uses rm --force --volumes."
+    },
+    {
+      "containerID": "c000817adc736c4d2402465d0620c1a044a82783d7e7a63026f3ec5bed34f4bb",
+      "passed": false,
+      "error": "Polling deadline: same-client recovery",
+      "diagnosis": "Suspected Docker automatic host-port reassignment; final script dynamically allocates an ephemeral loopback port and pins/verifies that binding across restarts",
+      "containerRemovedAndVerified": true
+    },
+    {
+      "containerID": "874acfa25b96baa247d8e0424fa5457f3044278624534060d3d2450864829239",
+      "passed": true,
+      "elapsedMs": 4369,
+      "containerRemovedAndVerified": true,
+      "note": "Successful precursor; final run additionally records unpause recovery and observes reconnects with Redis stopped after disconnect"
+    }
+  ],
+  "dockerVersion": "29.4.0",
+  "bunVersion": "1.4.2",
+  "ioredisVersion": "6.0.0",
+  "image": {
+    "id": "sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99",
+    "os": "linux",
+    "architecture": "arm64"
+  },
+  "containerID": "4fcb4752000c5787c5ba333ac67c84712ae5562cd5ac6c1fb1d000e8d40e9e82",
+  "endpoint": {
+    "host": "127.0.0.1",
+    "port": 50690,
+    "dynamic": true,
+    "dockerVolumes": 0,
+    "dataStorage": "ephemeral tmpfs",
+    "persistence": false
+  },
+  "redisServerVersion": "7.4.9",
+  "cleanup": {
+    "disconnected": true,
+    "removed": true,
+    "unpaused": true,
+    "removalVerified": true
+  },
+  "elapsedMs": 4589,
+  "finishedAt": "2026-10-07T20:40:45.893Z"
+}
