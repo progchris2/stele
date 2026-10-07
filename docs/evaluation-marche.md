@@ -6,6 +6,10 @@
 
 **Dernière mise à jour technique, le 7 octobre — Kernel/Server :** les noms canoniques et les alias de compatibilité sont alignés. Les 148 tests et le typecheck des deux packages passent. Le smoke de l'archive core et les smokes des scaffolds base/module passent hors workspace. Le blocage Server/Kernel est corrigé ; les constats et baselines ci-dessous restent historiques, et les risques de lifecycle/ownership ainsi que la qualification production restent ouverts. Voir le journal du suivi pour les commandes et preuves.
 
+**Qualification clone propre, le 7 octobre :** l'agent a reproduit sur `e9dacb44a9e45a3a049dae0ac54cc56332e5256f` l'installation frozen, les 148 tests, le typecheck et les smokes archive core/scaffolds, tous réussis. L'échec DNS rapporté par l'utilisateur n'est pas reproduit ; aucune modification des dépendances n'a été nécessaire. L'archive CLI reste à qualifier et G0 à réaccepter.
+
+**Qualification du binaire CLI, le 7 octobre :** le nouveau mode `--packed-cli` installe l'archive dans un consommateur indépendant et lance le binaire local pour les deux templates. Contrôle d'archive, refus de cible existante avec manifest inchangé, installations frozen, typecheck, HTTP et signaux réussis sur macOS arm64/Bun 1.4.2. Les applications utilisent l'archive core locale candidate ; registry npx/bunx et npm/pnpm restent non qualifiés. G0 attend la revue globale.
+
 ## Verdict de référence
 
 **La vision est pertinente, mais l'implémentation actuelle n'est pas encore au niveau d'une adoption professionnelle autonome en production.** Stele est un prototype technique avancé à consolider avant une alpha publique fiable.
@@ -55,10 +59,10 @@ La distribution de TypeScript source pour Bun est un choix valide ; une compilat
 
 ## Écarts prioritaires et preuves attendues
 
-| Écart | Constat au 7 octobre | Suivi | Preuve attendue |
+| Domaine | État actualisé au 7 octobre | Suivi | Preuves obtenues ou attendues |
 |---|---|---|---|
-| API publique et archive | Échec exécuté : `index.ts` exporte `./server`, tandis que l'implémentation est `kernel.ts`. Le manifest expose et inclut encore `server.ts`, pas `kernel.ts` | PKG-03 | Tous les exports et templates utilisables depuis les archives hors workspace |
-| Extraction et typage | Échec exécuté : imports privés `@/core/...` dans les types de composition et incohérences de types | PKG-01, PKG-02, TEST-01 | Tests et typecheck verts sans alias applicatifs |
+| API publique et archive | Blocage corrigé et vérifié : exports canoniques Kernel et alias Server alignés ; `kernel.ts` et harnais public inclus, tests internes exclus | PKG-03 | Imports publics testés ; archive core installée, typecheckée et exercée hors workspace ; templates base/module validés depuis archive |
+| Extraction et typage | Blocages corrigés et vérifiés : imports de composition relatifs, types Kernel/logger cohérents, attentes métier remplacées par modules injectés | PKG-01, PKG-02, TEST-01 | 148/148 tests et typecheck des deux packages verts ; contrôle d'imports privés réussi. Installation frozen depuis clone propre et smokes core/scaffolds réussis sur e9dacb4 avec Bun 1.4.2 (macOS arm64) ; revue finale encore nécessaire |
 | Lifecycle concurrent | Lecture statique : le composite peut retourner d'un second start avant la fin du premier ; composition non sérialisée de bout en bout | LIFE-01 | Tests start/start, start/stop et propagation du même échec à tous les appelants |
 | Ownership DI | Lecture statique : cycle entre deux résolutions racines concurrentes et acquisition terminant après dispose non couverts | DI-02, LIFE-01 | Tests dédiés, absence de blocage et fermeture de chaque ressource acquise |
 | Validation et inférence | Parcours complet params/query/body validés et types inférés non livré | VAL-01, TYPE-01 | Exemple consommateur et assertions de compilation |
@@ -74,8 +78,8 @@ Les risques statiques de concurrence et de fuite n'ont pas été reproduits par 
 | Usage | Avis à la date de référence |
 |---|---|
 | Expérimentation personnelle | Adapté avec corrections et ruptures acceptées |
-| Pilote accompagné | Envisageable après réparation de l'API publique |
-| Alpha publique autonome | Pas encore : distribution et validations à remettre au vert |
+| Pilote accompagné | Envisageable : blocage de l'API publique corrigé ; limites de lifecycle/ownership à accepter explicitement |
+| Alpha publique autonome | Validations core et scaffolds vertes ; binaire CLI installé depuis archive vérifié ; réacceptation globale de G0 encore nécessaire |
 | API métier critique en production | Non recommandé actuellement |
 | Alternative généraliste établie | Trop tôt : valeur utilisateur et maintenance non démontrées |
 

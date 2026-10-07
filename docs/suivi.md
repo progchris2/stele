@@ -1,12 +1,12 @@
 # Suivi produit et gates — Stele
 
-> Rebaseline du 5 octobre 2026, actualisée le 7 octobre 2026. « Présent dans le code » n'est pas « livré ». G0, clôturé le 6 octobre, est rouvert après échec des validations actuelles. Voir l'[évaluation de maturité et marché](./evaluation-marche.md) pour le verdict, les preuves et les critères de progression.
+> Rebaseline du 5 octobre 2026, actualisée le 7 octobre 2026. « Présent dans le code » n'est pas « livré ». G0, clôturé le 6 octobre puis rouvert après régression, est en attente de réacceptation : les blocages d'exports, tests et types ont été corrigés et les validations core/scaffolds sont vertes. Voir l'[évaluation de maturité et marché](./evaluation-marche.md) pour le verdict, les preuves et les critères de progression.
 
 ## Tableau de décision
 
 | Gate | Résultat utilisateur | Statut | Prérequis |
 |---|---|---|---|
-| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | Rouvert : régression des exports, tests et typecheck au 2026-10-07 | Aucun |
+| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | En attente de réacceptation : exports, tests, types et smokes core/scaffolds verts | Aucun |
 | G1 — Contrats HTTP | Construire et tester une API prévisible | À faire | G0 |
 | G2 — Qualification | Déployer, diagnostiquer et arrêter sous panne | À qualifier | G1 |
 | G3 — Beta communauté | Contribuer et migrer sans aide privée | À faire | G0–G2 |
@@ -18,11 +18,11 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | Rouvert : alias privés dans les types de composition |
-| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | Rouvert : tests et typecheck échouent |
-| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | Rouvert : désynchronisation Server/Kernel et manifest |
-| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | Rouvert : tests de composition désynchronisés |
-| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | À requalifier après correction des exports core |
+| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | En revue : imports corrigés et contrôle d'autonomie réussi |
+| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | En revue : installation frozen depuis clone propre, tests/types et smokes réussis sur e9dacb4 |
+| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | En revue : Kernel/Server alignés, archive et smokes indépendants réussis |
+| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | En revue : tests de composition corrigés ; suite complète verte |
+| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | En revue : binaire installé depuis archive, templates base/module, refus de cible existante, HTTP et signaux vérifiés |
 | LEGAL-01 | Confirmer provenance et licence du code extrait | Ayants droit confirmés et LICENSE présent dans archives | Terminé |
 | DI-01 | Garantir singleton concurrent et remplacement du provider | Factory appelée une fois pour résolutions simultanées ; politique de remplacement testée ; échec et retry définis | Terminé |
 | DI-02 | Garantir les cycles concurrents et le nettoyage des acquisitions tardives | Cycle entre racines simultanées rejeté sans blocage ; dispose/réinscription pendant factory : ownership et fermeture testés | À faire |
@@ -83,6 +83,31 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 **Gate stable :** aucun P0 ouvert, G0–G3 acceptés, API publique revue, stratégie de migration et maintien explicite. Une version 1.0 ne suit pas automatiquement une liste de fonctionnalités cochée.
 
 ## Journal et preuves
+
+### 2026-10-07 — Qualification du binaire CLI empaqueté
+
+- Ajout du mode `--packed-cli` à `packages/create-stele/scripts/verify-scaffold.ts` et du script package `test:package`. Le mode source reste disponible.
+- Archive CLI limitée à bin/src/README/LICENSE ; licence MIT et guide d'utilisation inclus. Contrôle automatique des fichiers requis et exclusion des répertoires de développement.
+- `bun run packages/create-stele/scripts/verify-scaffold.ts --packed-cli` réussi avec Bun 1.4.2, macOS arm64, sur l'arbre de travail modifié basé sur e9dacb4 : installation du CLI depuis son archive dans un consommateur hors workspace, installation frozen, exécution du binaire local pour base/module.
+- Génération avec `--no-install`, refus non nul d'une cible existante et manifest inchangé vérifiés ; seule la dépendance core est ensuite remplacée par l'archive candidate locale. Installation puis frozen, typecheck, HTTP et arrêt SIGTERM (base)/SIGINT (module) réussis.
+- `bun run typecheck` et `bun run test` réussis : 148 tests sur 148. Les tests CLI existants couvrent séparément l'échec d'installation depuis les sources.
+- Aucun package publié. npx/bunx depuis registry, installations npm/pnpm et autres plateformes non qualifiés. G0 reste en attente de revue et réacceptation globale ; production non qualifiée.
+
+### 2026-10-07 — Qualification depuis clone propre après échec DNS
+
+- Le premier essai utilisateur sur `e9dacb44a9e45a3a049dae0ac54cc56332e5256f` a réussi l'installation frozen, les 148 tests et les types ; les smokes ont été bloqués par `DNSResolveFailed` pendant les installations consommateurs.
+- Nouvelle vérification exécutée par l'agent : accès HTTPS au registry npm réussi (HTTP 200), puis clone `--no-local` dans un dossier temporaire sans node_modules du dépôt. Même commit, Bun 1.4.2, macOS arm64.
+- `bun install --frozen-lockfile`, `bun run test` (148/148, 21 fichiers) et `bun run typecheck` des deux packages réussis.
+- `bun run packages/core/scripts/verify-package.ts` : archive, installation consommateur puis frozen, typecheck et smoke réussis.
+- `bun run packages/create-stele/scripts/verify-scaffold.ts` : base/module, typecheck, HTTP et arrêt par signaux réussis. Toutes les commandes sont sorties avec code 0 ; copie temporaire nettoyée.
+- L'erreur DNS n'est pas reproduite ; sa cause exacte n'est pas déterminée. Aucun changement de dépendances, lockfile ou configuration réseau effectué.
+- La preuve clone propre de PKG-02 est acquise. Qualification du CLI empaqueté et revue globale encore nécessaires ; G0 reste en attente de réacceptation. Ces smokes ne constituent ni une publication registry ni une qualification production.
+
+### 2026-10-07 — Synchronisation des tableaux après correction
+
+- Les tableaux de maturité et G0 reflètent désormais les validations Kernel/Server réussies, au lieu de présenter les échecs initiaux comme actuels.
+- PKG-01/02/03, TEST-01 et CLI-01 passent en revue sur les preuves consignées ci-dessous. G0 reste en attente de réacceptation ; installation frozen depuis clone propre et archive CLI restent à qualifier.
+- Mise à jour documentaire uniquement, sans nouvelles validations runtime ; les baselines initiales restent conservées comme historique.
 
 ### 2026-10-07 — Alignement Kernel et compatibilité Server
 
