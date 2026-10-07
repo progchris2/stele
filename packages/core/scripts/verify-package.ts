@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
+  lstat,
   mkdtemp,
   mkdir,
   readFile,
@@ -9,13 +11,28 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 type PackageManifest = Readonly<{
   exports: Readonly<Record<string, string>>;
 }>;
 
 const packageRoot = join(import.meta.dir, "..");
+const args = process.argv.slice(2);
+if (args.length !== 0 && (args.length !== 2 || args[0] !== "--evidence" || !args[1])) {
+  throw new Error("Usage: bun run scripts/verify-package.ts [--evidence <path>]");
+}
+const evidencePath = args[1] ? resolve(args[1]) : undefined;
+if (evidencePath) {
+  try {
+    await lstat(evidencePath);
+    throw new Error(`Refusing to overwrite existing evidence: ${evidencePath}`);
+  } catch (error) {
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
+  }
+}
+const sha256 = (source: string | Buffer) => createHash("sha256").update(source).digest("hex");
+const readinessSource = await readFile(join(import.meta.dir, "readiness-consumer.ts.txt"), "utf8");
 
 function run(
   command: string,
@@ -27,6 +44,9 @@ function run(
     cwd,
     encoding: "utf8",
     stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit",
+    timeout: 120_000,
+    // Enforce timeout even if the direct child ignores SIGTERM; not a process-tree guarantee.
+    killSignal: "SIGKILL",
   });
 
   if (result.error) {
@@ -125,6 +145,8 @@ const consumerSource = `
 import {
   ConfigService,
   Container,
+  ContainerTimeoutError,
+  type ContainerOptions,
   HealthModule,
   Logger,
   Kernel,
@@ -146,8 +168,33 @@ import { Logger as LoggerFromSubpath } from "@stele/core/services/logger";
 import { metrics as metricsFromSubpath } from "@stele/core/services/metrics";
 import { withDeadline as withDeadlineFromSubpath } from "@stele/core/services/deadline";
 import { Readiness } from "@stele/core/services/readiness";
-import { Container as ContainerFromSubpath } from "@stele/core/DI";
+import { ContainerTimeoutError as TimeoutFromSubpath, type ContainerOptions as OptionsFromSubpath, Container as ContainerFromSubpath } from "@stele/core/DI";
 import { createTestApplication as createTestApplicationFromSubpath, withTestApplication as withTestApplicationFromSubpath } from "@stele/core/testing";
+
+const budgets: ContainerOptions & OptionsFromSubpath = { acquisitionTimeoutMs: 5, disposeTimeoutMs: 5 };
+if (ContainerTimeoutError !== TimeoutFromSubpath) throw new Error("DI timeout exports differ");
+const boundedContainer = new Container(budgets);
+let release!: () => void;
+const gate = new Promise<void>((done) => { release = done; });
+let cleanups = 0;
+boundedContainer.register("slow", async () => { await gate; return {}; }, { dispose: () => { cleanups += 1; } });
+try {
+  await boundedContainer.resolve("slow");
+  throw new Error("Acquisition budget was not applied");
+} catch (error) {
+  if (!(error instanceof ContainerTimeoutError) || error.operation !== "acquisition") throw error;
+}
+try {
+  await boundedContainer.dispose();
+  throw new Error("Disposal budget was not applied");
+} catch (error) {
+  if (!(error instanceof ContainerTimeoutError) || error.operation !== "disposal") throw error;
+}
+if (!boundedContainer.pendingDisposal) throw new Error("Raw disposal was not retained");
+release();
+await boundedContainer.pendingDisposal;
+await boundedContainer.dispose();
+if (cleanups !== 1 || boundedContainer.pendingDisposal !== undefined) throw new Error("Retained disposal was not finalized exactly once");
 
 const routeFile = new URL("./routes.yml", import.meta.url).pathname;
 if (Kernel !== Server || Kernel !== KernelFromSubpath || Kernel !== ServerFromSubpath) {
@@ -265,6 +312,7 @@ try {
       `${JSON.stringify(consumerTsconfig, null, 2)}\n`,
     ),
     writeFile(join(consumerRoot, "smoke.ts"), consumerSource),
+    writeFile(join(consumerRoot, "readiness.ts"), readinessSource),
     writeFile(join(consumerRoot, "routes.yml"), routesDocument),
   ]);
 
@@ -272,6 +320,25 @@ try {
   run("bun", ["install", "--frozen-lockfile"], consumerRoot);
   run("bun", ["run", "typecheck"], consumerRoot);
   run("bun", ["run", "smoke.ts"], consumerRoot);
+  run("bun", ["run", "readiness.ts"], consumerRoot);
+  if (evidencePath) {
+    const qualification: unknown = JSON.parse(await readFile(join(consumerRoot, "readiness-results.json"), "utf8"));
+    await writeFile(evidencePath, `${JSON.stringify({
+      schemaVersion: 1,
+      passed: true,
+      timestamp: new Date().toISOString(),
+      runtime: { bun: Bun.version, platform: process.platform, arch: process.arch },
+      hashes: {
+        archiveSha256: sha256(await readFile(archivePath)),
+        readinessConsumerSha256: sha256(readinessSource),
+        smokeConsumerSha256: sha256(consumerSource),
+        consumerLockSha256: sha256(await readFile(join(consumerRoot, "bun.lock"))),
+      },
+      validation: ["archive contents", "isolated archive install", "frozen lockfile install", "consumer tsc --noEmit", "compatibility smoke", "real Bun HTTP readiness"],
+      qualification,
+    }, null, 2)}\n`, { flag: "wx" });
+    console.log(`Package qualification evidence: ${evidencePath}`);
+  }
 } finally {
   await rm(tempRoot, { recursive: true, force: true });
 }

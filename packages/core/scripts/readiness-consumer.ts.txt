@@ -1,0 +1,141 @@
+import { strict as assert } from "node:assert";
+import { createServer } from "node:net";
+import { writeFile } from "node:fs/promises";
+import { HealthModule, Kernel, ConfigService } from "@stele/core";
+import { Readiness } from "@stele/core/services/readiness";
+
+const budgets = { probeMs: 80, cacheMs: 5000, requestMs: 3000, elapsedMs: 1500, drainMs: 2000, concurrency: 20 };
+const assertions: Array<{ name: string; actual: unknown; expected: unknown }> = [];
+function check(name: string, actual: unknown, expected: unknown) {
+  assert.deepEqual(actual, expected, name);
+  assertions.push({ name, actual, expected });
+}
+function gate() {
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => { release = resolve; });
+  return { promise, release };
+}
+async function bounded<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([promise, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Qualification gate/drain exceeded budget")), budgets.requestMs);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+const routes = new URL("./health-routes.yml", import.meta.url).pathname;
+await writeFile(routes, "routes:\n  - method: GET\n    path: /ready\n    handlerKey: health.ready\n  - method: GET\n    path: /live\n    handlerKey: health.live\n");
+async function fixture(options: ConstructorParameters<typeof HealthModule>[0]) {
+  const port = await new Promise<number>((resolve, reject) => {
+    const socket = createServer();
+    socket.once("error", reject);
+    socket.listen(0, "127.0.0.1", () => {
+      const address = socket.address();
+      if (!address || typeof address === "string") { socket.close(); reject(new Error("No TCP port")); return; }
+      socket.close((error) => error ? reject(error) : resolve(address.port));
+    });
+  });
+  const kernel = new Kernel({ routesFilePaths: [routes], routeHandlers: await new HealthModule(options).getRouteHandlers(),
+    configService: new ConfigService({ HOST: "127.0.0.1", PORT: String(port), METRICS_PORT: "0" }), shutdownTimeoutMs: budgets.drainMs });
+  try { await kernel.start(); } catch (error) { await kernel.stop(); throw error; }
+  return {
+    kernel,
+    async get(path = "/ready") {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(budgets.requestMs) });
+      return { status: response.status, body: await response.json(), cache: response.headers.get("cache-control") };
+    },
+    stop: () => bounded(kernel.stop()),
+  };
+}
+const ok = { status: 200, body: { status: "ok" }, cache: "no-store" };
+const unavailable = { status: 503, body: { status: "unavailable" }, cache: "no-store" };
+
+// Admission is explicitly owned here, not inferred from Kernel state.
+let admitted = false;
+let calls = 0;
+const app = await fixture({ isReady: () => admitted, readinessProbes: [() => { calls++; }], probeCacheMs: budgets.cacheMs });
+let independent: Awaited<ReturnType<typeof fixture>> | undefined;
+try {
+  independent = await fixture({});
+  check("startup closed", await app.get(), unavailable);
+  check("startup does not invoke dependency", calls, 0);
+  check("startup liveness independent", await app.get("/live"), ok);
+  check("independent instance remains ready", await independent.get(), ok);
+  admitted = true;
+  check("owner opens admission after ready", await app.get(), ok);
+  check("success invokes dependency once", calls, 1);
+  admitted = false;
+  check("withdrawal bypasses cached success", await app.get(), unavailable);
+  check("withdrawal does not retry cached dependency", calls, 1);
+  check("withdrawal liveness independent", await app.get("/live"), ok);
+} finally { await Promise.all([app.stop(), independent?.stop()]); }
+
+let available = true;
+const dependency = await fixture({ readinessProbes: [() => { if (!available) throw new Error("secret dependency details"); }], probeCacheMs: 0 });
+try {
+  check("dependency initially healthy", await dependency.get(), ok);
+  available = false;
+  check("dependency outage sanitized 503", await dependency.get(), unavailable);
+  check("outage liveness independent", await dependency.get("/live"), ok);
+  available = true;
+  check("dependency recovery 200", await dependency.get(), ok);
+} finally { await dependency.stop(); }
+
+let hungCalls = 0;
+const raw = gate();
+const hung = await fixture({ readinessProbes: [() => { hungCalls++; return raw.promise; }], probeBudgetMs: budgets.probeMs, probeCacheMs: 0 });
+try {
+  const start = performance.now();
+  const responses = await Promise.all(Array.from({ length: budgets.concurrency }, () => hung.get()));
+  responses.forEach((response, index) => check(`hung concurrent response ${index} bounded 503`, response, unavailable));
+  check("hung batch within elapsed ceiling", performance.now() - start < budgets.elapsedMs, true);
+  check("hung concurrent raw operation coalesced", hungCalls, 1);
+  for (let index = 0; index < 3; index++) check(`hung retry ${index} remains 503`, await hung.get(), unavailable);
+  check("hung retries do not duplicate raw work", hungCalls, 1);
+  check("hung liveness independent", await hung.get("/live"), ok);
+} finally { raw.release(); await hung.stop(); }
+
+for (const drain of [false, true]) {
+  let admission = true;
+  let probeCalls = 0;
+  const entered = gate();
+  const finish = gate();
+  const pendingApp = await fixture({ isReady: () => admission, readinessProbes: [async () => { probeCalls++; entered.release(); await finish.promise; }], probeBudgetMs: budgets.drainMs, probeCacheMs: budgets.cacheMs });
+  try {
+    const pending = pendingApp.get();
+    await bounded(entered.promise);
+    check(`pending request active before withdrawal (drain=${drain})`, pendingApp.kernel.hasPendingWork(), true);
+    admission = false;
+    if (!drain) check("withdraw while probe pending returns 503", await pendingApp.get(), unavailable);
+    const stopping = drain ? pendingApp.stop() : undefined;
+    finish.release();
+    check(`no late 200 after pending withdrawal (drain=${drain})`, await pending, unavailable);
+    check(`pending probe invoked once (drain=${drain})`, probeCalls, 1);
+    if (stopping) {
+      await stopping;
+      check("graceful drain releases active work", pendingApp.kernel.hasPendingWork(), false);
+    } else {
+      check("late success cache cannot reopen withdrawal", await pendingApp.get(), unavailable);
+      check("pending withdrawal liveness independent", await pendingApp.get("/live"), ok);
+    }
+  } finally { finish.release(); await pendingApp.stop(); }
+}
+
+let publicAdmission = false;
+let publicCalls = 0;
+const readiness = new Readiness([() => { publicCalls++; }], budgets.probeMs, budgets.cacheMs, () => publicAdmission);
+check("public Readiness.check closed", await readiness.check(), false);
+check("public Readiness closed skips probe", publicCalls, 0);
+publicAdmission = true;
+check("public Readiness.check open", await readiness.check(), true);
+publicAdmission = false;
+check("public Readiness.check withdrawal overrides cache", await readiness.check(), false);
+
+await writeFile(new URL("./readiness-results.json", import.meta.url), JSON.stringify({ budgets, assertions, limitations: [
+  "Application owner explicitly controls admission; no automatic Kernel state or internal composition qualification.",
+  "Synthetic injected dependency probes; no Redis driver, external dependency, cancellation, or forced Redis mock qualification.",
+  "Real loopback Bun HTTP and graceful drain only; elapsed ceilings are qualification budgets, not production latency guarantees.",
+  "Timeout bounds callers, not raw operations; hung raw probe is released during cleanup.",
+  "TCP port allocation has a close/rebind race; no distributed or deployment readiness qualification."
+] }, null, 2));
+console.log(`packed readiness qualification passed (${assertions.length} assertions)`);
