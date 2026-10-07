@@ -139,6 +139,7 @@ describe("Application composition", () => {
       serverFactory: () => ({
         start: async () => undefined,
         stop: async () => { events.push("server"); throw serverError; },
+        hasPendingWork: () => false,
       }),
     });
     container.register("service", () => service, { dispose });
@@ -172,6 +173,110 @@ describe("Application composition", () => {
     await expect(application.start()).rejects.toBe(original);
     expect(dispose).toHaveBeenCalledExactlyOnceWith(service);
     await application.stop();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it.each([true, undefined])("retains dependencies after failed stop with pending work %s", async (pendingWork) => {
+    const events: string[] = [];
+    let busy = true;
+    const stop = vi.fn(async () => {
+      events.push("server");
+      if (busy) throw new Error("drain timeout");
+    });
+    const dispose = vi.fn(async () => { events.push("DI"); });
+    const resourceStop = vi.fn(async () => { events.push("module"); });
+    const serverFactory = vi.fn(() => ({
+      start: async () => undefined,
+      stop,
+      ...(pendingWork === undefined ? {} : { hasPendingWork: () => busy }),
+    }));
+    const container = createApplicationComposition({
+      ...testOptions(), serverFactory,
+      additionalModules: [{
+        name: "retained",
+        getRouteHandlers: async () => { await container.resolve("service"); return {}; },
+        getResources: () => [{ name: "resource", start: async () => undefined, stop: resourceStop }],
+      }],
+    });
+    const serviceFactory = vi.fn(() => ({}));
+    container.register("service", serviceFactory, { dispose });
+    const application = await container.resolve<Application>("application");
+    await application.start();
+    const retainedService = await container.resolve("service");
+    await expect(application.stop()).rejects.toThrow("Failed to stop");
+    await expect(application.start()).rejects.toThrow("previous server stop");
+    expect(events).toEqual(["server"]);
+    expect(serverFactory).toHaveBeenCalledOnce();
+    const earlyRetry = application.stop();
+    expect(application.stop()).toBe(earlyRetry);
+    const restarting = application.start();
+    const outcomes = await Promise.allSettled([earlyRetry, restarting]);
+    expect(outcomes.map((outcome) => outcome.status)).toEqual(["rejected", "rejected"]);
+    if (outcomes[0]?.status === "rejected" && outcomes[1]?.status === "rejected") {
+      expect(outcomes[1].reason).toBe(outcomes[0].reason);
+    }
+    expect(resourceStop).not.toHaveBeenCalled();
+    expect(dispose).not.toHaveBeenCalled();
+    expect(await container.resolve("service")).toBe(retainedService);
+    expect(serviceFactory).toHaveBeenCalledOnce();
+    expect(serverFactory).toHaveBeenCalledOnce();
+    busy = false;
+    await expect(application.start()).rejects.toThrow("previous server stop");
+    await application.stop();
+    await application.stop();
+    expect(events).toEqual(["server", "server", "server", "module", "DI"]);
+    expect(stop).toHaveBeenCalledTimes(3);
+    expect(resourceStop).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledOnce();
+    await application.start();
+    expect(serverFactory).toHaveBeenCalledTimes(2);
+    expect(await container.resolve("service")).not.toBe(retainedService);
+    expect(serviceFactory).toHaveBeenCalledTimes(2);
+    await application.stop();
+    await application.stop();
+    expect(resourceStop).toHaveBeenCalledTimes(2);
+    expect(dispose).toHaveBeenCalledTimes(2);
+    expect(stop).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([true, undefined, false])("handles startup rollback with pending work %s", async (pendingWork) => {
+    const original = new Error("startup failed");
+    const rollbackError = new Error("rollback timeout");
+    const events: string[] = [];
+    let busy = true;
+    const dispose = vi.fn(async () => { events.push("DI"); });
+    const resourceStop = vi.fn(async () => { events.push("module"); });
+    const serverFactory = vi.fn(() => ({
+      start: async () => { throw original; },
+      stop: async () => { events.push("server"); if (busy) throw rollbackError; },
+      ...(pendingWork === undefined ? {} : { hasPendingWork: () => pendingWork && busy }),
+    }));
+    const container = createApplicationComposition({
+      ...testOptions(), serverFactory,
+      additionalModules: [{
+        name: "rollback",
+        getRouteHandlers: async () => { await container.resolve("service"); return {}; },
+        getResources: () => [{ name: "resource", start: async () => undefined, stop: resourceStop }],
+      }],
+    });
+    container.register("service", () => ({}), { dispose });
+    const application = await container.resolve<Application>("application");
+    const failure = await application.start().catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect((failure as AggregateError).cause).toBe(original);
+    expect((failure as AggregateError).errors).toEqual([rollbackError]);
+    if (pendingWork !== false) {
+      expect(events).toEqual(["server"]);
+      await expect(application.start()).rejects.toThrow("previous server stop");
+      expect(serverFactory).toHaveBeenCalledOnce();
+      busy = false;
+      await application.stop();
+      expect(events).toEqual(["server", "server", "module", "DI"]);
+    } else {
+      expect(events).toEqual(["server", "module", "DI"]);
+    }
+    await application.stop();
+    expect(resourceStop).toHaveBeenCalledOnce();
     expect(dispose).toHaveBeenCalledOnce();
   });
 
