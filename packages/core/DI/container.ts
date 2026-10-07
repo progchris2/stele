@@ -38,6 +38,7 @@ export class Container {
   private readonly singletons = new Map<string, Promise<unknown>>();
   private readonly disposers: Array<() => void | Promise<void>> = [];
   private readonly acquisitions = new Set<Promise<unknown>>();
+  private disposeOperation: Promise<void> | undefined;
   private readonly dependencies = new Map<Promise<unknown>, Set<Promise<unknown>>>();
 
   forServices<Services>(): ServiceContainer<Services> {
@@ -51,6 +52,7 @@ export class Container {
   }
 
   register<T>(key: string, provider: Provider<T>, options: ProviderOptions<T> = {}): void {
+    if (this.disposeOperation) throw new Error("Container is disposing");
     this.entries.set(key, {
       provider: provider as Provider<unknown>,
       options: options as ProviderOptions<unknown>,
@@ -63,11 +65,24 @@ export class Container {
   }
 
   resolve<T>(key: string): Promise<T> {
+    if (this.disposeOperation) return Promise.reject(new Error("Container is disposing"));
     return this.resolveWithPath<T>(key, []);
   }
 
-  async dispose(): Promise<void> {
-    await Promise.allSettled([...this.acquisitions]);
+  dispose(): Promise<void> {
+    if (this.disposeOperation) return this.disposeOperation;
+    const operation = Promise.resolve().then(() => this.disposeInternal()).finally(() => {
+      this.disposeOperation = undefined;
+    });
+    this.disposeOperation = operation;
+    return operation;
+  }
+
+  private async disposeInternal(): Promise<void> {
+    // Active factories may introduce further acquisitions through their resolver.
+    while (this.acquisitions.size > 0) {
+      await Promise.allSettled([...this.acquisitions]);
+    }
     const disposers = this.disposers.splice(0).reverse();
     this.singletons.clear();
 
@@ -103,6 +118,9 @@ export class Container {
     const childPath = [...path, key];
     const resolver: Resolver = {
       resolve: <U>(dep: string) => {
+        if (this.disposeOperation && !this.dependencies.has(pending)) {
+          return Promise.reject(new Error("Container is disposing"));
+        }
         const dependency = this.resolveWithPath<U>(dep, childPath);
         if (this.reaches(dependency, pending)) {
           return Promise.reject(new Error(`Circular dependency: ${[...childPath, dep].join(" -> ")}`));
@@ -116,10 +134,11 @@ export class Container {
     const pending = Promise.resolve().then(() => entry.provider(resolver)) as Promise<T>;
 
     this.dependencies.set(pending, new Set());
+    // Transient factories can still acquire container-owned singleton dependencies.
+    this.acquisitions.add(pending);
     const singleton = entry.options.singleton !== false;
     if (singleton) {
       this.singletons.set(key, pending);
-      this.acquisitions.add(pending);
     }
     pending.then(
       (instance) => {

@@ -25,6 +25,200 @@ async function within<T>(operation: Promise<T>): Promise<T> {
 }
 
 describe("Container concurrent ownership (DI-02)", () => {
+  it("waits for an active transient factory before disposing its later singleton dependency", async () => {
+    const container = new Container();
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    const events: string[] = [];
+    const transientDispose = vi.fn();
+    container.register("held", () => ({}), { dispose: () => { events.push("held disposed"); } });
+    await container.resolve("held");
+    container.register("dependency", () => {
+      events.push("dependency acquired");
+      return {};
+    }, { dispose: () => { events.push("dependency disposed"); } });
+    container.register("transient", async (resolver) => {
+      entered.resolve();
+      await release.promise;
+      return resolver.resolve("dependency");
+    }, { singleton: false, dispose: transientDispose });
+    const resolving = container.resolve("transient");
+    await within(entered.promise);
+    const closing = container.dispose();
+    try {
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(events).toEqual([]);
+    } finally {
+      release.resolve();
+      await within(Promise.allSettled([resolving, closing]));
+    }
+    await resolving;
+    await closing;
+    expect(events).toEqual(["dependency acquired", "dependency disposed", "held disposed"]);
+    expect(transientDispose).not.toHaveBeenCalled();
+    await container.dispose();
+    expect(events).toHaveLength(3);
+  });
+  it("rejects provider registration during dispose without changing the existing registration", async () => {
+    const container = new Container();
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    container.register("value", () => "original", { dispose: async () => {
+      entered.resolve();
+      await release.promise;
+    } });
+    await container.resolve("value");
+    const closing = container.dispose();
+    await within(entered.promise);
+    try {
+      expect(() => container.register("value", () => "replacement")).toThrow("Container is disposing");
+      expect(() => container.forServices<{ extra: string }>().register("extra", () => "new")).toThrow("Container is disposing");
+      expect(container.has("extra")).toBe(false);
+    } finally {
+      release.resolve();
+      await within(closing);
+    }
+    expect(await container.resolve("value")).toBe("original");
+    container.register("value", () => "replacement");
+    expect(await container.resolve("value")).toBe("replacement");
+    await container.dispose();
+  });
+
+  it("rejects an escaped resolver from a completed factory while disposing", async () => {
+    const container = new Container();
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    const dependency = vi.fn(() => ({}));
+    container.register("dependency", dependency);
+    container.register("resolver", (resolver) => resolver, { dispose: async () => {
+      entered.resolve();
+      await release.promise;
+    } });
+    const resolver = await container.resolve<import("../container").Resolver>("resolver");
+    const closing = container.dispose();
+    await within(entered.promise);
+    try {
+      await expect(resolver.resolve("dependency")).rejects.toThrow("Container is disposing");
+      expect(dependency).not.toHaveBeenCalled();
+    } finally {
+      release.resolve();
+      await within(closing);
+    }
+    await container.dispose();
+  });
+  it("shares one cleanup operation and its failure between concurrent dispose callers", async () => {
+    const container = new Container();
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    const original = new Error("cleanup failed");
+    const dispose = vi.fn(async () => {
+      entered.resolve();
+      await release.promise;
+      throw original;
+    });
+    container.register("resource", () => ({}), { dispose });
+    await container.resolve("resource");
+    const first = container.dispose();
+    const observedFirst = Promise.allSettled([first]);
+    await within(entered.promise);
+    const second = container.dispose();
+    const observedSecond = Promise.allSettled([second]);
+    try {
+      expect(second).toBe(first);
+    } finally {
+      release.resolve();
+      await within(Promise.all([observedFirst, observedSecond]));
+    }
+    const outcomes = await Promise.allSettled([first, second]);
+    expect(outcomes[0]?.status).toBe("rejected");
+    expect(outcomes[1]).toEqual(outcomes[0]);
+    if (outcomes[0]?.status === "rejected") {
+      expect(outcomes[0].reason).toBeInstanceOf(AggregateError);
+      expect(outcomes[0].reason.errors).toEqual([original]);
+    }
+    expect(dispose).toHaveBeenCalledOnce();
+    await container.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it("rejects external resolutions during cleanup and allows fresh instances afterwards", async () => {
+    const container = new Container();
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    const factory = vi.fn(() => ({}));
+    container.register("resource", factory, { dispose: async () => {
+      entered.resolve();
+      await release.promise;
+    } });
+    const first = await container.resolve("resource");
+    const closing = container.dispose();
+    await within(entered.promise);
+    try {
+      await expect(container.resolve("resource")).rejects.toThrow("Container is disposing");
+      expect(factory).toHaveBeenCalledOnce();
+    } finally {
+      release.resolve();
+      await within(closing);
+    }
+    expect(await container.resolve("resource")).not.toBe(first);
+    expect(factory).toHaveBeenCalledTimes(2);
+    await container.dispose();
+  });
+
+  it("lets an already engaged factory resolve its dependencies while external roots are refused", async () => {
+    const container = new Container();
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    const events: string[] = [];
+    const dependency = {};
+    const dependencyFactory = vi.fn(() => dependency);
+    container.register("dependency", dependencyFactory, { dispose: () => { events.push("dependency"); } });
+    container.register("parent", async (resolver) => {
+      entered.resolve();
+      await release.promise;
+      return { dependency: await resolver.resolve("dependency") };
+    }, { dispose: () => { events.push("parent"); } });
+    const resolving = container.resolve<{ dependency: object }>("parent");
+    await within(entered.promise);
+    const closing = container.dispose();
+    try {
+      await expect(container.resolve("dependency")).rejects.toThrow("Container is disposing");
+      expect(dependencyFactory).not.toHaveBeenCalled();
+    } finally {
+      release.resolve();
+      await within(Promise.allSettled([resolving, closing]));
+    }
+    expect((await resolving).dependency).toBe(dependency);
+    expect(dependencyFactory).toHaveBeenCalledOnce();
+    expect(events).toEqual(["parent", "dependency"]);
+  });
+
+  it("continues cleanup when an in-flight acquisition fails and permits retry afterwards", async () => {
+    const container = new Container();
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    const original = new Error("acquisition failed");
+    const dispose = vi.fn();
+    container.register("healthy", () => ({}), { dispose });
+    await container.resolve("healthy");
+    container.register("failing", async () => {
+      entered.resolve();
+      await release.promise;
+      throw original;
+    });
+    const resolving = container.resolve("failing");
+    const observed = Promise.allSettled([resolving]);
+    await within(entered.promise);
+    const closing = container.dispose();
+    release.resolve();
+    expect(await within(observed)).toEqual([{ status: "rejected", reason: original }]);
+    await within(closing);
+    expect(dispose).toHaveBeenCalledOnce();
+    container.register("failing", () => "recovered");
+    expect(await container.resolve("failing")).toBe("recovered");
+    await container.dispose();
+  });
   it("rejects a cycle between simultaneous root resolutions instead of deadlocking", async () => {
     const container = new Container();
     container.register("a", (resolver) => resolver.resolve("b"));
