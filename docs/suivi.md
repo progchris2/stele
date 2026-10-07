@@ -49,8 +49,8 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| DI-02 | Garantir les cycles concurrents et le nettoyage des acquisitions tardives | Cycle entre racines simultanées rejeté sans blocage ; dispose/réinscription pendant factory : ownership et fermeture testés | À faire |
-| LIFE-01 | Ownership unique et rollback start/stop | Démarrage partiel, arrêt répété, erreurs multiples, ordre inverse et concurrence start/start/start-stop testés ; cleanup DI relié au propriétaire applicatif | À qualifier |
+| DI-02 | Garantir les cycles concurrents et le nettoyage des acquisitions tardives | Cycle entre racines simultanées rejeté sans blocage ; dispose/réinscription pendant factory : ownership et fermeture testés | En revue : contrat validé, cycles concurrents et ownership corrigés ; tests/types et smokes verts |
+| LIFE-01 | Ownership unique et rollback start/stop | Démarrage partiel, arrêt répété, erreurs multiples, ordre inverse et concurrence start/start/start-stop testés ; cleanup DI relié au propriétaire applicatif | En revue : concurrence et rollback testés, services DI nettoyés par application.stop ; budgets tardifs à qualifier |
 | LIFE-02 | Readiness réelle, récupération et budgets | Faux pendant startup/drain, 503 en panne, récupération, probes bornées | À qualifier |
 | LIFE-03 | Annulation et drain sur réseau réel | SIGTERM/SIGINT en processus enfant, requête lente/stream, dépassement de budget et timer nettoyé | À qualifier |
 | OBS-02 | Logs expurgés et corrélés | Fixtures token/cookie/PII ; erreur et request ID corrélés sans body sensible | À qualifier |
@@ -84,6 +84,31 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 **Gate stable :** aucun P0 ouvert, G0–G3 acceptés, API publique revue, stratégie de migration et maintien explicite. Une version 1.0 ne suit pas automatiquement une liste de fonctionnalités cochée.
 
 ## Journal et preuves
+
+### 2026-10-07 — LIFE-01 : concurrence et ownership de composition
+
+- Huit tests rouges reproduisent start/start, échec partagé, stop pendant start et start pendant stop, sur CompositeApplicationModule et RuntimeApplication.
+- Start/stop coalescés et sérialisés dans les deux couches. Un stop attend le démarrage ; un start demandé pendant stop attend le nettoyage. Rollback interne distinct pour ne pas attendre sa propre opération ; startup peut être retenté après échec et arrêt.
+- Application composée : serveur puis ressources modules puis container DI nettoyés en arrêt et en rollback. Les erreurs n'interrompent pas les autres fermetures ; deux tests couvrent cleanup DI après échec des handlers et agrégation des erreurs des trois couches.
+- Une ressource doit être possédée soit par un module soit par un disposer DI, jamais les deux. Le propriétaire applicatif utilise application.stop, pas container.dispose seul (qui n'arrête pas le serveur). Le container invalide ses caches après nettoyage ; les références déjà obtenues ne doivent pas être réutilisées après arrêt.
+- `bun run test` : 162/162 tests sur 23 fichiers ; typecheck des deux packages, archive core et smoke binaire CLI empaqueté réussis sur l'arbre de travail (Bun 1.4.2/macOS arm64).
+- LIFE-01 passe en revue, pas en qualification production : démarrage bloqué, opérations survivant aux deadlines et état après fermeture non coopérative restent LIFE-03. Aucun délai de startup ni annulation ajouté ; DI-02 reste en revue.
+
+### 2026-10-07 — DI-02 : correction après validation du contrat
+
+- L'utilisateur valide les trois règles proposées : rejet des cycles concurrents, attente des acquisitions engagées par dispose et ownership conservé après remplacement.
+- Le container suit les dépendances entre promesses en cours, y compris les providers transients pour la détection de cycles ; les acquisitions singleton restent suivies indépendamment du cache. Les disposers des instances remplacées sont conservés, et dispose attend les acquisitions avant de collecter les fermetures.
+- Ajout d'un contrôle de récupération après un cycle de trois racines et remplacement d'un provider. Cache, retry, partage singleton et anciens tests DI restent verts.
+- `bun run test` : 152/152 tests, 22 fichiers ; `bun run typecheck` : deux packages verts. `bun run packages/core/scripts/verify-package.ts` et `bun run packages/create-stele/scripts/verify-scaffold.ts --packed-cli` réussis sur l'arbre de travail (Bun 1.4.2/macOS arm64).
+- DI-02 passe en revue. Une factory qui ne termine pas peut désormais bloquer dispose : aucun budget runtime ou annulation ajouté. Résolutions nouvelles pendant dispose, dispose/dispose et orchestration du cleanup applicatif restent à qualifier avec LIFE-01/LIFE-03.
+
+### 2026-10-07 — DI-02 : contrat proposé et tests de reproduction
+
+- Ajout de `DI/__tests__/container-concurrency.test.ts` : cycle entre deux racines simultanées, contrôle positif de dépendance partagée et dispose pendant acquisition/cleanup avec promesses contrôlées. Le garde de 250 ms borne le test de blocage, pas le runtime.
+- Test de remplacement existant modifié : ancienne et nouvelle instances doivent être nettoyées exactement une fois ; résultat de l'appelant initial et nouveau cache préservés. L'ancienne attente d'absence de disposal est explicitement remplacée par le contrat proposé dans `contrats-framework.md`.
+- Tests DI ciblés : 48 réussis, 3 échoués sur 51. Reproductions : cycle ne termine pas, dispose termine avant acquisition, disposer de l'ancienne instance jamais appelé.
+- Suite complète : 148 réussis, 3 échoués sur 151, 22 fichiers. Typecheck des deux packages réussi. Aucun changement de `container.ts`, aucun correctif runtime ni tests LIFE-01 dans cette étape.
+- Phase TDD rouge attendue, contrat sous supervision. L'acceptation G0 reste attachée à a7654c7 ; l'arbre de développement courant n'est pas vert et ne doit pas être qualifié comme nouvelle candidate.
 
 ### 2026-10-07 — Réacceptation G0 sur candidate commitée
 

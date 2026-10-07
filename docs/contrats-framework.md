@@ -58,9 +58,25 @@ Documenter token, scope, ownership et règle de remplacement avant d'ajouter du 
 
 Détecter les cycles et tokens manquants avec un diagnostic de dépendances. Décider si une factory échouée peut être retentée ; un cache de Promise rejetée ne doit pas créer une panne sans voie de récupération documentée.
 
+### DI-02 — Contrat validé sous supervision, implémentation en revue
+
+- Un cycle entre résolutions racines simultanées rejette toutes les résolutions concernées avec un diagnostic de cycle ; une dépendance partagée sans cycle reste autorisée et coalescée.
+- `dispose()` ne doit pas annoncer la fin du nettoyage avant la fin des acquisitions singleton déjà engagées et de leurs disposers. Le test ne fixe pas encore le résultat retourné à l'appelant d'une acquisition chevauchant dispose.
+- Réinscrire un provider ne transfère pas silencieusement la responsabilité de l'ancienne instance à l'appelant : son résultat reste accessible à l'appelant initial, le nouveau cache est préservé et chaque instance acquise est disposée exactement une fois au plus tard au nettoyage du container.
+- Ces règles ont été validées sous supervision et implémentées avec tests de régression. Elles changent l'ancien comportement qui abandonnait le disposer d'une instance remplacée ; toute acquisition singleton conserve désormais son nettoyage jusqu'à dispose. Une factory en cours est attendue par dispose, sans délai ni annulation implicite. Une erreur de factory reste portée par sa résolution ; dispose nettoie les instances effectivement acquises.
+- Acquisitions non coopératives, délais de dispose, résolutions nouvelles pendant dispose et concurrence dispose/dispose restent à définir ; les tests bornent la reproduction, pas le contrat runtime.
+
 Démarrer les ressources dans un ordre stable. En cas d'échec, fermer les ressources déjà acquises en ordre inverse. En arrêt, tenter chaque fermeture même si l'une échoue ; agréger les erreurs.
 
-Un seul propriétaire orchestre signaux, drain HTTP et ressources. Les appels répétés à start/stop doivent avoir un comportement défini. Aucun listener ni timer ne doit fuir entre deux tests.
+Un seul propriétaire orchestre signaux, drain HTTP et ressources. Aucun listener ni timer ne doit fuir entre deux tests.
+
+### LIFE-01 — Implémentation en revue
+
+- Composite et composition partagent une opération pour les starts simultanés et une pour les stops simultanés. Tous les appelants d'un même démarrage reçoivent son résultat, y compris son échec.
+- Stop pendant start attend sa fin puis nettoie ; start pendant stop attend la fermeture avant un nouveau démarrage. Le rollback est interne et ne réentre pas dans une opération publique qui attendrait le start courant.
+- L'application composée nettoie serveur, ressources de modules et services DI dans cet ordre, même si une étape échoue. Son arrêt et son rollback invalident les caches du container ; reprendre les services par résolution, pas par des références d'avant arrêt.
+- Un objet possédé par un module ne doit pas recevoir aussi un disposer DI. Utiliser application.stop pour l'arrêt composé ; container.dispose seul ne ferme pas le serveur. Cette liaison ne change pas le harnais en mémoire, dont l'ownership DI reste à qualifier séparément.
+- Les budgets existants des ressources ne sont pas des annulations. Start bloqué et opérations terminant après une deadline restent hors de cette preuve ; voir LIFE-03.
 
 ## Deadlines et annulation
 

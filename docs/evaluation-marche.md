@@ -6,6 +6,10 @@
 
 Qualification finale sur **a7654c7e2495c4643746535e345e7a6e4bdc4632**, depuis clone propre, avec Bun 1.4.2 sur macOS arm64 : installation frozen, 148/148 tests, typecheck des deux packages, archive core et binaire CLI empaqueté réussis. G0 est réaccepté pour l'autonomie locale des artefacts. Publication registry, autres plateformes et production restent non qualifiées. Prochaine priorité : DI-02/LIFE-01, puis parcours G1 complet.
 
+**Développement DI-02 — correction en revue :** après reproduction des trois risques et validation utilisateur du contrat, cycles concurrents et ownership des acquisitions sont corrigés. Suite : 152/152 tests, typecheck et smokes archive core/binaire CLI verts sur l'arbre de travail. Dispose attend les acquisitions engagées et conserve le nettoyage des instances remplacées. Budgets d'arrêt, appels nouveaux pendant dispose et orchestration LIFE-01 restent à qualifier. La preuve G0 depuis clone propre reste attachée à a7654c7.
+
+**Développement LIFE-01 — en revue :** composite et composition sérialisent start/stop ; l'application composée ferme serveur, modules et DI même après erreurs. Huit reproductions de concurrence et deux tests de cleanup DI sont verts. Suite actuelle : 162/162 tests, types et smokes core/binaire CLI verts ; opérations non coopératives et budgets restent hors qualification.
+
 ## Historique des vérifications intermédiaires
 
 Les paragraphes suivants décrivent les états successifs avant la réacceptation finale ; ils ne constituent pas le statut courant.
@@ -71,15 +75,15 @@ La baseline initiale a imposé la réouverture de G0 sans invalider les résulta
 |---|---|---|---|
 | API publique et archive | Blocage corrigé et vérifié : exports canoniques Kernel et alias Server alignés ; `kernel.ts` et harnais public inclus, tests internes exclus | PKG-03 | Imports publics testés ; archive core installée, typecheckée et exercée hors workspace ; templates base/module validés depuis archive |
 | Extraction et typage | Blocages corrigés et vérifiés : imports de composition relatifs, types Kernel/logger cohérents, attentes métier remplacées par modules injectés | PKG-01, PKG-02, TEST-01 | 148/148 tests et typecheck des deux packages verts ; contrôle d'imports privés réussi. Installation frozen et qualification complète core/CLI depuis clone propre sur a7654c7 ; revue G0 achevée |
-| Lifecycle concurrent | Lecture statique : le composite peut retourner d'un second start avant la fin du premier ; composition non sérialisée de bout en bout | LIFE-01 | Tests start/start, start/stop et propagation du même échec à tous les appelants |
-| Ownership DI | Lecture statique : cycle entre deux résolutions racines concurrentes et acquisition terminant après dispose non couverts | DI-02, LIFE-01 | Tests dédiés, absence de blocage et fermeture de chaque ressource acquise |
+| Lifecycle concurrent | Huit scénarios reproduits puis corrigés ; composite/composition sérialisés, rollback et arrêt nettoient aussi les services DI | LIFE-01 | Tests concurrence/ownership verts ; budgets non coopératifs et qualification réseau restent ouverts |
+| Ownership DI | Trois risques reproduits puis corrigés : cycles concurrents, attente des acquisitions et cleanup des instances remplacées ; implémentation en revue | DI-02, LIFE-01 | Tests DI verts, récupération après cycle et smokes réussis ; cleanup DI de composition testé ; harnais, dispose concurrents et budgets restent à qualifier |
 | Validation et inférence | Parcours complet params/query/body validés et types inférés non livré | VAL-01, TYPE-01 | Exemple consommateur et assertions de compilation |
 | Contrats HTTP | Validation YAML partielle ; payload systématique incompatible avec statuts sans corps comme 204 | HTTP-02 | Rejet de configuration invalide au chargement et tests des réponses sans corps |
 | Annulation et drain | Reconstruction de Request avec corps sans conservation du signal ; timeout ne signifie pas annulation | LIFE-03 | Tests réseau client lent, déconnexion, stream et opération tardive |
 | Observabilité | Métriques orientées OIDC ; logs production parfois trop pauvres ; erreurs précoces non uniformes | OBS-01, OBS-02, SEC-01 | Corrélation de bout en bout avec champs sûrs et cardinalité bornée |
 | Distribution et maintenance | Archives core/CLI qualifiées localement sur Bun 1.4.2/macOS arm64 ; automatisation CI, matrice de support et publication registry restent à préparer | CLI-01, CI-01, REL-01 | Gates automatisés sur artefacts et matrice de support explicite |
 
-Les risques statiques de concurrence et de fuite n'ont pas été reproduits par de nouveaux tests pendant cette évaluation. L'absence d'authentification, d'ORM ou de WebSockets natifs n'est pas en soi une vulnérabilité ni un obstacle : des intégrations explicites peuvent être préférables à un core plus large.
+Les risques DI de cycle concurrent, de disposal pendant acquisition et d'instance remplacée ont été reproduits puis corrigés avec les tests DI-02. Les risques de concurrence du composite et de la composition ont aussi été reproduits puis corrigés avec les tests LIFE-01 ; les opérations tardives et la qualification réseau restent ouvertes. L'absence d'authentification, d'ORM ou de WebSockets natifs n'est pas en soi une vulnérabilité ni un obstacle : des intégrations explicites peuvent être préférables à un core plus large.
 
 ## Niveau d'usage recommandé
 

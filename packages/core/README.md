@@ -199,9 +199,15 @@ Toutes les valeurs sont lues depuis `process.env` par défaut :
 
 - Les résolutions simultanées d'un singleton partagent une seule factory.
 - Une factory rejetée n'est pas mise en cache et peut être retentée.
-- Réenregistrer un provider invalide son singleton. Une ancienne résolution déjà en cours peut encore répondre à son appelant, mais ne remplace jamais la nouvelle valeur.
+- Réenregistrer un provider invalide son singleton. Une ancienne résolution déjà en cours peut encore répondre à son appelant, mais ne remplace jamais la nouvelle valeur. Son disposer reste conservé : ancienne et nouvelle instances sont nettoyées au prochain `dispose()`.
+- Les cycles entre résolutions racines concurrentes sont rejetés ; partager une dépendance en cours sans cycle reste autorisé.
+- `Container.dispose()` attend les acquisitions singleton déjà engagées, puis leur nettoyage. Il ne fournit ni deadline ni annulation : une factory qui ne termine pas peut bloquer l'arrêt. Les résolutions nouvelles pendant dispose et les dispose concurrents restent à qualifier.
 - Les appels concurrents à `Kernel.start()` et `Kernel.stop()` sont sérialisés. Un `stop()` demandé pendant le démarrage attend celui-ci, puis ferme les listeners.
 - Si le listener métriques échoue au démarrage, le listener HTTP principal est fermé avant propagation de l'erreur.
+
+- Le composite et la composition applicative sérialisent également start/stop : stop attend un démarrage en cours et start attend un arrêt en cours. Les appelants d'un démarrage partagé reçoivent le même succès ou échec.
+- L'application composée ferme le serveur, les ressources modules puis les services DI, en arrêt comme en rollback. Un objet doit avoir un seul propriétaire de nettoyage : module ou DI. Utiliser `application.stop()` pour cet arrêt complet ; `container.dispose()` seul ne ferme pas le serveur.
+- L'arrêt composé invalide les caches DI. Ne pas réutiliser une référence de service fermée ; résoudre à nouveau les dépendances au redémarrage. Un démarrage bloqué peut retarder stop : aucune annulation ou deadline de startup n'est fournie par cette sérialisation.
 
 Le serveur ne possède pas les handlers de signaux du processus ; l'application ou le scaffold reste l'orchestrateur de SIGTERM/SIGINT et de ses ressources.
 
