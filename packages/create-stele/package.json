@@ -3,11 +3,13 @@
   "version": "0.1.0",
   "description": "Scaffold a new Stele application",
   "type": "module",
+  "files": ["bin/*.ts", "src/*.ts", "README.md", "LICENSE"],
   "bin": {
     "create-stele": "./bin/create-stele.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:package": "bun run scripts/verify-scaffold.ts --packed-cli"
   },
   "dependencies": {
     "@clack/prompts": "^0.9.1",
