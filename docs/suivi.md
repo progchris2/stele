@@ -49,8 +49,8 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| DI-02 | Garantir les cycles concurrents et le nettoyage des acquisitions tardives | Cycle entre racines simultanées rejeté sans blocage ; dispose/réinscription pendant factory : ownership et fermeture testés | En revue : contrat validé, cycles concurrents et ownership corrigés ; tests/types et smokes verts |
-| LIFE-01 | Ownership unique et rollback start/stop | Démarrage partiel, arrêt répété, erreurs multiples, ordre inverse et concurrence start/start/start-stop testés ; cleanup DI relié au propriétaire applicatif | En revue : concurrence et rollback testés, services DI nettoyés par application.stop ; budgets tardifs à qualifier |
+| DI-02 | Garantir les cycles concurrents et le nettoyage des acquisitions tardives | Cycle entre racines simultanées rejeté sans blocage ; dispose/réinscription pendant factory : ownership et fermeture testés | Accepté : cycles, acquisitions singleton/transient, remplacement, dispose partagé et mutations pendant arrêt testés ; revue indépendante et copie propre vertes |
+| LIFE-01 | Ownership unique et rollback start/stop | Démarrage partiel, arrêt répété, erreurs multiples, ordre inverse et concurrence start/start/start-stop testés ; cleanup DI relié au propriétaire applicatif | Accepté : concurrence, rollback, retries et ownership DI de composition/harnais testés ; budgets et non-coopération réservés à LIFE-03 |
 | LIFE-02 | Readiness réelle, récupération et budgets | Faux pendant startup/drain, 503 en panne, récupération, probes bornées | À qualifier |
 | LIFE-03 | Annulation et drain sur réseau réel | SIGTERM/SIGINT en processus enfant, requête lente/stream, dépassement de budget et timer nettoyé | À qualifier |
 | OBS-02 | Logs expurgés et corrélés | Fixtures token/cookie/PII ; erreur et request ID corrélés sans body sensible | À qualifier |
@@ -84,6 +84,24 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 **Gate stable :** aucun P0 ouvert, G0–G3 acceptés, API publique revue, stratégie de migration et maintien explicite. Une version 1.0 ne suit pas automatiquement une liste de fonctionnalités cochée.
 
 ## Journal et preuves
+
+### 2026-10-07 — Acceptation finale DI-02 et LIFE-01
+
+- Finalisation à la demande utilisateur, avant LIFE-03. Register pendant dispose est désormais refusé sans mutation ; resolver échappé d'une factory terminée refusé pendant arrêt. Deux tests dédiés, dont un échec reproduit puis corrigé.
+- Harnais : close coalescé, modules puis DI, cleanup poursuivi après erreurs, rollback incluant configureContainer et création de l'app. Huit tests ajoutés pour services acquis, callbacks/config échoués, agrégation et absence de double fermeture.
+- Revue indépendante DI/composite/composition/harnais : cas bloquant trouvé et reproduit (factory transiente active acquérant un singleton pendant arrêt). Correction : toutes les factories engagées sont attendues, mais cache et disposers restent singleton uniquement. Test rouge/vert ajouté ; revue de suivi confirme le défaut résolu et aucun autre blocage identifié dans ce périmètre.
+- Smoke de l'archive core étendu à `@stele/core/testing` : identité des exports, requête via harnais et singleton disposé exactement une fois malgré close concurrent.
+- Qualification dans une copie temporaire propre de l'arbre courant basée sur 580b596, incluant les changements non commités, sans node_modules ni .git : installation frozen, 183/183 tests (23 fichiers), types des deux packages, smoke archive core et binaire CLI empaqueté réussis. Bun 1.4.2/macOS arm64 ; copie nettoyée. Ce n'est pas un clone de commit déjà figé.
+- Critères revus et documentation alignée : **DI-02 et LIFE-01 acceptés** pour cycles, ownership, concurrence, rollback et transitions coopératives. G0 reste attaché à sa candidate a7654c7 ; aucune nouvelle qualification production.
+- LIFE-03 n'est pas commencé : budgets runtime, annulation, opérations ne terminant pas et drain réseau restent ouverts, sans timeout ajouté pour masquer un cleanup inachevé.
+
+### 2026-10-07 — Consolidation des transitions DI-02/LIFE-01
+
+- Quatre tests DI ajoutés : dispose partagé et erreur identique, refus de nouvelle résolution pendant cleanup, dépendances d'une factory active autorisées pendant arrêt, acquisition rejetée sans interrompre les autres nettoyages. Trois échecs reproduits avant correction.
+- Container.dispose coalescé ; nouvelles racines publiques refusées avec `Container is disposing`, dépendances des factories actives autorisées. Les acquisitions introduites par ces factories sont attendues avant le cleanup. Après arrêt terminé, les résolutions et retries sont autorisés.
+- Six tests lifecycle supplémentaires (trois scénarios en modes composite/composition) : stop pendant startup échouée attend le rollback sans double fermeture ; retry après rollback ; start pendant stop échoué reçoit son erreur, puis retry explicite après fermeture terminée. Aucune modification lifecycle nécessaire pour ces six scénarios.
+- Revue indépendante ciblée du container : aucun bug concret identifié dans ce périmètre. `bun run test` : 172/172 tests sur 23 fichiers ; typecheck des deux packages, archive core et binaire CLI empaqueté réussis sur l'arbre de travail, Bun 1.4.2/macOS arm64.
+- DI-02 et LIFE-01 restent en revue. Aucun timeout, deadline de startup ou annulation ajouté : démarrage/acquisition non coopératifs et opérations tardives restent LIFE-03. Register pendant dispose et ownership du harnais restent hors de cette preuve.
 
 ### 2026-10-07 — LIFE-01 : concurrence et ownership de composition
 

@@ -201,13 +201,15 @@ Toutes les valeurs sont lues depuis `process.env` par défaut :
 - Une factory rejetée n'est pas mise en cache et peut être retentée.
 - Réenregistrer un provider invalide son singleton. Une ancienne résolution déjà en cours peut encore répondre à son appelant, mais ne remplace jamais la nouvelle valeur. Son disposer reste conservé : ancienne et nouvelle instances sont nettoyées au prochain `dispose()`.
 - Les cycles entre résolutions racines concurrentes sont rejetés ; partager une dépendance en cours sans cycle reste autorisé.
-- `Container.dispose()` attend les acquisitions singleton déjà engagées, puis leur nettoyage. Il ne fournit ni deadline ni annulation : une factory qui ne termine pas peut bloquer l'arrêt. Les résolutions nouvelles pendant dispose et les dispose concurrents restent à qualifier.
+- `Container.dispose()` attend toutes les factories déjà engagées, même transientes pouvant créer des dépendances singleton, puis nettoie les singletons acquis. Les instances transientes elles-mêmes restent hors du disposal automatique. Il ne fournit ni deadline ni annulation : une factory qui ne termine pas peut bloquer l'arrêt. Les dispose simultanés partagent le même résultat. Les nouvelles résolutions publiques pendant le nettoyage rejettent avec `Container is disposing` ; les factories déjà actives peuvent finir leurs dépendances. Register pendant dispose est également refusé sans mutation. Après arrêt terminé, de nouvelles instances peuvent être résolues.
 - Les appels concurrents à `Kernel.start()` et `Kernel.stop()` sont sérialisés. Un `stop()` demandé pendant le démarrage attend celui-ci, puis ferme les listeners.
 - Si le listener métriques échoue au démarrage, le listener HTTP principal est fermé avant propagation de l'erreur.
 
-- Le composite et la composition applicative sérialisent également start/stop : stop attend un démarrage en cours et start attend un arrêt en cours. Les appelants d'un démarrage partagé reçoivent le même succès ou échec.
+- Le composite et la composition applicative sérialisent également start/stop : stop attend un démarrage en cours et start attend un arrêt en cours. Les appelants d'un démarrage partagé reçoivent le même succès ou échec. Après rollback terminé, un retry explicite est possible. Si stop échoue, un start déjà en attente reçoit cette erreur ; un nouveau start explicite peut être tenté après sa fin, hors opérations tardives non qualifiées.
 - L'application composée ferme le serveur, les ressources modules puis les services DI, en arrêt comme en rollback. Un objet doit avoir un seul propriétaire de nettoyage : module ou DI. Utiliser `application.stop()` pour cet arrêt complet ; `container.dispose()` seul ne ferme pas le serveur.
 - L'arrêt composé invalide les caches DI. Ne pas réutiliser une référence de service fermée ; résoudre à nouveau les dépendances au redémarrage. Un démarrage bloqué peut retarder stop : aucune annulation ou deadline de startup n'est fournie par cette sérialisation.
+
+- Le harnais `@stele/core/testing` ferme ses modules puis les services DI ; le rollback couvre aussi une configuration ayant acquis un service avant d'échouer. Les close concurrents partagent le nettoyage et les erreurs sont conservées.
 
 Le serveur ne possède pas les handlers de signaux du processus ; l'application ou le scaffold reste l'orchestrateur de SIGTERM/SIGINT et de ses ressources.
 
