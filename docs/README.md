@@ -6,7 +6,8 @@
 
 | Document | Question traitée | Nature |
 |---|---|---|
-| [Audit](./audit.md) | Que fonctionne-t-il réellement et qu'est-ce qui bloque ? | Diagnostic du dépôt |
+| [Audit](./audit.md) | Quels constats et preuves historiques ont motivé le plan ? | Diagnostic historique |
+| [Évaluation maturité et marché](./evaluation-marche.md) | Le produit actuel est-il adoptable et quelles preuves manquent ? | Référence évolutive, actualisée le 7 octobre 2026 |
 | [Vision produit](./vision-produit.md) | Pour qui construire Stele et pourquoi ? | Cadrage PO proposé |
 | [Suivi et gates](./suivi.md) | Que livrer ensuite et comment accepter une livraison ? | Backlog priorisé |
 | [Contrats framework](./contrats-framework.md) | Quelles garanties stabiliser ? | Spécification cible |
@@ -25,6 +26,6 @@
 
 ## Mise à jour
 
-À chaque changement public : corriger le guide concerné, joindre les preuves, mettre à jour le ticket du suivi et publier la migration si nécessaire.
+À chaque changement public : corriger le guide concerné, joindre les preuves, mettre à jour le ticket du suivi et publier la migration si nécessaire. À chaque revue de maturité ou candidate de release, actualiser l'[évaluation marché](./evaluation-marche.md) selon son protocole ; conserver les résultats antérieurs dans le journal du suivi. Les validations du 7 octobre 2026 rouvrent G0 : son ancienne clôture ne qualifie pas l'état actuel.
 
 Vérification minimale : `bun run test`, `bun run typecheck`, puis smoke des exemples modifiés. Ces commandes ne prouvent pas seules la qualification production.

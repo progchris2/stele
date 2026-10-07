@@ -2,7 +2,7 @@
 
 > A minimal, modular HTTP framework for [Bun](https://bun.sh).
 
-**Statut : gate G0 d'autonomie terminé, socle 0.1.0 non qualifié production.** Le core est autonome et son archive ainsi que les deux scaffolds passent des smokes locaux hors workspace. La publication registry et la qualification production restent à réaliser. Voir l'[audit vérifié](./docs/audit.md) avant installation ou déploiement.
+**Statut au 7 octobre 2026 : gate G0 rouvert, socle 0.1.0 non qualifié production.** Les validations actuelles échouent sur les exports publics, certains tests et le typecheck core. Les smokes hors workspace du 6 octobre sont des preuves historiques, à renouveler après correction. Voir l'[évaluation de maturité et marché](./docs/evaluation-marche.md) et le [suivi](./docs/suivi.md) avant installation ou déploiement.
 
 ```
 🗿 create-stele
@@ -143,6 +143,7 @@ bun run packages/create-stele/bin/create-stele.ts my-app \
 - [Audit technique et preuves locales](./docs/audit.md)
 - [Vision produit et utilisateurs prioritaires](./docs/vision-produit.md)
 - [Backlog priorisé et gates de livraison](./docs/suivi.md)
+- [Évaluation de maturité et adéquation au marché, avec protocole de mise à jour](./docs/evaluation-marche.md)
 - [Contrats framework proposés](./docs/contrats-framework.md)
 - [Qualification production](./docs/production.md)
 - [Contribution et maintenance communautaire](./docs/communaute.md)

@@ -1,0 +1,99 @@
+# Évaluation de maturité et adéquation au marché — Stele
+
+> Dernière évaluation : **7 octobre 2026**. Référence de décision évolutive, fondée sur la documentation, le code présent et les validations locales. Les IDs et statuts de livraison restent exclusivement dans [suivi.md](./suivi.md).
+
+## Verdict de référence
+
+**La vision est pertinente, mais l'implémentation actuelle n'est pas encore au niveau d'une adoption professionnelle autonome en production.** Stele est un prototype technique avancé à consolider avant une alpha publique fiable.
+
+Les fondations sont réelles : DI asynchrone, routing, modules, traitement d'erreurs, ressources, readiness, métriques et scaffolder. Le frein principal n'est pas le nombre de fonctionnalités : c'est l'écart entre garanties annoncées et comportements démontrés, notamment sur l'API distribuée, la concurrence du lifecycle et la propriété des ressources.
+
+Cette évaluation n'est ni une étude d'adoption du marché, ni un benchmark concurrentiel, ni une certification de sécurité. Les risques issus de lecture statique sont distingués des échecs exécutés.
+
+## Positionnement à valider
+
+La proposition la plus crédible est : **une application Bun structurée, testable et exploitable, sans décorateurs, avec un démarrage et un arrêt prévisibles**.
+
+Bun-native, modules et DI ne sont pas des différences suffisantes isolément. La valeur doit provenir de leur assemblage et de garanties opérationnelles démontrables.
+
+| Alternative | Angle possible pour Stele | Preuve nécessaire |
+|---|---|---|
+| Hono | Organisation intégrée des modules, dépendances et ressources | Gain réel face à un assemblage de bibliothèques |
+| Elysia | Lifecycle et ownership explicites | Robustesse sous panne et DX TypeScript convaincante |
+| Fastify | Cadre applicatif Bun assumé | Distribution, intégrations et maintenance fiables |
+| NestJS | Structure sans décorateurs avec Request/Response | Simplicité vérifiée sans perte des garanties nécessaires |
+
+Comparaison qualitative de positionnements, sans audit des versions actuelles des concurrents ni affirmation de supériorité. Bun-only réduit le public accessible ; il doit rester un choix explicite, pas une compatibilité Node implicite.
+
+## Baseline vérifiée — 2026-10-07
+
+Commandes exécutées depuis la racine du dépôt :
+
+| Commande | Résultat observé |
+|---|---|
+| `bun run test` | 149 tests : **140 réussis, 9 échoués** ; 21 fichiers : 18 réussis, 3 échoués |
+| `bun run typecheck` | Échec du core : imports absents, alias privés et incompatibilités de types ; CLI réussi |
+| `bun run build` | Échec : script `build` absent des deux packages ciblés |
+
+Les échecs de tests concernent l'autonomie des entrées publiques et la composition. Aucun benchmark, test de charge, smoke d'archive ou parcours registry n'a été exécuté dans cette évaluation. Aucun correctif runtime n'a été effectué.
+
+La distribution de TypeScript source pour Bun est un choix valide ; une compilation n'est pas obligatoire. En revanche, les commandes annoncées doivent fonctionner ou être retirées explicitement du parcours.
+
+**La clôture G0 rapportée le 6 octobre est une preuve historique, pas une garantie sur l'état actuel.** Les validations du 7 octobre imposent sa réouverture, sans invalider rétroactivement les résultats antérieurs.
+
+## Forces observées
+
+- **DI async** : cache singleton, coalescence concurrente, retry après échec, détection de cycles dans une chaîne et nettoyage inverse (`packages/core/DI/container.ts`). Les 48 tests DI passent dans cette baseline.
+- **Routing** : paramètres, segments optionnels, wildcard terminal, priorité, collisions structurelles, 404/405 avec Allow, fallback HEAD et middlewares onion (`packages/core/router/router.ts`).
+- **Exploitation anticipée** : limites de corps, délais de lecture, rollback du listener principal, probes mutualisées et filtrage des données sensibles.
+- **Scaffolder prudent** : refus d'écrasement, écritures exclusives et nettoyage après échec de génération (`packages/create-stele/src/scaffold.ts`).
+- **Vision disciplinée** : petit noyau, standards web, extensions différées et refus de promettre une performance supérieure sans mesure.
+
+## Écarts prioritaires et preuves attendues
+
+| Écart | Constat au 7 octobre | Suivi | Preuve attendue |
+|---|---|---|---|
+| API publique et archive | Échec exécuté : `index.ts` exporte `./server`, tandis que l'implémentation est `kernel.ts`. Le manifest expose et inclut encore `server.ts`, pas `kernel.ts` | PKG-03 | Tous les exports et templates utilisables depuis les archives hors workspace |
+| Extraction et typage | Échec exécuté : imports privés `@/core/...` dans les types de composition et incohérences de types | PKG-01, PKG-02, TEST-01 | Tests et typecheck verts sans alias applicatifs |
+| Lifecycle concurrent | Lecture statique : le composite peut retourner d'un second start avant la fin du premier ; composition non sérialisée de bout en bout | LIFE-01 | Tests start/start, start/stop et propagation du même échec à tous les appelants |
+| Ownership DI | Lecture statique : cycle entre deux résolutions racines concurrentes et acquisition terminant après dispose non couverts | DI-02, LIFE-01 | Tests dédiés, absence de blocage et fermeture de chaque ressource acquise |
+| Validation et inférence | Parcours complet params/query/body validés et types inférés non livré | VAL-01, TYPE-01 | Exemple consommateur et assertions de compilation |
+| Contrats HTTP | Validation YAML partielle ; payload systématique incompatible avec statuts sans corps comme 204 | HTTP-02 | Rejet de configuration invalide au chargement et tests des réponses sans corps |
+| Annulation et drain | Reconstruction de Request avec corps sans conservation du signal ; timeout ne signifie pas annulation | LIFE-03 | Tests réseau client lent, déconnexion, stream et opération tardive |
+| Observabilité | Métriques orientées OIDC ; logs production parfois trop pauvres ; erreurs précoces non uniformes | OBS-01, OBS-02, SEC-01 | Corrélation de bout en bout avec champs sûrs et cardinalité bornée |
+| Distribution et maintenance | Commandes documentées non raccordées, CI non trouvée, archive CLI et versions Bun à qualifier | CLI-01, CI-01, REL-01 | Gates automatisés sur artefacts et matrice de support explicite |
+
+Les risques statiques de concurrence et de fuite n'ont pas été reproduits par de nouveaux tests pendant cette évaluation. L'absence d'authentification, d'ORM ou de WebSockets natifs n'est pas en soi une vulnérabilité ni un obstacle : des intégrations explicites peuvent être préférables à un core plus large.
+
+## Niveau d'usage recommandé
+
+| Usage | Avis à la date de référence |
+|---|---|
+| Expérimentation personnelle | Adapté avec corrections et ruptures acceptées |
+| Pilote accompagné | Envisageable après réparation de l'API publique |
+| Alpha publique autonome | Pas encore : distribution et validations à remettre au vert |
+| API métier critique en production | Non recommandé actuellement |
+| Alternative généraliste établie | Trop tôt : valeur utilisateur et maintenance non démontrées |
+
+## Ordre de progression
+
+1. **Rétablir un produit consommable** : exports, archive, imports, templates, commandes et baseline ; qualifier core et CLI hors workspace.
+2. **Prouver la différenciation** : lifecycle sérialisé, ownership unifié, cycles DI concurrents, annulation et acquisitions tardives.
+3. **Achever le parcours développeur** : route TypeScript validée et inférée, erreurs cohérentes, overrides DI et tests fidèles.
+4. **Qualifier l'exploitation** : charge, pannes, récupération, logs, métriques, déploiement et rollback.
+5. **Valider la valeur** : deux applications pilotes indépendantes et sessions externes, conformément à la vision produit.
+
+Reporter les extensions qui n'améliorent pas ces parcours. Une version plus petite et prouvée a davantage de valeur qu'une version plus riche mais incohérente.
+
+## Protocole de mise à jour
+
+À chaque revue de maturité ou candidate de release :
+
+1. Dater la revue et identifier le commit ou l'artefact évalué lorsqu'il est disponible ; ne pas en inventer.
+2. Exécuter les validations pertinentes et consigner commandes, résultats et limites. Pour une réacceptation de G0, ajouter les smokes des archives core/CLI hors workspace.
+3. Mettre à jour les tickets et gates dans `suivi.md` uniquement. Une régression rouvre le ticket concerné ; une correction sans preuve reste en revue.
+4. Réviser ici le verdict, le niveau d'usage et les écarts ; conserver les anciennes preuves dans le journal du suivi.
+5. Aligner les README et guides publics sur le nouvel état. Ne pas déclarer production-ready sur la seule base de tests unitaires verts.
+6. Consigner les retours des pilotes sans confondre objectifs d'adoption et résultats obtenus.
+
+**Prochaine revue :** après correction des blocages G0 et nouvelle qualification des artefacts. Aucune date de livraison engagée.

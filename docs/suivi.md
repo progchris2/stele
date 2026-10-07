@@ -1,12 +1,12 @@
 # Suivi produit et gates — Stele
 
-> Rebaseline du 5 octobre 2026. Remplace les pourcentages estimés et dates arbitraires du suivi initial. « Présent dans le code » n'est pas « livré » ; aucun jalon ci-dessous n'est accepté à ce jour.
+> Rebaseline du 5 octobre 2026, actualisée le 7 octobre 2026. « Présent dans le code » n'est pas « livré ». G0, clôturé le 6 octobre, est rouvert après échec des validations actuelles. Voir l'[évaluation de maturité et marché](./evaluation-marche.md) pour le verdict, les preuves et les critères de progression.
 
 ## Tableau de décision
 
 | Gate | Résultat utilisateur | Statut | Prérequis |
 |---|---|---|---|
-| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | Terminé : preuves techniques et confirmation juridique acquises | Aucun |
+| G0 — Autonomie | Installer/importer core et CLI hors du dépôt | Rouvert : régression des exports, tests et typecheck au 2026-10-07 | Aucun |
 | G1 — Contrats HTTP | Construire et tester une API prévisible | À faire | G0 |
 | G2 — Qualification | Déployer, diagnostiquer et arrêter sous panne | À qualifier | G1 |
 | G3 — Beta communauté | Contribuer et migrer sans aide privée | À faire | G0–G2 |
@@ -18,13 +18,14 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | Terminé |
-| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | Terminé |
-| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | Terminé |
-| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | Terminé |
-| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | Terminé |
+| PKG-01 | Retirer les dépendances applicatives `@/…` du core ; probes et guards injectables | Import de tous les exports sans source privée ; fixture sans DB/Redis/OIDC | Rouvert : alias privés dans les types de composition |
+| PKG-02 | Déclarer dépendances runtime et tests ; maîtriser les alias internes | Installation frozen depuis clone propre ; test et typecheck verts sans ajout manuel | Rouvert : tests et typecheck échouent |
+| PKG-03 | Définir archive publiable, exports, inclusion de licence et docs | Archive installée hors workspace ; chaque sous-chemin public importable | Rouvert : désynchronisation Server/Kernel et manifest |
+| TEST-01 | Séparer tests core et intégrations de l'application d'origine | Unités sans Docker ; intégrations autonomes avec prérequis et commande dédiés | Rouvert : tests de composition désynchronisés |
+| CLI-01 | Tester les templates base/module et préserver le répertoire cible | Typecheck + HTTP smoke depuis archive ; refus d'écrasement ; sortie non nulle si install échoue | À requalifier après correction des exports core |
 | LEGAL-01 | Confirmer provenance et licence du code extrait | Ayants droit confirmés et LICENSE présent dans archives | Terminé |
 | DI-01 | Garantir singleton concurrent et remplacement du provider | Factory appelée une fois pour résolutions simultanées ; politique de remplacement testée ; échec et retry définis | Terminé |
+| DI-02 | Garantir les cycles concurrents et le nettoyage des acquisitions tardives | Cycle entre racines simultanées rejeté sans blocage ; dispose/réinscription pendant factory : ownership et fermeture testés | À faire |
 | SRV-01 | Rendre start/stop transactionnels et sérialisés | Port métriques occupé : aucun listener principal laissé ouvert ; start concurrent et stop pendant start testés | Terminé |
 
 **Gate G0 :** une application indépendante peut installer, importer, démarrer, répondre et s'arrêter avec les seuls packages déclarés. Le smoke doit utiliser les artefacts candidats, pas des liens workspace.
@@ -48,7 +49,7 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| LIFE-01 | Ownership unique et rollback start/stop | Démarrage partiel, arrêt répété, erreurs multiples et ordre inverse testés | À qualifier |
+| LIFE-01 | Ownership unique et rollback start/stop | Démarrage partiel, arrêt répété, erreurs multiples, ordre inverse et concurrence start/start/start-stop testés ; cleanup DI relié au propriétaire applicatif | À qualifier |
 | LIFE-02 | Readiness réelle, récupération et budgets | Faux pendant startup/drain, 503 en panne, récupération, probes bornées | À qualifier |
 | LIFE-03 | Annulation et drain sur réseau réel | SIGTERM/SIGINT en processus enfant, requête lente/stream, dépassement de budget et timer nettoyé | À qualifier |
 | OBS-02 | Logs expurgés et corrélés | Fixtures token/cookie/PII ; erreur et request ID corrélés sans body sensible | À qualifier |
@@ -82,6 +83,17 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 **Gate stable :** aucun P0 ouvert, G0–G3 acceptés, API publique revue, stratégie de migration et maintien explicite. Une version 1.0 ne suit pas automatiquement une liste de fonctionnalités cochée.
 
 ## Journal et preuves
+
+### 2026-10-07 — Évaluation de maturité et réouverture G0
+
+- Ajout de l'[évaluation de maturité et adéquation au marché](./evaluation-marche.md), référence évolutive liée au présent suivi, sans deuxième backlog.
+- Validation exécutée depuis la racine : `bun run test` donne 140 tests réussis et 9 échoués sur 149 ; 3 fichiers échouent sur 21.
+- `bun run typecheck` échoue dans le core : références à `./server` et `../server` absentes, alias privés de composition et incompatibilités de types. Le CLI passe son typecheck.
+- `bun run build` échoue faute de scripts correspondants dans les packages ; distribuer du TypeScript Bun reste possible, mais le parcours doit être cohérent.
+- G0 et PKG-01/02/03/TEST-01 sont rouverts. CLI-01 doit être requalifié depuis les artefacts corrigés. Les preuves du 6 octobre restent historiques ; elles ne qualifient pas l'état courant.
+- DI-02 ajouté pour les cycles entre résolutions racines concurrentes et les acquisitions terminant après dispose/réinscription. LIFE-01 précise les scénarios de concurrence et d'ownership.
+- Les risques de concurrence sont issus de lecture statique, sans nouvelle reproduction dédiée. Aucun smoke d'archive, benchmark ou parcours registry exécuté dans cette revue ; aucun correctif runtime effectué.
+- Réacceptation : tests et typecheck verts, commandes documentées cohérentes, puis exports et scaffolds vérifiés hors workspace depuis les archives core/CLI candidates.
 
 ### 2026-10-06 — Démarrage PKG-01, PKG-02 et TEST-01
 
@@ -126,4 +138,4 @@ Monorepo core/CLI et documentation audit/suivi présents en version déclarée 0
 
 ## Règle de mise à jour
 
-Pour chaque ID : préciser responsable, état, dépendances et lien de preuve. Passer à « accepté » seulement après tests, documentation et revue ; ne pas transformer une proposition ou un test non exécutable en tâche livrée.
+Pour chaque ID : préciser responsable, état, dépendances et lien de preuve. Passer à « accepté » seulement après tests, documentation et revue ; ne pas transformer une proposition ou un test non exécutable en tâche livrée. Toute régression rouvre le ticket et le gate concernés en conservant les preuves historiques. À chaque revue de maturité, actualiser aussi le verdict et la baseline de l'[évaluation marché](./evaluation-marche.md), puis aligner les guides publics.
