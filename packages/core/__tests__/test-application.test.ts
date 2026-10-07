@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { Container } from "../DI/container";
 import { HttpException } from "../http/http.exception";
 import { HttpErrorInterceptor } from "../http/http-error.interceptor";
 import type { ApplicationModule } from "../modules/application-module";
@@ -31,7 +32,167 @@ function lifecycleModule(events: string[]): ApplicationModule {
   };
 }
 
+async function acquireSingleton(
+  container: Container,
+  dispose: () => void | Promise<void>,
+): Promise<void> {
+  container.register("owned-service", () => ({}), { dispose });
+  await container.resolve("owned-service");
+}
+
+function failingStopModule(stop: () => void | Promise<void>): ApplicationModule {
+  return {
+    name: "failing-stop",
+    async getRouteHandlers() { return {}; },
+    getResources() {
+      return [{ name: "resource", async start() {}, async stop() { await stop(); } }];
+    },
+  };
+}
+
 describe("test application", () => {
+  it("disposes acquired singletons after close and failed callbacks", async () => {
+    const dispose = vi.fn();
+    const application = await createTestApplication({
+      routes: [],
+      configureContainer: (container) => acquireSingleton(container, dispose),
+    });
+    await application.close();
+    await application.close();
+    expect(dispose).toHaveBeenCalledTimes(1);
+
+    const callbackError = new Error("callback failed");
+    const callbackDispose = vi.fn();
+    await expect(withTestApplication({
+      routes: [],
+      configureContainer: (container) => acquireSingleton(container, callbackDispose),
+    }, () => { throw callbackError; })).rejects.toBe(callbackError);
+    expect(callbackDispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("disposes acquisitions when container configuration fails", async () => {
+    const failure = new Error("configuration failed");
+    const dispose = vi.fn();
+    const events: string[] = [];
+    await expect(createTestApplication({
+      modules: [lifecycleModule(events)],
+      async configureContainer(container) {
+        await acquireSingleton(container, dispose);
+        throw failure;
+      },
+    })).rejects.toBe(failure);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(events).toEqual([]);
+  });
+
+  it("disposes acquisitions when application resolution fails", async () => {
+    const failure = new Error("app creation failed");
+    const events: string[] = [];
+    await expect(createTestApplication({
+      modules: [lifecycleModule(events)],
+      async configureContainer(container) {
+        await acquireSingleton(container, () => { events.push("dispose"); });
+        container.register("app", () => { throw failure; });
+      },
+    })).rejects.toBe(failure);
+    expect(events).toEqual(["start", "stop", "dispose"]);
+  });
+
+  it("continues DI cleanup after module stop fails", async () => {
+    const failure = new Error("stop failed");
+    const events: string[] = [];
+    const application = await createTestApplication({
+      routes: [],
+      modules: [failingStopModule(() => { events.push("stop"); throw failure; })],
+      configureContainer: (container) => acquireSingleton(container, () => { events.push("dispose"); }),
+    });
+    await expect(application.close()).rejects.toMatchObject({ errors: [failure] });
+    await application.close();
+    expect(events).toEqual(["stop", "dispose"]);
+  });
+
+  it("preserves module and DI errors when close fails", async () => {
+    const stopError = new Error("stop failed");
+    const disposeError = new Error("dispose failed");
+    const application = await createTestApplication({
+      routes: [],
+      modules: [failingStopModule(() => { throw stopError; })],
+      configureContainer: (container) => acquireSingleton(container, () => { throw disposeError; }),
+    });
+    const error = await application.close().catch((error: unknown) => error);
+    expect(error).toBeInstanceOf(AggregateError);
+    const aggregate = error as AggregateError;
+    expect(aggregate.errors).toHaveLength(2);
+    expect(aggregate.errors[0].errors).toEqual([stopError]);
+    expect(aggregate.errors[1].errors).toEqual([disposeError]);
+    expect(aggregate.cause).toBe(aggregate.errors[0]);
+  });
+
+  it("preserves creation and rollback failures including their causes", async () => {
+    const creationError = new Error("creation failed");
+    const stopError = new Error("stop failed");
+    const disposeError = new Error("dispose failed");
+    const error = await createTestApplication({
+      modules: [failingStopModule(() => { throw stopError; })],
+      async configureContainer(container) {
+        await acquireSingleton(container, () => { throw disposeError; });
+        container.register("app", () => { throw creationError; });
+      },
+    }).catch((error: unknown) => error);
+    expect(error).toBeInstanceOf(AggregateError);
+    const aggregate = error as AggregateError;
+    expect(aggregate.cause).toBe(creationError);
+    expect(aggregate.errors[0]).toBe(creationError);
+    const cleanup = aggregate.errors[1] as AggregateError;
+    expect(cleanup.errors[0].errors).toEqual([stopError]);
+    expect(cleanup.errors[1].errors).toEqual([disposeError]);
+    expect(cleanup.cause).toBe(cleanup.errors[0]);
+  });
+
+  it("preserves configuration and callback errors when DI cleanup fails", async () => {
+    for (const phase of ["configuration", "callback"] as const) {
+      const failure = new Error(phase);
+      const disposeError = new Error("dispose failed");
+      const options = {
+        routes: [],
+        async configureContainer(container: Container) {
+          await acquireSingleton(container, () => { throw disposeError; });
+          if (phase === "configuration") throw failure;
+        },
+      };
+      const operation = phase === "configuration"
+        ? createTestApplication(options)
+        : withTestApplication(options, () => { throw failure; });
+      const error = await operation.catch((error: unknown) => error);
+      expect(error).toBeInstanceOf(AggregateError);
+      const aggregate = error as AggregateError;
+      expect(aggregate.cause).toBe(failure);
+      expect(aggregate.errors[0]).toBe(failure);
+      expect(aggregate.errors[1].errors).toEqual([disposeError]);
+    }
+  });
+
+  it("coalesces concurrent close through DI disposal and closes immediately", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const stop = vi.fn(async () => {});
+    const dispose = vi.fn(() => gate);
+    const application = await createTestApplication({
+      routes: [],
+      modules: [failingStopModule(stop)],
+      configureContainer: (container) => acquireSingleton(container, dispose),
+    });
+    const first = application.close();
+    expect(application.close()).toBe(first);
+    await expect(application.fetch(new Request("http://test/"))).rejects.toThrow("Test application is closed");
+    await vi.waitFor(() => expect(dispose).toHaveBeenCalledTimes(1));
+    expect(application.close()).toBe(first);
+    release();
+    await first;
+    await application.close();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
   it("uses the production router pipeline with DI overrides", async () => {
     const logger = new Logger(new InMemoryLoggerAdapter("error"));
     const application = await createTestApplication({

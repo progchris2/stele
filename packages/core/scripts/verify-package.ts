@@ -131,6 +131,8 @@ import {
   Server,
   createKernelApp,
   createServerApp,
+  createTestApplication,
+  withTestApplication,
   metrics,
   withDeadline,
 } from "@stele/core";
@@ -145,6 +147,7 @@ import { metrics as metricsFromSubpath } from "@stele/core/services/metrics";
 import { withDeadline as withDeadlineFromSubpath } from "@stele/core/services/deadline";
 import { Readiness } from "@stele/core/services/readiness";
 import { Container as ContainerFromSubpath } from "@stele/core/DI";
+import { createTestApplication as createTestApplicationFromSubpath, withTestApplication as withTestApplicationFromSubpath } from "@stele/core/testing";
 
 const routeFile = new URL("./routes.yml", import.meta.url).pathname;
 if (Kernel !== Server || Kernel !== KernelFromSubpath || Kernel !== ServerFromSubpath) {
@@ -169,6 +172,25 @@ const healthResponse = await ready(new Request("http://localhost/health/ready"),
   query: new URLSearchParams(),
 });
 if (healthResponse.status !== 200) throw new Error("Injected readiness probe failed");
+
+if (createTestApplication !== createTestApplicationFromSubpath || withTestApplication !== withTestApplicationFromSubpath) {
+  throw new Error("Testing exports differ");
+}
+let disposed = 0;
+const testApp = await createTestApplicationFromSubpath({
+  routesFilePaths: [routeFile],
+  configureContainer: async (container) => {
+    container.register("owned", () => ({}), { dispose: () => { disposed += 1; } });
+    await container.resolve("owned");
+  },
+});
+try {
+  const response = await testApp.fetch(new Request("http://localhost/archive"));
+  if (response.status !== 200) throw new Error("Packaged testing harness failed");
+} finally {
+  await Promise.all([testApp.close(), testApp.close()]);
+}
+if (disposed !== 1) throw new Error("Packaged testing harness did not dispose its singleton exactly once");
 
 void [
   ConfigService,

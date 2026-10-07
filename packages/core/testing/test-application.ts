@@ -53,7 +53,10 @@ class InMemoryTestApplication implements TestApplication {
     }
 
     this.closed = true;
-    const operation = this.applicationModule.stop();
+    const operation = cleanUpTestApplication(
+      this.applicationModule,
+      this.container,
+    );
     this.closeOperation = operation;
     const clear = () => {
       if (this.closeOperation === operation) {
@@ -87,30 +90,54 @@ export async function createTestApplication(
     },
   );
 
-  const routes = options.routes;
-  if (routes) {
-    container.register<ApplicationServices["router"]>(
-      "router",
-      () => new Router([...routes]),
-    );
-  }
-  await options.configureContainer?.(container);
-
   try {
+    const routes = options.routes;
+    if (routes) {
+      container.register<ApplicationServices["router"]>(
+        "router",
+        () => new Router([...routes]),
+      );
+    }
+    await options.configureContainer?.(container);
     await applicationModule.start();
     const app = await container.resolve<KernelApp>("app");
     return new InMemoryTestApplication(container, app, applicationModule);
   } catch (error) {
     try {
-      await applicationModule.stop();
-    } catch (stopError) {
+      await cleanUpTestApplication(applicationModule, container);
+    } catch (cleanupError) {
       throw new AggregateError(
-        [error, stopError],
+        [error, cleanupError],
         "Failed to create and clean up test application",
         { cause: error },
       );
     }
     throw error;
+  }
+}
+
+async function cleanUpTestApplication(
+  applicationModule: CompositeApplicationModule,
+  container: Container,
+): Promise<void> {
+  const errors: unknown[] = [];
+  try {
+    await applicationModule.stop();
+  } catch (error) {
+    errors.push(error);
+  }
+  try {
+    await container.dispose();
+  } catch (error) {
+    errors.push(error);
+  }
+  if (errors.length === 1) {
+    throw errors[0];
+  }
+  if (errors.length > 1) {
+    throw new AggregateError(errors, "Failed to clean up test application", {
+      cause: errors[0],
+    });
   }
 }
 
