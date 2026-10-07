@@ -1,5 +1,5 @@
 import { Writable } from "node:stream";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it } from "vitest";
 import { withDeadline } from "../services/deadline";
 import { metrics, routeLabel } from "../services/metrics";
 import { ConfigService } from "../services/config.service";

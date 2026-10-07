@@ -36,7 +36,7 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 |---|---|---|---|
 | HTTP-01 | Erreurs typées + Problem Details RFC 9457 | Statuts connus, erreur inconnue expurgée, headers contractuels et tests pipeline | En revue |
 | HTTP-02 | Stabiliser matching et composition middleware | Collisions, doublons, 404/405/HEAD, URL invalide, ordre et double `next` testés | En revue |
-| TEST-02 | Harnais d'application en mémoire et overrides DI | Même pipeline que serveur, ressources fermées en succès/échec, exemple testé | À faire |
+| TEST-02 | Harnais d'application en mémoire et overrides DI | Même pipeline que serveur, ressources fermées en succès/échec, exemple testé | En revue |
 | VAL-01 | Validation Standard Schema avec inférence | Body/query/params/headers ; JSON invalide, 413/415, coercitions et tests de types | À faire |
 | SEC-01 | Request ID, CORS et headers de sécurité | Preflight, credentials, origine refusée, valeur ID invalide et réponses d'erreur testés | À faire |
 | SEC-02 | Quotas bornés et policy proxy explicite | Stockage expiré, IP non usurpable par header arbitraire, portée mémoire documentée | À faire |
@@ -130,6 +130,8 @@ Les axes de l'audit initial sont conservés sans détourner l'effort des P0 :
 - Les tests couvrent le pipeline router/middleware, les statuts invalides, les erreurs connues, le fallback Bun et l'expurgation. HTTP-01 passe en revue.
 - Le router rejette désormais les routes dupliquées ou structurellement ambiguës pour une même méthode, fournit le fallback GET pour HEAD sans body et produit un header `Allow` déterministe.
 - Les contrats 400/404/405, URL invalide, priorité des routes, ordre onion des middlewares et refus d'un double `next()` sont couverts. HTTP-02 passe en revue.
+- `@stele/core/testing` fournit `createTestApplication` et `withTestApplication` sur le même container, router et intercepteur que le serveur, sans listener réseau.
+- Les overrides DI interviennent avant résolution ; les ressources de modules sont fermées après succès, échec du callback ou échec de construction. L'exemple README et ces scénarios sont testés. TEST-02 passe en revue.
 
 ### 2026-10-05 — Revue produit et rebaseline documentaire
 

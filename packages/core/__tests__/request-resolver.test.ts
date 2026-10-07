@@ -1,4 +1,6 @@
-import { describe, expect, it, mock } from "bun:test";
+import { describe, expect, it, vi } from "vitest";
+
+const mock = vi.fn;
 import { withInput, type RequestResolver } from "../http/request-resolver";
 import type { RouteContext } from "../router/definitions";
 

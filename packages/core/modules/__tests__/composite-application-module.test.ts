@@ -1,4 +1,6 @@
-import { describe, expect, it, mock } from "bun:test";
+import { describe, expect, it, vi } from "vitest";
+
+const mock = vi.fn;
 import type { ApplicationModule } from "../application-module";
 import { CompositeApplicationModule } from "../composite-application-module";
 import type { LifecycleResource } from "../../resources/lifecycle";

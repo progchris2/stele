@@ -1,5 +1,5 @@
 import { Writable } from "node:stream";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it } from "vitest";
 import { createApplicationContainer } from "../DI/application-container";
 import { ConfigService } from "../services/config.service";
 import {

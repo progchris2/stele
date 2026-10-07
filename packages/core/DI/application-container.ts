@@ -1,7 +1,7 @@
 import { HttpErrorInterceptor } from "../http/http-error.interceptor";
 import { ConfigService } from "../services/config.service";
 import { createLogger, type Logger } from "../services/logger";
-import type { ServerApp } from "../server";
+import type { KernelApp } from "../kernel";
 import { Container } from "./container";
 import type { Handler } from "../router/definitions";
 import { Router } from "../router/router";
@@ -11,7 +11,7 @@ export type ApplicationServices = {
   routesFilePaths: string[];
   routesLoader: RoutesLoader;
   router: Router;
-  app: ServerApp;
+  app: KernelApp;
   routeHandlers: Record<string, Handler>;
   configService: ConfigService;
   logger: Logger;
@@ -117,7 +117,7 @@ export function createApplicationContainer(
         fetch(req: Request) {
           return router.handleRequest(req);
         },
-      } satisfies ServerApp;
+      } satisfies KernelApp;
     },
   );
 

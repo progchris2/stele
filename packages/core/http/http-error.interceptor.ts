@@ -1,4 +1,4 @@
-import { HttpError, type ProblemDetails } from "./http-error";
+import { HttpException, type ProblemDetails } from "./http.exception";
 import type { Middleware } from "../router/definitions";
 import type { Logger } from "../services/logger";
 
@@ -34,7 +34,7 @@ export class HttpErrorInterceptor {
   }
 
   private toErrorResponse(error: unknown, context: RequestContext): Response {
-    if (error instanceof HttpError) {
+    if (error instanceof HttpException) {
       this.logger.warn("HTTP request rejected", {
         ...context,
         status: error.status,

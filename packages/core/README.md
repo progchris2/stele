@@ -111,6 +111,28 @@ throw new HttpError({
 
 Le router refuse les doublons et les patterns ambigus pour une même méthode. `HEAD` utilise une route `HEAD` explicite ou, à défaut, la route `GET`, puis retire le body. Le header `Allow` est trié et inclut implicitement `HEAD` quand `GET` existe. Les middlewares suivent un ordre onion et ne peuvent appeler `next()` qu'une seule fois.
 
+### Tests en mémoire
+
+Le sous-chemin `@stele/core/testing` exécute le même container, router et intercepteur que le serveur sans ouvrir de port :
+
+```ts
+import { withTestApplication } from "@stele/core/testing";
+
+const body = await withTestApplication(
+  {
+    routes: [
+      { method: "GET", path: "/hello", handle: () => Response.json({ ok: true }) },
+    ],
+  },
+  async (application) => {
+    const response = await application.fetch(new Request("http://test/hello"));
+    return response.json();
+  },
+);
+```
+
+`configureContainer` remplace les providers avant résolution. Les ressources des modules démarrent avant l'application et sont fermées après le callback, y compris si celui-ci échoue. Un échec de construction déclenche aussi le rollback.
+
 ---
 
 ## Architecture
@@ -133,8 +155,11 @@ Le router refuse les doublons et les patterns ambigus pour une même méthode. `
 ├── resources/
 │   └── lifecycle.ts            # LifecycleResource, DatabaseConnection…
 ├── http/
+│   ├── http-error.ts
 │   ├── http-error.interceptor.ts
 │   └── request-resolver.ts
+├── testing/
+│   └── test-application.ts     # Harnais sans listener réseau
 └── services/
     ├── config.service.ts       # Variables d'env typées
     ├── deadline.ts             # withDeadline(fn, ms)

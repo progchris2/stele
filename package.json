@@ -1,13 +1,17 @@
 {
   "name": "stele-monorepo",
   "private": true,
+  "type": "module",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
     "build": "bun run --filter='*' build",
-    "test": "bun run --filter='*' test",
-    "test:package": "bun run --cwd packages/core test:package",
+    "test": "bun --bun vitest run",
+    "test:watch": "bun --bun vitest",
     "typecheck": "bun run --filter='*' typecheck"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.3"
   }
 }

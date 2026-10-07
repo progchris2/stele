@@ -6,26 +6,39 @@ import type { Logger } from "./services/logger";
 import { withDeadline } from "./services/deadline";
 import { metrics, routeLabel } from "./services/metrics";
 
-export type ServerApp = {
+export type KernelApp = {
   fetch: (req: Request) => Promise<Response>;
 };
 
-export type ServerOptions = {
+export type KernelOptions = {
   routesFilePaths?: string[];
   routeHandlers?: Record<string, Handler>;
   configService?: ConfigService;
   logger?: Logger;
 };
 
-export async function createServerApp(
+export async function createKernelApp(
   routesFilePaths?: string[],
   routeHandlers: Record<string, Handler> = {},
 ) {
   const container = createApplicationContainer(routesFilePaths, routeHandlers);
-  return container.resolve<ServerApp>("app");
+  return container.resolve<KernelApp>("app");
 }
 
-export class Server {
+function startupNumber(
+  config: ConfigService,
+  key: "MAX_REQUEST_BODY_BYTES" | "METRICS_PORT",
+  fallback: number,
+  code: "INVALID_BODY_LIMIT" | "INVALID_METRICS_PORT",
+): number {
+  try {
+    return config.getNumber(key, fallback);
+  } catch {
+    throw Object.assign(new Error(`${key} must be a finite number`), { code });
+  }
+}
+
+export class Kernel {
   private instance: ReturnType<typeof Bun.serve> | undefined;
   private metricsServer: ReturnType<typeof Bun.serve> | undefined;
   private startOperation: Promise<void> | undefined;
@@ -37,14 +50,14 @@ export class Server {
   private readonly configService: ConfigService | undefined;
   private readonly logger: Logger | undefined;
 
-  constructor(options: ServerOptions = {}) {
+  constructor(options: KernelOptions = {}) {
     this.routesFilePaths = options.routesFilePaths;
     this.routeHandlers = options.routeHandlers ?? {};
     this.configService = options.configService;
     this.logger = options.logger;
   }
 
-  start(): Promise<void> {
+  async start(): Promise<void> {
     if (this.stopOperation) {
       return this.stopOperation.then(() => this.start());
     }
@@ -66,7 +79,7 @@ export class Server {
     return operation;
   }
 
-  stop(): Promise<void> {
+  async stop(): Promise<void> {
     if (this.stopOperation) {
       return this.stopOperation;
     }
@@ -99,7 +112,7 @@ export class Server {
     const interceptor = await container.resolve<HttpErrorInterceptor>(
       "httpErrorInterceptor",
     );
-    const app = await container.resolve<ServerApp>("app");
+    const app = await container.resolve<KernelApp>("app");
     const hostname = configService.get("HOST", "0.0.0.0");
     const port = configService.getNumber("PORT", 4444);
     const maxRequestBodySize = configService.getNumber(
@@ -232,7 +245,7 @@ export class Server {
         }
       }, 5_000);
     } catch (error) {
-      void reader.cancel().catch(() => {});
+      void reader.cancel().catch(() => { });
       const status = error instanceof RangeError ? 413 : 408;
       setStatus(status);
       server.timeout(request, 1);
@@ -260,11 +273,11 @@ export class Server {
       const pathname = new URL(request.url).pathname;
       return pathname === "/metrics" && request.method === "GET"
         ? new Response(metrics.render(), {
-            headers: {
-              "Content-Type": "text/plain; version=0.0.4",
-              "Cache-Control": "no-store",
-            },
-          })
+          headers: {
+            "Content-Type": "text/plain; version=0.0.4",
+            "Cache-Control": "no-store",
+          },
+        })
         : new Response(null, { status: 404 });
     } catch {
       return new Response(null, { status: 400 });

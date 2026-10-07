@@ -1,6 +1,6 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it } from "vitest";
 import { createServer as createTcpServer } from "node:net";
-import { Server } from "../server";
+import { Kernel } from "../kernel";
 import { ConfigService } from "../services/config.service";
 import {
   InMemoryLoggerAdapter,
@@ -26,12 +26,12 @@ async function availablePort(): Promise<number> {
   });
 }
 
-function testServer(
+function testKernel(
   port: number,
   metricsPort = 0,
   logger = new Logger(new InMemoryLoggerAdapter()),
-): Server {
-  return new Server({
+): Kernel {
+  return new Kernel({
     routesFilePaths: [],
     configService: new ConfigService({
       HOST: "127.0.0.1",
@@ -55,7 +55,7 @@ describe("Server lifecycle", () => {
   it("serializes simultaneous start and stop calls", async () => {
     const port = await availablePort();
     const adapter = new InMemoryLoggerAdapter();
-    const server = testServer(port, 0, new Logger(adapter));
+    const server = testKernel(port, 0, new Logger(adapter));
 
     await Promise.all(Array.from({ length: 20 }, () => server.start()));
     const response = await fetch(`http://127.0.0.1:${port}/missing`);
@@ -76,7 +76,7 @@ describe("Server lifecycle", () => {
       port: metricsPort,
       fetch: () => new Response("occupied"),
     });
-    const server = testServer(primaryPort, metricsPort);
+    const server = testKernel(primaryPort, metricsPort);
     let blockerActive = true;
 
     try {
@@ -99,7 +99,7 @@ describe("Server lifecycle", () => {
 
   it("completes a stop requested while startup is in progress", async () => {
     const port = await availablePort();
-    const server = testServer(port);
+    const server = testKernel(port);
 
     const starting = server.start();
     const stopping = server.stop();

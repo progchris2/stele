@@ -1,12 +1,9 @@
-import { describe, expect, it } from "bun:test";
-import { HttpError } from "../http/http-error";
-import { HttpErrorInterceptor } from "../http/http-error.interceptor";
-import { Router } from "../router/router";
-import {
-  InMemoryLoggerAdapter,
-  Logger,
-  type LogEntry,
-} from "../services/logger";
+import { describe, expect, it } from "vitest";
+import { HttpErrorInterceptor } from "../http-error.interceptor";
+import { InMemoryLoggerAdapter, LogEntry, Logger } from "../../services/logger";
+import { HttpException } from "../http.exception";
+import { Router } from "../../router/router";
+
 
 function createInterceptor(
   entries: LogEntry[] = [],
@@ -23,15 +20,15 @@ function createInterceptor(
 describe("HttpError", () => {
   it("rejects non-error HTTP statuses", () => {
     expect(
-      () => new HttpError({ status: 200, code: "NOT_AN_ERROR" }),
+      () => new HttpException({ status: 200, code: "NOT_AN_ERROR" }),
     ).toThrow("between 400 and 599");
     expect(
-      () => new HttpError({ status: 600, code: "INVALID_STATUS" }),
+      () => new HttpException({ status: 600, code: "INVALID_STATUS" }),
     ).toThrow("between 400 and 599");
   });
 
   it("uses the standard title for known statuses", () => {
-    const error = new HttpError({ status: 404, code: "RESOURCE_NOT_FOUND" });
+    const error = new HttpException({ status: 404, code: "RESOURCE_NOT_FOUND" });
 
     expect(error.title).toBe("Not Found");
     expect(error.type).toBe("about:blank");
@@ -59,7 +56,7 @@ describe("HttpErrorInterceptor", () => {
     const router = new Router();
     router.use(interceptor.middleware);
     router.addRoute("GET", "/accounts/:id", async () => {
-      throw new HttpError({
+      throw new HttpException({
         status: 404,
         type: "https://stele.dev/problems/account-not-found",
         title: "Account not found",

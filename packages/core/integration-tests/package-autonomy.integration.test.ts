@@ -1,8 +1,8 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it } from "vitest";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const packageRoot = join(import.meta.dir, "..");
+const packageRoot = join(import.meta.dirname ?? import.meta.dir, "..");
 const sourceEntries = [
   "DI",
   "http",
@@ -11,7 +11,7 @@ const sourceEntries = [
   "router",
   "services",
   "index.ts",
-  "server.ts",
+  "kernel.ts",
 ] as const;
 
 async function sourceFiles(path: string): Promise<string[]> {

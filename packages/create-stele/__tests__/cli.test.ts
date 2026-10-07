@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it } from "vitest";
 import { chmod, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -62,7 +62,7 @@ describe("CLI arguments", () => {
     );
     await chmod(fakeNpm, 0o755);
 
-    const cliEntry = join(import.meta.dir, "../bin/create-stele.ts");
+    const cliEntry = join(import.meta.dirname ?? import.meta.dir, "../bin/create-stele.ts");
     const child = Bun.spawn(
       [
         process.execPath,

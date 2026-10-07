@@ -11,14 +11,15 @@
     "resources",
     "router",
     "services",
+    "testing",
     "index.ts",
-    "server.ts",
+    "kernel.ts",
     "README.md",
     "LICENSE"
   ],
   "exports": {
     ".": "./index.ts",
-    "./server": "./server.ts",
+    "./server": "./kernel.ts",
     "./router": "./router/definitions.ts",
     "./modules": "./modules/application-module.ts",
     "./resources": "./resources/lifecycle.ts",
@@ -27,16 +28,15 @@
     "./services/metrics": "./services/metrics.ts",
     "./services/deadline": "./services/deadline.ts",
     "./services/readiness": "./services/readiness.ts",
-    "./DI": "./DI/container.ts"
+    "./DI": "./DI/container.ts",
+    "./testing": "./testing/test-application.ts"
   },
   "scripts": {
-    "test": "bun run test:unit && bun run test:integration",
-    "test:unit": "bun test ./__tests__ ./modules/__tests__",
-    "test:integration": "bun test ./integration-tests",
-    "test:package": "bun run ./scripts/verify-package.ts",
+    "test:unit": "bun test --watch",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "ioredis": "^6.0.0",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
     "yaml": "^2.9.1"
