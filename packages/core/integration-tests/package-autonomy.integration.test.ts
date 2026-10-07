@@ -44,7 +44,7 @@ describe("package autonomy", () => {
     );
 
     expect(modules).toHaveLength(entryPoints.length);
-    expect(modules[0]).toHaveProperty("Server");
+    expect(modules[0]).toHaveProperty("Kernel");
   });
 
   it("contains no application-private or package-external internal imports", async () => {

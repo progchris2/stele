@@ -7,7 +7,7 @@ import { InMemoryLoggerAdapter, Logger } from "../services/logger";
 import {
   createTestApplication,
   withTestApplication,
-} from "../testing/test-application";
+} from "./test-application";
 
 function lifecycleModule(events: string[]): ApplicationModule {
   const resource: LifecycleResource = {

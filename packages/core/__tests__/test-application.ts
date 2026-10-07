@@ -8,7 +8,7 @@ import type { ApplicationModule } from "../modules/application-module";
 import { CompositeApplicationModule } from "../modules/composite-application-module";
 import type { Handler, Route } from "../router/definitions";
 import { Router } from "../router/router";
-import type { ServerApp } from "../server";
+import type { KernelApp } from "../kernel";
 
 export type TestApplicationOptions = ApplicationContainerOptions &
   Readonly<{
@@ -33,7 +33,7 @@ class InMemoryTestApplication implements TestApplication {
 
   constructor(
     readonly container: Container,
-    private readonly app: ServerApp,
+    private readonly app: KernelApp,
     private readonly applicationModule: CompositeApplicationModule,
   ) {}
 
@@ -98,7 +98,7 @@ export async function createTestApplication(
 
   try {
     await applicationModule.start();
-    const app = await container.resolve<ServerApp>("app");
+    const app = await container.resolve<KernelApp>("app");
     return new InMemoryTestApplication(container, app, applicationModule);
   } catch (error) {
     try {

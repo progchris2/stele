@@ -1,7 +1,7 @@
 // Stele — public API
 // Server
-export { Server, createServerApp } from "./server";
-export type { ServerApp, ServerOptions } from "./server";
+export { Kernel, createKernelApp } from "./kernel";
+export type { KernelApp, KernelOptions } from "./kernel";
 
 // Router
 export type {
@@ -76,9 +76,8 @@ export type { RequestContext } from "./http/http-error.interceptor";
 export {
   createTestApplication,
   withTestApplication,
-} from "./testing/test-application";
+} from "./__tests__/test-application";
 export type {
   TestApplication,
   TestApplicationOptions,
-} from "./testing/test-application";
-
+} from "./__tests__/test-application";
