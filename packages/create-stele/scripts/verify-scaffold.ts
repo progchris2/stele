@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -14,6 +14,7 @@ function run(command: string, args: string[], cwd: string): void {
     cwd,
     encoding: "utf8",
     stdio: "inherit",
+    timeout: 60_000,
   });
   if (result.error) {
     throw result.error;
@@ -88,19 +89,41 @@ async function smokeTemplate(
   workspace: string,
   archivePath: string,
   template: "base" | "module",
+  cliBinary?: string,
 ): Promise<void> {
   const projectName = `${template}-app`;
-  await scaffold(
-    {
-      projectName,
-      template,
-      pkgManager: "bun",
-      install: true,
-      coreDependency: `file:${archivePath}`,
-      onStep: (message) => console.log(`[${template}] ${message}`),
-    },
-    { cwd: workspace },
-  );
+  if (cliBinary) {
+    const args = [projectName, "--template", template, "--package-manager", "bun", "--no-install"];
+    run(cliBinary, args, workspace);
+    const appRoot = join(workspace, projectName);
+    const manifestPath = join(appRoot, "package.json");
+    const before = await readFile(manifestPath, "utf8");
+    const duplicate = spawnSync(cliBinary, args, { cwd: workspace, encoding: "utf8", timeout: 10_000 });
+    if (duplicate.error || duplicate.signal || duplicate.status === null || duplicate.status === 0) {
+      throw new Error("Installed CLI did not reject an existing project normally");
+    }
+    if (await readFile(manifestPath, "utf8") !== before) {
+      throw new Error("Installed CLI overwrote the existing project manifest");
+    }
+    const manifest = JSON.parse(before);
+    // Keep the binary-generated sources intact; only select the unpublished core candidate.
+    manifest.dependencies["@stele/core"] = `file:${archivePath}`;
+    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    run("bun", ["install"], appRoot);
+    run("bun", ["install", "--frozen-lockfile"], appRoot);
+  } else {
+    await scaffold(
+      {
+        projectName,
+        template,
+        pkgManager: "bun",
+        install: true,
+        coreDependency: `file:${archivePath}`,
+        onStep: (message) => console.log(`[${template}] ${message}`),
+      },
+      { cwd: workspace },
+    );
+  }
 
   const appRoot = join(workspace, projectName);
   const port = await availablePort();
@@ -193,9 +216,36 @@ try {
   }
   const archivePath = join(workspace, archiveName);
 
-  await smokeTemplate(workspace, archivePath, "base");
-  await smokeTemplate(workspace, archivePath, "module");
-  console.log("base and module scaffold smoke passed");
+  let cliBinary: string | undefined;
+  if (process.argv.includes("--packed-cli")) {
+    const cliArchives = join(workspace, "cli-archives");
+    const consumer = join(workspace, "cli-consumer");
+    await mkdir(cliArchives);
+    await mkdir(consumer);
+    run("bun", ["pm", "pack", "--destination", cliArchives, "--ignore-scripts", "--quiet"], packageRoot);
+    const cliArchiveName = (await readdir(cliArchives)).find((file) => file.endsWith(".tgz"));
+    if (!cliArchiveName) throw new Error("CLI archive was not created");
+    const cliArchive = join(cliArchives, cliArchiveName);
+    const listing = spawnSync("tar", ["-tzf", cliArchive], { encoding: "utf8", timeout: 10_000 });
+    if (listing.error || listing.status !== 0) throw new Error("Cannot inspect CLI archive");
+    const files = listing.stdout.split("\n");
+    for (const required of ["package/package.json", "package/bin/create-stele.ts", "package/src/cli.ts", "package/README.md", "package/LICENSE"]) {
+      if (!files.includes(required)) throw new Error(`CLI archive is missing ${required}`);
+    }
+    if (files.some((file) => /\/(?:__tests__|scripts|node_modules)\//.test(file))) {
+      throw new Error("CLI archive contains development files");
+    }
+    await writeFile(join(consumer, "package.json"), JSON.stringify({
+      name: "stele-cli-consumer", private: true, type: "module",
+      dependencies: { "create-stele": `file:${cliArchive}` },
+    }));
+    run("bun", ["install"], consumer);
+    run("bun", ["install", "--frozen-lockfile"], consumer);
+    cliBinary = join(consumer, "node_modules/.bin/create-stele");
+  }
+  await smokeTemplate(workspace, archivePath, "base", cliBinary);
+  await smokeTemplate(workspace, archivePath, "module", cliBinary);
+  console.log(`${cliBinary ? "installed CLI binary" : "source scaffolder"}: base and module smoke passed`);
 } finally {
   await rm(workspace, { recursive: true, force: true });
 }
