@@ -1,0 +1,45 @@
+import type { ApplicationModule, Handler, LifecycleResource } from "@stele/core";
+import { trackResponseWork } from "@stele/core";
+
+const emit = (event: string) => process.send?.({ event, at: Date.now() });
+let release!: () => void;
+const gate = new Promise<void>((resolve) => { release = resolve; });
+let closed = false;
+let timer: ReturnType<typeof setInterval>;
+process.on("message", (message: unknown) => {
+  if ((message as { command?: string }).command === "release") release();
+});
+async function work(kind: string, signal: AbortSignal): Promise<void> {
+  emit(`${kind}:entered`);
+  signal.addEventListener("abort", () => emit(`${kind}:aborted`), { once: true });
+  await gate;
+  if (closed) throw new Error(`Resource released before ${kind} settled`);
+  emit(`${kind}:settled`);
+}
+export class HelloModule implements ApplicationModule {
+  readonly name = "qualification";
+  getResources(): readonly LifecycleResource[] {
+    return [{
+      name: "tracked-live-handle",
+      start: async () => { timer = setInterval(() => {}, 100); emit("resource:started"); },
+      stop: async () => { emit("resource:stop"); closed = true; clearInterval(timer); emit("resource:closed"); },
+    }];
+  }
+  async getRouteHandlers(): Promise<Record<string, Handler>> {
+    return {
+      helloHandler: (_request, context) => Response.json({ message: `Hello, ${context.params["name"] ?? "world"}!` }),
+      qualificationSlow: async (request) => { await work("handler", request.signal); return trackResponseWork(new Response("complete"), Promise.resolve()); },
+      qualificationStream: (request) => {
+        let controller!: ReadableStreamDefaultController<Uint8Array>;
+        const response = new Response(new ReadableStream<Uint8Array>({
+          start(value) { controller = value; value.enqueue(new TextEncoder().encode("started\n")); },
+          cancel() { emit("stream:cancelled"); },
+        }));
+        const producer = work("stream", request.signal).then(() => {
+          try { controller.close(); } catch { /* A timed-out transport may already have cancelled its body. */ }
+        });
+        return trackResponseWork(response, producer);
+      },
+    };
+  }
+}

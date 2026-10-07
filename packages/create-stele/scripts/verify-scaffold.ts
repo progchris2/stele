@@ -4,6 +4,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { scaffold } from "../src/scaffold";
+import { qualifyTraffic } from "./qualify-traffic";
 
 const packageRoot = resolve(import.meta.dir, "..");
 const repositoryRoot = resolve(packageRoot, "../..");
@@ -54,7 +55,7 @@ async function waitForResponse(
 
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, { signal: AbortSignal.timeout(1_000) });
       await verify(response);
       return;
     } catch (error) {
@@ -217,6 +218,7 @@ try {
   const archivePath = join(workspace, archiveName);
 
   let cliBinary: string | undefined;
+  let cliArchive: string | undefined;
   if (process.argv.includes("--packed-cli")) {
     const cliArchives = join(workspace, "cli-archives");
     const consumer = join(workspace, "cli-consumer");
@@ -225,7 +227,7 @@ try {
     run("bun", ["pm", "pack", "--destination", cliArchives, "--ignore-scripts", "--quiet"], packageRoot);
     const cliArchiveName = (await readdir(cliArchives)).find((file) => file.endsWith(".tgz"));
     if (!cliArchiveName) throw new Error("CLI archive was not created");
-    const cliArchive = join(cliArchives, cliArchiveName);
+    cliArchive = join(cliArchives, cliArchiveName);
     const listing = spawnSync("tar", ["-tzf", cliArchive], { encoding: "utf8", timeout: 10_000 });
     if (listing.error || listing.status !== 0) throw new Error("Cannot inspect CLI archive");
     const files = listing.stdout.split("\n");
@@ -246,6 +248,15 @@ try {
   await smokeTemplate(workspace, archivePath, "base", cliBinary);
   await smokeTemplate(workspace, archivePath, "module", cliBinary);
   console.log(`${cliBinary ? "installed CLI binary" : "source scaffolder"}: base and module smoke passed`);
+  if (cliArchive) {
+    const evidenceIndex = process.argv.indexOf("--evidence");
+    const evidencePath = evidenceIndex < 0 ? undefined : process.argv[evidenceIndex + 1];
+    if (evidenceIndex >= 0 && (!evidencePath || evidencePath.startsWith("--"))) {
+      throw new Error("--evidence requires a JSON output path");
+    }
+    await qualifyTraffic(join(workspace, "module-app"), [archivePath, cliArchive], evidencePath);
+    run("bun", ["run", "typecheck"], join(workspace, "module-app"));
+  }
 } finally {
   await rm(workspace, { recursive: true, force: true });
 }
