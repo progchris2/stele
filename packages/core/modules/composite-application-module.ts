@@ -5,6 +5,9 @@ import { withDeadline } from "../services/deadline";
 
 export class CompositeApplicationModule implements ApplicationModule {
   readonly name = "application";
+  private started = false;
+  private startOperation: Promise<void> | undefined;
+  private stopOperation: Promise<void> | undefined;
 
   constructor(
     private readonly modules: readonly ApplicationModule[],
@@ -36,20 +39,28 @@ export class CompositeApplicationModule implements ApplicationModule {
   }
 
   async start(): Promise<void> {
-    if (this.startedResources.length > 0) {
-      return;
-    }
+    if (this.stopOperation) return this.stopOperation.then(() => this.start());
+    if (this.startOperation) return this.startOperation;
+    if (this.started) return Promise.resolve();
+    const operation = Promise.resolve().then(() => this.startInternal()).finally(() => {
+      this.startOperation = undefined;
+    });
+    this.startOperation = operation;
+    return operation;
+  }
 
+  private async startInternal(): Promise<void> {
     try {
       for (const resource of this.getResources()) {
         // start() can acquire resources before rejecting; it must also be stopped.
         this.startedResources.push(resource);
         await resource.start();
       }
+      this.started = true;
     } catch (error) {
       const rollbackErrors: unknown[] = [];
       try {
-        await this.stop();
+        await this.stopInternal();
       } catch (rollbackError) {
         rollbackErrors.push(rollbackError);
       }
@@ -64,7 +75,22 @@ export class CompositeApplicationModule implements ApplicationModule {
     }
   }
 
-  async stop(): Promise<void> {
+  stop(): Promise<void> {
+    if (this.stopOperation) return this.stopOperation;
+    const starting = this.startOperation;
+    const operation = Promise.resolve().then(async () => {
+      // The start caller receives startup/rollback errors; stop still completes cleanup.
+      await starting?.catch(() => undefined);
+      await this.stopInternal();
+    }).finally(() => {
+      this.stopOperation = undefined;
+    });
+    this.stopOperation = operation;
+    return operation;
+  }
+
+  private async stopInternal(): Promise<void> {
+    this.started = false;
     const errors: unknown[] = [];
     const deadline = Date.now() + 12_000;
 

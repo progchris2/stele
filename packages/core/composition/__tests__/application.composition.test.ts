@@ -119,6 +119,62 @@ describe("Application composition", () => {
     expect(resource.stop).toHaveBeenCalledOnce();
   });
 
+  it("closes DI services after server and module resources even when shutdown fails", async () => {
+    const events: string[] = [];
+    const serverError = new Error("server cleanup failed");
+    const moduleError = new Error("module cleanup failed");
+    const serviceError = new Error("service cleanup failed");
+    const service = {};
+    const dispose = vi.fn(async () => { events.push("service"); throw serviceError; });
+    const container = createApplicationComposition({
+      ...testOptions(),
+      additionalModules: [{
+        name: "owned",
+        getRouteHandlers: async () => { await container.resolve("service"); return {}; },
+        getResources: () => [{
+          name: "module-resource", start: async () => undefined,
+          stop: async () => { events.push("module"); throw moduleError; },
+        }],
+      }],
+      serverFactory: () => ({
+        start: async () => undefined,
+        stop: async () => { events.push("server"); throw serverError; },
+      }),
+    });
+    container.register("service", () => service, { dispose });
+    const application = await container.resolve<Application>("application");
+    await application.start();
+    const error = await application.stop().catch((error: unknown) => error);
+    expect(error).toBeInstanceOf(AggregateError);
+    expect((error as AggregateError).errors[0]).toBe(serverError);
+    expect((error as AggregateError).errors[1].errors).toContain(moduleError);
+    expect((error as AggregateError).errors[2].errors).toContain(serviceError);
+    expect(events).toEqual(["server", "module", "service"]);
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(service);
+    await application.stop();
+    expect(events).toEqual(["server", "module", "service"]);
+  });
+
+  it("disposes acquired DI services when handler construction fails", async () => {
+    const original = new Error("handler construction failed");
+    const service = {};
+    const dispose = vi.fn();
+    const container = createApplicationComposition({
+      ...testOptions(),
+      additionalModules: [{
+        name: "failing",
+        getResources: () => [],
+        getRouteHandlers: async () => { await container.resolve("service"); throw original; },
+      }],
+    });
+    container.register("service", () => service, { dispose });
+    const application = await container.resolve<Application>("application");
+    await expect(application.start()).rejects.toBe(original);
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(service);
+    await application.stop();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
   it("starts and stops the composed server idempotently", async () => {
     const start = vi.fn(async () => undefined);
     const stop = vi.fn(async () => undefined);

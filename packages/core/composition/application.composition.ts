@@ -54,6 +54,7 @@ export function createApplicationComposition(
       configService,
       logger,
       options.serverFactory ?? ((serverOptions) => new Kernel(serverOptions)),
+      () => container.dispose(),
     );
   });
 
@@ -62,6 +63,8 @@ export function createApplicationComposition(
 
 class RuntimeApplication implements Application {
   private kernel?: ApplicationServer | undefined;
+  private startOperation: Promise<void> | undefined;
+  private stopOperation: Promise<void> | undefined;
 
   constructor(
     private readonly modules: CompositeApplicationModule,
@@ -70,14 +73,25 @@ class RuntimeApplication implements Application {
     private readonly serverFactory: (
       options: KernelOptions,
     ) => ApplicationServer,
+    private readonly disposeServices: () => Promise<void>,
   ) {}
 
-  async start(): Promise<void> {
-    if (this.kernel) return;
+  start(): Promise<void> {
+    if (this.stopOperation) return this.stopOperation.then(() => this.start());
+    if (this.startOperation) return this.startOperation;
+    if (this.kernel) return Promise.resolve();
+    const operation = Promise.resolve().then(() => this.startInternal()).finally(() => {
+      this.startOperation = undefined;
+    });
+    this.startOperation = operation;
+    return operation;
+  }
 
-    await this.modules.start();
-    let phase: StartupPhase = "routes";
+  private async startInternal(): Promise<void> {
+    let phase: StartupPhase = "resources";
     try {
+      await this.modules.start();
+      phase = "routes";
       const routeHandlers = await this.modules.getRouteHandlers();
       phase = "kernel";
       this.kernel = this.serverFactory({
@@ -105,6 +119,12 @@ class RuntimeApplication implements Application {
         rollbackErrors.push(rollbackError);
       }
 
+      try {
+        await this.disposeServices();
+      } catch (rollbackError) {
+        rollbackErrors.push(rollbackError);
+      }
+
       if (rollbackErrors.length > 0) {
         const failure = new AggregateError(
           rollbackErrors,
@@ -118,7 +138,20 @@ class RuntimeApplication implements Application {
     }
   }
 
-  async stop(): Promise<void> {
+  stop(): Promise<void> {
+    if (this.stopOperation) return this.stopOperation;
+    const starting = this.startOperation;
+    const operation = Promise.resolve().then(async () => {
+      await starting?.catch(() => undefined);
+      await this.stopInternal();
+    }).finally(() => {
+      this.stopOperation = undefined;
+    });
+    this.stopOperation = operation;
+    return operation;
+  }
+
+  private async stopInternal(): Promise<void> {
     const errors: unknown[] = [];
     try {
       await this.kernel?.stop();
@@ -130,6 +163,12 @@ class RuntimeApplication implements Application {
 
     try {
       await this.modules.stop();
+    } catch (error) {
+      errors.push(error);
+    }
+
+    try {
+      await this.disposeServices();
     } catch (error) {
       errors.push(error);
     }
