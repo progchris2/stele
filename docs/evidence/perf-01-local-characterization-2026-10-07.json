@@ -1,0 +1,4516 @@
+{
+  "schema": "perf01-summary-v2",
+  "criterion": "PERF01 reproducible latency/memory/saturation/recovery",
+  "decision": "characterization only; not accepted: numerical acceptance budgets do not exist",
+  "scope": "short controlled local source characterization, not soak/capacity/production or isolated packed qualification",
+  "startedAt": "2026-10-07T21:32:16.676Z",
+  "config": {
+    "admissionCap": 32,
+    "healthyDelayMs": 2,
+    "slowDelayMs": 100,
+    "callerBudgetMs": 20,
+    "bodyLimitBytes": 2048,
+    "requestBytes": 1024,
+    "successResponseBytes": 1024,
+    "driverCap": 128,
+    "requestTimeoutMs": 1000,
+    "outerMs": 118000,
+    "repeats": 3,
+    "warmupMs": 2000,
+    "steadyMs": 5000,
+    "nominalRate": 400,
+    "saturationRate": 20000,
+    "slowRate": 4000,
+    "pacing": "scheduled independent arrivals; missed ticks and cap overflow dropped, no queue",
+    "samplingMs": 250,
+    "cpu": "cumulative process.cpuUsage microsecond deltas; percent normalized to one core",
+    "lag": "driver 2ms tick lateness proxy, not server event-loop lag",
+    "activeHTTP": "Kernel metrics sampled by /sample includes the sampling request itself",
+    "logging": "production-safe Pino synchronous counting/discard sink, no retained log queue; no disk/collector throughput claim"
+  },
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpuCount": 15,
+    "cpuModel": "Apple M5 Pro",
+    "totalmem": 25769803776,
+    "runtime": {
+      "node": "26.3.0",
+      "bun": "1.4.2",
+      "boringssl": "41bf9b59c2ebf277a7aa427e1ecad5cc80dd4d4f",
+      "openssl": "1.1.0",
+      "llhttp": "9.3.0",
+      "libarchive": "ded82291ab41d5e355831b96b0e1ff49e24d8939",
+      "mimalloc": "6a64e1ba7f5b2130d4efccb67ec87fd0003f0f6a",
+      "picohttpparser": "066d2b1e9ab820703db0837a7255d92d30f0c9f5",
+      "uwebsockets": "744846f844374847c902b5e7fd59b4342a51ef99",
+      "webkit": "2e2aa2290fac856d6f451ceacb58f7f5b44dd057",
+      "zig": "04e7f6ac1e009525bc00934f20199c68f04e0a24",
+      "zlib": "12731092979c6d07f42da27da673a9f6c7b13586",
+      "tinycc": "05f0fafaa3be31e31d7b4b5c17dc60f62c991171",
+      "lolhtml": "725ce499aa9b71e38b7a2d0a9fbb6d7294a4079e",
+      "ares": "c7a3138dcfe3bb0eaaf10c0c24c36dc66dc790ab",
+      "libdeflate": "c8c56a20f8f621e6a966b716b31f1dedab6a41e3",
+      "usockets": "744846f844374847c902b5e7fd59b4342a51ef99",
+      "lshpack": "8905c024b6d052f083a3d11d0a169b3c2735c8a1",
+      "zstd": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+      "v8": "14.6.202.34-node.20",
+      "uv": "1.48.0",
+      "napi": "10",
+      "icu": "78.1",
+      "unicode": "17.0",
+      "sqlite": "3.54.0",
+      "modules": "147"
+    },
+    "bun": "1.4.2",
+    "osVersion": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434\n"
+  },
+  "validation": [
+    {
+      "label": "oversized",
+      "expected": 413,
+      "result": {
+        "status": 413,
+        "bytes": 0,
+        "body": ""
+      },
+      "matched": true
+    },
+    {
+      "label": "invalid-json",
+      "expected": 400,
+      "result": {
+        "status": 400,
+        "bytes": 0,
+        "body": ""
+      },
+      "matched": true
+    },
+    {
+      "label": "application-quota",
+      "expected": 429,
+      "result": {
+        "status": 429,
+        "bytes": 0,
+        "body": ""
+      },
+      "matched": true
+    },
+    {
+      "label": "slow-readiness",
+      "expected": 503,
+      "result": {
+        "status": 503,
+        "bytes": 24,
+        "body": "{\"status\":\"unavailable\"}"
+      }
+    },
+    {
+      "label": "client-abort",
+      "expected": "client cancellation; no guaranteed server status",
+      "observed": {
+        "error": "AbortError: The operation was aborted."
+      },
+      "during": {
+        "at": 268.334542,
+        "rss": 50429952,
+        "cpu": {
+          "user": 60290,
+          "system": 34606
+        },
+        "activeHTTP": 2,
+        "handlerActive": 1,
+        "handlerMax": 33,
+        "rawDependency": 1,
+        "rawMax": 32,
+        "logRows": 40,
+        "logBytes": 5345,
+        "mode": "slow"
+      }
+    },
+    {
+      "label": "abort-post-idle",
+      "observed": {
+        "at": 399.929167,
+        "rss": 50544640,
+        "cpu": {
+          "user": 61140,
+          "system": 35060
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 41,
+        "logBytes": 5479,
+        "mode": "slow"
+      }
+    },
+    {
+      "label": "cut-readiness",
+      "expected": 503,
+      "result": {
+        "status": 503,
+        "bytes": 24,
+        "body": "{\"status\":\"unavailable\"}"
+      }
+    }
+  ],
+  "recovery": [
+    {
+      "label": "startup",
+      "elapsedMs": 45.52062500000001,
+      "polls": [
+        {
+          "elapsedMs": 0.4495410000000106,
+          "status": 0,
+          "error": "TypeError: Unable to connect. Is the computer able to access the url?"
+        },
+        {
+          "elapsedMs": 21.792833,
+          "status": 0,
+          "error": "TypeError: Unable to connect. Is the computer able to access the url?"
+        },
+        {
+          "elapsedMs": 45.51258300000001,
+          "status": 200,
+          "bytes": 15,
+          "body": "{\"status\":\"ok\"}"
+        }
+      ]
+    },
+    {
+      "label": "validation-restored",
+      "elapsedMs": 0.2646670000000313,
+      "polls": [
+        {
+          "elapsedMs": 0.26104200000003175,
+          "status": 200,
+          "bytes": 15,
+          "body": "{\"status\":\"ok\"}"
+        }
+      ]
+    },
+    {
+      "label": "repeat-1-restored",
+      "elapsedMs": 0.22408299999733572,
+      "polls": [
+        {
+          "elapsedMs": 0.2192079999986163,
+          "status": 200,
+          "bytes": 15,
+          "body": "{\"status\":\"ok\"}"
+        }
+      ]
+    },
+    {
+      "label": "repeat-2-restored",
+      "elapsedMs": 0.23354100000142353,
+      "polls": [
+        {
+          "elapsedMs": 0.2290830000056303,
+          "status": 200,
+          "bytes": 15,
+          "body": "{\"status\":\"ok\"}"
+        }
+      ]
+    },
+    {
+      "label": "repeat-3-restored",
+      "elapsedMs": 0.21641599999566097,
+      "polls": [
+        {
+          "elapsedMs": 0.21295800000370946,
+          "status": 200,
+          "bytes": 15,
+          "body": "{\"status\":\"ok\"}"
+        }
+      ]
+    }
+  ],
+  "cleanup": {
+    "sigterm": 1,
+    "sigkill": 0,
+    "reaped": 1,
+    "tempRemoved": 1,
+    "exitCode": 0
+  },
+  "limitations": [
+    "No numerical acceptance budgets; PERF01 remains unaccepted.",
+    "No restart-under-load experiment; explicitly deferred.",
+    "Synthetic dependency is controlled sleep, no external service or stalled gate.",
+    "Bounded driver pacing is limited by timer resolution; dropped arrivals are part of results.",
+    "Two-second sweep is exploratory; five-second phases are short, not soak.",
+    "Safe logs counted/discarded synchronously, not durable sink qualification.",
+    "Ephemeral port reservation has a small release/bind race; failures are reported.",
+    "Driver retains finite raw samples across phases; its RSS includes evidence retention and must not be interpreted as server memory.",
+    "Each repeat has a two-second warmup; individual scenarios are five seconds, with 130ms raw-settlement observation between phases."
+  ],
+  "serverOutput": {
+    "stdout": "{\"started\":true,\"pid\":30458}\n",
+    "stderr": ""
+  },
+  "failure": null,
+  "finishedAt": "2026-10-07T21:34:04.816Z",
+  "validity": {
+    "campaignFailure": null,
+    "cleanupExitCode": 0,
+    "completedPhaseCount": 25,
+    "acceptance": "Not accepted: characterization only; no numerical acceptance budgets exist.",
+    "meaning": "Original failures/validation and cleanup are preserved; artifact verification does not assert performance acceptance or absence of leaks."
+  },
+  "rawArtifact": {
+    "path": "docs/evidence/perf-01-local-characterization-2026-10-07.raw.json.gz",
+    "mediaType": "application/json",
+    "compression": "gzip",
+    "compressedBytes": 5218436,
+    "compressedSha256": "b0a7baaedff53dbc85d2252b580e41925df82fd3b8c21f9b9f13d4faf314f8d8",
+    "uncompressedBytes": 54908732,
+    "uncompressedSha256": "34e5ab895cfa89b93c1c74029f13a9db157f24d62b6df7b9db0f1eaecbab3fae",
+    "schema": "perf01-full-evidence-v1",
+    "phaseCount": 25,
+    "latencySampleCount": 369089,
+    "contents": "Complete original evidence object. phases[i].rawLatencySamples contains atMs, latencyMs, status, bytes (when HTTP completed), error (when present); phases[i].telemetry contains all process samples. Original provenance source text/diff and all other fields are retained.",
+    "verification": "On-disk compressed bytes, exact decompressed bytes/SHA256, deep-equal parsed fields and latency sample count verified before summary publication."
+  },
+  "provenance": {
+    "head": "037b4f93017282669fef7dc8280b4b5c7d2b9828",
+    "dirty": "M README.md\n M docs/contrats-framework.md\n M docs/evaluation-marche.md\n M docs/production.md\n M docs/suivi.md\n M packages/core/README.md\n M packages/core/__tests__/logger.test.ts\n M packages/core/scripts/verify-package.ts\n M packages/core/services/logger/logger.adapter.ts\n?? docs/evidence/obs-02-packed-logs-2026-10-07-r2.json\n?? docs/evidence/obs-02-packed-logs-2026-10-07.json\n?? docs/evidence/perf-01-local-characterization-2026-10-07.json\n?? packages/core/scripts/characterize-performance.ts\n?? packages/core/scripts/log-consumer.ts.txt\n?? packages/core/scripts/performance-helpers.test.ts\n?? packages/core/scripts/performance-helpers.ts\n?? packages/core/scripts/performance-routes.json\n?? packages/core/scripts/performance-server.ts",
+    "lock": {
+      "path": "bun.lock",
+      "sha256": "1ab39ed8d1cee55d2539658986c9be8e635a9a3f16fd413c6ee1e752533d89d5"
+    },
+    "sourceInventory": [
+      {
+        "path": "packages/core/DI/application-container.ts",
+        "bytes": 4526,
+        "sha256": "f3830a974093029ba6e2f31a1aa084ab9190aae303548342ec1ef329e5f003fa"
+      },
+      {
+        "path": "packages/core/DI/container.ts",
+        "bytes": 9298,
+        "sha256": "5b811c0a3eac3257c09d71ebea7fa26e5c317adc78107589270a98bf07862375"
+      },
+      {
+        "path": "packages/core/DI/__tests__/container-concurrency.test.ts",
+        "bytes": 12672,
+        "sha256": "c5c3b92f6afd6c4e8d48733c27673da97a4c6eb93e97257e74f5c6f24e0f91ce"
+      },
+      {
+        "path": "packages/core/DI/__tests__/container.test.ts",
+        "bytes": 23040,
+        "sha256": "9582692b257d3f78ad278fe572fd8d8897c6f04a2bf32c1cba762d1bd7c6787c"
+      },
+      {
+        "path": "packages/core/DI/__tests__/container-deadline.test.ts",
+        "bytes": 11790,
+        "sha256": "a11b9f35d668e578f7d1cc3daa89df98b10f2803807ffb95569ecf06430c7f07"
+      },
+      {
+        "path": "packages/core/DI/__tests__/application-container.test.ts",
+        "bytes": 2280,
+        "sha256": "9fe79673e474857f36fbb734534ec17c663a95e76320bcaea2132f42981c2b25"
+      },
+      {
+        "path": "packages/core/resources/lifecycle.ts",
+        "bytes": 359,
+        "sha256": "aa4504dd8eab12980a8d8d5429ae84af1afe769f1144a6fe9d1d3f3b7d4b8bc5"
+      },
+      {
+        "path": "packages/core/integration-tests/logs.integration.test.ts",
+        "bytes": 6962,
+        "sha256": "fd43ef7760aed665652d9d1b930a8a9b214240df66cde379522ad0afa92d879e"
+      },
+      {
+        "path": "packages/core/integration-tests/readiness.integration.test.ts",
+        "bytes": 6141,
+        "sha256": "47f72d10ea4ca012c1ccd5bfb591aed082c4a07f34128657f070eec2966d48db"
+      },
+      {
+        "path": "packages/core/integration-tests/signal-traffic.integration.test.ts",
+        "bytes": 6074,
+        "sha256": "995359992f16f5a949f97cefc4c20fc6789643284ed5f9b027d2ffd9808bfd4e"
+      },
+      {
+        "path": "packages/core/integration-tests/package-autonomy.integration.test.ts",
+        "bytes": 2562,
+        "sha256": "e782fbdbd5224ceb93d179d658d874526897504a2f5279ae188c8b96f324b070"
+      },
+      {
+        "path": "packages/core/integration-tests/application-drain.integration.test.ts",
+        "bytes": 5201,
+        "sha256": "bea3bb85a07248bd6c5f8c0ae3cf4479d8b976c52787a127568a657194559f71"
+      },
+      {
+        "path": "packages/core/integration-tests/fixtures/signal-traffic.ts",
+        "bytes": 3819,
+        "sha256": "93f2a926f7a11b68a44afaca9bada01badf6fcff1b873570daabfd4d9eb65eb1"
+      },
+      {
+        "path": "packages/core/integration-tests/server-lifecycle.integration.test.ts",
+        "bytes": 3216,
+        "sha256": "1d5c0e55948d39ab894c60d2696bac25a53a7109deb42a33983c9d9b429e67cf"
+      },
+      {
+        "path": "packages/core/integration-tests/server-drain.integration.test.ts",
+        "bytes": 16138,
+        "sha256": "f09bce0c32ba33d01a3e08e2c87da785f6866c15a81edde830f28827b02fe7d2"
+      },
+      {
+        "path": "packages/core/eslint.config.ts",
+        "bytes": 2443,
+        "sha256": "88e5033e980f503ebe57706184dc95e631bd477d9ebd2bb9448ba935b196faf0"
+      },
+      {
+        "path": "packages/core/composition/types/index.ts",
+        "bytes": 1286,
+        "sha256": "a2e98ff3cf161c8aa1d1fa0a84718ad39b9a5bdfcb4c59ffacb4347c7f41f7f2"
+      },
+      {
+        "path": "packages/core/composition/application.composition.ts",
+        "bytes": 10806,
+        "sha256": "0c0cff74247b4157d65c65537bfc41c1145d54f282e7378afd14b70e62d2580f"
+      },
+      {
+        "path": "packages/core/composition/module-registry.ts",
+        "bytes": 926,
+        "sha256": "d7abd3310d6e8c5f1fd0a2a848e8fa01685eaa1882d75e2dbba1d527c8788ba6"
+      },
+      {
+        "path": "packages/core/composition/__tests__/application.composition.test.ts",
+        "bytes": 12365,
+        "sha256": "ceb5f9e24f97d4017aea28e7e8c1e414631068798e37a6c8e5cbda6c0241a4c1"
+      },
+      {
+        "path": "packages/core/composition/__tests__/di-budget.test.ts",
+        "bytes": 4297,
+        "sha256": "00973e7577f63880e4d4866e43658230b51317432494710a794cfc43fb8028f8"
+      },
+      {
+        "path": "packages/core/composition/__tests__/lifecycle-concurrency.test.ts",
+        "bytes": 13356,
+        "sha256": "9750b37bb8d0af12403700ae59f80b5db751f1b54588fe64350a6c1d14ff3b5e"
+      },
+      {
+        "path": "packages/core/composition/__tests__/admission-network.test.ts",
+        "bytes": 5864,
+        "sha256": "ad244423c51baf037da20401394bd62b50898d347f5994bdbf9e0725e83e6b06"
+      },
+      {
+        "path": "packages/core/composition/__tests__/startup-budget.test.ts",
+        "bytes": 16561,
+        "sha256": "0650f0049ab7284dc29d8513c8add41c77aa55a7758aad9d67db9967e1094c72"
+      },
+      {
+        "path": "packages/core/composition/__tests__/module-registry.test.ts",
+        "bytes": 1793,
+        "sha256": "80da934bbf807b20c33eb0b20c6f05adf2be986071611b1b5f2920c768ff703a"
+      },
+      {
+        "path": "packages/core/testing/test-application.ts",
+        "bytes": 4887,
+        "sha256": "bd282c50b18a598f7d9ea0231bde296e8af34dbd2456d42636e7688096cfde2f"
+      },
+      {
+        "path": "packages/core/__tests__/config.service.test.ts",
+        "bytes": 2542,
+        "sha256": "81766d484071e37b113fec446eacac119ffee29022f676a8f1a17f3e0cd536c0"
+      },
+      {
+        "path": "packages/core/__tests__/test-application.test.ts",
+        "bytes": 10869,
+        "sha256": "a84ff90fb9a46c7fbb86c54ee5db50b321e169e7f30af2ac0084f4f192469bad"
+      },
+      {
+        "path": "packages/core/__tests__/router.test.ts",
+        "bytes": 7805,
+        "sha256": "fbe8ee60b2f9719978757d296eacafd9a73e65a304637402f1bca228175ccec1"
+      },
+      {
+        "path": "packages/core/__tests__/routes-loader.test.ts",
+        "bytes": 1081,
+        "sha256": "130839868a67e00f88de88960b61b57230cca074cb1889b8f7c9d856142687dc"
+      },
+      {
+        "path": "packages/core/__tests__/operational-budgets.test.ts",
+        "bytes": 3057,
+        "sha256": "b64012cc15f1c6977665ae5d3384dbf9b0f3844a9efc9d5d6aac3e4eb39c6f1e"
+      },
+      {
+        "path": "packages/core/__tests__/request-resolver.test.ts",
+        "bytes": 1669,
+        "sha256": "55fd3f8f6ff8dc5d9966c7b47c3bfdfd80f0744bd32fa3b26ec4f03b8f31bd5b"
+      },
+      {
+        "path": "packages/core/__tests__/readiness.test.ts",
+        "bytes": 6303,
+        "sha256": "31f20c5f0d01dafbfc22782759a35dca7c120a0f53271ed68600f9fcf63d7a3c"
+      },
+      {
+        "path": "packages/core/__tests__/production-environment.test.ts",
+        "bytes": 3256,
+        "sha256": "9b984892913242d83016481b0db3241d47f5629413998b7c59d9303e2d5bfddd"
+      },
+      {
+        "path": "packages/core/__tests__/health-module.test.ts",
+        "bytes": 3936,
+        "sha256": "5db6fa7a12c802fc58a34507bbe51a695443cdd4a038edfbfe449e78297f6bc3"
+      },
+      {
+        "path": "packages/core/__tests__/logger.test.ts",
+        "bytes": 10594,
+        "sha256": "6b4245f006dd394017e18f41ad4dd9952a9d2ca62472f0d722280485cc068aaf"
+      },
+      {
+        "path": "packages/core/package.json",
+        "bytes": 1808,
+        "sha256": "c9f8c6d3211271db0dc1b59aac7e3a37eabdb3949bd29bcd94b04ef9282ff4f6"
+      },
+      {
+        "path": "packages/core/http/response-work.ts",
+        "bytes": 1451,
+        "sha256": "1802ba32db26cbeed8ca8a60106e409db35e9c3be3fb7bfa2d6077a9e2e5641f"
+      },
+      {
+        "path": "packages/core/http/request-resolver.ts",
+        "bytes": 903,
+        "sha256": "eb873bb416dcd7ef26710ac2aef52936928eeb558e81e65999be815f3c22e585"
+      },
+      {
+        "path": "packages/core/http/__tests__/http-error.interceptor.test.ts",
+        "bytes": 10246,
+        "sha256": "75ac0e6d641dfb0d6585bd5ab838b0b977f7c767dcd0d591a81a71d47dd2ea53"
+      },
+      {
+        "path": "packages/core/http/__tests__/http.exception.test.ts",
+        "bytes": 235,
+        "sha256": "b0eaf545cf0a5dbfabc43f95e6f10ae094e4392f9645ca6c361f9817a0c4e6dc"
+      },
+      {
+        "path": "packages/core/http/__tests__/response-work.test.ts",
+        "bytes": 2420,
+        "sha256": "8a3b3cf85637360e8bd6f4ebd1c35eeed46f73fc14729c9df14aab7ee1a3f4d5"
+      },
+      {
+        "path": "packages/core/http/http.exception.ts",
+        "bytes": 5185,
+        "sha256": "eb5677e0cd8a509b18c5eaabfdcd4360e93dc3e00dd8b26aa94e259f723be735"
+      },
+      {
+        "path": "packages/core/http/http-error.interceptor.ts",
+        "bytes": 4239,
+        "sha256": "eec6ef866f00b8ec976f0ed3cf4cc778c7528ae5d052df74a2283e092486c98a"
+      },
+      {
+        "path": "packages/core/scripts/performance-helpers.test.ts",
+        "bytes": 1011,
+        "sha256": "16170cfd38a2f03700c4d6aa4ea544d03b1a2455dcb0f0084652076a18d42a7d"
+      },
+      {
+        "path": "packages/core/scripts/redis-qualification-cleanup.ts",
+        "bytes": 3209,
+        "sha256": "fb0caf9f4a74645472acca39339f148caad9c8394f853a23708aaea52a49e31d"
+      },
+      {
+        "path": "packages/core/scripts/verify-redis-readiness.ts",
+        "bytes": 15496,
+        "sha256": "06a11df045546a08a1192f72104810490ece92e668ba603e100482948f148f90"
+      },
+      {
+        "path": "packages/core/scripts/characterize-performance.ts",
+        "bytes": 12920,
+        "sha256": "edc1f4a0ff2443531f92ff8ac6f47bafdec8f9308f5f50dd1709a3fc648216b4"
+      },
+      {
+        "path": "packages/core/scripts/performance-helpers.ts",
+        "bytes": 1020,
+        "sha256": "0a1ce3e03dca9c2de8b7fa2fd80d072bf6aba11b05e433c159b8c2992a3d7276"
+      },
+      {
+        "path": "packages/core/scripts/redis-qualification-cleanup.test.ts",
+        "bytes": 4460,
+        "sha256": "89fb087900328d2d9e5bedbb7f3470a5ddf2cad6eaea180417d42584bf906368"
+      },
+      {
+        "path": "packages/core/scripts/performance-routes.json",
+        "bytes": 316,
+        "sha256": "2cf9b8a696138c84b9e4c90ba30ba5d32e9eacf5f3031de18a4b1c19ccb2ee47"
+      },
+      {
+        "path": "packages/core/scripts/performance-server.ts",
+        "bytes": 2450,
+        "sha256": "f2456c516a4e65543ac8ba032d2c3f5bd433ead7f9f84d458562c67490d25842"
+      },
+      {
+        "path": "packages/core/scripts/verify-package.ts",
+        "bytes": 12162,
+        "sha256": "23adc87113c251e0116628f7e6ab9a8480afecab6a80c81a2682472a92d6e716"
+      },
+      {
+        "path": "packages/core/tsconfig.json",
+        "bytes": 387,
+        "sha256": "9ceceee3c891d873b7db3125b12442d64e2b41de570971b4633bed2a44089bdb"
+      },
+      {
+        "path": "packages/core/index.ts",
+        "bytes": 2499,
+        "sha256": "2cddf79db625398a7fd045f5c3c80c9f210a9e826b92c275b3e364408426e49f"
+      },
+      {
+        "path": "packages/core/kernel.ts",
+        "bytes": 15073,
+        "sha256": "ebdc6f53750498f3b111db81530a82a6e3f346559abaaaac088110ca6f350532"
+      },
+      {
+        "path": "packages/core/modules/health-module.ts",
+        "bytes": 1873,
+        "sha256": "92fc8dadffa4d17d29ca023cf5ae8d00d69d591a009b152b57acbc9633d7fee7"
+      },
+      {
+        "path": "packages/core/modules/composite-application-module.ts",
+        "bytes": 4984,
+        "sha256": "a314e6a11f89e24e61db0c6eb9eb0649bfa7f18525d19e0a65ad45fd4f34f858"
+      },
+      {
+        "path": "packages/core/modules/__tests__/lifecycle-deadline.test.ts",
+        "bytes": 7357,
+        "sha256": "c28c7979b8eccd79cd4ebbf530ce42f462a51e5cb2f406f9ad939e0a44864372"
+      },
+      {
+        "path": "packages/core/modules/__tests__/composite-application-module.test.ts",
+        "bytes": 4025,
+        "sha256": "c3517167189fc8dab5e08a4106b35676b45f7fa5486eee0052b23558b48eb108"
+      },
+      {
+        "path": "packages/core/modules/application-module.ts",
+        "bytes": 288,
+        "sha256": "aeca9ede24226fc382792061b4922fe8277d18fc7f947dd437f6805106e2f172"
+      },
+      {
+        "path": "packages/core/services/logger/logger.factory.ts",
+        "bytes": 966,
+        "sha256": "7603f5918b1a549c3e42a09539385f4b7f387ddd52843fc09fd1574fa00a9edf"
+      },
+      {
+        "path": "packages/core/services/logger/in-memory-logger.adapter.ts",
+        "bytes": 1823,
+        "sha256": "4ade06e52256879911f1ba759d5aef5d0e99138dc453d91eeabc783ab978ae0d"
+      },
+      {
+        "path": "packages/core/services/logger/logger.adapter.ts",
+        "bytes": 4606,
+        "sha256": "1729dba727e0fd3cf6ba58d5a2cfbd2346b5924faa13d4b645a865ae143ba5c7"
+      },
+      {
+        "path": "packages/core/services/logger/logger.ts",
+        "bytes": 1916,
+        "sha256": "d2b5f437db7709976ca0a2764b1b6bae8a11b0e422bae5d88efa23e77d7715d4"
+      },
+      {
+        "path": "packages/core/services/logger/index.ts",
+        "bytes": 340,
+        "sha256": "73f3dd840fd9e66ffa8671360d52eb548252ac37f4bb35832f10240bab2307bb"
+      },
+      {
+        "path": "packages/core/services/logger/logger.contract.ts",
+        "bytes": 562,
+        "sha256": "720ecc8808528c4b7178cfab6335800793a319a2f8f018123496e430bb302f24"
+      },
+      {
+        "path": "packages/core/services/readiness.ts",
+        "bytes": 3125,
+        "sha256": "49401d94bd20bc203c570cbc3821181e8200e4d11510464ca26dba0e81055d4f"
+      },
+      {
+        "path": "packages/core/services/deadline.ts",
+        "bytes": 532,
+        "sha256": "1ece527813271f83ba3705c624c014cbe5f4703935c424eab3e3bdb1d27d47bf"
+      },
+      {
+        "path": "packages/core/services/production-environment.ts",
+        "bytes": 2512,
+        "sha256": "2d109a8e23ab759bf63303424df5ac2c033718186d311c6139e8365694f9b566"
+      },
+      {
+        "path": "packages/core/services/startup-diagnostic.ts",
+        "bytes": 1930,
+        "sha256": "e7a71d8029a60a38d45cb1736112462b306c0b6583388c7557b7ce295827534a"
+      },
+      {
+        "path": "packages/core/services/config.service.ts",
+        "bytes": 2204,
+        "sha256": "8c77ae301f3bb00bd7123dd482e960073444e42010df0def6b94165abc340b8c"
+      },
+      {
+        "path": "packages/core/services/metrics.ts",
+        "bytes": 3093,
+        "sha256": "77136adaf70b1b11cc835801fdf8ff802118eb852aa406567ef91b1566739e52"
+      },
+      {
+        "path": "packages/core/router/router.ts",
+        "bytes": 9196,
+        "sha256": "91bc8e6477f714cf2bd47fba23968a629f0fba7034ffe7aff91a2584484120b5"
+      },
+      {
+        "path": "packages/core/router/definitions.ts",
+        "bytes": 1799,
+        "sha256": "f4766db30e29be4330b6a0b808cf6eeb7207bb8cd4039cecec09e1b06d341216"
+      },
+      {
+        "path": "packages/core/router/routes-loader.ts",
+        "bytes": 8855,
+        "sha256": "3ae67d9492ea96647d1be9342bf87f59bfa4d748df14b342afb5a18705583e84"
+      }
+    ],
+    "retainedDetails": "Original dirty diff and source text remain unchanged in rawArtifact at provenance.diff and provenance.sourceInventory[].source; hashes describe campaign-time source, not later artifact tooling.",
+    "dirtyDiffBytes": 63190,
+    "dirtyDiffSha256": "bdc525465f4c69f69552753ee18d8422eb4213ad54a40f36ea8f328f03f99384"
+  },
+  "phases": [
+    {
+      "label": "concurrency-sweep",
+      "mode": "healthy",
+      "repeat": 0,
+      "concurrency": 1,
+      "rate": 400,
+      "durationMs": 2000,
+      "elapsedIncludingDrainMs": 2001.251958,
+      "offered": 800,
+      "dropped": 378,
+      "completed": 422,
+      "success": 422,
+      "offeredRPS": 400,
+      "completedRPS": 211,
+      "successRPS": 211,
+      "statuses": {
+        "200": 422
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 422,
+          "p50": 2.477624999999989,
+          "p95": 2.953999999999951,
+          "p99": 3.174709000000007
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 422,
+          "p50": 2.477624999999989,
+          "p95": 2.953999999999951,
+          "p99": 3.174709000000007
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 402.010667,
+        "rss": 50888704,
+        "cpu": {
+          "user": 63143,
+          "system": 36061
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 47,
+        "logBytes": 6286,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 2403.548334,
+        "rss": 46120960,
+        "cpu": {
+          "user": 165382,
+          "system": 85987
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 1,
+        "rawDependency": 0,
+        "rawMax": 1,
+        "logRows": 478,
+        "logBytes": 64462,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 2534.611959,
+        "rss": 46120960,
+        "cpu": {
+          "user": 166582,
+          "system": 86691
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 1,
+        "rawDependency": 0,
+        "rawMax": 1,
+        "logRows": 479,
+        "logBytes": 64596,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 102239,
+        "systemUs": 49926,
+        "oneCorePercent": 7.603490374698736
+      },
+      "driverCpuDelta": {
+        "userUs": 34678,
+        "systemUs": 44325,
+        "oneCorePercent": 3.947678835949951
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 47586,
+          "system": 43618
+        },
+        "rss": 28459008
+      },
+      "driverTickLagProxyMaxMs": 0.6942910000000211,
+      "rawReference": {
+        "phaseIndex": 0,
+        "latencySampleCount": 422,
+        "telemetrySampleCount": 8
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 43433984,
+          "max": 52822016
+        },
+        "driverRSS": {
+          "min": 28475392,
+          "max": 32849920
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 2
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 1
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    {
+      "label": "concurrency-sweep",
+      "mode": "healthy",
+      "repeat": 0,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 2000,
+      "elapsedIncludingDrainMs": 2001.731917,
+      "offered": 800,
+      "dropped": 1,
+      "completed": 799,
+      "success": 799,
+      "offeredRPS": 400,
+      "completedRPS": 399.5,
+      "successRPS": 399.5,
+      "statuses": {
+        "200": 799
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 799,
+          "p50": 2.427041999999801,
+          "p95": 2.8780839999999444,
+          "p99": 3.0260419999999613
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 799,
+          "p50": 2.427041999999801,
+          "p95": 2.8780839999999444,
+          "p99": 3.0260419999999613
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 2537.480125,
+        "rss": 46120960,
+        "cpu": {
+          "user": 166966,
+          "system": 86776
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 481,
+        "logBytes": 64865,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 4539.467834,
+        "rss": 47071232,
+        "cpu": {
+          "user": 265502,
+          "system": 167886
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 1289,
+        "logBytes": 173936,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 4670.372542,
+        "rss": 47071232,
+        "cpu": {
+          "user": 266420,
+          "system": 168457
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 1290,
+        "logBytes": 174070,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 98536,
+        "systemUs": 81110,
+        "oneCorePercent": 8.974528430821838
+      },
+      "driverCpuDelta": {
+        "userUs": 38952,
+        "systemUs": 69022,
+        "oneCorePercent": 5.394028994742755
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 86624,
+          "system": 89731
+        },
+        "rss": 33898496
+      },
+      "driverTickLagProxyMaxMs": 0.94137499999988,
+      "rawReference": {
+        "phaseIndex": 1,
+        "latencySampleCount": 799,
+        "telemetrySampleCount": 8
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 46120960,
+          "max": 46628864
+        },
+        "driverRSS": {
+          "min": 34209792,
+          "max": 37289984
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "concurrency-sweep",
+      "mode": "healthy",
+      "repeat": 0,
+      "concurrency": 32,
+      "rate": 400,
+      "durationMs": 2000,
+      "elapsedIncludingDrainMs": 2000.9233329999997,
+      "offered": 800,
+      "dropped": 1,
+      "completed": 799,
+      "success": 799,
+      "offeredRPS": 400,
+      "completedRPS": 399.5,
+      "successRPS": 399.5,
+      "statuses": {
+        "200": 799
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 799,
+          "p50": 2.43054199999915,
+          "p95": 2.8674169999994774,
+          "p99": 3.101375000000189
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 799,
+          "p50": 2.43054199999915,
+          "p95": 2.8674169999994774,
+          "p99": 3.101375000000189
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 4671.922375,
+        "rss": 47071232,
+        "cpu": {
+          "user": 266626,
+          "system": 168567
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 1292,
+        "logBytes": 174339,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 6673.138792,
+        "rss": 49364992,
+        "cpu": {
+          "user": 365854,
+          "system": 255022
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 2100,
+        "logBytes": 283410,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 6803.552334,
+        "rss": 49364992,
+        "cpu": {
+          "user": 366882,
+          "system": 255676
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 2101,
+        "logBytes": 283544,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 99228,
+        "systemUs": 86455,
+        "oneCorePercent": 9.279865796837106
+      },
+      "driverCpuDelta": {
+        "userUs": 33041,
+        "systemUs": 69603,
+        "oneCorePercent": 5.129831728540297
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 127857,
+          "system": 159874
+        },
+        "rss": 37355520
+      },
+      "driverTickLagProxyMaxMs": 0.5427920000001905,
+      "rawReference": {
+        "phaseIndex": 2,
+        "latencySampleCount": 799,
+        "telemetrySampleCount": 8
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 47071232,
+          "max": 47890432
+        },
+        "driverRSS": {
+          "min": 37355520,
+          "max": 37994496
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "concurrency-sweep",
+      "mode": "healthy",
+      "repeat": 0,
+      "concurrency": 128,
+      "rate": 400,
+      "durationMs": 2000,
+      "elapsedIncludingDrainMs": 2002.106917,
+      "offered": 800,
+      "dropped": 1,
+      "completed": 799,
+      "success": 799,
+      "offeredRPS": 400,
+      "completedRPS": 399.5,
+      "successRPS": 399.5,
+      "statuses": {
+        "200": 799
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 799,
+          "p50": 2.442833000000064,
+          "p95": 2.980083999999806,
+          "p99": 3.3079170000000886
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 799,
+          "p50": 2.442833000000064,
+          "p95": 2.980083999999806,
+          "p99": 3.3079170000000886
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 6804.81125,
+        "rss": 49364992,
+        "cpu": {
+          "user": 367063,
+          "system": 255737
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 2103,
+        "logBytes": 283813,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 8807.110125,
+        "rss": 50053120,
+        "cpu": {
+          "user": 472059,
+          "system": 340138
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 2911,
+        "logBytes": 392884,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 8937.650625,
+        "rss": 50069504,
+        "cpu": {
+          "user": 473643,
+          "system": 340878
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 2912,
+        "logBytes": 393018,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 104996,
+        "systemUs": 84401,
+        "oneCorePercent": 9.459884404365203
+      },
+      "driverCpuDelta": {
+        "userUs": 45304,
+        "systemUs": 72648,
+        "oneCorePercent": 5.891393661270688
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 162363,
+          "system": 230622
+        },
+        "rss": 38371328
+      },
+      "driverTickLagProxyMaxMs": 1.8285419999992882,
+      "rawReference": {
+        "phaseIndex": 3,
+        "latencySampleCount": 799,
+        "telemetrySampleCount": 8
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 49364992,
+          "max": 50020352
+        },
+        "driverRSS": {
+          "min": 38010880,
+          "max": 39092224
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 2
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 1
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    {
+      "label": "warmup",
+      "mode": "healthy",
+      "repeat": 1,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 2000,
+      "elapsedIncludingDrainMs": 2000.0364170000012,
+      "offered": 800,
+      "dropped": 1,
+      "completed": 799,
+      "success": 799,
+      "offeredRPS": 400,
+      "completedRPS": 399.5,
+      "successRPS": 399.5,
+      "statuses": {
+        "200": 799
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 799,
+          "p50": 2.4284999999999854,
+          "p95": 2.9112919999988662,
+          "p99": 3.1893330000002607
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 799,
+          "p50": 2.4284999999999854,
+          "p95": 2.9112919999988662,
+          "p99": 3.1893330000002607
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 8939.154084,
+        "rss": 50069504,
+        "cpu": {
+          "user": 473885,
+          "system": 340964
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 2914,
+        "logBytes": 393287,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 10939.427584,
+        "rss": 53182464,
+        "cpu": {
+          "user": 581891,
+          "system": 426626
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 3722,
+        "logBytes": 502358,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 11070.027667,
+        "rss": 54444032,
+        "cpu": {
+          "user": 588377,
+          "system": 429500
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 3723,
+        "logBytes": 502492,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 108006,
+        "systemUs": 85662,
+        "oneCorePercent": 9.683223683021563
+      },
+      "driverCpuDelta": {
+        "userUs": 36758,
+        "systemUs": 68341,
+        "oneCorePercent": 5.254854316985166
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 209016,
+          "system": 304379
+        },
+        "rss": 39354368
+      },
+      "driverTickLagProxyMaxMs": 0.8504159999993135,
+      "rawReference": {
+        "phaseIndex": 4,
+        "latencySampleCount": 799,
+        "telemetrySampleCount": 8
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 50069504,
+          "max": 52690944
+        },
+        "driverRSS": {
+          "min": 39043072,
+          "max": 39403520
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "nominal",
+      "mode": "healthy",
+      "repeat": 1,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5001.408374999999,
+      "offered": 2000,
+      "dropped": 1,
+      "completed": 1999,
+      "success": 1999,
+      "offeredRPS": 400,
+      "completedRPS": 399.8,
+      "successRPS": 399.8,
+      "statuses": {
+        "200": 1999
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 1999,
+          "p50": 2.4118749999997817,
+          "p95": 2.882540999999037,
+          "p99": 3.0526669999999285
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 1999,
+          "p50": 2.4118749999997817,
+          "p95": 2.882540999999037,
+          "p99": 3.0526669999999285
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 11071.459167,
+        "rss": 54444032,
+        "cpu": {
+          "user": 588595,
+          "system": 429577
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 3725,
+        "logBytes": 502761,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 16073.097834,
+        "rss": 57376768,
+        "cpu": {
+          "user": 848454,
+          "system": 625827
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 3,
+        "rawDependency": 0,
+        "rawMax": 3,
+        "logRows": 5745,
+        "logBytes": 775440,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 16203.464334,
+        "rss": 57409536,
+        "cpu": {
+          "user": 849423,
+          "system": 626119
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 3,
+        "rawDependency": 0,
+        "rawMax": 3,
+        "logRows": 5746,
+        "logBytes": 775574,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 259859,
+        "systemUs": 196250,
+        "oneCorePercent": 9.119611233505804
+      },
+      "driverCpuDelta": {
+        "userUs": 93017,
+        "systemUs": 173655,
+        "oneCorePercent": 5.331938126328268
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 248989,
+          "system": 374542
+        },
+        "rss": 39256064
+      },
+      "driverTickLagProxyMaxMs": 1.4080419999991136,
+      "rawReference": {
+        "phaseIndex": 5,
+        "latencySampleCount": 1999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 54444032,
+          "max": 57360384
+        },
+        "driverRSS": {
+          "min": 39321600,
+          "max": 39632896
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "saturation",
+      "mode": "healthy",
+      "repeat": 1,
+      "concurrency": 128,
+      "rate": 20000,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5003.10225,
+      "offered": 100000,
+      "dropped": 232,
+      "completed": 99768,
+      "success": 42062,
+      "offeredRPS": 20000,
+      "completedRPS": 19953.6,
+      "successRPS": 8412.4,
+      "statuses": {
+        "200": 42062,
+        "429": 57706
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 42062,
+          "p50": 4.492416000000958,
+          "p95": 5.838875000001281,
+          "p99": 7.3686670000024606
+        },
+        "fault": {
+          "count": 57706,
+          "p50": 1.6137909999997646,
+          "p95": 3.298041000001831,
+          "p99": 5.004249999998137
+        },
+        "2xx": {
+          "count": 42062,
+          "p50": 4.492416000000958,
+          "p95": 5.838875000001281,
+          "p99": 7.3686670000024606
+        },
+        "4xx": {
+          "count": 57706,
+          "p50": 1.6137909999997646,
+          "p95": 3.298041000001831,
+          "p99": 5.004249999998137
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 16206.475667,
+        "rss": 57409536,
+        "cpu": {
+          "user": 849650,
+          "system": 626218
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 5748,
+        "logBytes": 775843,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 21209.794709,
+        "rss": 73809920,
+        "cpu": {
+          "user": 5712612,
+          "system": 4449427
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 105537,
+        "logBytes": 14247337,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 21341.191917,
+        "rss": 73809920,
+        "cpu": {
+          "user": 5714293,
+          "system": 4450175
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 105538,
+        "logBytes": 14247471,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 4862962,
+        "systemUs": 3823209,
+        "oneCorePercent": 173.61570013884887
+      },
+      "driverCpuDelta": {
+        "userUs": 1134929,
+        "systemUs": 2465482,
+        "oneCorePercent": 71.96357020286763
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 345697,
+          "system": 549466
+        },
+        "rss": 40222720
+      },
+      "driverTickLagProxyMaxMs": 3.6002910000024713,
+      "rawReference": {
+        "phaseIndex": 6,
+        "latencySampleCount": 99768,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 57409536,
+          "max": 73809920
+        },
+        "driverRSS": {
+          "min": 40222720,
+          "max": 76431360
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 33
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 32
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 32
+        }
+      }
+    },
+    {
+      "label": "cut",
+      "mode": "cut",
+      "repeat": 1,
+      "concurrency": 128,
+      "rate": 400,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5000.399333000001,
+      "offered": 2000,
+      "dropped": 1,
+      "completed": 1999,
+      "success": 0,
+      "offeredRPS": 400,
+      "completedRPS": 399.8,
+      "successRPS": 0,
+      "statuses": {
+        "503": 1999
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "fault": {
+          "count": 1999,
+          "p50": 0.186041999997542,
+          "p95": 0.2792500000032305,
+          "p99": 0.8800000000010186
+        },
+        "2xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 1999,
+          "p50": 0.186041999997542,
+          "p95": 0.2792500000032305,
+          "p99": 0.8800000000010186
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 21448.789334,
+        "rss": 73023488,
+        "cpu": {
+          "user": 5715217,
+          "system": 4450338
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 105540,
+        "logBytes": 14247740,
+        "mode": "cut"
+      },
+      "serverEnd": {
+        "at": 26449.4335,
+        "rss": 72990720,
+        "cpu": {
+          "user": 5869555,
+          "system": 4585940
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 1,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 107560,
+        "logBytes": 14520419,
+        "mode": "cut"
+      },
+      "postIdle": {
+        "at": 26580.378042,
+        "rss": 72941568,
+        "cpu": {
+          "user": 5871266,
+          "system": 4586901
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 1,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 107561,
+        "logBytes": 14520553,
+        "mode": "cut"
+      },
+      "serverCpuDelta": {
+        "userUs": 154338,
+        "systemUs": 135602,
+        "oneCorePercent": 5.798336906545618
+      },
+      "driverCpuDelta": {
+        "userUs": 106910,
+        "systemUs": 176186,
+        "oneCorePercent": 5.661467837812783
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 1596837,
+          "system": 3019206
+        },
+        "rss": 92618752
+      },
+      "driverTickLagProxyMaxMs": 1.7975420000002487,
+      "rawReference": {
+        "phaseIndex": 7,
+        "latencySampleCount": 1999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 73023488,
+          "max": 73039872
+        },
+        "driverRSS": {
+          "min": 92618752,
+          "max": 92667904
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 1
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 0
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "label": "slow",
+      "mode": "slow",
+      "repeat": 1,
+      "concurrency": 128,
+      "rate": 4000,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5001.396499999999,
+      "offered": 20000,
+      "dropped": 4,
+      "completed": 19996,
+      "success": 0,
+      "offeredRPS": 4000,
+      "completedRPS": 3999.2,
+      "successRPS": 0,
+      "statuses": {
+        "429": 18396,
+        "504": 1600
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "fault": {
+          "count": 19996,
+          "p50": 0.26199999999880674,
+          "p95": 20.32062500000029,
+          "p99": 20.742833000000246
+        },
+        "2xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "4xx": {
+          "count": 18396,
+          "p50": 0.24991700000100536,
+          "p95": 0.6939170000005106,
+          "p99": 1.0273750000014843
+        },
+        "5xx": {
+          "count": 1600,
+          "p50": 20.371499999997468,
+          "p95": 21.043334000001778,
+          "p99": 21.453750000000582
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 26583.8415,
+        "rss": 72941568,
+        "cpu": {
+          "user": 5871582,
+          "system": 4587000
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 107563,
+        "logBytes": 14520822,
+        "mode": "slow"
+      },
+      "serverEnd": {
+        "at": 31585.434875,
+        "rss": 58687488,
+        "cpu": {
+          "user": 6758580,
+          "system": 5443525
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 32,
+        "rawMax": 32,
+        "logRows": 127580,
+        "logBytes": 17223096,
+        "mode": "slow"
+      },
+      "postIdle": {
+        "at": 31716.043584,
+        "rss": 58687488,
+        "cpu": {
+          "user": 6759818,
+          "system": 5444375
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 127581,
+        "logBytes": 17223230,
+        "mode": "slow"
+      },
+      "serverCpuDelta": {
+        "userUs": 886998,
+        "systemUs": 856525,
+        "oneCorePercent": 34.8607233999544
+      },
+      "driverCpuDelta": {
+        "userUs": 317333,
+        "systemUs": 649871,
+        "oneCorePercent": 19.33867870703713
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 1707863,
+          "system": 3196706
+        },
+        "rss": 92667904
+      },
+      "driverTickLagProxyMaxMs": 1.6558330000007118,
+      "rawReference": {
+        "phaseIndex": 8,
+        "latencySampleCount": 19996,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 58671104,
+          "max": 73269248
+        },
+        "driverRSS": {
+          "min": 68124672,
+          "max": 93077504
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 29
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 28
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 32
+        }
+      }
+    },
+    {
+      "label": "restored",
+      "mode": "healthy",
+      "repeat": 1,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5001.050792000002,
+      "offered": 2000,
+      "dropped": 1,
+      "completed": 1999,
+      "success": 1999,
+      "offeredRPS": 400,
+      "completedRPS": 399.8,
+      "successRPS": 399.8,
+      "statuses": {
+        "200": 1999
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 1999,
+          "p50": 2.430000000000291,
+          "p95": 2.970000000001164,
+          "p99": 3.152874999999767
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 1999,
+          "p50": 2.430000000000291,
+          "p95": 2.970000000001164,
+          "p99": 3.152874999999767
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 31739.808,
+        "rss": 58687488,
+        "cpu": {
+          "user": 6760263,
+          "system": 5444537
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 127585,
+        "logBytes": 17223768,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 36741.089834,
+        "rss": 58671104,
+        "cpu": {
+          "user": 7038914,
+          "system": 5696571
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 3,
+        "rawDependency": 0,
+        "rawMax": 3,
+        "logRows": 129605,
+        "logBytes": 17496447,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 36872.198667,
+        "rss": 58671104,
+        "cpu": {
+          "user": 7040182,
+          "system": 5697358
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 3,
+        "rawDependency": 0,
+        "rawMax": 3,
+        "logRows": 129606,
+        "logBytes": 17496581,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 278651,
+        "systemUs": 252034,
+        "oneCorePercent": 10.611469910461965
+      },
+      "driverCpuDelta": {
+        "userUs": 111029,
+        "systemUs": 176596,
+        "oneCorePercent": 5.751291317818711
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 2052933,
+          "system": 3848818
+        },
+        "rss": 77578240
+      },
+      "driverTickLagProxyMaxMs": 3.5285409999996773,
+      "rawReference": {
+        "phaseIndex": 9,
+        "latencySampleCount": 1999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 58671104,
+          "max": 58785792
+        },
+        "driverRSS": {
+          "min": 74678272,
+          "max": 77578240
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "idle",
+      "mode": "healthy",
+      "repeat": 1,
+      "concurrency": 0,
+      "rate": 0,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5000.495083000002,
+      "offered": 0,
+      "dropped": 0,
+      "completed": 0,
+      "success": 0,
+      "offeredRPS": 0,
+      "completedRPS": 0,
+      "successRPS": 0,
+      "statuses": {},
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 36875.258042,
+        "rss": 58671104,
+        "cpu": {
+          "user": 7040460,
+          "system": 5697454
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 129608,
+        "logBytes": 17496850,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 41876.166875,
+        "rss": 58081280,
+        "cpu": {
+          "user": 7067011,
+          "system": 5706044
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 129629,
+        "logBytes": 17499664,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 42008.440375,
+        "rss": 58081280,
+        "cpu": {
+          "user": 7067558,
+          "system": 5706114
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 129630,
+        "logBytes": 17499798,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 26551,
+        "systemUs": 8590,
+        "oneCorePercent": 0.7027504160431546
+      },
+      "driverCpuDelta": {
+        "userUs": 39070,
+        "systemUs": 41979,
+        "oneCorePercent": 1.6208195119627113
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 2166980,
+          "system": 4026657
+        },
+        "rss": 75071488
+      },
+      "driverTickLagProxyMaxMs": 1.8617079999967245,
+      "rawReference": {
+        "phaseIndex": 10,
+        "latencySampleCount": 0,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 58081280,
+          "max": 58671104
+        },
+        "driverRSS": {
+          "min": 74858496,
+          "max": 75071488
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 1
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 0
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "label": "warmup",
+      "mode": "healthy",
+      "repeat": 2,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 2000,
+      "elapsedIncludingDrainMs": 2001.8392500000045,
+      "offered": 800,
+      "dropped": 1,
+      "completed": 799,
+      "success": 799,
+      "offeredRPS": 400,
+      "completedRPS": 399.5,
+      "successRPS": 399.5,
+      "statuses": {
+        "200": 799
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 799,
+          "p50": 2.422292000002926,
+          "p95": 2.9766659999950207,
+          "p99": 3.1577499999984866
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 799,
+          "p50": 2.422292000002926,
+          "p95": 2.9766659999950207,
+          "p99": 3.1577499999984866
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 42009.65675,
+        "rss": 58081280,
+        "cpu": {
+          "user": 7068933,
+          "system": 5706935
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 129632,
+        "logBytes": 17500067,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 44011.750292,
+        "rss": 58097664,
+        "cpu": {
+          "user": 7173208,
+          "system": 5803341
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 130440,
+        "logBytes": 17609138,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 44142.415,
+        "rss": 58097664,
+        "cpu": {
+          "user": 7174599,
+          "system": 5804275
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 130441,
+        "logBytes": 17609272,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 104275,
+        "systemUs": 96406,
+        "oneCorePercent": 10.02483091486989
+      },
+      "driverCpuDelta": {
+        "userUs": 76526,
+        "systemUs": 71331,
+        "oneCorePercent": 7.386057596782542
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 2207374,
+          "system": 4070216
+        },
+        "rss": 74956800
+      },
+      "driverTickLagProxyMaxMs": 1.0465000000040163,
+      "rawReference": {
+        "phaseIndex": 11,
+        "latencySampleCount": 799,
+        "telemetrySampleCount": 8
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 58081280,
+          "max": 58097664
+        },
+        "driverRSS": {
+          "min": 74956800,
+          "max": 81379328
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "nominal",
+      "mode": "healthy",
+      "repeat": 2,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5002.372499999998,
+      "offered": 2000,
+      "dropped": 1,
+      "completed": 1999,
+      "success": 1999,
+      "offeredRPS": 400,
+      "completedRPS": 399.8,
+      "successRPS": 399.8,
+      "statuses": {
+        "200": 1999
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 1999,
+          "p50": 2.4350409999969997,
+          "p95": 2.959707999994862,
+          "p99": 3.129000000000815
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 1999,
+          "p50": 2.4350409999969997,
+          "p95": 2.959707999994862,
+          "p99": 3.129000000000815
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 44144.088084,
+        "rss": 58097664,
+        "cpu": {
+          "user": 7174979,
+          "system": 5804397
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 130443,
+        "logBytes": 17609541,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 49146.724709,
+        "rss": 58277888,
+        "cpu": {
+          "user": 7447924,
+          "system": 6050263
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 132463,
+        "logBytes": 17882220,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 49277.422084,
+        "rss": 58277888,
+        "cpu": {
+          "user": 7448741,
+          "system": 6050406
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 132464,
+        "logBytes": 17882354,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 272945,
+        "systemUs": 245866,
+        "oneCorePercent": 10.371298818710526
+      },
+      "driverCpuDelta": {
+        "userUs": 96286,
+        "systemUs": 173312,
+        "oneCorePercent": 5.389402728405374
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 2286039,
+          "system": 4142789
+        },
+        "rss": 81379328
+      },
+      "driverTickLagProxyMaxMs": 1.1931249999979627,
+      "rawReference": {
+        "phaseIndex": 12,
+        "latencySampleCount": 1999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 58097664,
+          "max": 58277888
+        },
+        "driverRSS": {
+          "min": 81379328,
+          "max": 81379328
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "saturation",
+      "mode": "healthy",
+      "repeat": 2,
+      "concurrency": 128,
+      "rate": 20000,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5005.168667000005,
+      "offered": 100000,
+      "dropped": 7456,
+      "completed": 92544,
+      "success": 34461,
+      "offeredRPS": 20000,
+      "completedRPS": 18508.8,
+      "successRPS": 6892.2,
+      "statuses": {
+        "200": 34461,
+        "429": 58083
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 34461,
+          "p50": 5.41141599999537,
+          "p95": 8.743875000000116,
+          "p99": 11.202083000003768
+        },
+        "fault": {
+          "count": 58083,
+          "p50": 5.723458000000392,
+          "p95": 7.135500000003958,
+          "p99": 8.26299999999901
+        },
+        "2xx": {
+          "count": 34461,
+          "p50": 5.41141599999537,
+          "p95": 8.743875000000116,
+          "p99": 11.202083000003768
+        },
+        "4xx": {
+          "count": 58083,
+          "p50": 5.723458000000392,
+          "p95": 7.135500000003958,
+          "p99": 8.26299999999901
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 49280.162167,
+        "rss": 58277888,
+        "cpu": {
+          "user": 7448967,
+          "system": 6050509
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 132466,
+        "logBytes": 17882623,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 54285.542167,
+        "rss": 61603840,
+        "cpu": {
+          "user": 12600939,
+          "system": 10297006
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 225031,
+        "logBytes": 30378877,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 54416.573084,
+        "rss": 61636608,
+        "cpu": {
+          "user": 12603134,
+          "system": 10297702
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 225032,
+        "logBytes": 30379011,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 5151972,
+        "systemUs": 4246497,
+        "oneCorePercent": 187.775270431261
+      },
+      "driverCpuDelta": {
+        "userUs": 1105588,
+        "systemUs": 2349296,
+        "oneCorePercent": 69.02632518217985
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 2385506,
+          "system": 4317336
+        },
+        "rss": 81379328
+      },
+      "driverTickLagProxyMaxMs": 7.134708999998111,
+      "rawReference": {
+        "phaseIndex": 13,
+        "latencySampleCount": 92544,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 58277888,
+          "max": 61374464
+        },
+        "driverRSS": {
+          "min": 81379328,
+          "max": 103088128
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 33
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 32
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 32
+        }
+      }
+    },
+    {
+      "label": "cut",
+      "mode": "cut",
+      "repeat": 2,
+      "concurrency": 128,
+      "rate": 400,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5000.9462090000015,
+      "offered": 2000,
+      "dropped": 1,
+      "completed": 1999,
+      "success": 0,
+      "offeredRPS": 400,
+      "completedRPS": 399.8,
+      "successRPS": 0,
+      "statuses": {
+        "503": 1999
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "fault": {
+          "count": 1999,
+          "p50": 0.18912500000442378,
+          "p95": 0.6043330000029528,
+          "p99": 0.8783330000005662
+        },
+        "2xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 1999,
+          "p50": 0.18912500000442378,
+          "p95": 0.6043330000029528,
+          "p99": 0.8783330000005662
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 54508.572834,
+        "rss": 61636608,
+        "cpu": {
+          "user": 12603807,
+          "system": 10297810
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 225034,
+        "logBytes": 30379280,
+        "mode": "cut"
+      },
+      "serverEnd": {
+        "at": 59509.699834,
+        "rss": 61423616,
+        "cpu": {
+          "user": 12777394,
+          "system": 10453728
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 1,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 227054,
+        "logBytes": 30651959,
+        "mode": "cut"
+      },
+      "postIdle": {
+        "at": 59640.326334,
+        "rss": 61472768,
+        "cpu": {
+          "user": 12780997,
+          "system": 10454897
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 1,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 227055,
+        "logBytes": 30652093,
+        "mode": "cut"
+      },
+      "serverCpuDelta": {
+        "userUs": 173587,
+        "systemUs": 155918,
+        "oneCorePercent": 6.588853113576849
+      },
+      "driverCpuDelta": {
+        "userUs": 100190,
+        "systemUs": 172623,
+        "oneCorePercent": 5.455227642901446
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 3588856,
+          "system": 6670878
+        },
+        "rss": 117882880
+      },
+      "driverTickLagProxyMaxMs": 1.247917000000598,
+      "rawReference": {
+        "phaseIndex": 14,
+        "latencySampleCount": 1999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 61423616,
+          "max": 61636608
+        },
+        "driverRSS": {
+          "min": 109838336,
+          "max": 117899264
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 1
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 0
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "label": "slow",
+      "mode": "slow",
+      "repeat": 2,
+      "concurrency": 128,
+      "rate": 4000,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5002.331334000002,
+      "offered": 20000,
+      "dropped": 1,
+      "completed": 19999,
+      "success": 0,
+      "offeredRPS": 4000,
+      "completedRPS": 3999.8,
+      "successRPS": 0,
+      "statuses": {
+        "429": 18399,
+        "504": 1600
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "fault": {
+          "count": 19999,
+          "p50": 0.2581669999999576,
+          "p95": 20.353084000002127,
+          "p99": 20.719375000000582
+        },
+        "2xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "4xx": {
+          "count": 18399,
+          "p50": 0.24529199999960838,
+          "p95": 0.6749160000035772,
+          "p99": 0.7770830000008573
+        },
+        "5xx": {
+          "count": 1600,
+          "p50": 20.38704200000211,
+          "p95": 20.93933300000208,
+          "p99": 21.032500000001164
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 59642.948875,
+        "rss": 61472768,
+        "cpu": {
+          "user": 12781257,
+          "system": 10454988
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 227057,
+        "logBytes": 30652362,
+        "mode": "slow"
+      },
+      "serverEnd": {
+        "at": 64645.465959,
+        "rss": 62324736,
+        "cpu": {
+          "user": 13647395,
+          "system": 11297435
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 32,
+        "rawMax": 32,
+        "logRows": 247077,
+        "logBytes": 33355041,
+        "mode": "slow"
+      },
+      "postIdle": {
+        "at": 64776.148792,
+        "rss": 62324736,
+        "cpu": {
+          "user": 13648695,
+          "system": 11298217
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 247078,
+        "logBytes": 33355175,
+        "mode": "slow"
+      },
+      "serverCpuDelta": {
+        "userUs": 866138,
+        "systemUs": 842447,
+        "oneCorePercent": 34.15577429641727
+      },
+      "driverCpuDelta": {
+        "userUs": 334378,
+        "systemUs": 644331,
+        "oneCorePercent": 19.56505746326478
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 3692041,
+          "system": 6844786
+        },
+        "rss": 110247936
+      },
+      "driverTickLagProxyMaxMs": 1.2658329999976559,
+      "rawReference": {
+        "phaseIndex": 15,
+        "latencySampleCount": 19999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 61472768,
+          "max": 62324736
+        },
+        "driverRSS": {
+          "min": 110247936,
+          "max": 113311744
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 33
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 32
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 32
+        }
+      }
+    },
+    {
+      "label": "restored",
+      "mode": "healthy",
+      "repeat": 2,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5000.659458000002,
+      "offered": 2000,
+      "dropped": 1,
+      "completed": 1999,
+      "success": 1999,
+      "offeredRPS": 400,
+      "completedRPS": 399.8,
+      "successRPS": 399.8,
+      "statuses": {
+        "200": 1999
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 1999,
+          "p50": 2.420834000004106,
+          "p95": 2.9175000000104774,
+          "p99": 3.112874999991618
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 1999,
+          "p50": 2.420834000004106,
+          "p95": 2.9175000000104774,
+          "p99": 3.112874999991618
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 64799.071167,
+        "rss": 62324736,
+        "cpu": {
+          "user": 13649097,
+          "system": 11298388
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 247082,
+        "logBytes": 33355713,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 69799.938459,
+        "rss": 61095936,
+        "cpu": {
+          "user": 13923877,
+          "system": 11523653
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 249102,
+        "logBytes": 33628392,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 69930.952625,
+        "rss": 61095936,
+        "cpu": {
+          "user": 13925262,
+          "system": 11524277
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 249103,
+        "logBytes": 33628526,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 274780,
+        "systemUs": 225265,
+        "oneCorePercent": 9.999581139244212
+      },
+      "driverCpuDelta": {
+        "userUs": 96768,
+        "systemUs": 162942,
+        "oneCorePercent": 5.193515018994519
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 4051270,
+          "system": 7492538
+        },
+        "rss": 115638272
+      },
+      "driverTickLagProxyMaxMs": 0.9385419999962323,
+      "rawReference": {
+        "phaseIndex": 16,
+        "latencySampleCount": 1999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 61063168,
+          "max": 62324736
+        },
+        "driverRSS": {
+          "min": 80052224,
+          "max": 115638272
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "idle",
+      "mode": "healthy",
+      "repeat": 2,
+      "concurrency": 0,
+      "rate": 0,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5001.2143750000105,
+      "offered": 0,
+      "dropped": 0,
+      "completed": 0,
+      "success": 0,
+      "offeredRPS": 0,
+      "completedRPS": 0,
+      "successRPS": 0,
+      "statuses": {},
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 69933.781584,
+        "rss": 61095936,
+        "cpu": {
+          "user": 13925633,
+          "system": 11524379
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 249105,
+        "logBytes": 33628795,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 74935.531417,
+        "rss": 61046784,
+        "cpu": {
+          "user": 13952683,
+          "system": 11532028
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 249126,
+        "logBytes": 33631609,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 75068.085084,
+        "rss": 61046784,
+        "cpu": {
+          "user": 13954601,
+          "system": 11533031
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 249127,
+        "logBytes": 33631743,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 27050,
+        "systemUs": 7649,
+        "oneCorePercent": 0.6938114905342351
+      },
+      "driverCpuDelta": {
+        "userUs": 31555,
+        "systemUs": 38566,
+        "oneCorePercent": 1.4020794699487333
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 4151106,
+          "system": 7656754
+        },
+        "rss": 80838656
+      },
+      "driverTickLagProxyMaxMs": 1.1890000000130385,
+      "rawReference": {
+        "phaseIndex": 17,
+        "latencySampleCount": 0,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 61046784,
+          "max": 61095936
+        },
+        "driverRSS": {
+          "min": 80838656,
+          "max": 80838656
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 1
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 0
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "label": "warmup",
+      "mode": "healthy",
+      "repeat": 3,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 2000,
+      "elapsedIncludingDrainMs": 2000.5418340000033,
+      "offered": 800,
+      "dropped": 1,
+      "completed": 799,
+      "success": 799,
+      "offeredRPS": 400,
+      "completedRPS": 399.5,
+      "successRPS": 399.5,
+      "statuses": {
+        "200": 799
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 799,
+          "p50": 2.4326660000078846,
+          "p95": 2.8952920000010636,
+          "p99": 3.093332999997074
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 799,
+          "p50": 2.4326660000078846,
+          "p95": 2.8952920000010636,
+          "p99": 3.093332999997074
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 75069.153375,
+        "rss": 61046784,
+        "cpu": {
+          "user": 13954981,
+          "system": 11533192
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 249129,
+        "logBytes": 33632012,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 77069.911084,
+        "rss": 61128704,
+        "cpu": {
+          "user": 14058998,
+          "system": 11630089
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 249937,
+        "logBytes": 33741083,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 77200.497292,
+        "rss": 61128704,
+        "cpu": {
+          "user": 14059513,
+          "system": 11630237
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 249938,
+        "logBytes": 33741217,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 104017,
+        "systemUs": 96897,
+        "oneCorePercent": 10.042979186207793
+      },
+      "driverCpuDelta": {
+        "userUs": 38146,
+        "systemUs": 69217,
+        "oneCorePercent": 5.366696070800578
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 4184914,
+          "system": 7696610
+        },
+        "rss": 80838656
+      },
+      "driverTickLagProxyMaxMs": 0.7319169999973383,
+      "rawReference": {
+        "phaseIndex": 18,
+        "latencySampleCount": 799,
+        "telemetrySampleCount": 8
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 61046784,
+          "max": 61128704
+        },
+        "driverRSS": {
+          "min": 80838656,
+          "max": 80838656
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "nominal",
+      "mode": "healthy",
+      "repeat": 3,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5002.0483749999985,
+      "offered": 2000,
+      "dropped": 1,
+      "completed": 1999,
+      "success": 1999,
+      "offeredRPS": 400,
+      "completedRPS": 399.8,
+      "successRPS": 399.8,
+      "statuses": {
+        "200": 1999
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 1999,
+          "p50": 2.4367500000080327,
+          "p95": 2.9328329999989364,
+          "p99": 3.1113749999931315
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 1999,
+          "p50": 2.4367500000080327,
+          "p95": 2.9328329999989364,
+          "p99": 3.1113749999931315
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 77202.182917,
+        "rss": 61128704,
+        "cpu": {
+          "user": 14059764,
+          "system": 11630340
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 249940,
+        "logBytes": 33741486,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 82204.533917,
+        "rss": 61472768,
+        "cpu": {
+          "user": 14343129,
+          "system": 11877996
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 251960,
+        "logBytes": 34014165,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 82335.258959,
+        "rss": 61472768,
+        "cpu": {
+          "user": 14344481,
+          "system": 11878164
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 251961,
+        "logBytes": 34014299,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 283365,
+        "systemUs": 247656,
+        "oneCorePercent": 10.616070861169954
+      },
+      "driverCpuDelta": {
+        "userUs": 110219,
+        "systemUs": 173711,
+        "oneCorePercent": 5.67627457221463
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 4225286,
+          "system": 7767064
+        },
+        "rss": 80871424
+      },
+      "driverTickLagProxyMaxMs": 1.403082999997423,
+      "rawReference": {
+        "phaseIndex": 19,
+        "latencySampleCount": 1999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 61128704,
+          "max": 61374464
+        },
+        "driverRSS": {
+          "min": 80871424,
+          "max": 81641472
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "saturation",
+      "mode": "healthy",
+      "repeat": 3,
+      "concurrency": 128,
+      "rate": 20000,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5008.013417000009,
+      "offered": 100000,
+      "dropped": 6420,
+      "completed": 93580,
+      "success": 34607,
+      "offeredRPS": 20000,
+      "completedRPS": 18716,
+      "successRPS": 6921.4,
+      "statuses": {
+        "200": 34607,
+        "429": 58973
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 34607,
+          "p50": 5.356541999994079,
+          "p95": 8.662791999988258,
+          "p99": 11.063540999995894
+        },
+        "fault": {
+          "count": 58973,
+          "p50": 5.575291999994079,
+          "p95": 7.014834000001429,
+          "p99": 8.422082999997656
+        },
+        "2xx": {
+          "count": 34607,
+          "p50": 5.356541999994079,
+          "p95": 8.662791999988258,
+          "p99": 11.063540999995894
+        },
+        "4xx": {
+          "count": 58973,
+          "p50": 5.575291999994079,
+          "p95": 7.014834000001429,
+          "p99": 8.422082999997656
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 82338.090459,
+        "rss": 61472768,
+        "cpu": {
+          "user": 14344719,
+          "system": 11878252
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 251963,
+        "logBytes": 34014568,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 87346.269292,
+        "rss": 71368704,
+        "cpu": {
+          "user": 19493839,
+          "system": 16123803
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 345564,
+        "logBytes": 46650682,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 87476.921584,
+        "rss": 71368704,
+        "cpu": {
+          "user": 19496350,
+          "system": 16124359
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 345565,
+        "logBytes": 46650816,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 5149120,
+        "systemUs": 4245551,
+        "oneCorePercent": 187.59276818447037
+      },
+      "driverCpuDelta": {
+        "userUs": 1101326,
+        "systemUs": 2358689,
+        "oneCorePercent": 69.08957129097871
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 4338847,
+          "system": 7941938
+        },
+        "rss": 81625088
+      },
+      "driverTickLagProxyMaxMs": 7.567875000007916,
+      "rawReference": {
+        "phaseIndex": 20,
+        "latencySampleCount": 93580,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 61472768,
+          "max": 71368704
+        },
+        "driverRSS": {
+          "min": 81625088,
+          "max": 119963648
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 33
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 32
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 32
+        }
+      }
+    },
+    {
+      "label": "cut",
+      "mode": "cut",
+      "repeat": 3,
+      "concurrency": 128,
+      "rate": 400,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5000.955207999999,
+      "offered": 2000,
+      "dropped": 1,
+      "completed": 1999,
+      "success": 0,
+      "offeredRPS": 400,
+      "completedRPS": 399.8,
+      "successRPS": 0,
+      "statuses": {
+        "503": 1999
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "fault": {
+          "count": 1999,
+          "p50": 0.19033299999136943,
+          "p95": 0.6165839999885065,
+          "p99": 0.8785420000058366
+        },
+        "2xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 1999,
+          "p50": 0.19033299999136943,
+          "p95": 0.6165839999885065,
+          "p99": 0.8785420000058366
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 87569.555917,
+        "rss": 71368704,
+        "cpu": {
+          "user": 19497847,
+          "system": 16124702
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 345567,
+        "logBytes": 46651085,
+        "mode": "cut"
+      },
+      "serverEnd": {
+        "at": 92570.697875,
+        "rss": 71286784,
+        "cpu": {
+          "user": 19666349,
+          "system": 16283055
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 1,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 347587,
+        "logBytes": 46923764,
+        "mode": "cut"
+      },
+      "postIdle": {
+        "at": 92701.312,
+        "rss": 71286784,
+        "cpu": {
+          "user": 19668275,
+          "system": 16284132
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 1,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 347588,
+        "logBytes": 46923898,
+        "mode": "cut"
+      },
+      "serverCpuDelta": {
+        "userUs": 168502,
+        "systemUs": 158353,
+        "oneCorePercent": 6.5358513804949085
+      },
+      "driverCpuDelta": {
+        "userUs": 117179,
+        "systemUs": 176489,
+        "oneCorePercent": 5.872238158226672
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 5536559,
+          "system": 10305010
+        },
+        "rss": 134414336
+      },
+      "driverTickLagProxyMaxMs": 2.4880839999968885,
+      "rawReference": {
+        "phaseIndex": 21,
+        "latencySampleCount": 1999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 71368704,
+          "max": 71368704
+        },
+        "driverRSS": {
+          "min": 134414336,
+          "max": 135610368
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 1
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 0
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "label": "slow",
+      "mode": "slow",
+      "repeat": 3,
+      "concurrency": 128,
+      "rate": 4000,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5001.027958999999,
+      "offered": 20000,
+      "dropped": 5,
+      "completed": 19995,
+      "success": 0,
+      "offeredRPS": 4000,
+      "completedRPS": 3999,
+      "successRPS": 0,
+      "statuses": {
+        "429": 18395,
+        "504": 1600
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "fault": {
+          "count": 19995,
+          "p50": 0.2636669999919832,
+          "p95": 20.36179200001061,
+          "p99": 20.645000000004075
+        },
+        "2xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "4xx": {
+          "count": 18395,
+          "p50": 0.25220799999078736,
+          "p95": 0.6888330000074347,
+          "p99": 0.792249999998603
+        },
+        "5xx": {
+          "count": 1600,
+          "p50": 20.404624999995576,
+          "p95": 20.72125000000233,
+          "p99": 20.848125000004075
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 92704.379667,
+        "rss": 71286784,
+        "cpu": {
+          "user": 19668568,
+          "system": 16284224
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 347590,
+        "logBytes": 46924167,
+        "mode": "slow"
+      },
+      "serverEnd": {
+        "at": 97705.576459,
+        "rss": 71630848,
+        "cpu": {
+          "user": 20524606,
+          "system": 17141299
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 32,
+        "rawMax": 32,
+        "logRows": 367606,
+        "logBytes": 49626306,
+        "mode": "slow"
+      },
+      "postIdle": {
+        "at": 97836.7405,
+        "rss": 71630848,
+        "cpu": {
+          "user": 20525904,
+          "system": 17141507
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 33,
+        "rawDependency": 0,
+        "rawMax": 32,
+        "logRows": 367607,
+        "logBytes": 49626440,
+        "mode": "slow"
+      },
+      "serverCpuDelta": {
+        "userUs": 856038,
+        "systemUs": 857075,
+        "oneCorePercent": 34.255217408193666
+      },
+      "driverCpuDelta": {
+        "userUs": 334813,
+        "systemUs": 652569,
+        "oneCorePercent": 19.743580881668098
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 5656997,
+          "system": 10482732
+        },
+        "rss": 135610368
+      },
+      "driverTickLagProxyMaxMs": 1.689749999990454,
+      "rawReference": {
+        "phaseIndex": 22,
+        "latencySampleCount": 19995,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 71237632,
+          "max": 71630848
+        },
+        "driverRSS": {
+          "min": 135610368,
+          "max": 135741440
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 33
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 32
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 32
+        }
+      }
+    },
+    {
+      "label": "restored",
+      "mode": "healthy",
+      "repeat": 3,
+      "concurrency": 8,
+      "rate": 400,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5002.223458000008,
+      "offered": 2000,
+      "dropped": 1,
+      "completed": 1999,
+      "success": 1999,
+      "offeredRPS": 400,
+      "completedRPS": 399.8,
+      "successRPS": 399.8,
+      "statuses": {
+        "200": 1999
+      },
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 1999,
+          "p50": 2.434916999991401,
+          "p95": 2.9158339999994496,
+          "p99": 3.117415999993682
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 1999,
+          "p50": 2.434916999991401,
+          "p95": 2.9158339999994496,
+          "p99": 3.117415999993682
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 97860.097,
+        "rss": 71630848,
+        "cpu": {
+          "user": 20527780,
+          "system": 17142513
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 367611,
+        "logBytes": 49626978,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 102862.54925,
+        "rss": 71647232,
+        "cpu": {
+          "user": 20799446,
+          "system": 17385237
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 369631,
+        "logBytes": 49899657,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 102993.946542,
+        "rss": 71647232,
+        "cpu": {
+          "user": 20800662,
+          "system": 17386201
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 2,
+        "rawDependency": 0,
+        "rawMax": 2,
+        "logRows": 369632,
+        "logBytes": 49899791,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 271666,
+        "systemUs": 242724,
+        "oneCorePercent": 10.283227135272035
+      },
+      "driverCpuDelta": {
+        "userUs": 99410,
+        "systemUs": 171644,
+        "oneCorePercent": 5.418670362806482
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 6014388,
+          "system": 11137174
+        },
+        "rss": 135905280
+      },
+      "driverTickLagProxyMaxMs": 1.0152079999970738,
+      "rawReference": {
+        "phaseIndex": 23,
+        "latencySampleCount": 1999,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 71630848,
+          "max": 71630848
+        },
+        "driverRSS": {
+          "min": 135905280,
+          "max": 135921664
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 3
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 2
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 2
+        }
+      }
+    },
+    {
+      "label": "idle",
+      "mode": "healthy",
+      "repeat": 3,
+      "concurrency": 0,
+      "rate": 0,
+      "durationMs": 5000,
+      "elapsedIncludingDrainMs": 5000.684916999991,
+      "offered": 0,
+      "dropped": 0,
+      "completed": 0,
+      "success": 0,
+      "offeredRPS": 0,
+      "completedRPS": 0,
+      "successRPS": 0,
+      "statuses": {},
+      "errors": {},
+      "latencyMs": {
+        "success": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "fault": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "2xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "4xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "5xx": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "transport": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "serverStart": {
+        "at": 102996.972459,
+        "rss": 71647232,
+        "cpu": {
+          "user": 20800927,
+          "system": 17386317
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 369634,
+        "logBytes": 49900060,
+        "mode": "healthy"
+      },
+      "serverEnd": {
+        "at": 107998.173875,
+        "rss": 71647232,
+        "cpu": {
+          "user": 20828287,
+          "system": 17392739
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 369655,
+        "logBytes": 49902874,
+        "mode": "healthy"
+      },
+      "postIdle": {
+        "at": 108130.384084,
+        "rss": 71647232,
+        "cpu": {
+          "user": 20829819,
+          "system": 17393741
+        },
+        "activeHTTP": 1,
+        "handlerActive": 0,
+        "handlerMax": 0,
+        "rawDependency": 0,
+        "rawMax": 0,
+        "logRows": 369656,
+        "logBytes": 49903008,
+        "mode": "healthy"
+      },
+      "serverCpuDelta": {
+        "userUs": 27360,
+        "systemUs": 6422,
+        "oneCorePercent": 0.675547461211903
+      },
+      "driverCpuDelta": {
+        "userUs": 35285,
+        "systemUs": 39862,
+        "oneCorePercent": 1.5027341503667893
+      },
+      "driverStart": {
+        "cpu": {
+          "user": 6116925,
+          "system": 11310251
+        },
+        "rss": 135921664
+      },
+      "driverTickLagProxyMaxMs": 1.1343749999941792,
+      "rawReference": {
+        "phaseIndex": 24,
+        "latencySampleCount": 0,
+        "telemetrySampleCount": 20
+      },
+      "sampledResources": {
+        "rssUnit": "bytes",
+        "observation": "Periodic telemetry only; not continuous process peaks. CPU deltas remain in serverCpuDelta/driverCpuDelta.",
+        "serverRSS": {
+          "min": 71647232,
+          "max": 71647232
+        },
+        "driverRSS": {
+          "min": 135872512,
+          "max": 135921664
+        },
+        "activeHTTP": {
+          "min": 1,
+          "max": 1
+        },
+        "handlerActive": {
+          "min": 0,
+          "max": 0
+        },
+        "rawDependency": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    }
+  ],
+  "conversion": {
+    "performedAt": "2026-10-07T21:37:23.418Z",
+    "rerun": false,
+    "originalBytes": 54908732,
+    "originalSha256": "34e5ab895cfa89b93c1c74029f13a9db157f24d62b6df7b9db0f1eaecbab3fae",
+    "method": "Original byte-exact evidence retained in verified gzip; summary atomically replaces original only after verification. Campaign-time source hashes are unchanged.",
+    "tooling": [
+      {
+        "path": "packages/core/scripts/compact-performance-evidence.ts",
+        "bytes": 2903,
+        "sha256": "553ddab2781cd5d4795a71cdf21719f017fb352daaf45d487da567fc699947ef"
+      },
+      {
+        "path": "packages/core/scripts/performance-evidence.ts",
+        "bytes": 5686,
+        "sha256": "7b51aef11a4d2122fdc245b7634eef7f7719452a9166b02a281a881be9b8a1d5"
+      }
+    ]
+  }
+}
