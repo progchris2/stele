@@ -24,6 +24,77 @@ function captureDestination() {
 }
 
 describe("Logger", () => {
+  describe.each(["safe adapter", "production factory"] as const)(
+    "%s message mapping",
+    (source) => {
+      it.each([
+        "constructor",
+        "toString",
+        "hasOwnProperty",
+        "__proto__",
+        "valueOf",
+        "toLocaleString",
+        "isPrototypeOf",
+        "propertyIsEnumerable",
+        "__defineGetter__",
+        "__defineSetter__",
+        "__lookupGetter__",
+        "__lookupSetter__",
+      ])(
+        "maps inherited name %s to a fixed string event at every level",
+        (message) => {
+          const { chunks, destination } = captureDestination();
+          const logger =
+            source === "safe adapter"
+              ? new Logger(
+                  new PinoLoggerAdapter({
+                    safe: true,
+                    level: "debug",
+                    destination,
+                  }),
+                )
+              : createLogger(
+                  new ConfigService({
+                    NODE_ENV: "production",
+                    LOG_LEVEL: "debug",
+                  }),
+                  { destination },
+                );
+          logger.log(message);
+          logger.debug(message);
+          logger.info(message);
+          logger.warn(message);
+          logger.error(message, new Error("error-secret"));
+          expect(chunks).toHaveLength(5);
+          for (const chunk of chunks) {
+            const entry = JSON.parse(chunk);
+            expect(typeof entry.msg).toBe("string");
+            expect(entry.msg).toBe("application_event");
+            expect(chunk).not.toContain("error-secret");
+          }
+        },
+      );
+
+      it.each([
+        ["HTTP request", "http_request"],
+        ["Unhandled HTTP request error", "http_error"],
+        ["HTTP request rejected", "http_rejected"],
+        ["Server started", "server_started"],
+        ["OIDC authorization transaction created", "authorization_created"],
+        ["unknown event", "application_event"],
+      ])("preserves the own mapping for %s", (message, event) => {
+        const { chunks, destination } = captureDestination();
+        const logger =
+          source === "safe adapter"
+            ? new Logger(new PinoLoggerAdapter({ safe: true, destination }))
+            : createLogger(new ConfigService({ NODE_ENV: "production" }), {
+                destination,
+              });
+        logger.info(message);
+        expect(JSON.parse(chunks.join("")).msg).toBe(event);
+      });
+    },
+  );
   it("retains only known safe production fields, never raw errors or arbitrary PII", () => {
     const { chunks, destination } = captureDestination();
     const logger = createLogger(new ConfigService({ NODE_ENV: "production" }), {

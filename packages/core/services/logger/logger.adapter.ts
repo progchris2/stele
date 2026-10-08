@@ -80,7 +80,9 @@ export class PinoLoggerAdapter implements LoggerContract {
       "Server started": "server_started",
       "OIDC authorization transaction created": "authorization_created",
     };
-    return events[message] ?? "application_event";
+    return Object.prototype.hasOwnProperty.call(events, message)
+      ? events[message]!
+      : "application_event";
   }
 
   private context(context?: LogContext): LogContext {
