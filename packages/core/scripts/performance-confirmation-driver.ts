@@ -1,0 +1,178 @@
+import { writeFile } from "node:fs/promises";
+import { calibrateEpochClock, mapSignal, classifyRestartFailure, observationWindow, clockGates, timingDependentGate, type RestartHandshake } from "./performance-confirmation-clock";
+
+import { config, validateConfig, validatedResponse, offers, accounting, expectedRestartFailure, recovery, memoryGrowth, gate, phaseGates, trialDecision, type Arrival, type Observation, type Gate } from "./performance-confirmation-metrics";
+
+import { requireEnvironment, observeEnvironment, compareEnvironment } from "./performance-confirmation-environment";
+import type { ServerSession } from "./performance-confirmation-session";
+type SessionInfo = ReturnType<ServerSession["metadata"]>;
+
+const [trialText, outputPath, supervisorBase, supervisorToken, parentPidText] = process.argv.slice(2);
+const environmentBefore = requireEnvironment();
+const trial = Number(trialText);
+if (!outputPath || !supervisorBase || !supervisorToken || Number(parentPidText) !== process.ppid || !Number.isInteger(trial) || trial < 1 || trial > 3) throw new Error("Expected trial 1..3, output and direct-parent supervisor handshake");
+validateConfig(config);
+
+const sleep = (ms:number) => new Promise<void>(r=>setTimeout(r,ms));
+async function supervisor<T = SessionInfo>(path:string): Promise<T> {
+  const response = await fetch(supervisorBase+path,{method:path === "/session"?"GET":"POST",headers:{"x-performance-token":supervisorToken!},signal:AbortSignal.timeout(config.supervision.requestTimeoutMs)});
+  if (response.status !== 200) throw new Error(`Supervisor ${path}: ${response.status} ${await response.text()}`);
+  return await response.json() as T;
+}
+const session = await supervisor("/session");
+if(session.parentPid !== process.ppid || session.trial !== trial || session.ownership !== "direct-parent-child-handle") throw new Error("Supervisor ownership handshake mismatch");
+requireEnvironment(session.environmentBefore);
+const port = session.port;
+const base = `http://127.0.0.1:${port}`;
+const payload = JSON.stringify({data:"x".repeat(1013)});
+const generations: {generation:string;pid:number}[] = [...session.generations], arrivals: Arrival[] = [], telemetry: any[] = [], readiness: Observation[] = [], phases: any[] = [];
+let origin = 0, signalMs: number | null = null, replacementSpawnMs: number | null = null, stopped = false, failure: string | null = null;
+const now = () => performance.now()-origin;
+const clock = await calibrateEpochClock();
+let latestSession = session;
+let handshake: RestartHandshake | null = null;
+let requestAnchorMs: number | null = null;
+const clockTimer = setInterval(() => clock.capture(), config.clock.samplingMs);
+function updateSession(value:any) {
+  if(value.parentPid !== process.ppid || value.trial !== trial) throw new Error("Supervisor identity changed");
+  for(const reported of value.generations) {
+    const existing = generations.find(g=>g.generation===reported.generation);
+    if(existing && existing.pid!==reported.pid) throw new Error("Known generation PID changed");
+    if(!existing) generations.push(reported);
+  }
+  latestSession = value;
+}
+async function knownIdentity(generation:string|null,pid:number) {
+  if(!generations.some(g=>g.generation===generation && g.pid===pid)) updateSession(await supervisor("/session"));
+  return generations.some(g=>g.generation===generation && g.pid===pid);
+}
+async function request(path: string, timeoutMs = config.requestTimeoutMs, work = false) {
+  const response = await fetch(base+path,{ method:work?"POST":"GET", ...(work?{headers:{"content-type":"application/json"},body:payload}:{}),signal:AbortSignal.timeout(timeoutMs)});
+  const body = await response.text();
+  return {status:response.status,body,generation:response.headers.get("x-perf-generation"),pid:Number(response.headers.get("x-perf-pid"))};
+}
+const old = generations[0]!, replacementName = `trial-${trial}-replacement`;
+let outputs:any[]=[];
+const tasks = new Set<Promise<void>>();
+const pending = new Set<Promise<void>>();
+const outer = setTimeout(()=>{failure="Driver watchdog expired";stopped=true;},config.driverTrialTimeoutMs);
+for (const signal of ["SIGTERM","SIGINT"] as const) process.on(signal,()=>{failure=`Driver interrupted by ${signal}`;stopped=true;});
+async function sampleLoop() {
+  while (!stopped) {
+    const started = now();
+    try {
+      const r = await request("/sample",config.telemetryTimeoutMs), server = JSON.parse(r.body);
+      if (r.status !== 200 || !await knownIdentity(server.generation,server.pid)) throw new Error("Sample identity mismatch");
+      telemetry.push({epochMs:Date.now(),atMs:now(),requestStartedMs:started,server,driver:{rss:process.memoryUsage().rss,cpu:process.cpuUsage()}});
+    } catch(error) { telemetry.push({epochMs:Date.now(),atMs:now(),requestStartedMs:started,error:String(error)}); }
+    await sleep(Math.max(0,config.samplingMs-(now()-started)));
+  }
+}
+async function readyLoop() {
+  while (!stopped) {
+    const started = now();
+    try { const r = await request("/ready",config.telemetryTimeoutMs); readiness.push({epochMs:Date.now(),atMs:now(),kind:"ready",ok:r.status===200 && await knownIdentity(r.generation,r.pid),generation:r.generation}); }
+    catch { readiness.push({epochMs:Date.now(),atMs:now(),kind:"ready",ok:false,generation:null}); }
+    await sleep(Math.max(0,config.readinessSamplingMs-(now()-started)));
+  }
+}
+function launch(row:Arrival) {
+  clock.capture(); row.launchedEpochMs=Date.now(); row.launchedMs=now(); row.latenessMs=row.launchedMs-row.scheduledMs;
+  const operation = (async()=>{
+    try {
+      const r = await request("/work",config.requestTimeoutMs,true);
+      row.completedMs=now(); row.latencyMs=row.completedMs-row.launchedMs!;
+      row.status=r.status; row.bodyExact=r.body === "x".repeat(1024); row.emptyBody=r.body.length===0; row.generation=r.generation; row.pid=r.pid;
+      row.validatedSuccess=validatedResponse(r.status,r.body,r.generation,r.pid,generations);
+    } catch(error) { row.completedMs=now();row.latencyMs=row.completedMs-row.launchedMs!;row.status=0;row.validatedSuccess=false;row.error=String(error); }
+    clock.capture(); row.completedEpochMs=Date.now();
+  })();
+  pending.add(operation);void operation.finally(()=>pending.delete(operation));
+}
+let restartTask: Promise<void> | null = null, restartTimer: ReturnType<typeof setTimeout> | undefined;
+try {
+  const startup = performance.now(); let ready = false;
+  while (performance.now()-startup < config.startupTimeoutMs) {
+    try { const r = await request("/ready",config.telemetryTimeoutMs); if(r.status===200 && r.generation===old.generation && r.pid===old.pid) {ready=true;break;} } catch {}
+    await sleep(25);
+  }
+  if (!ready) throw new Error("Initial server readiness timeout");
+  origin=performance.now();
+  tasks.add(sampleLoop());tasks.add(readyLoop());
+  restartTimer=setTimeout(()=>{
+    restartTask=(async()=>{
+          requestAnchorMs=now();
+          const value=await supervisor("/restart");
+          handshake={requestAnchorMs,responseEndMs:now()};
+          updateSession(value);
+        })().catch(error=>{failure=String(error);});
+  },35000);
+  let phaseStart=0;
+  for (const phase of config.phases) {
+    const startCPU=process.cpuUsage(),startAt=performance.now();
+    const rows=offers(phase.name,phaseStart,phase.durationMs,phase.rate);
+    arrivals.push(...rows);
+    let next=0;
+    while(now()<phaseStart+phase.durationMs && !stopped) {
+      const clock=now();
+      while(next<rows.length && rows[next]!.scheduledMs <= clock) {
+        const row=rows[next++]!;
+        if(now()>=phaseStart+phase.durationMs) row.drop="overdueAtPhaseEnd";
+        else if(pending.size>=config.clientCap) row.drop="capOverflow";
+        else launch(row);
+      }
+      await sleep(1);
+    }
+    while(next<rows.length) rows[next++]!.drop="overdueAtPhaseEnd";
+    const endAt=performance.now(),endCPU=process.cpuUsage(), cpuDelta={user:endCPU.user-startCPU.user,system:endCPU.system-startCPU.system};
+    phases.push({name:phase.name,durationMs:phase.durationMs,rate:phase.rate,startMs:phaseStart,endMs:phaseStart+phase.durationMs,offerLoopEndMs:now(),cpu:{startAt,endAt,startCPU,endCPU,...cpuDelta,percentOneCore:(cpuDelta.user+cpuDelta.system)/((endAt-startAt)*1000)*100}});
+    phaseStart+=phase.durationMs;
+    if(stopped) break;
+  }
+  await Promise.all(pending);
+  if(restartTask) await restartTask;
+} catch(error) {failure=String(error);}
+finally {
+  stopped=true;clearTimeout(restartTimer);clearTimeout(outer);
+  await Promise.all(tasks); await Promise.all(pending);
+  if(restartTask) await restartTask;
+  try { const finished=await supervisor<{session:SessionInfo;outputs:any[]}>("/finish");updateSession(finished.session);outputs=finished.outputs; }
+  catch(error) {failure=[failure,`Parent cleanup handshake failed: ${String(error)}`].filter(Boolean).join("; ");}
+}
+clearInterval(clockTimer); clock.capture(true);
+const mapping=mapSignal(clock,latestSession.parentClock,latestSession.signalIssuance,handshake,origin);
+// Classify only after tail drain; retain every ambiguous outcome.
+for(const row of arrivals) {
+  row.validatedSuccess = row.status===200 && row.bodyExact===true && generations.some(g=>g.generation===row.generation && g.pid===row.pid);
+  const classification=classifyRestartFailure(row,mapping);
+    row.expectedRestartFailure = classification === "expected";
+    row.clockInconclusive = !row.validatedSuccess && classification === "inconclusive";
+}
+const observations: Observation[]=[...readiness,...arrivals.filter(r=>r.completedMs!==undefined).map(r=>({atMs:r.completedMs!,kind:"work" as const,ok:!!r.validatedSuccess,generation:r.generation??null,epochMs:r.completedEpochMs}))];
+const recovered=requestAnchorMs===null ? null : recovery(observations,requestAnchorMs,replacementName);
+const validSamples=telemetry.filter(t=>t.server);
+const memory=memoryGrowth(validSamples,replacementName,recovered?.endMs??null,75000);
+const finalIdle=validSamples.filter(t=>t.server.generation===replacementName && t.atMs>=73000 && t.atMs<75000);
+const gates:Gate[]=[];
+for(const phase of phases) {
+  const rows=arrivals.filter(r=>r.phase===phase.name);
+  phase.accounting=accounting(rows);phase.gates=phaseGates(phase.name,rows,phase.cpu.percentOneCore);gates.push(...phase.gates);
+  phase.completedInTail=rows.filter(r=>r.completedMs!==undefined && r.completedMs>=phase.endMs).length;
+}
+const environmentAfter=observeEnvironment();
+gates.push(gate("driver.environmentBefore",Number(compareEnvironment(environmentBefore).matches),1,true),gate("driver.environmentAfter",Number(compareEnvironment(environmentAfter).matches),1,true));
+for(const record of outputs) {
+  const final=record.final;
+  gates.push(gate(`${record.generation}.exitCode`,record.exitCode,0,true),gate(`${record.generation}.sigkill`,record.sigkill,0,true),gate(`${record.generation}.reaped`,Number(record.reaped),1,true),gate(`${record.generation}.logsParseFailures`,final?.logSummary.parseFailures??null,0,true),gate(`${record.generation}.logsUnexpected`,final?.logSummary.unexpectedCount??null,0,true),gate(`${record.generation}.outputDrainTimeouts`,Number(record.streams.stdout.timedOut)+Number(record.streams.stderr.timedOut),0,true),gate(`${record.generation}.environmentBefore`,record.started?.environmentBefore?Number(compareEnvironment(record.started.environmentBefore).matches):null,1,true),gate(`${record.generation}.environmentAfter`,final?.environmentAfter?Number(compareEnvironment(final.environmentAfter).matches):null,1,true));
+}
+const outsideRestart = (atMs:number, epochMs?:number) => observationWindow(atMs,epochMs,mapping)==="outside";
+const unexpectedReadiness = readiness.filter(r=>outsideRestart(r.atMs,r.epochMs) && (!r.ok || (mapping.interval !== null && r.atMs >= mapping.interval.upperMs+config.restartWindowMs && r.generation!==replacementName))).length;
+const unexpectedTelemetry = telemetry.filter(t=>t.error && outsideRestart(t.atMs,t.epochMs)).length;
+const staleResponses = arrivals.filter(r=>r.validatedSuccess && mapping.interval!==null && r.completedMs! >= mapping.interval.upperMs+config.restartWindowMs && r.generation!==replacementName).length;
+gates.push(timingDependentGate(gate("readiness.unexpected",unexpectedReadiness,0,true),readiness.filter(r=>!r.ok && observationWindow(r.atMs,r.epochMs,mapping)==="inconclusive").length,unexpectedReadiness),timingDependentGate(gate("telemetry.unexpected",unexpectedTelemetry,0,true),telemetry.filter(t=>t.error && observationWindow(t.atMs,t.epochMs,mapping)==="inconclusive").length,unexpectedTelemetry),timingDependentGate(gate("responses.staleAfterRestartDeadline",staleResponses,0,true),mapping.valid?0:1,staleResponses));
+gates.push(gate("restart.sustainedRecoveryMs",recovered?.elapsedFromSignalMs??null,config.restartWindowMs),gate("memory.sampledRSSBytes",validSamples.length?Math.max(...validSamples.map(t=>t.server.rss)):null,config.sampledRSSBytes),gate("memory.idleGrowthBytes",memory.growthBytes,config.idleGrowthBytes),gate("resources.rawMax",validSamples.length?Math.max(...validSamples.map(t=>t.server.rawMax),...outputs.map(o=>o.final?.rawMax??0)):null,32),gate("finalIdle.raw",finalIdle.length>=config.minimumMemorySamples?Math.max(...finalIdle.map(t=>t.server.rawDependency)):null,0,true),gate("finalIdle.handlers",finalIdle.length>=config.minimumMemorySamples?Math.max(...finalIdle.map(t=>t.server.handlerActive)):null,0,true),gate("trial.phaseCount",phases.length,5,true),gate("trial.failure",failure?1:0,0,true),gate("trial.serverGenerations",generations.length,2,true));
+const ambiguous=arrivals.filter(r=>r.clockInconclusive).length+readiness.filter(r=>!r.ok && observationWindow(r.atMs,r.epochMs,mapping)==="inconclusive").length+telemetry.filter(t=>t.error && observationWindow(t.atMs,t.epochMs,mapping)==="inconclusive").length;
+gates.push(...clockGates(clock.report(),latestSession.parentClock,mapping,ambiguous));
+const result={clock: {driver:clock.report(),parent:latestSession.parentClock,mapping,ambiguous}, recoveryAnchor:{kind:"driver-local restart request before parent issuance",requestAnchorMs,handshake},trial,driverPid:process.pid,parentPid:process.ppid,environmentBefore,environmentAfter,port,config,signal:config.signals[trial-1],actualSignalIntervalMs:mapping.interval,recovered:recovered ? {startMs:recovered.startMs,endMs:recovered.endMs,elapsedFromRestartRequestMs:recovered.elapsedFromSignalMs,ready:recovered.ready,work:recovered.work,generation:recovered.generation} : null,memory,phases,gates,decision:trialDecision(gates),failure,outputs,arrivals,telemetry,readiness,elapsedMs:now(),timeouts:{requestMs:config.requestTimeoutMs,telemetryMs:config.telemetryTimeoutMs,driverMs:config.driverTrialTimeoutMs}};
+await writeFile(outputPath,JSON.stringify(result),{flag:"wx"});
+console.log(JSON.stringify({trial,decision:result.decision,signalMs,recovered,memory,failed:gates.filter(g=>g.status!=="pass")}));
