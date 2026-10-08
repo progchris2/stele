@@ -1,0 +1,150 @@
+{
+  "schema": "perf01-local-confirmation-config-v5",
+  "label": "perf-01-local-confirmation-2026-10-08-r5",
+  "scope": "Local source plus synthetic dependency only; scenario-local budgets, not business SLO, packed/Redis qualification or production acceptance",
+  "signals": [
+    "SIGTERM",
+    "SIGINT",
+    "SIGTERM"
+  ],
+  "server": {
+    "host": "127.0.0.1",
+    "endpoint": "/work",
+    "admissionCap": 32,
+    "healthyDelayMs": 2,
+    "callerBudgetMs": 20,
+    "shutdownTimeoutMs": 1000,
+    "bodyLimitBytes": 2048,
+    "requestBytes": 1024,
+    "successBodyBytes": 1024,
+    "healthProbeCacheMs": 0,
+    "logging": "safe Pino synchronous parsed counting/discard sink"
+  },
+  "phases": [
+    {
+      "name": "warmup",
+      "durationMs": 5000,
+      "rate": 400
+    },
+    {
+      "name": "nominal",
+      "durationMs": 30000,
+      "rate": 400
+    },
+    {
+      "name": "restart-fault",
+      "durationMs": 10000,
+      "rate": 400
+    },
+    {
+      "name": "restored",
+      "durationMs": 20000,
+      "rate": 400
+    },
+    {
+      "name": "idle",
+      "durationMs": 10000,
+      "rate": 0
+    }
+  ],
+  "totalOfferWindowMs": 225000,
+  "watchdogMs": 300000,
+  "driverTrialTimeoutMs": 90000,
+  "clientCap": 8,
+  "requestTimeoutMs": 1000,
+  "telemetryTimeoutMs": 500,
+  "samplingMs": 250,
+  "readinessSamplingMs": 50,
+  "startupTimeoutMs": 5000,
+  "childDrainTimeoutMs": 2000,
+  "childKillReapTimeoutMs": 2000,
+  "restartWindowMs": 2000,
+  "sustainedRecoveryMs": 250,
+  "sustainedReadinessMinimum": 3,
+  "sustainedValidatedMinimum": 20,
+  "baselineHealthyMs": 5000,
+  "finalIdleMs": 2000,
+  "minimumMemorySamples": 6,
+  "healthySuccessFraction": 1,
+  "healthyDrops": 0,
+  "unexpectedFailures": 0,
+  "healthyP95Ms": 20,
+  "healthyP99Ms": 50,
+  "sampledRSSBytes": 134217728,
+  "idleGrowthBytes": 33554432,
+  "rawMax": 32,
+  "finalIdleRaw": 0,
+  "finalIdleHandlers": 0,
+  "logParseFailures": 0,
+  "logUnexpected": 0,
+  "driverLatenessP99Ms": 10,
+  "driverLatenessMaxMs": 100,
+  "driverCPUPercentOneCore": 80,
+  "maximumRawRecords": 200000,
+  "expectedRestartStatuses": [
+    0
+  ],
+  "pacing": "Half-open absolute arrivals i*1000/rate; every offer retained, no queue/retry; capOverflow and overdueAtPhaseEnd separate; telemetry and restart tasks never awaited by pacing",
+  "expectedRestartFailureRule": "Only non-timeout transport status 0 with driver-local completion at/after request and strictly before request+2000ms; launch at/after request or exact same-owner pending-ID snapshot correlation for pre-request launch. HTTP responses, malformed bodies, unknown identities, timeouts and outside-window failures always unexpected. Not a request-at-physical-signal guarantee.",
+  "successValidation": "HTTP 200 and exact x.repeat(1024) payload with known generation and matching pid; success latency includes full body consumption",
+  "recoveryRule": "From driver-local restart request anchor (conservatively before actual parent signal issuance) to end of a 250ms sustained interval of replacement-only readiness and validated workload responses; at least 3 readiness and 20 validated work completions, no failed or old-generation observations; endpoint traffic uninterrupted during drain/exit/spawn",
+  "memoryRule": "Per-generation RSS samples; replacement first 5s healthy after measured sustained recovery baseline median versus final 2s idle median; missing/insufficient baseline inconclusive",
+  "cleanupRule": "TERM then KILL if bounded drain expires, always reap; restart old process must drain exit 0 without KILL",
+  "supervision": {
+    "ownership": "Servers and drivers are direct children of the campaign parent; token-scoped supervisor accepts no PIDs or commands",
+    "requestTimeoutMs": 10000,
+    "outputDrainTimeoutMs": 500,
+    "outputByteCap": 65536,
+    "parentCleanupDeadlineMs": 6000
+  },
+  "clock": {
+    "method": "Frozen driver Date.now/performance.now bracket before traffic; no cross-process hrtime subtraction, no offset refitting or wall-clock adjustment",
+    "recoveryAnchor": "Driver-local monotonic timestamp immediately before restart supervision request; conservative budget start before actual parent issuance, never called the exact signal time",
+    "issuance": "Parent brackets actual child.kill with common wall-epoch samples and records delivery; map bracket through fixed driver offset interval, retaining quantization and drift allowance",
+    "classification": "Diagnostic only; no mapped epoch or clock validity acceptance gates in R5.",
+    "calibrationSamples": 16,
+    "calibrationSpacingMs": 2,
+    "epochQuantumMs": 1,
+    "maximumUncertaintyMs": 2,
+    "maximumSnapshotSpanMs": 0.25,
+    "maximumOffsetSeparationMs": 0.25,
+    "maximumIssuanceSpanMs": 0.25,
+    "maximumHandshakeMs": 100,
+    "samplingMs": 250,
+    "diagnosticCap": 16,
+    "ambiguousOutcomes": 0,
+    "validation": "Validate immutable offset bounds on every driver outcome plus periodic driver/parent samples; future/out-of-handshake issuance, nonmonotonic snapshots, epoch steps or excess uncertainty invalidate clock-dependent gates without dropping any arrival"
+  },
+  "environment": {
+    "policy": "Exact equality before freeze/run and after run, parent plus each driver/server before traffic and after completion; mismatches fail without relaxing budgets",
+    "allowedFields": [
+      "bunVersion",
+      "platform",
+      "arch",
+      "osRelease",
+      "cpuCount",
+      "cpuModels",
+      "totalMemoryBytes",
+      "hardwareModel"
+    ],
+    "contract": {
+      "bunVersion": "1.4.2",
+      "platform": "darwin",
+      "arch": "arm64",
+      "osRelease": "27.0.0",
+      "cpuCount": 15,
+      "cpuModels": [
+        "Apple M5 Pro"
+      ],
+      "totalMemoryBytes": 25769803776,
+      "hardwareModel": "Mac17,9"
+    }
+  },
+  "protocol": {
+    "maximumRequestToIssuanceMs": 20,
+    "transition": "[driver restart request, driver restart request+2000ms); includes correlated already-inflight requests whose sockets may close",
+    "causality": "Unique token restart request; parent emits first streamed issuance ACK only after actual owned child.kill returns true, before awaiting exit/replacement; driver records receipt locally. request <= issuance <= ACK receipt by message causality. No prepare ACK; no admission pause.",
+    "acceptance": "Deliberately declared local fault-window transport failures, not production or failure-free transition SLO",
+    "measurement": "Driver-local request to first issuance ACK receipt <=20ms; no cross-domain clock mapping in acceptance; bounded 65536-byte two-line stream and 10000ms timeout; missing, duplicate, premature, wrong-token or failed-delivery ACK fails."
+  }
+}
