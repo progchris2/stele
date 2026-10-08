@@ -1,0 +1,5749 @@
+{
+  "schema": "perf01-local-confirmation-summary-v1",
+  "label": "perf-01-local-confirmation-2026-10-07",
+  "startedAt": "2026-10-07T21:59:00.055Z",
+  "finishedAt": "2026-10-07T22:02:46.140Z",
+  "scope": "Local source plus synthetic dependency only; scenario-local budgets, not business SLO, packed/Redis qualification or production acceptance",
+  "decision": "pass",
+  "productionAcceptance": false,
+  "packedRedisClaim": false,
+  "config": {
+    "schema": "perf01-local-confirmation-config-v1",
+    "label": "perf-01-local-confirmation-2026-10-07",
+    "scope": "Local source plus synthetic dependency only; scenario-local budgets, not business SLO, packed/Redis qualification or production acceptance",
+    "signals": [
+      "SIGTERM",
+      "SIGINT",
+      "SIGTERM"
+    ],
+    "server": {
+      "host": "127.0.0.1",
+      "endpoint": "/work",
+      "admissionCap": 32,
+      "healthyDelayMs": 2,
+      "callerBudgetMs": 20,
+      "shutdownTimeoutMs": 1000,
+      "bodyLimitBytes": 2048,
+      "requestBytes": 1024,
+      "successBodyBytes": 1024,
+      "healthProbeCacheMs": 0,
+      "logging": "safe Pino synchronous parsed counting/discard sink"
+    },
+    "phases": [
+      {
+        "name": "warmup",
+        "durationMs": 5000,
+        "rate": 400
+      },
+      {
+        "name": "nominal",
+        "durationMs": 30000,
+        "rate": 400
+      },
+      {
+        "name": "restart-fault",
+        "durationMs": 10000,
+        "rate": 400
+      },
+      {
+        "name": "restored",
+        "durationMs": 20000,
+        "rate": 400
+      },
+      {
+        "name": "idle",
+        "durationMs": 10000,
+        "rate": 0
+      }
+    ],
+    "totalOfferWindowMs": 225000,
+    "watchdogMs": 300000,
+    "driverTrialTimeoutMs": 90000,
+    "clientCap": 8,
+    "requestTimeoutMs": 1000,
+    "telemetryTimeoutMs": 500,
+    "samplingMs": 250,
+    "readinessSamplingMs": 50,
+    "startupTimeoutMs": 5000,
+    "childDrainTimeoutMs": 2000,
+    "childKillReapTimeoutMs": 2000,
+    "restartWindowMs": 2000,
+    "sustainedRecoveryMs": 250,
+    "sustainedReadinessMinimum": 3,
+    "sustainedValidatedMinimum": 20,
+    "baselineHealthyMs": 5000,
+    "finalIdleMs": 2000,
+    "minimumMemorySamples": 6,
+    "healthySuccessFraction": 1,
+    "healthyDrops": 0,
+    "unexpectedFailures": 0,
+    "healthyP95Ms": 20,
+    "healthyP99Ms": 50,
+    "sampledRSSBytes": 134217728,
+    "idleGrowthBytes": 33554432,
+    "rawMax": 32,
+    "finalIdleRaw": 0,
+    "finalIdleHandlers": 0,
+    "logParseFailures": 0,
+    "logUnexpected": 0,
+    "driverLatenessP99Ms": 10,
+    "driverLatenessMaxMs": 100,
+    "driverCPUPercentOneCore": 80,
+    "maximumRawRecords": 200000,
+    "expectedRestartStatuses": [
+      0,
+      503
+    ],
+    "pacing": "Half-open absolute arrivals i*1000/rate; every offer retained, no queue/retry; capOverflow and overdueAtPhaseEnd separate; telemetry and restart tasks never awaited by pacing",
+    "expectedRestartFailureRule": "Only transport status 0 or HTTP 503 with empty body, launched at/after signal and completed strictly before signal+2000ms; HTTP 500, bad payload and failures completed at/after deadline always unexpected",
+    "successValidation": "HTTP 200 and exact x.repeat(1024) payload with known generation and matching pid; success latency includes full body consumption",
+    "recoveryRule": "From signal to end of a 250ms sustained interval of replacement-only readiness and validated workload responses; at least 3 readiness and 20 validated work completions, no failed or old-generation observations; endpoint traffic uninterrupted during drain/exit/spawn",
+    "memoryRule": "Per-generation RSS samples; replacement first 5s healthy after measured sustained recovery baseline median versus final 2s idle median; missing/insufficient baseline inconclusive",
+    "cleanupRule": "TERM then KILL if bounded drain expires, always reap; restart old process must drain exit 0 without KILL"
+  },
+  "configSHA256": "188683c76febeea383749d42671f855e67a14e1e978797e3967b110b8733bbb5",
+  "freeze": {
+    "schema": "perf01-config-freeze-v1",
+    "frozenAt": "2026-10-07T21:58:56.669Z",
+    "configPath": "packages/core/scripts/performance-confirmation-config.json",
+    "configSHA256": "188683c76febeea383749d42671f855e67a14e1e978797e3967b110b8733bbb5",
+    "config": {
+      "schema": "perf01-local-confirmation-config-v1",
+      "label": "perf-01-local-confirmation-2026-10-07",
+      "scope": "Local source plus synthetic dependency only; scenario-local budgets, not business SLO, packed/Redis qualification or production acceptance",
+      "signals": [
+        "SIGTERM",
+        "SIGINT",
+        "SIGTERM"
+      ],
+      "server": {
+        "host": "127.0.0.1",
+        "endpoint": "/work",
+        "admissionCap": 32,
+        "healthyDelayMs": 2,
+        "callerBudgetMs": 20,
+        "shutdownTimeoutMs": 1000,
+        "bodyLimitBytes": 2048,
+        "requestBytes": 1024,
+        "successBodyBytes": 1024,
+        "healthProbeCacheMs": 0,
+        "logging": "safe Pino synchronous parsed counting/discard sink"
+      },
+      "phases": [
+        {
+          "name": "warmup",
+          "durationMs": 5000,
+          "rate": 400
+        },
+        {
+          "name": "nominal",
+          "durationMs": 30000,
+          "rate": 400
+        },
+        {
+          "name": "restart-fault",
+          "durationMs": 10000,
+          "rate": 400
+        },
+        {
+          "name": "restored",
+          "durationMs": 20000,
+          "rate": 400
+        },
+        {
+          "name": "idle",
+          "durationMs": 10000,
+          "rate": 0
+        }
+      ],
+      "totalOfferWindowMs": 225000,
+      "watchdogMs": 300000,
+      "driverTrialTimeoutMs": 90000,
+      "clientCap": 8,
+      "requestTimeoutMs": 1000,
+      "telemetryTimeoutMs": 500,
+      "samplingMs": 250,
+      "readinessSamplingMs": 50,
+      "startupTimeoutMs": 5000,
+      "childDrainTimeoutMs": 2000,
+      "childKillReapTimeoutMs": 2000,
+      "restartWindowMs": 2000,
+      "sustainedRecoveryMs": 250,
+      "sustainedReadinessMinimum": 3,
+      "sustainedValidatedMinimum": 20,
+      "baselineHealthyMs": 5000,
+      "finalIdleMs": 2000,
+      "minimumMemorySamples": 6,
+      "healthySuccessFraction": 1,
+      "healthyDrops": 0,
+      "unexpectedFailures": 0,
+      "healthyP95Ms": 20,
+      "healthyP99Ms": 50,
+      "sampledRSSBytes": 134217728,
+      "idleGrowthBytes": 33554432,
+      "rawMax": 32,
+      "finalIdleRaw": 0,
+      "finalIdleHandlers": 0,
+      "logParseFailures": 0,
+      "logUnexpected": 0,
+      "driverLatenessP99Ms": 10,
+      "driverLatenessMaxMs": 100,
+      "driverCPUPercentOneCore": 80,
+      "maximumRawRecords": 200000,
+      "expectedRestartStatuses": [
+        0,
+        503
+      ],
+      "pacing": "Half-open absolute arrivals i*1000/rate; every offer retained, no queue/retry; capOverflow and overdueAtPhaseEnd separate; telemetry and restart tasks never awaited by pacing",
+      "expectedRestartFailureRule": "Only transport status 0 or HTTP 503 with empty body, launched at/after signal and completed strictly before signal+2000ms; HTTP 500, bad payload and failures completed at/after deadline always unexpected",
+      "successValidation": "HTTP 200 and exact x.repeat(1024) payload with known generation and matching pid; success latency includes full body consumption",
+      "recoveryRule": "From signal to end of a 250ms sustained interval of replacement-only readiness and validated workload responses; at least 3 readiness and 20 validated work completions, no failed or old-generation observations; endpoint traffic uninterrupted during drain/exit/spawn",
+      "memoryRule": "Per-generation RSS samples; replacement first 5s healthy after measured sustained recovery baseline median versus final 2s idle median; missing/insufficient baseline inconclusive",
+      "cleanupRule": "TERM then KILL if bounded drain expires, always reap; restart old process must drain exit 0 without KILL"
+    },
+    "sourceInventory": [
+      {
+        "path": "bun.lock",
+        "sha256": "1ab39ed8d1cee55d2539658986c9be8e635a9a3f16fd413c6ee1e752533d89d5",
+        "bytes": 50002
+      },
+      {
+        "path": "package.json",
+        "sha256": "d67df7ef5c37f5a6852ff4df4a0a61db37de974707d66ef0126d947c7f8d465b",
+        "bytes": 347
+      },
+      {
+        "path": "packages/core/__tests__/config.service.test.ts",
+        "sha256": "81766d484071e37b113fec446eacac119ffee29022f676a8f1a17f3e0cd536c0",
+        "bytes": 2542
+      },
+      {
+        "path": "packages/core/__tests__/health-module.test.ts",
+        "sha256": "5db6fa7a12c802fc58a34507bbe51a695443cdd4a038edfbfe449e78297f6bc3",
+        "bytes": 3936
+      },
+      {
+        "path": "packages/core/__tests__/logger.test.ts",
+        "sha256": "6b4245f006dd394017e18f41ad4dd9952a9d2ca62472f0d722280485cc068aaf",
+        "bytes": 10594
+      },
+      {
+        "path": "packages/core/__tests__/operational-budgets.test.ts",
+        "sha256": "b64012cc15f1c6977665ae5d3384dbf9b0f3844a9efc9d5d6aac3e4eb39c6f1e",
+        "bytes": 3057
+      },
+      {
+        "path": "packages/core/__tests__/production-environment.test.ts",
+        "sha256": "9b984892913242d83016481b0db3241d47f5629413998b7c59d9303e2d5bfddd",
+        "bytes": 3256
+      },
+      {
+        "path": "packages/core/__tests__/readiness.test.ts",
+        "sha256": "31f20c5f0d01dafbfc22782759a35dca7c120a0f53271ed68600f9fcf63d7a3c",
+        "bytes": 6303
+      },
+      {
+        "path": "packages/core/__tests__/request-resolver.test.ts",
+        "sha256": "55fd3f8f6ff8dc5d9966c7b47c3bfdfd80f0744bd32fa3b26ec4f03b8f31bd5b",
+        "bytes": 1669
+      },
+      {
+        "path": "packages/core/__tests__/router.test.ts",
+        "sha256": "fbe8ee60b2f9719978757d296eacafd9a73e65a304637402f1bca228175ccec1",
+        "bytes": 7805
+      },
+      {
+        "path": "packages/core/__tests__/routes-loader.test.ts",
+        "sha256": "130839868a67e00f88de88960b61b57230cca074cb1889b8f7c9d856142687dc",
+        "bytes": 1081
+      },
+      {
+        "path": "packages/core/__tests__/test-application.test.ts",
+        "sha256": "a84ff90fb9a46c7fbb86c54ee5db50b321e169e7f30af2ac0084f4f192469bad",
+        "bytes": 10869
+      },
+      {
+        "path": "packages/core/composition/__tests__/admission-network.test.ts",
+        "sha256": "ad244423c51baf037da20401394bd62b50898d347f5994bdbf9e0725e83e6b06",
+        "bytes": 5864
+      },
+      {
+        "path": "packages/core/composition/__tests__/application.composition.test.ts",
+        "sha256": "ceb5f9e24f97d4017aea28e7e8c1e414631068798e37a6c8e5cbda6c0241a4c1",
+        "bytes": 12365
+      },
+      {
+        "path": "packages/core/composition/__tests__/di-budget.test.ts",
+        "sha256": "00973e7577f63880e4d4866e43658230b51317432494710a794cfc43fb8028f8",
+        "bytes": 4297
+      },
+      {
+        "path": "packages/core/composition/__tests__/lifecycle-concurrency.test.ts",
+        "sha256": "9750b37bb8d0af12403700ae59f80b5db751f1b54588fe64350a6c1d14ff3b5e",
+        "bytes": 13356
+      },
+      {
+        "path": "packages/core/composition/__tests__/module-registry.test.ts",
+        "sha256": "80da934bbf807b20c33eb0b20c6f05adf2be986071611b1b5f2920c768ff703a",
+        "bytes": 1793
+      },
+      {
+        "path": "packages/core/composition/__tests__/startup-budget.test.ts",
+        "sha256": "0650f0049ab7284dc29d8513c8add41c77aa55a7758aad9d67db9967e1094c72",
+        "bytes": 16561
+      },
+      {
+        "path": "packages/core/composition/application.composition.ts",
+        "sha256": "0c0cff74247b4157d65c65537bfc41c1145d54f282e7378afd14b70e62d2580f",
+        "bytes": 10806
+      },
+      {
+        "path": "packages/core/composition/module-registry.ts",
+        "sha256": "d7abd3310d6e8c5f1fd0a2a848e8fa01685eaa1882d75e2dbba1d527c8788ba6",
+        "bytes": 926
+      },
+      {
+        "path": "packages/core/composition/types/index.ts",
+        "sha256": "a2e98ff3cf161c8aa1d1fa0a84718ad39b9a5bdfcb4c59ffacb4347c7f41f7f2",
+        "bytes": 1286
+      },
+      {
+        "path": "packages/core/DI/__tests__/application-container.test.ts",
+        "sha256": "9fe79673e474857f36fbb734534ec17c663a95e76320bcaea2132f42981c2b25",
+        "bytes": 2280
+      },
+      {
+        "path": "packages/core/DI/__tests__/container-concurrency.test.ts",
+        "sha256": "c5c3b92f6afd6c4e8d48733c27673da97a4c6eb93e97257e74f5c6f24e0f91ce",
+        "bytes": 12672
+      },
+      {
+        "path": "packages/core/DI/__tests__/container-deadline.test.ts",
+        "sha256": "a11b9f35d668e578f7d1cc3daa89df98b10f2803807ffb95569ecf06430c7f07",
+        "bytes": 11790
+      },
+      {
+        "path": "packages/core/DI/__tests__/container.test.ts",
+        "sha256": "9582692b257d3f78ad278fe572fd8d8897c6f04a2bf32c1cba762d1bd7c6787c",
+        "bytes": 23040
+      },
+      {
+        "path": "packages/core/DI/application-container.ts",
+        "sha256": "f3830a974093029ba6e2f31a1aa084ab9190aae303548342ec1ef329e5f003fa",
+        "bytes": 4526
+      },
+      {
+        "path": "packages/core/DI/container.ts",
+        "sha256": "5b811c0a3eac3257c09d71ebea7fa26e5c317adc78107589270a98bf07862375",
+        "bytes": 9298
+      },
+      {
+        "path": "packages/core/eslint.config.ts",
+        "sha256": "88e5033e980f503ebe57706184dc95e631bd477d9ebd2bb9448ba935b196faf0",
+        "bytes": 2443
+      },
+      {
+        "path": "packages/core/http/__tests__/http-error.interceptor.test.ts",
+        "sha256": "75ac0e6d641dfb0d6585bd5ab838b0b977f7c767dcd0d591a81a71d47dd2ea53",
+        "bytes": 10246
+      },
+      {
+        "path": "packages/core/http/__tests__/http.exception.test.ts",
+        "sha256": "b0eaf545cf0a5dbfabc43f95e6f10ae094e4392f9645ca6c361f9817a0c4e6dc",
+        "bytes": 235
+      },
+      {
+        "path": "packages/core/http/__tests__/response-work.test.ts",
+        "sha256": "8a3b3cf85637360e8bd6f4ebd1c35eeed46f73fc14729c9df14aab7ee1a3f4d5",
+        "bytes": 2420
+      },
+      {
+        "path": "packages/core/http/http-error.interceptor.ts",
+        "sha256": "eec6ef866f00b8ec976f0ed3cf4cc778c7528ae5d052df74a2283e092486c98a",
+        "bytes": 4239
+      },
+      {
+        "path": "packages/core/http/http.exception.ts",
+        "sha256": "eb5677e0cd8a509b18c5eaabfdcd4360e93dc3e00dd8b26aa94e259f723be735",
+        "bytes": 5185
+      },
+      {
+        "path": "packages/core/http/request-resolver.ts",
+        "sha256": "eb873bb416dcd7ef26710ac2aef52936928eeb558e81e65999be815f3c22e585",
+        "bytes": 903
+      },
+      {
+        "path": "packages/core/http/response-work.ts",
+        "sha256": "1802ba32db26cbeed8ca8a60106e409db35e9c3be3fb7bfa2d6077a9e2e5641f",
+        "bytes": 1451
+      },
+      {
+        "path": "packages/core/index.ts",
+        "sha256": "2cddf79db625398a7fd045f5c3c80c9f210a9e826b92c275b3e364408426e49f",
+        "bytes": 2499
+      },
+      {
+        "path": "packages/core/integration-tests/application-drain.integration.test.ts",
+        "sha256": "bea3bb85a07248bd6c5f8c0ae3cf4479d8b976c52787a127568a657194559f71",
+        "bytes": 5201
+      },
+      {
+        "path": "packages/core/integration-tests/fixtures/signal-traffic.ts",
+        "sha256": "93f2a926f7a11b68a44afaca9bada01badf6fcff1b873570daabfd4d9eb65eb1",
+        "bytes": 3819
+      },
+      {
+        "path": "packages/core/integration-tests/logs.integration.test.ts",
+        "sha256": "fd43ef7760aed665652d9d1b930a8a9b214240df66cde379522ad0afa92d879e",
+        "bytes": 6962
+      },
+      {
+        "path": "packages/core/integration-tests/package-autonomy.integration.test.ts",
+        "sha256": "e782fbdbd5224ceb93d179d658d874526897504a2f5279ae188c8b96f324b070",
+        "bytes": 2562
+      },
+      {
+        "path": "packages/core/integration-tests/readiness.integration.test.ts",
+        "sha256": "47f72d10ea4ca012c1ccd5bfb591aed082c4a07f34128657f070eec2966d48db",
+        "bytes": 6141
+      },
+      {
+        "path": "packages/core/integration-tests/server-drain.integration.test.ts",
+        "sha256": "f09bce0c32ba33d01a3e08e2c87da785f6866c15a81edde830f28827b02fe7d2",
+        "bytes": 16138
+      },
+      {
+        "path": "packages/core/integration-tests/server-lifecycle.integration.test.ts",
+        "sha256": "1d5c0e55948d39ab894c60d2696bac25a53a7109deb42a33983c9d9b429e67cf",
+        "bytes": 3216
+      },
+      {
+        "path": "packages/core/integration-tests/signal-traffic.integration.test.ts",
+        "sha256": "995359992f16f5a949f97cefc4c20fc6789643284ed5f9b027d2ffd9808bfd4e",
+        "bytes": 6074
+      },
+      {
+        "path": "packages/core/kernel.ts",
+        "sha256": "ebdc6f53750498f3b111db81530a82a6e3f346559abaaaac088110ca6f350532",
+        "bytes": 15073
+      },
+      {
+        "path": "packages/core/modules/__tests__/composite-application-module.test.ts",
+        "sha256": "c3517167189fc8dab5e08a4106b35676b45f7fa5486eee0052b23558b48eb108",
+        "bytes": 4025
+      },
+      {
+        "path": "packages/core/modules/__tests__/lifecycle-deadline.test.ts",
+        "sha256": "c28c7979b8eccd79cd4ebbf530ce42f462a51e5cb2f406f9ad939e0a44864372",
+        "bytes": 7357
+      },
+      {
+        "path": "packages/core/modules/application-module.ts",
+        "sha256": "aeca9ede24226fc382792061b4922fe8277d18fc7f947dd437f6805106e2f172",
+        "bytes": 288
+      },
+      {
+        "path": "packages/core/modules/composite-application-module.ts",
+        "sha256": "a314e6a11f89e24e61db0c6eb9eb0649bfa7f18525d19e0a65ad45fd4f34f858",
+        "bytes": 4984
+      },
+      {
+        "path": "packages/core/modules/health-module.ts",
+        "sha256": "92fc8dadffa4d17d29ca023cf5ae8d00d69d591a009b152b57acbc9633d7fee7",
+        "bytes": 1873
+      },
+      {
+        "path": "packages/core/package.json",
+        "sha256": "c9f8c6d3211271db0dc1b59aac7e3a37eabdb3949bd29bcd94b04ef9282ff4f6",
+        "bytes": 1808
+      },
+      {
+        "path": "packages/core/resources/lifecycle.ts",
+        "sha256": "aa4504dd8eab12980a8d8d5429ae84af1afe769f1144a6fe9d1d3f3b7d4b8bc5",
+        "bytes": 359
+      },
+      {
+        "path": "packages/core/router/definitions.ts",
+        "sha256": "f4766db30e29be4330b6a0b808cf6eeb7207bb8cd4039cecec09e1b06d341216",
+        "bytes": 1799
+      },
+      {
+        "path": "packages/core/router/router.ts",
+        "sha256": "91bc8e6477f714cf2bd47fba23968a629f0fba7034ffe7aff91a2584484120b5",
+        "bytes": 9196
+      },
+      {
+        "path": "packages/core/router/routes-loader.ts",
+        "sha256": "3ae67d9492ea96647d1be9342bf87f59bfa4d748df14b342afb5a18705583e84",
+        "bytes": 8855
+      },
+      {
+        "path": "packages/core/scripts/characterize-performance.ts",
+        "sha256": "f2263f1077bdb1d15bfec8e36fa972fe7c7a22ddb79f214cd5aea8768f867bfe",
+        "bytes": 15716
+      },
+      {
+        "path": "packages/core/scripts/compact-performance-evidence.ts",
+        "sha256": "553ddab2781cd5d4795a71cdf21719f017fb352daaf45d487da567fc699947ef",
+        "bytes": 2903
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-config.json",
+        "sha256": "188683c76febeea383749d42671f855e67a14e1e978797e3967b110b8733bbb5",
+        "bytes": 3018
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-driver.ts",
+        "sha256": "f1821393064d37e90f3236f16ed8aced462b9620d19ee8a117b45a6a25efd0e9",
+        "bytes": 11764
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-metrics.ts",
+        "sha256": "7ae8f7842f814f3b29b611f2cb0346c4b0e69cc996586df779d7b328e06c5a43",
+        "bytes": 5919
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-server.ts",
+        "sha256": "3268706c1e4ad182d4e8db92a04d73695798111a13ec103d4ef3d2bbd4ad01bd",
+        "bytes": 3374
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation.test.ts",
+        "sha256": "f8d46ec843fa12ef348c0c07f9314b97edc498abe4f9afb78ee645369f8e41a1",
+        "bytes": 4861
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation.ts",
+        "sha256": "149c6e97e70fc0038aefb641f6feb8aaa66c2937fbe472e2ab55091187cc342e",
+        "bytes": 8648
+      },
+      {
+        "path": "packages/core/scripts/performance-evidence.test.ts",
+        "sha256": "590a8b252711e6517600639b2e6176d8b0788423049cd38df48894ab80ccae6a",
+        "bytes": 3664
+      },
+      {
+        "path": "packages/core/scripts/performance-evidence.ts",
+        "sha256": "22fdf220a3abe9d6f067900f91b86a5dc855d478eb15ec3f6f5cff6869b6f26b",
+        "bytes": 5920
+      },
+      {
+        "path": "packages/core/scripts/performance-helpers.test.ts",
+        "sha256": "89d9cbb224c7687ad279b7655ef01b2f948113c99f9fdb63de919b4249df45c6",
+        "bytes": 3789
+      },
+      {
+        "path": "packages/core/scripts/performance-helpers.ts",
+        "sha256": "e0189909b175627cf0fc493a52e6aefb06f9e4285c3973979ae79d24d86d5540",
+        "bytes": 3283
+      },
+      {
+        "path": "packages/core/scripts/performance-log-summary.test.ts",
+        "sha256": "e6da456e39dcf05691e3fae87f1bdc9f96e12d16985c3c5604be0375908b9594",
+        "bytes": 1673
+      },
+      {
+        "path": "packages/core/scripts/performance-log-summary.ts",
+        "sha256": "56745cdbf05c3c81bb021db697d2422184a37844682afc51176bc2fc43baa437",
+        "bytes": 3220
+      },
+      {
+        "path": "packages/core/scripts/performance-routes.json",
+        "sha256": "2cf9b8a696138c84b9e4c90ba30ba5d32e9eacf5f3031de18a4b1c19ccb2ee47",
+        "bytes": 316
+      },
+      {
+        "path": "packages/core/scripts/performance-server.ts",
+        "sha256": "d1a923353aae35a45b8416879f84f68e1161bf22de248b86d7c5c20ac9354944",
+        "bytes": 2624
+      },
+      {
+        "path": "packages/core/scripts/redis-qualification-cleanup.test.ts",
+        "sha256": "89fb087900328d2d9e5bedbb7f3470a5ddf2cad6eaea180417d42584bf906368",
+        "bytes": 4460
+      },
+      {
+        "path": "packages/core/scripts/redis-qualification-cleanup.ts",
+        "sha256": "fb0caf9f4a74645472acca39339f148caad9c8394f853a23708aaea52a49e31d",
+        "bytes": 3209
+      },
+      {
+        "path": "packages/core/scripts/verify-package.ts",
+        "sha256": "23adc87113c251e0116628f7e6ab9a8480afecab6a80c81a2682472a92d6e716",
+        "bytes": 12162
+      },
+      {
+        "path": "packages/core/scripts/verify-redis-readiness.ts",
+        "sha256": "06a11df045546a08a1192f72104810490ece92e668ba603e100482948f148f90",
+        "bytes": 15496
+      },
+      {
+        "path": "packages/core/services/config.service.ts",
+        "sha256": "8c77ae301f3bb00bd7123dd482e960073444e42010df0def6b94165abc340b8c",
+        "bytes": 2204
+      },
+      {
+        "path": "packages/core/services/deadline.ts",
+        "sha256": "1ece527813271f83ba3705c624c014cbe5f4703935c424eab3e3bdb1d27d47bf",
+        "bytes": 532
+      },
+      {
+        "path": "packages/core/services/logger/in-memory-logger.adapter.ts",
+        "sha256": "4ade06e52256879911f1ba759d5aef5d0e99138dc453d91eeabc783ab978ae0d",
+        "bytes": 1823
+      },
+      {
+        "path": "packages/core/services/logger/index.ts",
+        "sha256": "73f3dd840fd9e66ffa8671360d52eb548252ac37f4bb35832f10240bab2307bb",
+        "bytes": 340
+      },
+      {
+        "path": "packages/core/services/logger/logger.adapter.ts",
+        "sha256": "1729dba727e0fd3cf6ba58d5a2cfbd2346b5924faa13d4b645a865ae143ba5c7",
+        "bytes": 4606
+      },
+      {
+        "path": "packages/core/services/logger/logger.contract.ts",
+        "sha256": "720ecc8808528c4b7178cfab6335800793a319a2f8f018123496e430bb302f24",
+        "bytes": 562
+      },
+      {
+        "path": "packages/core/services/logger/logger.factory.ts",
+        "sha256": "7603f5918b1a549c3e42a09539385f4b7f387ddd52843fc09fd1574fa00a9edf",
+        "bytes": 966
+      },
+      {
+        "path": "packages/core/services/logger/logger.ts",
+        "sha256": "d2b5f437db7709976ca0a2764b1b6bae8a11b0e422bae5d88efa23e77d7715d4",
+        "bytes": 1916
+      },
+      {
+        "path": "packages/core/services/metrics.ts",
+        "sha256": "77136adaf70b1b11cc835801fdf8ff802118eb852aa406567ef91b1566739e52",
+        "bytes": 3093
+      },
+      {
+        "path": "packages/core/services/production-environment.ts",
+        "sha256": "2d109a8e23ab759bf63303424df5ac2c033718186d311c6139e8365694f9b566",
+        "bytes": 2512
+      },
+      {
+        "path": "packages/core/services/readiness.ts",
+        "sha256": "49401d94bd20bc203c570cbc3821181e8200e4d11510464ca26dba0e81055d4f",
+        "bytes": 3125
+      },
+      {
+        "path": "packages/core/services/startup-diagnostic.ts",
+        "sha256": "e7a71d8029a60a38d45cb1736112462b306c0b6583388c7557b7ce295827534a",
+        "bytes": 1930
+      },
+      {
+        "path": "packages/core/testing/test-application.ts",
+        "sha256": "bd282c50b18a598f7d9ea0231bde296e8af34dbd2456d42636e7688096cfde2f",
+        "bytes": 4887
+      },
+      {
+        "path": "packages/core/tsconfig.json",
+        "sha256": "9ceceee3c891d873b7db3125b12442d64e2b41de570971b4633bed2a44089bdb",
+        "bytes": 387
+      },
+      {
+        "path": "vitest.config.ts",
+        "sha256": "015021efb9b2f07a914df80ec242e42985cacb1a6892f9c80fbb9f96351171d4",
+        "bytes": 1549
+      }
+    ]
+  },
+  "freezeSHA256": "5563cd280cbb89186dbbcd06616935e0b82fe37ff9007ab8ce641825b71144f4",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpus": [
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 27896100,
+          "nice": 0,
+          "sys": 15060540,
+          "idle": 262666760,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 25348730,
+          "nice": 0,
+          "sys": 12276870,
+          "idle": 268221920,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 22092080,
+          "nice": 0,
+          "sys": 10204410,
+          "idle": 273739000,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 19327330,
+          "nice": 0,
+          "sys": 8629500,
+          "idle": 278259210,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 17278060,
+          "nice": 0,
+          "sys": 7421800,
+          "idle": 281670100,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 25983060,
+          "nice": 0,
+          "sys": 14182430,
+          "idle": 265533900,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 23052670,
+          "nice": 0,
+          "sys": 11493990,
+          "idle": 271368330,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 19893990,
+          "nice": 0,
+          "sys": 9481820,
+          "idle": 276720810,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 17263310,
+          "nice": 0,
+          "sys": 7943440,
+          "idle": 281060850,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 15345910,
+          "nice": 0,
+          "sys": 6779760,
+          "idle": 284291450,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 29600670,
+          "nice": 0,
+          "sys": 12384480,
+          "idle": 263668610,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 19863120,
+          "nice": 0,
+          "sys": 9663220,
+          "idle": 276299540,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 15862900,
+          "nice": 0,
+          "sys": 7081110,
+          "idle": 283151750,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 12786590,
+          "nice": 0,
+          "sys": 5743500,
+          "idle": 287730060,
+          "irq": 0
+        }
+      },
+      {
+        "speed": 2400,
+        "model": "Apple M5 Pro",
+        "times": {
+          "user": 11332370,
+          "nice": 0,
+          "sys": 5109100,
+          "idle": 289928590,
+          "irq": 0
+        }
+      }
+    ],
+    "totalmem": 25769803776,
+    "versions": {
+      "node": "26.3.0",
+      "bun": "1.4.2",
+      "boringssl": "41bf9b59c2ebf277a7aa427e1ecad5cc80dd4d4f",
+      "openssl": "1.1.0",
+      "llhttp": "9.3.0",
+      "libarchive": "ded82291ab41d5e355831b96b0e1ff49e24d8939",
+      "mimalloc": "6a64e1ba7f5b2130d4efccb67ec87fd0003f0f6a",
+      "picohttpparser": "066d2b1e9ab820703db0837a7255d92d30f0c9f5",
+      "uwebsockets": "744846f844374847c902b5e7fd59b4342a51ef99",
+      "webkit": "2e2aa2290fac856d6f451ceacb58f7f5b44dd057",
+      "zig": "04e7f6ac1e009525bc00934f20199c68f04e0a24",
+      "zlib": "12731092979c6d07f42da27da673a9f6c7b13586",
+      "tinycc": "05f0fafaa3be31e31d7b4b5c17dc60f62c991171",
+      "lolhtml": "725ce499aa9b71e38b7a2d0a9fbb6d7294a4079e",
+      "ares": "c7a3138dcfe3bb0eaaf10c0c24c36dc66dc790ab",
+      "libdeflate": "c8c56a20f8f621e6a966b716b31f1dedab6a41e3",
+      "usockets": "744846f844374847c902b5e7fd59b4342a51ef99",
+      "lshpack": "8905c024b6d052f083a3d11d0a169b3c2735c8a1",
+      "zstd": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+      "v8": "14.6.202.34-node.20",
+      "uv": "1.48.0",
+      "napi": "10",
+      "icu": "78.1",
+      "unicode": "17.0",
+      "sqlite": "3.54.0",
+      "modules": "147"
+    },
+    "bun": "1.4.2"
+  },
+  "provenance": {
+    "before": [
+      {
+        "path": "bun.lock",
+        "sha256": "1ab39ed8d1cee55d2539658986c9be8e635a9a3f16fd413c6ee1e752533d89d5",
+        "bytes": 50002
+      },
+      {
+        "path": "package.json",
+        "sha256": "d67df7ef5c37f5a6852ff4df4a0a61db37de974707d66ef0126d947c7f8d465b",
+        "bytes": 347
+      },
+      {
+        "path": "packages/core/__tests__/config.service.test.ts",
+        "sha256": "81766d484071e37b113fec446eacac119ffee29022f676a8f1a17f3e0cd536c0",
+        "bytes": 2542
+      },
+      {
+        "path": "packages/core/__tests__/health-module.test.ts",
+        "sha256": "5db6fa7a12c802fc58a34507bbe51a695443cdd4a038edfbfe449e78297f6bc3",
+        "bytes": 3936
+      },
+      {
+        "path": "packages/core/__tests__/logger.test.ts",
+        "sha256": "6b4245f006dd394017e18f41ad4dd9952a9d2ca62472f0d722280485cc068aaf",
+        "bytes": 10594
+      },
+      {
+        "path": "packages/core/__tests__/operational-budgets.test.ts",
+        "sha256": "b64012cc15f1c6977665ae5d3384dbf9b0f3844a9efc9d5d6aac3e4eb39c6f1e",
+        "bytes": 3057
+      },
+      {
+        "path": "packages/core/__tests__/production-environment.test.ts",
+        "sha256": "9b984892913242d83016481b0db3241d47f5629413998b7c59d9303e2d5bfddd",
+        "bytes": 3256
+      },
+      {
+        "path": "packages/core/__tests__/readiness.test.ts",
+        "sha256": "31f20c5f0d01dafbfc22782759a35dca7c120a0f53271ed68600f9fcf63d7a3c",
+        "bytes": 6303
+      },
+      {
+        "path": "packages/core/__tests__/request-resolver.test.ts",
+        "sha256": "55fd3f8f6ff8dc5d9966c7b47c3bfdfd80f0744bd32fa3b26ec4f03b8f31bd5b",
+        "bytes": 1669
+      },
+      {
+        "path": "packages/core/__tests__/router.test.ts",
+        "sha256": "fbe8ee60b2f9719978757d296eacafd9a73e65a304637402f1bca228175ccec1",
+        "bytes": 7805
+      },
+      {
+        "path": "packages/core/__tests__/routes-loader.test.ts",
+        "sha256": "130839868a67e00f88de88960b61b57230cca074cb1889b8f7c9d856142687dc",
+        "bytes": 1081
+      },
+      {
+        "path": "packages/core/__tests__/test-application.test.ts",
+        "sha256": "a84ff90fb9a46c7fbb86c54ee5db50b321e169e7f30af2ac0084f4f192469bad",
+        "bytes": 10869
+      },
+      {
+        "path": "packages/core/composition/__tests__/admission-network.test.ts",
+        "sha256": "ad244423c51baf037da20401394bd62b50898d347f5994bdbf9e0725e83e6b06",
+        "bytes": 5864
+      },
+      {
+        "path": "packages/core/composition/__tests__/application.composition.test.ts",
+        "sha256": "ceb5f9e24f97d4017aea28e7e8c1e414631068798e37a6c8e5cbda6c0241a4c1",
+        "bytes": 12365
+      },
+      {
+        "path": "packages/core/composition/__tests__/di-budget.test.ts",
+        "sha256": "00973e7577f63880e4d4866e43658230b51317432494710a794cfc43fb8028f8",
+        "bytes": 4297
+      },
+      {
+        "path": "packages/core/composition/__tests__/lifecycle-concurrency.test.ts",
+        "sha256": "9750b37bb8d0af12403700ae59f80b5db751f1b54588fe64350a6c1d14ff3b5e",
+        "bytes": 13356
+      },
+      {
+        "path": "packages/core/composition/__tests__/module-registry.test.ts",
+        "sha256": "80da934bbf807b20c33eb0b20c6f05adf2be986071611b1b5f2920c768ff703a",
+        "bytes": 1793
+      },
+      {
+        "path": "packages/core/composition/__tests__/startup-budget.test.ts",
+        "sha256": "0650f0049ab7284dc29d8513c8add41c77aa55a7758aad9d67db9967e1094c72",
+        "bytes": 16561
+      },
+      {
+        "path": "packages/core/composition/application.composition.ts",
+        "sha256": "0c0cff74247b4157d65c65537bfc41c1145d54f282e7378afd14b70e62d2580f",
+        "bytes": 10806
+      },
+      {
+        "path": "packages/core/composition/module-registry.ts",
+        "sha256": "d7abd3310d6e8c5f1fd0a2a848e8fa01685eaa1882d75e2dbba1d527c8788ba6",
+        "bytes": 926
+      },
+      {
+        "path": "packages/core/composition/types/index.ts",
+        "sha256": "a2e98ff3cf161c8aa1d1fa0a84718ad39b9a5bdfcb4c59ffacb4347c7f41f7f2",
+        "bytes": 1286
+      },
+      {
+        "path": "packages/core/DI/__tests__/application-container.test.ts",
+        "sha256": "9fe79673e474857f36fbb734534ec17c663a95e76320bcaea2132f42981c2b25",
+        "bytes": 2280
+      },
+      {
+        "path": "packages/core/DI/__tests__/container-concurrency.test.ts",
+        "sha256": "c5c3b92f6afd6c4e8d48733c27673da97a4c6eb93e97257e74f5c6f24e0f91ce",
+        "bytes": 12672
+      },
+      {
+        "path": "packages/core/DI/__tests__/container-deadline.test.ts",
+        "sha256": "a11b9f35d668e578f7d1cc3daa89df98b10f2803807ffb95569ecf06430c7f07",
+        "bytes": 11790
+      },
+      {
+        "path": "packages/core/DI/__tests__/container.test.ts",
+        "sha256": "9582692b257d3f78ad278fe572fd8d8897c6f04a2bf32c1cba762d1bd7c6787c",
+        "bytes": 23040
+      },
+      {
+        "path": "packages/core/DI/application-container.ts",
+        "sha256": "f3830a974093029ba6e2f31a1aa084ab9190aae303548342ec1ef329e5f003fa",
+        "bytes": 4526
+      },
+      {
+        "path": "packages/core/DI/container.ts",
+        "sha256": "5b811c0a3eac3257c09d71ebea7fa26e5c317adc78107589270a98bf07862375",
+        "bytes": 9298
+      },
+      {
+        "path": "packages/core/eslint.config.ts",
+        "sha256": "88e5033e980f503ebe57706184dc95e631bd477d9ebd2bb9448ba935b196faf0",
+        "bytes": 2443
+      },
+      {
+        "path": "packages/core/http/__tests__/http-error.interceptor.test.ts",
+        "sha256": "75ac0e6d641dfb0d6585bd5ab838b0b977f7c767dcd0d591a81a71d47dd2ea53",
+        "bytes": 10246
+      },
+      {
+        "path": "packages/core/http/__tests__/http.exception.test.ts",
+        "sha256": "b0eaf545cf0a5dbfabc43f95e6f10ae094e4392f9645ca6c361f9817a0c4e6dc",
+        "bytes": 235
+      },
+      {
+        "path": "packages/core/http/__tests__/response-work.test.ts",
+        "sha256": "8a3b3cf85637360e8bd6f4ebd1c35eeed46f73fc14729c9df14aab7ee1a3f4d5",
+        "bytes": 2420
+      },
+      {
+        "path": "packages/core/http/http-error.interceptor.ts",
+        "sha256": "eec6ef866f00b8ec976f0ed3cf4cc778c7528ae5d052df74a2283e092486c98a",
+        "bytes": 4239
+      },
+      {
+        "path": "packages/core/http/http.exception.ts",
+        "sha256": "eb5677e0cd8a509b18c5eaabfdcd4360e93dc3e00dd8b26aa94e259f723be735",
+        "bytes": 5185
+      },
+      {
+        "path": "packages/core/http/request-resolver.ts",
+        "sha256": "eb873bb416dcd7ef26710ac2aef52936928eeb558e81e65999be815f3c22e585",
+        "bytes": 903
+      },
+      {
+        "path": "packages/core/http/response-work.ts",
+        "sha256": "1802ba32db26cbeed8ca8a60106e409db35e9c3be3fb7bfa2d6077a9e2e5641f",
+        "bytes": 1451
+      },
+      {
+        "path": "packages/core/index.ts",
+        "sha256": "2cddf79db625398a7fd045f5c3c80c9f210a9e826b92c275b3e364408426e49f",
+        "bytes": 2499
+      },
+      {
+        "path": "packages/core/integration-tests/application-drain.integration.test.ts",
+        "sha256": "bea3bb85a07248bd6c5f8c0ae3cf4479d8b976c52787a127568a657194559f71",
+        "bytes": 5201
+      },
+      {
+        "path": "packages/core/integration-tests/fixtures/signal-traffic.ts",
+        "sha256": "93f2a926f7a11b68a44afaca9bada01badf6fcff1b873570daabfd4d9eb65eb1",
+        "bytes": 3819
+      },
+      {
+        "path": "packages/core/integration-tests/logs.integration.test.ts",
+        "sha256": "fd43ef7760aed665652d9d1b930a8a9b214240df66cde379522ad0afa92d879e",
+        "bytes": 6962
+      },
+      {
+        "path": "packages/core/integration-tests/package-autonomy.integration.test.ts",
+        "sha256": "e782fbdbd5224ceb93d179d658d874526897504a2f5279ae188c8b96f324b070",
+        "bytes": 2562
+      },
+      {
+        "path": "packages/core/integration-tests/readiness.integration.test.ts",
+        "sha256": "47f72d10ea4ca012c1ccd5bfb591aed082c4a07f34128657f070eec2966d48db",
+        "bytes": 6141
+      },
+      {
+        "path": "packages/core/integration-tests/server-drain.integration.test.ts",
+        "sha256": "f09bce0c32ba33d01a3e08e2c87da785f6866c15a81edde830f28827b02fe7d2",
+        "bytes": 16138
+      },
+      {
+        "path": "packages/core/integration-tests/server-lifecycle.integration.test.ts",
+        "sha256": "1d5c0e55948d39ab894c60d2696bac25a53a7109deb42a33983c9d9b429e67cf",
+        "bytes": 3216
+      },
+      {
+        "path": "packages/core/integration-tests/signal-traffic.integration.test.ts",
+        "sha256": "995359992f16f5a949f97cefc4c20fc6789643284ed5f9b027d2ffd9808bfd4e",
+        "bytes": 6074
+      },
+      {
+        "path": "packages/core/kernel.ts",
+        "sha256": "ebdc6f53750498f3b111db81530a82a6e3f346559abaaaac088110ca6f350532",
+        "bytes": 15073
+      },
+      {
+        "path": "packages/core/modules/__tests__/composite-application-module.test.ts",
+        "sha256": "c3517167189fc8dab5e08a4106b35676b45f7fa5486eee0052b23558b48eb108",
+        "bytes": 4025
+      },
+      {
+        "path": "packages/core/modules/__tests__/lifecycle-deadline.test.ts",
+        "sha256": "c28c7979b8eccd79cd4ebbf530ce42f462a51e5cb2f406f9ad939e0a44864372",
+        "bytes": 7357
+      },
+      {
+        "path": "packages/core/modules/application-module.ts",
+        "sha256": "aeca9ede24226fc382792061b4922fe8277d18fc7f947dd437f6805106e2f172",
+        "bytes": 288
+      },
+      {
+        "path": "packages/core/modules/composite-application-module.ts",
+        "sha256": "a314e6a11f89e24e61db0c6eb9eb0649bfa7f18525d19e0a65ad45fd4f34f858",
+        "bytes": 4984
+      },
+      {
+        "path": "packages/core/modules/health-module.ts",
+        "sha256": "92fc8dadffa4d17d29ca023cf5ae8d00d69d591a009b152b57acbc9633d7fee7",
+        "bytes": 1873
+      },
+      {
+        "path": "packages/core/package.json",
+        "sha256": "c9f8c6d3211271db0dc1b59aac7e3a37eabdb3949bd29bcd94b04ef9282ff4f6",
+        "bytes": 1808
+      },
+      {
+        "path": "packages/core/resources/lifecycle.ts",
+        "sha256": "aa4504dd8eab12980a8d8d5429ae84af1afe769f1144a6fe9d1d3f3b7d4b8bc5",
+        "bytes": 359
+      },
+      {
+        "path": "packages/core/router/definitions.ts",
+        "sha256": "f4766db30e29be4330b6a0b808cf6eeb7207bb8cd4039cecec09e1b06d341216",
+        "bytes": 1799
+      },
+      {
+        "path": "packages/core/router/router.ts",
+        "sha256": "91bc8e6477f714cf2bd47fba23968a629f0fba7034ffe7aff91a2584484120b5",
+        "bytes": 9196
+      },
+      {
+        "path": "packages/core/router/routes-loader.ts",
+        "sha256": "3ae67d9492ea96647d1be9342bf87f59bfa4d748df14b342afb5a18705583e84",
+        "bytes": 8855
+      },
+      {
+        "path": "packages/core/scripts/characterize-performance.ts",
+        "sha256": "f2263f1077bdb1d15bfec8e36fa972fe7c7a22ddb79f214cd5aea8768f867bfe",
+        "bytes": 15716
+      },
+      {
+        "path": "packages/core/scripts/compact-performance-evidence.ts",
+        "sha256": "553ddab2781cd5d4795a71cdf21719f017fb352daaf45d487da567fc699947ef",
+        "bytes": 2903
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-config.json",
+        "sha256": "188683c76febeea383749d42671f855e67a14e1e978797e3967b110b8733bbb5",
+        "bytes": 3018
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-driver.ts",
+        "sha256": "f1821393064d37e90f3236f16ed8aced462b9620d19ee8a117b45a6a25efd0e9",
+        "bytes": 11764
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-metrics.ts",
+        "sha256": "7ae8f7842f814f3b29b611f2cb0346c4b0e69cc996586df779d7b328e06c5a43",
+        "bytes": 5919
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-server.ts",
+        "sha256": "3268706c1e4ad182d4e8db92a04d73695798111a13ec103d4ef3d2bbd4ad01bd",
+        "bytes": 3374
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation.test.ts",
+        "sha256": "f8d46ec843fa12ef348c0c07f9314b97edc498abe4f9afb78ee645369f8e41a1",
+        "bytes": 4861
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation.ts",
+        "sha256": "149c6e97e70fc0038aefb641f6feb8aaa66c2937fbe472e2ab55091187cc342e",
+        "bytes": 8648
+      },
+      {
+        "path": "packages/core/scripts/performance-evidence.test.ts",
+        "sha256": "590a8b252711e6517600639b2e6176d8b0788423049cd38df48894ab80ccae6a",
+        "bytes": 3664
+      },
+      {
+        "path": "packages/core/scripts/performance-evidence.ts",
+        "sha256": "22fdf220a3abe9d6f067900f91b86a5dc855d478eb15ec3f6f5cff6869b6f26b",
+        "bytes": 5920
+      },
+      {
+        "path": "packages/core/scripts/performance-helpers.test.ts",
+        "sha256": "89d9cbb224c7687ad279b7655ef01b2f948113c99f9fdb63de919b4249df45c6",
+        "bytes": 3789
+      },
+      {
+        "path": "packages/core/scripts/performance-helpers.ts",
+        "sha256": "e0189909b175627cf0fc493a52e6aefb06f9e4285c3973979ae79d24d86d5540",
+        "bytes": 3283
+      },
+      {
+        "path": "packages/core/scripts/performance-log-summary.test.ts",
+        "sha256": "e6da456e39dcf05691e3fae87f1bdc9f96e12d16985c3c5604be0375908b9594",
+        "bytes": 1673
+      },
+      {
+        "path": "packages/core/scripts/performance-log-summary.ts",
+        "sha256": "56745cdbf05c3c81bb021db697d2422184a37844682afc51176bc2fc43baa437",
+        "bytes": 3220
+      },
+      {
+        "path": "packages/core/scripts/performance-routes.json",
+        "sha256": "2cf9b8a696138c84b9e4c90ba30ba5d32e9eacf5f3031de18a4b1c19ccb2ee47",
+        "bytes": 316
+      },
+      {
+        "path": "packages/core/scripts/performance-server.ts",
+        "sha256": "d1a923353aae35a45b8416879f84f68e1161bf22de248b86d7c5c20ac9354944",
+        "bytes": 2624
+      },
+      {
+        "path": "packages/core/scripts/redis-qualification-cleanup.test.ts",
+        "sha256": "89fb087900328d2d9e5bedbb7f3470a5ddf2cad6eaea180417d42584bf906368",
+        "bytes": 4460
+      },
+      {
+        "path": "packages/core/scripts/redis-qualification-cleanup.ts",
+        "sha256": "fb0caf9f4a74645472acca39339f148caad9c8394f853a23708aaea52a49e31d",
+        "bytes": 3209
+      },
+      {
+        "path": "packages/core/scripts/verify-package.ts",
+        "sha256": "23adc87113c251e0116628f7e6ab9a8480afecab6a80c81a2682472a92d6e716",
+        "bytes": 12162
+      },
+      {
+        "path": "packages/core/scripts/verify-redis-readiness.ts",
+        "sha256": "06a11df045546a08a1192f72104810490ece92e668ba603e100482948f148f90",
+        "bytes": 15496
+      },
+      {
+        "path": "packages/core/services/config.service.ts",
+        "sha256": "8c77ae301f3bb00bd7123dd482e960073444e42010df0def6b94165abc340b8c",
+        "bytes": 2204
+      },
+      {
+        "path": "packages/core/services/deadline.ts",
+        "sha256": "1ece527813271f83ba3705c624c014cbe5f4703935c424eab3e3bdb1d27d47bf",
+        "bytes": 532
+      },
+      {
+        "path": "packages/core/services/logger/in-memory-logger.adapter.ts",
+        "sha256": "4ade06e52256879911f1ba759d5aef5d0e99138dc453d91eeabc783ab978ae0d",
+        "bytes": 1823
+      },
+      {
+        "path": "packages/core/services/logger/index.ts",
+        "sha256": "73f3dd840fd9e66ffa8671360d52eb548252ac37f4bb35832f10240bab2307bb",
+        "bytes": 340
+      },
+      {
+        "path": "packages/core/services/logger/logger.adapter.ts",
+        "sha256": "1729dba727e0fd3cf6ba58d5a2cfbd2346b5924faa13d4b645a865ae143ba5c7",
+        "bytes": 4606
+      },
+      {
+        "path": "packages/core/services/logger/logger.contract.ts",
+        "sha256": "720ecc8808528c4b7178cfab6335800793a319a2f8f018123496e430bb302f24",
+        "bytes": 562
+      },
+      {
+        "path": "packages/core/services/logger/logger.factory.ts",
+        "sha256": "7603f5918b1a549c3e42a09539385f4b7f387ddd52843fc09fd1574fa00a9edf",
+        "bytes": 966
+      },
+      {
+        "path": "packages/core/services/logger/logger.ts",
+        "sha256": "d2b5f437db7709976ca0a2764b1b6bae8a11b0e422bae5d88efa23e77d7715d4",
+        "bytes": 1916
+      },
+      {
+        "path": "packages/core/services/metrics.ts",
+        "sha256": "77136adaf70b1b11cc835801fdf8ff802118eb852aa406567ef91b1566739e52",
+        "bytes": 3093
+      },
+      {
+        "path": "packages/core/services/production-environment.ts",
+        "sha256": "2d109a8e23ab759bf63303424df5ac2c033718186d311c6139e8365694f9b566",
+        "bytes": 2512
+      },
+      {
+        "path": "packages/core/services/readiness.ts",
+        "sha256": "49401d94bd20bc203c570cbc3821181e8200e4d11510464ca26dba0e81055d4f",
+        "bytes": 3125
+      },
+      {
+        "path": "packages/core/services/startup-diagnostic.ts",
+        "sha256": "e7a71d8029a60a38d45cb1736112462b306c0b6583388c7557b7ce295827534a",
+        "bytes": 1930
+      },
+      {
+        "path": "packages/core/testing/test-application.ts",
+        "sha256": "bd282c50b18a598f7d9ea0231bde296e8af34dbd2456d42636e7688096cfde2f",
+        "bytes": 4887
+      },
+      {
+        "path": "packages/core/tsconfig.json",
+        "sha256": "9ceceee3c891d873b7db3125b12442d64e2b41de570971b4633bed2a44089bdb",
+        "bytes": 387
+      },
+      {
+        "path": "vitest.config.ts",
+        "sha256": "015021efb9b2f07a914df80ec242e42985cacb1a6892f9c80fbb9f96351171d4",
+        "bytes": 1549
+      }
+    ],
+    "after": [
+      {
+        "path": "bun.lock",
+        "sha256": "1ab39ed8d1cee55d2539658986c9be8e635a9a3f16fd413c6ee1e752533d89d5",
+        "bytes": 50002
+      },
+      {
+        "path": "package.json",
+        "sha256": "d67df7ef5c37f5a6852ff4df4a0a61db37de974707d66ef0126d947c7f8d465b",
+        "bytes": 347
+      },
+      {
+        "path": "packages/core/__tests__/config.service.test.ts",
+        "sha256": "81766d484071e37b113fec446eacac119ffee29022f676a8f1a17f3e0cd536c0",
+        "bytes": 2542
+      },
+      {
+        "path": "packages/core/__tests__/health-module.test.ts",
+        "sha256": "5db6fa7a12c802fc58a34507bbe51a695443cdd4a038edfbfe449e78297f6bc3",
+        "bytes": 3936
+      },
+      {
+        "path": "packages/core/__tests__/logger.test.ts",
+        "sha256": "6b4245f006dd394017e18f41ad4dd9952a9d2ca62472f0d722280485cc068aaf",
+        "bytes": 10594
+      },
+      {
+        "path": "packages/core/__tests__/operational-budgets.test.ts",
+        "sha256": "b64012cc15f1c6977665ae5d3384dbf9b0f3844a9efc9d5d6aac3e4eb39c6f1e",
+        "bytes": 3057
+      },
+      {
+        "path": "packages/core/__tests__/production-environment.test.ts",
+        "sha256": "9b984892913242d83016481b0db3241d47f5629413998b7c59d9303e2d5bfddd",
+        "bytes": 3256
+      },
+      {
+        "path": "packages/core/__tests__/readiness.test.ts",
+        "sha256": "31f20c5f0d01dafbfc22782759a35dca7c120a0f53271ed68600f9fcf63d7a3c",
+        "bytes": 6303
+      },
+      {
+        "path": "packages/core/__tests__/request-resolver.test.ts",
+        "sha256": "55fd3f8f6ff8dc5d9966c7b47c3bfdfd80f0744bd32fa3b26ec4f03b8f31bd5b",
+        "bytes": 1669
+      },
+      {
+        "path": "packages/core/__tests__/router.test.ts",
+        "sha256": "fbe8ee60b2f9719978757d296eacafd9a73e65a304637402f1bca228175ccec1",
+        "bytes": 7805
+      },
+      {
+        "path": "packages/core/__tests__/routes-loader.test.ts",
+        "sha256": "130839868a67e00f88de88960b61b57230cca074cb1889b8f7c9d856142687dc",
+        "bytes": 1081
+      },
+      {
+        "path": "packages/core/__tests__/test-application.test.ts",
+        "sha256": "a84ff90fb9a46c7fbb86c54ee5db50b321e169e7f30af2ac0084f4f192469bad",
+        "bytes": 10869
+      },
+      {
+        "path": "packages/core/composition/__tests__/admission-network.test.ts",
+        "sha256": "ad244423c51baf037da20401394bd62b50898d347f5994bdbf9e0725e83e6b06",
+        "bytes": 5864
+      },
+      {
+        "path": "packages/core/composition/__tests__/application.composition.test.ts",
+        "sha256": "ceb5f9e24f97d4017aea28e7e8c1e414631068798e37a6c8e5cbda6c0241a4c1",
+        "bytes": 12365
+      },
+      {
+        "path": "packages/core/composition/__tests__/di-budget.test.ts",
+        "sha256": "00973e7577f63880e4d4866e43658230b51317432494710a794cfc43fb8028f8",
+        "bytes": 4297
+      },
+      {
+        "path": "packages/core/composition/__tests__/lifecycle-concurrency.test.ts",
+        "sha256": "9750b37bb8d0af12403700ae59f80b5db751f1b54588fe64350a6c1d14ff3b5e",
+        "bytes": 13356
+      },
+      {
+        "path": "packages/core/composition/__tests__/module-registry.test.ts",
+        "sha256": "80da934bbf807b20c33eb0b20c6f05adf2be986071611b1b5f2920c768ff703a",
+        "bytes": 1793
+      },
+      {
+        "path": "packages/core/composition/__tests__/startup-budget.test.ts",
+        "sha256": "0650f0049ab7284dc29d8513c8add41c77aa55a7758aad9d67db9967e1094c72",
+        "bytes": 16561
+      },
+      {
+        "path": "packages/core/composition/application.composition.ts",
+        "sha256": "0c0cff74247b4157d65c65537bfc41c1145d54f282e7378afd14b70e62d2580f",
+        "bytes": 10806
+      },
+      {
+        "path": "packages/core/composition/module-registry.ts",
+        "sha256": "d7abd3310d6e8c5f1fd0a2a848e8fa01685eaa1882d75e2dbba1d527c8788ba6",
+        "bytes": 926
+      },
+      {
+        "path": "packages/core/composition/types/index.ts",
+        "sha256": "a2e98ff3cf161c8aa1d1fa0a84718ad39b9a5bdfcb4c59ffacb4347c7f41f7f2",
+        "bytes": 1286
+      },
+      {
+        "path": "packages/core/DI/__tests__/application-container.test.ts",
+        "sha256": "9fe79673e474857f36fbb734534ec17c663a95e76320bcaea2132f42981c2b25",
+        "bytes": 2280
+      },
+      {
+        "path": "packages/core/DI/__tests__/container-concurrency.test.ts",
+        "sha256": "c5c3b92f6afd6c4e8d48733c27673da97a4c6eb93e97257e74f5c6f24e0f91ce",
+        "bytes": 12672
+      },
+      {
+        "path": "packages/core/DI/__tests__/container-deadline.test.ts",
+        "sha256": "a11b9f35d668e578f7d1cc3daa89df98b10f2803807ffb95569ecf06430c7f07",
+        "bytes": 11790
+      },
+      {
+        "path": "packages/core/DI/__tests__/container.test.ts",
+        "sha256": "9582692b257d3f78ad278fe572fd8d8897c6f04a2bf32c1cba762d1bd7c6787c",
+        "bytes": 23040
+      },
+      {
+        "path": "packages/core/DI/application-container.ts",
+        "sha256": "f3830a974093029ba6e2f31a1aa084ab9190aae303548342ec1ef329e5f003fa",
+        "bytes": 4526
+      },
+      {
+        "path": "packages/core/DI/container.ts",
+        "sha256": "5b811c0a3eac3257c09d71ebea7fa26e5c317adc78107589270a98bf07862375",
+        "bytes": 9298
+      },
+      {
+        "path": "packages/core/eslint.config.ts",
+        "sha256": "88e5033e980f503ebe57706184dc95e631bd477d9ebd2bb9448ba935b196faf0",
+        "bytes": 2443
+      },
+      {
+        "path": "packages/core/http/__tests__/http-error.interceptor.test.ts",
+        "sha256": "75ac0e6d641dfb0d6585bd5ab838b0b977f7c767dcd0d591a81a71d47dd2ea53",
+        "bytes": 10246
+      },
+      {
+        "path": "packages/core/http/__tests__/http.exception.test.ts",
+        "sha256": "b0eaf545cf0a5dbfabc43f95e6f10ae094e4392f9645ca6c361f9817a0c4e6dc",
+        "bytes": 235
+      },
+      {
+        "path": "packages/core/http/__tests__/response-work.test.ts",
+        "sha256": "8a3b3cf85637360e8bd6f4ebd1c35eeed46f73fc14729c9df14aab7ee1a3f4d5",
+        "bytes": 2420
+      },
+      {
+        "path": "packages/core/http/http-error.interceptor.ts",
+        "sha256": "eec6ef866f00b8ec976f0ed3cf4cc778c7528ae5d052df74a2283e092486c98a",
+        "bytes": 4239
+      },
+      {
+        "path": "packages/core/http/http.exception.ts",
+        "sha256": "eb5677e0cd8a509b18c5eaabfdcd4360e93dc3e00dd8b26aa94e259f723be735",
+        "bytes": 5185
+      },
+      {
+        "path": "packages/core/http/request-resolver.ts",
+        "sha256": "eb873bb416dcd7ef26710ac2aef52936928eeb558e81e65999be815f3c22e585",
+        "bytes": 903
+      },
+      {
+        "path": "packages/core/http/response-work.ts",
+        "sha256": "1802ba32db26cbeed8ca8a60106e409db35e9c3be3fb7bfa2d6077a9e2e5641f",
+        "bytes": 1451
+      },
+      {
+        "path": "packages/core/index.ts",
+        "sha256": "2cddf79db625398a7fd045f5c3c80c9f210a9e826b92c275b3e364408426e49f",
+        "bytes": 2499
+      },
+      {
+        "path": "packages/core/integration-tests/application-drain.integration.test.ts",
+        "sha256": "bea3bb85a07248bd6c5f8c0ae3cf4479d8b976c52787a127568a657194559f71",
+        "bytes": 5201
+      },
+      {
+        "path": "packages/core/integration-tests/fixtures/signal-traffic.ts",
+        "sha256": "93f2a926f7a11b68a44afaca9bada01badf6fcff1b873570daabfd4d9eb65eb1",
+        "bytes": 3819
+      },
+      {
+        "path": "packages/core/integration-tests/logs.integration.test.ts",
+        "sha256": "fd43ef7760aed665652d9d1b930a8a9b214240df66cde379522ad0afa92d879e",
+        "bytes": 6962
+      },
+      {
+        "path": "packages/core/integration-tests/package-autonomy.integration.test.ts",
+        "sha256": "e782fbdbd5224ceb93d179d658d874526897504a2f5279ae188c8b96f324b070",
+        "bytes": 2562
+      },
+      {
+        "path": "packages/core/integration-tests/readiness.integration.test.ts",
+        "sha256": "47f72d10ea4ca012c1ccd5bfb591aed082c4a07f34128657f070eec2966d48db",
+        "bytes": 6141
+      },
+      {
+        "path": "packages/core/integration-tests/server-drain.integration.test.ts",
+        "sha256": "f09bce0c32ba33d01a3e08e2c87da785f6866c15a81edde830f28827b02fe7d2",
+        "bytes": 16138
+      },
+      {
+        "path": "packages/core/integration-tests/server-lifecycle.integration.test.ts",
+        "sha256": "1d5c0e55948d39ab894c60d2696bac25a53a7109deb42a33983c9d9b429e67cf",
+        "bytes": 3216
+      },
+      {
+        "path": "packages/core/integration-tests/signal-traffic.integration.test.ts",
+        "sha256": "995359992f16f5a949f97cefc4c20fc6789643284ed5f9b027d2ffd9808bfd4e",
+        "bytes": 6074
+      },
+      {
+        "path": "packages/core/kernel.ts",
+        "sha256": "ebdc6f53750498f3b111db81530a82a6e3f346559abaaaac088110ca6f350532",
+        "bytes": 15073
+      },
+      {
+        "path": "packages/core/modules/__tests__/composite-application-module.test.ts",
+        "sha256": "c3517167189fc8dab5e08a4106b35676b45f7fa5486eee0052b23558b48eb108",
+        "bytes": 4025
+      },
+      {
+        "path": "packages/core/modules/__tests__/lifecycle-deadline.test.ts",
+        "sha256": "c28c7979b8eccd79cd4ebbf530ce42f462a51e5cb2f406f9ad939e0a44864372",
+        "bytes": 7357
+      },
+      {
+        "path": "packages/core/modules/application-module.ts",
+        "sha256": "aeca9ede24226fc382792061b4922fe8277d18fc7f947dd437f6805106e2f172",
+        "bytes": 288
+      },
+      {
+        "path": "packages/core/modules/composite-application-module.ts",
+        "sha256": "a314e6a11f89e24e61db0c6eb9eb0649bfa7f18525d19e0a65ad45fd4f34f858",
+        "bytes": 4984
+      },
+      {
+        "path": "packages/core/modules/health-module.ts",
+        "sha256": "92fc8dadffa4d17d29ca023cf5ae8d00d69d591a009b152b57acbc9633d7fee7",
+        "bytes": 1873
+      },
+      {
+        "path": "packages/core/package.json",
+        "sha256": "c9f8c6d3211271db0dc1b59aac7e3a37eabdb3949bd29bcd94b04ef9282ff4f6",
+        "bytes": 1808
+      },
+      {
+        "path": "packages/core/resources/lifecycle.ts",
+        "sha256": "aa4504dd8eab12980a8d8d5429ae84af1afe769f1144a6fe9d1d3f3b7d4b8bc5",
+        "bytes": 359
+      },
+      {
+        "path": "packages/core/router/definitions.ts",
+        "sha256": "f4766db30e29be4330b6a0b808cf6eeb7207bb8cd4039cecec09e1b06d341216",
+        "bytes": 1799
+      },
+      {
+        "path": "packages/core/router/router.ts",
+        "sha256": "91bc8e6477f714cf2bd47fba23968a629f0fba7034ffe7aff91a2584484120b5",
+        "bytes": 9196
+      },
+      {
+        "path": "packages/core/router/routes-loader.ts",
+        "sha256": "3ae67d9492ea96647d1be9342bf87f59bfa4d748df14b342afb5a18705583e84",
+        "bytes": 8855
+      },
+      {
+        "path": "packages/core/scripts/characterize-performance.ts",
+        "sha256": "f2263f1077bdb1d15bfec8e36fa972fe7c7a22ddb79f214cd5aea8768f867bfe",
+        "bytes": 15716
+      },
+      {
+        "path": "packages/core/scripts/compact-performance-evidence.ts",
+        "sha256": "553ddab2781cd5d4795a71cdf21719f017fb352daaf45d487da567fc699947ef",
+        "bytes": 2903
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-config.json",
+        "sha256": "188683c76febeea383749d42671f855e67a14e1e978797e3967b110b8733bbb5",
+        "bytes": 3018
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-driver.ts",
+        "sha256": "f1821393064d37e90f3236f16ed8aced462b9620d19ee8a117b45a6a25efd0e9",
+        "bytes": 11764
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-metrics.ts",
+        "sha256": "7ae8f7842f814f3b29b611f2cb0346c4b0e69cc996586df779d7b328e06c5a43",
+        "bytes": 5919
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-server.ts",
+        "sha256": "3268706c1e4ad182d4e8db92a04d73695798111a13ec103d4ef3d2bbd4ad01bd",
+        "bytes": 3374
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation.test.ts",
+        "sha256": "f8d46ec843fa12ef348c0c07f9314b97edc498abe4f9afb78ee645369f8e41a1",
+        "bytes": 4861
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation.ts",
+        "sha256": "149c6e97e70fc0038aefb641f6feb8aaa66c2937fbe472e2ab55091187cc342e",
+        "bytes": 8648
+      },
+      {
+        "path": "packages/core/scripts/performance-evidence.test.ts",
+        "sha256": "590a8b252711e6517600639b2e6176d8b0788423049cd38df48894ab80ccae6a",
+        "bytes": 3664
+      },
+      {
+        "path": "packages/core/scripts/performance-evidence.ts",
+        "sha256": "22fdf220a3abe9d6f067900f91b86a5dc855d478eb15ec3f6f5cff6869b6f26b",
+        "bytes": 5920
+      },
+      {
+        "path": "packages/core/scripts/performance-helpers.test.ts",
+        "sha256": "89d9cbb224c7687ad279b7655ef01b2f948113c99f9fdb63de919b4249df45c6",
+        "bytes": 3789
+      },
+      {
+        "path": "packages/core/scripts/performance-helpers.ts",
+        "sha256": "e0189909b175627cf0fc493a52e6aefb06f9e4285c3973979ae79d24d86d5540",
+        "bytes": 3283
+      },
+      {
+        "path": "packages/core/scripts/performance-log-summary.test.ts",
+        "sha256": "e6da456e39dcf05691e3fae87f1bdc9f96e12d16985c3c5604be0375908b9594",
+        "bytes": 1673
+      },
+      {
+        "path": "packages/core/scripts/performance-log-summary.ts",
+        "sha256": "56745cdbf05c3c81bb021db697d2422184a37844682afc51176bc2fc43baa437",
+        "bytes": 3220
+      },
+      {
+        "path": "packages/core/scripts/performance-routes.json",
+        "sha256": "2cf9b8a696138c84b9e4c90ba30ba5d32e9eacf5f3031de18a4b1c19ccb2ee47",
+        "bytes": 316
+      },
+      {
+        "path": "packages/core/scripts/performance-server.ts",
+        "sha256": "d1a923353aae35a45b8416879f84f68e1161bf22de248b86d7c5c20ac9354944",
+        "bytes": 2624
+      },
+      {
+        "path": "packages/core/scripts/redis-qualification-cleanup.test.ts",
+        "sha256": "89fb087900328d2d9e5bedbb7f3470a5ddf2cad6eaea180417d42584bf906368",
+        "bytes": 4460
+      },
+      {
+        "path": "packages/core/scripts/redis-qualification-cleanup.ts",
+        "sha256": "fb0caf9f4a74645472acca39339f148caad9c8394f853a23708aaea52a49e31d",
+        "bytes": 3209
+      },
+      {
+        "path": "packages/core/scripts/verify-package.ts",
+        "sha256": "23adc87113c251e0116628f7e6ab9a8480afecab6a80c81a2682472a92d6e716",
+        "bytes": 12162
+      },
+      {
+        "path": "packages/core/scripts/verify-redis-readiness.ts",
+        "sha256": "06a11df045546a08a1192f72104810490ece92e668ba603e100482948f148f90",
+        "bytes": 15496
+      },
+      {
+        "path": "packages/core/services/config.service.ts",
+        "sha256": "8c77ae301f3bb00bd7123dd482e960073444e42010df0def6b94165abc340b8c",
+        "bytes": 2204
+      },
+      {
+        "path": "packages/core/services/deadline.ts",
+        "sha256": "1ece527813271f83ba3705c624c014cbe5f4703935c424eab3e3bdb1d27d47bf",
+        "bytes": 532
+      },
+      {
+        "path": "packages/core/services/logger/in-memory-logger.adapter.ts",
+        "sha256": "4ade06e52256879911f1ba759d5aef5d0e99138dc453d91eeabc783ab978ae0d",
+        "bytes": 1823
+      },
+      {
+        "path": "packages/core/services/logger/index.ts",
+        "sha256": "73f3dd840fd9e66ffa8671360d52eb548252ac37f4bb35832f10240bab2307bb",
+        "bytes": 340
+      },
+      {
+        "path": "packages/core/services/logger/logger.adapter.ts",
+        "sha256": "1729dba727e0fd3cf6ba58d5a2cfbd2346b5924faa13d4b645a865ae143ba5c7",
+        "bytes": 4606
+      },
+      {
+        "path": "packages/core/services/logger/logger.contract.ts",
+        "sha256": "720ecc8808528c4b7178cfab6335800793a319a2f8f018123496e430bb302f24",
+        "bytes": 562
+      },
+      {
+        "path": "packages/core/services/logger/logger.factory.ts",
+        "sha256": "7603f5918b1a549c3e42a09539385f4b7f387ddd52843fc09fd1574fa00a9edf",
+        "bytes": 966
+      },
+      {
+        "path": "packages/core/services/logger/logger.ts",
+        "sha256": "d2b5f437db7709976ca0a2764b1b6bae8a11b0e422bae5d88efa23e77d7715d4",
+        "bytes": 1916
+      },
+      {
+        "path": "packages/core/services/metrics.ts",
+        "sha256": "77136adaf70b1b11cc835801fdf8ff802118eb852aa406567ef91b1566739e52",
+        "bytes": 3093
+      },
+      {
+        "path": "packages/core/services/production-environment.ts",
+        "sha256": "2d109a8e23ab759bf63303424df5ac2c033718186d311c6139e8365694f9b566",
+        "bytes": 2512
+      },
+      {
+        "path": "packages/core/services/readiness.ts",
+        "sha256": "49401d94bd20bc203c570cbc3821181e8200e4d11510464ca26dba0e81055d4f",
+        "bytes": 3125
+      },
+      {
+        "path": "packages/core/services/startup-diagnostic.ts",
+        "sha256": "e7a71d8029a60a38d45cb1736112462b306c0b6583388c7557b7ce295827534a",
+        "bytes": 1930
+      },
+      {
+        "path": "packages/core/testing/test-application.ts",
+        "sha256": "bd282c50b18a598f7d9ea0231bde296e8af34dbd2456d42636e7688096cfde2f",
+        "bytes": 4887
+      },
+      {
+        "path": "packages/core/tsconfig.json",
+        "sha256": "9ceceee3c891d873b7db3125b12442d64e2b41de570971b4633bed2a44089bdb",
+        "bytes": 387
+      },
+      {
+        "path": "vitest.config.ts",
+        "sha256": "015021efb9b2f07a914df80ec242e42985cacb1a6892f9c80fbb9f96351171d4",
+        "bytes": 1549
+      }
+    ],
+    "head": "037b4f93017282669fef7dc8280b4b5c7d2b9828",
+    "status": " M README.md\n M docs/contrats-framework.md\n M docs/evaluation-marche.md\n M docs/production.md\n M docs/suivi.md\n M packages/core/README.md\n M packages/core/__tests__/logger.test.ts\n M packages/core/scripts/verify-package.ts\n M packages/core/services/logger/logger.adapter.ts\n?? docs/evidence/obs-02-packed-logs-2026-10-07-r2.json\n?? docs/evidence/obs-02-packed-logs-2026-10-07.json\n?? docs/evidence/perf-01-local-characterization-2026-10-07-r2.json\n?? docs/evidence/perf-01-local-characterization-2026-10-07-r2.raw.json.gz\n?? docs/evidence/perf-01-local-characterization-2026-10-07.json\n?? docs/evidence/perf-01-local-characterization-2026-10-07.raw.json.gz\n?? docs/evidence/perf-01-local-confirmation-2026-10-07.json\n?? docs/evidence/perf-01-local-confirmation-2026-10-07.raw.json.gz\n?? packages/core/scripts/characterize-performance.ts\n?? packages/core/scripts/compact-performance-evidence.ts\n?? packages/core/scripts/log-consumer.ts.txt\n?? packages/core/scripts/performance-confirmation-config.freeze.json\n?? packages/core/scripts/performance-confirmation-config.json\n?? packages/core/scripts/performance-confirmation-driver.ts\n?? packages/core/scripts/performance-confirmation-metrics.ts\n?? packages/core/scripts/performance-confirmation-server.ts\n?? packages/core/scripts/performance-confirmation.test.ts\n?? packages/core/scripts/performance-confirmation.ts\n?? packages/core/scripts/performance-evidence.test.ts\n?? packages/core/scripts/performance-evidence.ts\n?? packages/core/scripts/performance-helpers.test.ts\n?? packages/core/scripts/performance-helpers.ts\n?? packages/core/scripts/performance-log-summary.test.ts\n?? packages/core/scripts/performance-log-summary.ts\n?? packages/core/scripts/performance-routes.json\n?? packages/core/scripts/performance-server.ts\n"
+  },
+  "failure": null,
+  "watchdog": false,
+  "rawRecordCount": 83450,
+  "children": [
+    {
+      "trial": 1,
+      "pid": 32054,
+      "exitCode": 0,
+      "term": 0,
+      "kill": 0,
+      "reaped": true,
+      "stdout": "{\"trial\":1,\"decision\":\"pass\",\"signalMs\":35000.567833,\"recovered\":{\"startMs\":35113.216583,\"endMs\":35365.298,\"elapsedFromSignalMs\":364.73016700000153,\"ready\":6,\"work\":103,\"generation\":\"trial-1-replacement\"},\"memory\":{\"generation\":\"trial-1-replacement\",\"baselineCount\":20,\"idleCount\":8,\"baselineMedian\":57180160,\"idleMedian\":55443456,\"growthBytes\":-1736704},\"failed\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "trial": 2,
+      "pid": 32100,
+      "exitCode": 0,
+      "term": 0,
+      "kill": 0,
+      "reaped": true,
+      "stdout": "{\"trial\":2,\"decision\":\"pass\",\"signalMs\":35000.526208999996,\"recovered\":{\"startMs\":35121.004042,\"endMs\":35373.422042,\"elapsedFromSignalMs\":372.8958330000023,\"ready\":5,\"work\":104,\"generation\":\"trial-2-replacement\"},\"memory\":{\"generation\":\"trial-2-replacement\",\"baselineCount\":20,\"idleCount\":8,\"baselineMedian\":56885248,\"idleMedian\":50151424,\"growthBytes\":-6733824},\"failed\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "trial": 3,
+      "pid": 32122,
+      "exitCode": 0,
+      "term": 0,
+      "kill": 0,
+      "reaped": true,
+      "stdout": "{\"trial\":3,\"decision\":\"pass\",\"signalMs\":35000.657875,\"recovered\":{\"startMs\":35123.515916,\"endMs\":35375.737666,\"elapsedFromSignalMs\":375.07979100000375,\"ready\":6,\"work\":103,\"generation\":\"trial-3-replacement\"},\"memory\":{\"generation\":\"trial-3-replacement\",\"baselineCount\":20,\"idleCount\":8,\"baselineMedian\":56885248,\"idleMedian\":56983552,\"growthBytes\":98304},\"failed\":[]}\n",
+      "stderr": ""
+    }
+  ],
+  "trials": [
+    {
+      "trial": 1,
+      "driverPid": 32054,
+      "port": 55712,
+      "config": {
+        "schema": "perf01-local-confirmation-config-v1",
+        "label": "perf-01-local-confirmation-2026-10-07",
+        "scope": "Local source plus synthetic dependency only; scenario-local budgets, not business SLO, packed/Redis qualification or production acceptance",
+        "signals": [
+          "SIGTERM",
+          "SIGINT",
+          "SIGTERM"
+        ],
+        "server": {
+          "host": "127.0.0.1",
+          "endpoint": "/work",
+          "admissionCap": 32,
+          "healthyDelayMs": 2,
+          "callerBudgetMs": 20,
+          "shutdownTimeoutMs": 1000,
+          "bodyLimitBytes": 2048,
+          "requestBytes": 1024,
+          "successBodyBytes": 1024,
+          "healthProbeCacheMs": 0,
+          "logging": "safe Pino synchronous parsed counting/discard sink"
+        },
+        "phases": [
+          {
+            "name": "warmup",
+            "durationMs": 5000,
+            "rate": 400
+          },
+          {
+            "name": "nominal",
+            "durationMs": 30000,
+            "rate": 400
+          },
+          {
+            "name": "restart-fault",
+            "durationMs": 10000,
+            "rate": 400
+          },
+          {
+            "name": "restored",
+            "durationMs": 20000,
+            "rate": 400
+          },
+          {
+            "name": "idle",
+            "durationMs": 10000,
+            "rate": 0
+          }
+        ],
+        "totalOfferWindowMs": 225000,
+        "watchdogMs": 300000,
+        "driverTrialTimeoutMs": 90000,
+        "clientCap": 8,
+        "requestTimeoutMs": 1000,
+        "telemetryTimeoutMs": 500,
+        "samplingMs": 250,
+        "readinessSamplingMs": 50,
+        "startupTimeoutMs": 5000,
+        "childDrainTimeoutMs": 2000,
+        "childKillReapTimeoutMs": 2000,
+        "restartWindowMs": 2000,
+        "sustainedRecoveryMs": 250,
+        "sustainedReadinessMinimum": 3,
+        "sustainedValidatedMinimum": 20,
+        "baselineHealthyMs": 5000,
+        "finalIdleMs": 2000,
+        "minimumMemorySamples": 6,
+        "healthySuccessFraction": 1,
+        "healthyDrops": 0,
+        "unexpectedFailures": 0,
+        "healthyP95Ms": 20,
+        "healthyP99Ms": 50,
+        "sampledRSSBytes": 134217728,
+        "idleGrowthBytes": 33554432,
+        "rawMax": 32,
+        "finalIdleRaw": 0,
+        "finalIdleHandlers": 0,
+        "logParseFailures": 0,
+        "logUnexpected": 0,
+        "driverLatenessP99Ms": 10,
+        "driverLatenessMaxMs": 100,
+        "driverCPUPercentOneCore": 80,
+        "maximumRawRecords": 200000,
+        "expectedRestartStatuses": [
+          0,
+          503
+        ],
+        "pacing": "Half-open absolute arrivals i*1000/rate; every offer retained, no queue/retry; capOverflow and overdueAtPhaseEnd separate; telemetry and restart tasks never awaited by pacing",
+        "expectedRestartFailureRule": "Only transport status 0 or HTTP 503 with empty body, launched at/after signal and completed strictly before signal+2000ms; HTTP 500, bad payload and failures completed at/after deadline always unexpected",
+        "successValidation": "HTTP 200 and exact x.repeat(1024) payload with known generation and matching pid; success latency includes full body consumption",
+        "recoveryRule": "From signal to end of a 250ms sustained interval of replacement-only readiness and validated workload responses; at least 3 readiness and 20 validated work completions, no failed or old-generation observations; endpoint traffic uninterrupted during drain/exit/spawn",
+        "memoryRule": "Per-generation RSS samples; replacement first 5s healthy after measured sustained recovery baseline median versus final 2s idle median; missing/insufficient baseline inconclusive",
+        "cleanupRule": "TERM then KILL if bounded drain expires, always reap; restart old process must drain exit 0 without KILL"
+      },
+      "signal": "SIGTERM",
+      "signalMs": 35000.567833,
+      "replacementSpawnMs": 35008.185124999996,
+      "recovered": {
+        "startMs": 35113.216583,
+        "endMs": 35365.298,
+        "elapsedFromSignalMs": 364.73016700000153,
+        "ready": 6,
+        "work": 103,
+        "generation": "trial-1-replacement"
+      },
+      "memory": {
+        "generation": "trial-1-replacement",
+        "baselineCount": 20,
+        "idleCount": 8,
+        "baselineMedian": 57180160,
+        "idleMedian": 55443456,
+        "growthBytes": -1736704
+      },
+      "phases": [
+        {
+          "name": "warmup",
+          "durationMs": 5000,
+          "rate": 400,
+          "startMs": 0,
+          "endMs": 5000,
+          "offerLoopEndMs": 5001.102916000001,
+          "cpu": {
+            "startAt": 62.819041,
+            "endAt": 5063.629625,
+            "startCPU": {
+              "user": 8487,
+              "system": 5573
+            },
+            "endCPU": {
+              "user": 194432,
+              "system": 245758
+            },
+            "user": 185945,
+            "system": 240185,
+            "percentOneCore": 8.521218567313767
+          },
+          "accounting": {
+            "offered": 2000,
+            "launched": 2000,
+            "completed": 2000,
+            "success": 2000,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.147624999999607,
+            "p99Ms": 3.357250000000022,
+            "latenessP99Ms": 1.2322500000000218,
+            "latenessMaxMs": 1.7532909999999902
+          },
+          "gates": [
+            {
+              "name": "warmup.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "warmup.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "warmup.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.521218567313767
+            },
+            {
+              "name": "warmup.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.2322500000000218
+            },
+            {
+              "name": "warmup.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 1.7532909999999902
+            },
+            {
+              "name": "warmup.successFraction",
+              "status": "pass",
+              "limit": 1,
+              "actual": 1
+            },
+            {
+              "name": "warmup.p95Ms",
+              "status": "pass",
+              "limit": 20,
+              "actual": 3.147624999999607
+            },
+            {
+              "name": "warmup.p99Ms",
+              "status": "pass",
+              "limit": 50,
+              "actual": 3.357250000000022
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "nominal",
+          "durationMs": 30000,
+          "rate": 400,
+          "startMs": 5000,
+          "endMs": 35000,
+          "offerLoopEndMs": 35001.37175,
+          "cpu": {
+            "startAt": 5066.414375,
+            "endAt": 35063.918958,
+            "startCPU": {
+              "user": 194510,
+              "system": 246004
+            },
+            "endCPU": {
+              "user": 1265545,
+              "system": 1645314
+            },
+            "user": 1071035,
+            "system": 1399310,
+            "percentOneCore": 8.235168339302392
+          },
+          "accounting": {
+            "offered": 12000,
+            "launched": 12000,
+            "completed": 12000,
+            "success": 12000,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.0690409999988333,
+            "p99Ms": 3.326708000000508,
+            "latenessP99Ms": 1.4192499999990105,
+            "latenessMaxMs": 9.33062499999869
+          },
+          "gates": [
+            {
+              "name": "nominal.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "nominal.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "nominal.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.235168339302392
+            },
+            {
+              "name": "nominal.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.4192499999990105
+            },
+            {
+              "name": "nominal.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 9.33062499999869
+            },
+            {
+              "name": "nominal.successFraction",
+              "status": "pass",
+              "limit": 1,
+              "actual": 1
+            },
+            {
+              "name": "nominal.p95Ms",
+              "status": "pass",
+              "limit": 20,
+              "actual": 3.0690409999988333
+            },
+            {
+              "name": "nominal.p99Ms",
+              "status": "pass",
+              "limit": 50,
+              "actual": 3.326708000000508
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "restart-fault",
+          "durationMs": 10000,
+          "rate": 400,
+          "startMs": 35000,
+          "endMs": 45000,
+          "offerLoopEndMs": 45000.618958,
+          "cpu": {
+            "startAt": 35064.009291,
+            "endAt": 45063.197333,
+            "startCPU": {
+              "user": 1265594,
+              "system": 1645345
+            },
+            "endCPU": {
+              "user": 1624773,
+              "system": 2117353
+            },
+            "user": 359179,
+            "system": 472008,
+            "percentOneCore": 8.312544943736748
+          },
+          "accounting": {
+            "offered": 4000,
+            "launched": 4000,
+            "completed": 4000,
+            "success": 3957,
+            "expectedRestartFailures": 43,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.1027499999981956,
+            "p99Ms": 3.2876669999968726,
+            "latenessP99Ms": 1.3016659999993863,
+            "latenessMaxMs": 2.6008329999967827
+          },
+          "gates": [
+            {
+              "name": "restart-fault.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restart-fault.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restart-fault.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.312544943736748
+            },
+            {
+              "name": "restart-fault.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.3016659999993863
+            },
+            {
+              "name": "restart-fault.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 2.6008329999967827
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "restored",
+          "durationMs": 20000,
+          "rate": 400,
+          "startMs": 45000,
+          "endMs": 65000,
+          "offerLoopEndMs": 65001.135375,
+          "cpu": {
+            "startAt": 45063.220166,
+            "endAt": 65063.71475,
+            "startCPU": {
+              "user": 1624787,
+              "system": 2117373
+            },
+            "endCPU": {
+              "user": 2342755,
+              "system": 3040211
+            },
+            "user": 717968,
+            "system": 922838,
+            "percentOneCore": 8.203827125918238
+          },
+          "accounting": {
+            "offered": 8000,
+            "launched": 8000,
+            "completed": 8000,
+            "success": 8000,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.1520000000018626,
+            "p99Ms": 4.090625000004366,
+            "latenessP99Ms": 1.358790999998746,
+            "latenessMaxMs": 8.189540999999736
+          },
+          "gates": [
+            {
+              "name": "restored.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restored.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restored.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.203827125918238
+            },
+            {
+              "name": "restored.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.358790999998746
+            },
+            {
+              "name": "restored.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 8.189540999999736
+            },
+            {
+              "name": "restored.successFraction",
+              "status": "pass",
+              "limit": 1,
+              "actual": 1
+            },
+            {
+              "name": "restored.p95Ms",
+              "status": "pass",
+              "limit": 20,
+              "actual": 3.1520000000018626
+            },
+            {
+              "name": "restored.p99Ms",
+              "status": "pass",
+              "limit": 50,
+              "actual": 4.090625000004366
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "idle",
+          "durationMs": 10000,
+          "rate": 0,
+          "startMs": 65000,
+          "endMs": 75000,
+          "offerLoopEndMs": 75001.04212499999,
+          "cpu": {
+            "startAt": 65063.735541,
+            "endAt": 75063.618416,
+            "startCPU": {
+              "user": 2342765,
+              "system": 3040219
+            },
+            "endCPU": {
+              "user": 2466466,
+              "system": 3158445
+            },
+            "user": 123701,
+            "system": 118226,
+            "percentOneCore": 2.419298336031762
+          },
+          "accounting": {
+            "offered": 0,
+            "launched": 0,
+            "completed": 0,
+            "success": 0,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": null,
+            "p99Ms": null,
+            "latenessP99Ms": null,
+            "latenessMaxMs": null
+          },
+          "gates": [
+            {
+              "name": "idle.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "idle.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "idle.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 2.419298336031762
+            }
+          ],
+          "completedInTail": 0
+        }
+      ],
+      "gates": [
+        {
+          "name": "warmup.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "warmup.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "warmup.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.521218567313767
+        },
+        {
+          "name": "warmup.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.2322500000000218
+        },
+        {
+          "name": "warmup.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 1.7532909999999902
+        },
+        {
+          "name": "warmup.successFraction",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "warmup.p95Ms",
+          "status": "pass",
+          "limit": 20,
+          "actual": 3.147624999999607
+        },
+        {
+          "name": "warmup.p99Ms",
+          "status": "pass",
+          "limit": 50,
+          "actual": 3.357250000000022
+        },
+        {
+          "name": "nominal.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "nominal.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "nominal.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.235168339302392
+        },
+        {
+          "name": "nominal.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.4192499999990105
+        },
+        {
+          "name": "nominal.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 9.33062499999869
+        },
+        {
+          "name": "nominal.successFraction",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "nominal.p95Ms",
+          "status": "pass",
+          "limit": 20,
+          "actual": 3.0690409999988333
+        },
+        {
+          "name": "nominal.p99Ms",
+          "status": "pass",
+          "limit": 50,
+          "actual": 3.326708000000508
+        },
+        {
+          "name": "restart-fault.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restart-fault.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restart-fault.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.312544943736748
+        },
+        {
+          "name": "restart-fault.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.3016659999993863
+        },
+        {
+          "name": "restart-fault.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 2.6008329999967827
+        },
+        {
+          "name": "restored.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restored.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restored.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.203827125918238
+        },
+        {
+          "name": "restored.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.358790999998746
+        },
+        {
+          "name": "restored.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 8.189540999999736
+        },
+        {
+          "name": "restored.successFraction",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "restored.p95Ms",
+          "status": "pass",
+          "limit": 20,
+          "actual": 3.1520000000018626
+        },
+        {
+          "name": "restored.p99Ms",
+          "status": "pass",
+          "limit": 50,
+          "actual": 4.090625000004366
+        },
+        {
+          "name": "idle.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "idle.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "idle.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 2.419298336031762
+        },
+        {
+          "name": "trial-1-old.exitCode",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-1-old.sigkill",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-1-old.reaped",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "trial-1-old.logsParseFailures",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-1-old.logsUnexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-1-replacement.exitCode",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-1-replacement.sigkill",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-1-replacement.reaped",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "trial-1-replacement.logsParseFailures",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-1-replacement.logsUnexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "readiness.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "telemetry.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "responses.staleAfterRestartDeadline",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restart.sustainedRecoveryMs",
+          "status": "pass",
+          "limit": 2000,
+          "actual": 364.73016700000153
+        },
+        {
+          "name": "memory.sampledRSSBytes",
+          "status": "pass",
+          "limit": 134217728,
+          "actual": 65699840
+        },
+        {
+          "name": "memory.idleGrowthBytes",
+          "status": "pass",
+          "limit": 33554432,
+          "actual": -1736704
+        },
+        {
+          "name": "resources.rawMax",
+          "status": "pass",
+          "limit": 32,
+          "actual": 8
+        },
+        {
+          "name": "finalIdle.raw",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "finalIdle.handlers",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial.phaseCount",
+          "status": "pass",
+          "limit": 5,
+          "actual": 5
+        },
+        {
+          "name": "trial.failure",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial.serverGenerations",
+          "status": "pass",
+          "limit": 2,
+          "actual": 2
+        }
+      ],
+      "decision": "pass",
+      "failure": null,
+      "outputs": [
+        {
+          "generation": "trial-1-old",
+          "pid": 32055,
+          "exitCode": 0,
+          "sigterm": 1,
+          "sigkill": 0,
+          "reaped": true,
+          "stdout": "{\"started\":true,\"pid\":32055,\"generation\":\"trial-1-old\"}\n{\"stopped\":true,\"signal\":\"SIGTERM\",\"generation\":\"trial-1-old\",\"pid\":32055,\"at\":35053.451,\"cpu\":{\"user\":3061018,\"system\":1509976},\"rss\":56246272,\"activeHTTP\":0,\"handlerActive\":0,\"handlerMax\":8,\"rawDependency\":0,\"rawMax\":8,\"logSummary\":{\"rows\":14851,\"bytes\":2003983,\"parsedRows\":14851,\"parseFailures\":0,\"levelCounts\":{\"30\":14851},\"eventCounts\":{\"server_started\":1,\"http_request\":14850},\"unexpectedCount\":0,\"unexpectedRecords\":[],\"diagnosticRecordCap\":16,\"diagnosticRecordsDropped\":0,\"partialCharacters\":0,\"oversizedPartial\":false,\"partialLineCapCharacters\":8192,\"expectedLevelEvents\":[\"30:server_started\",\"30:http_request\",\"40:http_rejected\"],\"scope\":\"Safe Pino parsed counting sink; not collector/disk logging throughput qualification\"},\"mode\":\"healthy\"}\n",
+          "stderr": "",
+          "final": {
+            "stopped": true,
+            "signal": "SIGTERM",
+            "generation": "trial-1-old",
+            "pid": 32055,
+            "at": 35053.451,
+            "cpu": {
+              "user": 3061018,
+              "system": 1509976
+            },
+            "rss": 56246272,
+            "activeHTTP": 0,
+            "handlerActive": 0,
+            "handlerMax": 8,
+            "rawDependency": 0,
+            "rawMax": 8,
+            "logSummary": {
+              "rows": 14851,
+              "bytes": 2003983,
+              "parsedRows": 14851,
+              "parseFailures": 0,
+              "levelCounts": {
+                "30": 14851
+              },
+              "eventCounts": {
+                "server_started": 1,
+                "http_request": 14850
+              },
+              "unexpectedCount": 0,
+              "unexpectedRecords": [],
+              "diagnosticRecordCap": 16,
+              "diagnosticRecordsDropped": 0,
+              "partialCharacters": 0,
+              "oversizedPartial": false,
+              "partialLineCapCharacters": 8192,
+              "expectedLevelEvents": [
+                "30:server_started",
+                "30:http_request",
+                "40:http_rejected"
+              ],
+              "scope": "Safe Pino parsed counting sink; not collector/disk logging throughput qualification"
+            },
+            "mode": "healthy"
+          }
+        },
+        {
+          "generation": "trial-1-replacement",
+          "pid": 32065,
+          "exitCode": 0,
+          "sigterm": 1,
+          "sigkill": 0,
+          "reaped": true,
+          "stdout": "{\"started\":true,\"pid\":32065,\"generation\":\"trial-1-replacement\"}\n{\"stopped\":true,\"signal\":\"SIGTERM\",\"generation\":\"trial-1-replacement\",\"pid\":32065,\"at\":40133.026,\"cpu\":{\"user\":2858487,\"system\":1303706},\"rss\":55492608,\"activeHTTP\":0,\"handlerActive\":0,\"handlerMax\":5,\"rawDependency\":0,\"rawMax\":5,\"logSummary\":{\"rows\":12924,\"bytes\":1743722,\"parsedRows\":12924,\"parseFailures\":0,\"levelCounts\":{\"30\":12924},\"eventCounts\":{\"server_started\":1,\"http_request\":12923},\"unexpectedCount\":0,\"unexpectedRecords\":[],\"diagnosticRecordCap\":16,\"diagnosticRecordsDropped\":0,\"partialCharacters\":0,\"oversizedPartial\":false,\"partialLineCapCharacters\":8192,\"expectedLevelEvents\":[\"30:server_started\",\"30:http_request\",\"40:http_rejected\"],\"scope\":\"Safe Pino parsed counting sink; not collector/disk logging throughput qualification\"},\"mode\":\"healthy\"}\n",
+          "stderr": "",
+          "final": {
+            "stopped": true,
+            "signal": "SIGTERM",
+            "generation": "trial-1-replacement",
+            "pid": 32065,
+            "at": 40133.026,
+            "cpu": {
+              "user": 2858487,
+              "system": 1303706
+            },
+            "rss": 55492608,
+            "activeHTTP": 0,
+            "handlerActive": 0,
+            "handlerMax": 5,
+            "rawDependency": 0,
+            "rawMax": 5,
+            "logSummary": {
+              "rows": 12924,
+              "bytes": 1743722,
+              "parsedRows": 12924,
+              "parseFailures": 0,
+              "levelCounts": {
+                "30": 12924
+              },
+              "eventCounts": {
+                "server_started": 1,
+                "http_request": 12923
+              },
+              "unexpectedCount": 0,
+              "unexpectedRecords": [],
+              "diagnosticRecordCap": 16,
+              "diagnosticRecordsDropped": 0,
+              "partialCharacters": 0,
+              "oversizedPartial": false,
+              "partialLineCapCharacters": 8192,
+              "expectedLevelEvents": [
+                "30:server_started",
+                "30:http_request",
+                "40:http_rejected"
+              ],
+              "scope": "Safe Pino parsed counting sink; not collector/disk logging throughput qualification"
+            },
+            "mode": "healthy"
+          }
+        }
+      ],
+      "elapsedMs": 75221.48779099999,
+      "timeouts": {
+        "requestMs": 1000,
+        "telemetryMs": 500,
+        "driverMs": 90000
+      },
+      "rawCounts": {
+        "arrivals": 26000,
+        "telemetry": 301,
+        "readiness": 1516
+      }
+    },
+    {
+      "trial": 2,
+      "driverPid": 32100,
+      "port": 56091,
+      "config": {
+        "schema": "perf01-local-confirmation-config-v1",
+        "label": "perf-01-local-confirmation-2026-10-07",
+        "scope": "Local source plus synthetic dependency only; scenario-local budgets, not business SLO, packed/Redis qualification or production acceptance",
+        "signals": [
+          "SIGTERM",
+          "SIGINT",
+          "SIGTERM"
+        ],
+        "server": {
+          "host": "127.0.0.1",
+          "endpoint": "/work",
+          "admissionCap": 32,
+          "healthyDelayMs": 2,
+          "callerBudgetMs": 20,
+          "shutdownTimeoutMs": 1000,
+          "bodyLimitBytes": 2048,
+          "requestBytes": 1024,
+          "successBodyBytes": 1024,
+          "healthProbeCacheMs": 0,
+          "logging": "safe Pino synchronous parsed counting/discard sink"
+        },
+        "phases": [
+          {
+            "name": "warmup",
+            "durationMs": 5000,
+            "rate": 400
+          },
+          {
+            "name": "nominal",
+            "durationMs": 30000,
+            "rate": 400
+          },
+          {
+            "name": "restart-fault",
+            "durationMs": 10000,
+            "rate": 400
+          },
+          {
+            "name": "restored",
+            "durationMs": 20000,
+            "rate": 400
+          },
+          {
+            "name": "idle",
+            "durationMs": 10000,
+            "rate": 0
+          }
+        ],
+        "totalOfferWindowMs": 225000,
+        "watchdogMs": 300000,
+        "driverTrialTimeoutMs": 90000,
+        "clientCap": 8,
+        "requestTimeoutMs": 1000,
+        "telemetryTimeoutMs": 500,
+        "samplingMs": 250,
+        "readinessSamplingMs": 50,
+        "startupTimeoutMs": 5000,
+        "childDrainTimeoutMs": 2000,
+        "childKillReapTimeoutMs": 2000,
+        "restartWindowMs": 2000,
+        "sustainedRecoveryMs": 250,
+        "sustainedReadinessMinimum": 3,
+        "sustainedValidatedMinimum": 20,
+        "baselineHealthyMs": 5000,
+        "finalIdleMs": 2000,
+        "minimumMemorySamples": 6,
+        "healthySuccessFraction": 1,
+        "healthyDrops": 0,
+        "unexpectedFailures": 0,
+        "healthyP95Ms": 20,
+        "healthyP99Ms": 50,
+        "sampledRSSBytes": 134217728,
+        "idleGrowthBytes": 33554432,
+        "rawMax": 32,
+        "finalIdleRaw": 0,
+        "finalIdleHandlers": 0,
+        "logParseFailures": 0,
+        "logUnexpected": 0,
+        "driverLatenessP99Ms": 10,
+        "driverLatenessMaxMs": 100,
+        "driverCPUPercentOneCore": 80,
+        "maximumRawRecords": 200000,
+        "expectedRestartStatuses": [
+          0,
+          503
+        ],
+        "pacing": "Half-open absolute arrivals i*1000/rate; every offer retained, no queue/retry; capOverflow and overdueAtPhaseEnd separate; telemetry and restart tasks never awaited by pacing",
+        "expectedRestartFailureRule": "Only transport status 0 or HTTP 503 with empty body, launched at/after signal and completed strictly before signal+2000ms; HTTP 500, bad payload and failures completed at/after deadline always unexpected",
+        "successValidation": "HTTP 200 and exact x.repeat(1024) payload with known generation and matching pid; success latency includes full body consumption",
+        "recoveryRule": "From signal to end of a 250ms sustained interval of replacement-only readiness and validated workload responses; at least 3 readiness and 20 validated work completions, no failed or old-generation observations; endpoint traffic uninterrupted during drain/exit/spawn",
+        "memoryRule": "Per-generation RSS samples; replacement first 5s healthy after measured sustained recovery baseline median versus final 2s idle median; missing/insufficient baseline inconclusive",
+        "cleanupRule": "TERM then KILL if bounded drain expires, always reap; restart old process must drain exit 0 without KILL"
+      },
+      "signal": "SIGINT",
+      "signalMs": 35000.526208999996,
+      "replacementSpawnMs": 35008.302749999995,
+      "recovered": {
+        "startMs": 35121.004042,
+        "endMs": 35373.422042,
+        "elapsedFromSignalMs": 372.8958330000023,
+        "ready": 5,
+        "work": 104,
+        "generation": "trial-2-replacement"
+      },
+      "memory": {
+        "generation": "trial-2-replacement",
+        "baselineCount": 20,
+        "idleCount": 8,
+        "baselineMedian": 56885248,
+        "idleMedian": 50151424,
+        "growthBytes": -6733824
+      },
+      "phases": [
+        {
+          "name": "warmup",
+          "durationMs": 5000,
+          "rate": 400,
+          "startMs": 0,
+          "endMs": 5000,
+          "offerLoopEndMs": 5001.077209,
+          "cpu": {
+            "startAt": 94.864208,
+            "endAt": 5095.638083,
+            "startCPU": {
+              "user": 8280,
+              "system": 6647
+            },
+            "endCPU": {
+              "user": 192887,
+              "system": 248685
+            },
+            "user": 184607,
+            "system": 242038,
+            "percentOneCore": 8.531579524779053
+          },
+          "accounting": {
+            "offered": 2000,
+            "launched": 2000,
+            "completed": 2000,
+            "success": 2000,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.1628749999999854,
+            "p99Ms": 3.553333000000066,
+            "latenessP99Ms": 1.3550000000000182,
+            "latenessMaxMs": 7.401208999999994
+          },
+          "gates": [
+            {
+              "name": "warmup.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "warmup.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "warmup.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.531579524779053
+            },
+            {
+              "name": "warmup.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.3550000000000182
+            },
+            {
+              "name": "warmup.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 7.401208999999994
+            },
+            {
+              "name": "warmup.successFraction",
+              "status": "pass",
+              "limit": 1,
+              "actual": 1
+            },
+            {
+              "name": "warmup.p95Ms",
+              "status": "pass",
+              "limit": 20,
+              "actual": 3.1628749999999854
+            },
+            {
+              "name": "warmup.p99Ms",
+              "status": "pass",
+              "limit": 50,
+              "actual": 3.553333000000066
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "nominal",
+          "durationMs": 30000,
+          "rate": 400,
+          "startMs": 5000,
+          "endMs": 35000,
+          "offerLoopEndMs": 35001.451625,
+          "cpu": {
+            "startAt": 5095.75275,
+            "endAt": 35095.971541,
+            "startCPU": {
+              "user": 192967,
+              "system": 248713
+            },
+            "endCPU": {
+              "user": 1241623,
+              "system": 1639918
+            },
+            "user": 1048656,
+            "system": 1391205,
+            "percentOneCore": 8.132810687140566
+          },
+          "accounting": {
+            "offered": 12000,
+            "launched": 12000,
+            "completed": 12000,
+            "success": 12000,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.1442499999975553,
+            "p99Ms": 3.574083999999857,
+            "latenessP99Ms": 1.3485839999993914,
+            "latenessMaxMs": 9.268083999999362
+          },
+          "gates": [
+            {
+              "name": "nominal.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "nominal.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "nominal.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.132810687140566
+            },
+            {
+              "name": "nominal.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.3485839999993914
+            },
+            {
+              "name": "nominal.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 9.268083999999362
+            },
+            {
+              "name": "nominal.successFraction",
+              "status": "pass",
+              "limit": 1,
+              "actual": 1
+            },
+            {
+              "name": "nominal.p95Ms",
+              "status": "pass",
+              "limit": 20,
+              "actual": 3.1442499999975553
+            },
+            {
+              "name": "nominal.p99Ms",
+              "status": "pass",
+              "limit": 50,
+              "actual": 3.574083999999857
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "restart-fault",
+          "durationMs": 10000,
+          "rate": 400,
+          "startMs": 35000,
+          "endMs": 45000,
+          "offerLoopEndMs": 45001.020833999995,
+          "cpu": {
+            "startAt": 35096.112541,
+            "endAt": 45095.642791,
+            "startCPU": {
+              "user": 1241691,
+              "system": 1639954
+            },
+            "endCPU": {
+              "user": 1669454,
+              "system": 2134442
+            },
+            "user": 427763,
+            "system": 494488,
+            "percentOneCore": 9.222943247759067
+          },
+          "accounting": {
+            "offered": 4000,
+            "launched": 4000,
+            "completed": 4000,
+            "success": 3955,
+            "expectedRestartFailures": 45,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.340082999995502,
+            "p99Ms": 3.7675000000017462,
+            "latenessP99Ms": 1.398084000000381,
+            "latenessMaxMs": 3.115916999995534
+          },
+          "gates": [
+            {
+              "name": "restart-fault.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restart-fault.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restart-fault.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 9.222943247759067
+            },
+            {
+              "name": "restart-fault.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.398084000000381
+            },
+            {
+              "name": "restart-fault.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 3.115916999995534
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "restored",
+          "durationMs": 20000,
+          "rate": 400,
+          "startMs": 45000,
+          "endMs": 65000,
+          "offerLoopEndMs": 65000.687249999995,
+          "cpu": {
+            "startAt": 45095.657875,
+            "endAt": 65095.307291,
+            "startCPU": {
+              "user": 1669462,
+              "system": 2134448
+            },
+            "endCPU": {
+              "user": 2442380,
+              "system": 3106123
+            },
+            "user": 772918,
+            "system": 971675,
+            "percentOneCore": 8.723117909278455
+          },
+          "accounting": {
+            "offered": 8000,
+            "launched": 8000,
+            "completed": 8000,
+            "success": 8000,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.2663749999992433,
+            "p99Ms": 3.6665409999986878,
+            "latenessP99Ms": 1.4047089999949094,
+            "latenessMaxMs": 8.274583999998868
+          },
+          "gates": [
+            {
+              "name": "restored.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restored.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restored.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.723117909278455
+            },
+            {
+              "name": "restored.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.4047089999949094
+            },
+            {
+              "name": "restored.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 8.274583999998868
+            },
+            {
+              "name": "restored.successFraction",
+              "status": "pass",
+              "limit": 1,
+              "actual": 1
+            },
+            {
+              "name": "restored.p95Ms",
+              "status": "pass",
+              "limit": 20,
+              "actual": 3.2663749999992433
+            },
+            {
+              "name": "restored.p99Ms",
+              "status": "pass",
+              "limit": 50,
+              "actual": 3.6665409999986878
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "idle",
+          "durationMs": 10000,
+          "rate": 0,
+          "startMs": 65000,
+          "endMs": 75000,
+          "offerLoopEndMs": 75000.132917,
+          "cpu": {
+            "startAt": 65095.325916,
+            "endAt": 75094.747791,
+            "startCPU": {
+              "user": 2442390,
+              "system": 3106130
+            },
+            "endCPU": {
+              "user": 2569961,
+              "system": 3240741
+            },
+            "user": 127571,
+            "system": 134611,
+            "percentOneCore": 2.621971582732127
+          },
+          "accounting": {
+            "offered": 0,
+            "launched": 0,
+            "completed": 0,
+            "success": 0,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": null,
+            "p99Ms": null,
+            "latenessP99Ms": null,
+            "latenessMaxMs": null
+          },
+          "gates": [
+            {
+              "name": "idle.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "idle.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "idle.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 2.621971582732127
+            }
+          ],
+          "completedInTail": 0
+        }
+      ],
+      "gates": [
+        {
+          "name": "warmup.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "warmup.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "warmup.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.531579524779053
+        },
+        {
+          "name": "warmup.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.3550000000000182
+        },
+        {
+          "name": "warmup.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 7.401208999999994
+        },
+        {
+          "name": "warmup.successFraction",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "warmup.p95Ms",
+          "status": "pass",
+          "limit": 20,
+          "actual": 3.1628749999999854
+        },
+        {
+          "name": "warmup.p99Ms",
+          "status": "pass",
+          "limit": 50,
+          "actual": 3.553333000000066
+        },
+        {
+          "name": "nominal.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "nominal.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "nominal.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.132810687140566
+        },
+        {
+          "name": "nominal.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.3485839999993914
+        },
+        {
+          "name": "nominal.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 9.268083999999362
+        },
+        {
+          "name": "nominal.successFraction",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "nominal.p95Ms",
+          "status": "pass",
+          "limit": 20,
+          "actual": 3.1442499999975553
+        },
+        {
+          "name": "nominal.p99Ms",
+          "status": "pass",
+          "limit": 50,
+          "actual": 3.574083999999857
+        },
+        {
+          "name": "restart-fault.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restart-fault.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restart-fault.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 9.222943247759067
+        },
+        {
+          "name": "restart-fault.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.398084000000381
+        },
+        {
+          "name": "restart-fault.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 3.115916999995534
+        },
+        {
+          "name": "restored.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restored.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restored.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.723117909278455
+        },
+        {
+          "name": "restored.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.4047089999949094
+        },
+        {
+          "name": "restored.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 8.274583999998868
+        },
+        {
+          "name": "restored.successFraction",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "restored.p95Ms",
+          "status": "pass",
+          "limit": 20,
+          "actual": 3.2663749999992433
+        },
+        {
+          "name": "restored.p99Ms",
+          "status": "pass",
+          "limit": 50,
+          "actual": 3.6665409999986878
+        },
+        {
+          "name": "idle.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "idle.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "idle.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 2.621971582732127
+        },
+        {
+          "name": "trial-2-old.exitCode",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-2-old.sigkill",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-2-old.reaped",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "trial-2-old.logsParseFailures",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-2-old.logsUnexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-2-replacement.exitCode",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-2-replacement.sigkill",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-2-replacement.reaped",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "trial-2-replacement.logsParseFailures",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-2-replacement.logsUnexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "readiness.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "telemetry.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "responses.staleAfterRestartDeadline",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restart.sustainedRecoveryMs",
+          "status": "pass",
+          "limit": 2000,
+          "actual": 372.8958330000023
+        },
+        {
+          "name": "memory.sampledRSSBytes",
+          "status": "pass",
+          "limit": 134217728,
+          "actual": 65093632
+        },
+        {
+          "name": "memory.idleGrowthBytes",
+          "status": "pass",
+          "limit": 33554432,
+          "actual": -6733824
+        },
+        {
+          "name": "resources.rawMax",
+          "status": "pass",
+          "limit": 32,
+          "actual": 5
+        },
+        {
+          "name": "finalIdle.raw",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "finalIdle.handlers",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial.phaseCount",
+          "status": "pass",
+          "limit": 5,
+          "actual": 5
+        },
+        {
+          "name": "trial.failure",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial.serverGenerations",
+          "status": "pass",
+          "limit": 2,
+          "actual": 2
+        }
+      ],
+      "decision": "pass",
+      "failure": null,
+      "outputs": [
+        {
+          "generation": "trial-2-old",
+          "pid": 32101,
+          "exitCode": 0,
+          "sigterm": 0,
+          "sigkill": 0,
+          "reaped": true,
+          "stdout": "{\"started\":true,\"pid\":32101,\"generation\":\"trial-2-old\"}\n{\"stopped\":true,\"signal\":\"SIGINT\",\"generation\":\"trial-2-old\",\"pid\":32101,\"at\":35082.6465,\"cpu\":{\"user\":3111291,\"system\":1530810},\"rss\":51986432,\"activeHTTP\":0,\"handlerActive\":0,\"handlerMax\":5,\"rawDependency\":0,\"rawMax\":5,\"logSummary\":{\"rows\":14851,\"bytes\":2003983,\"parsedRows\":14851,\"parseFailures\":0,\"levelCounts\":{\"30\":14851},\"eventCounts\":{\"server_started\":1,\"http_request\":14850},\"unexpectedCount\":0,\"unexpectedRecords\":[],\"diagnosticRecordCap\":16,\"diagnosticRecordsDropped\":0,\"partialCharacters\":0,\"oversizedPartial\":false,\"partialLineCapCharacters\":8192,\"expectedLevelEvents\":[\"30:server_started\",\"30:http_request\",\"40:http_rejected\"],\"scope\":\"Safe Pino parsed counting sink; not collector/disk logging throughput qualification\"},\"mode\":\"healthy\"}\n",
+          "stderr": "",
+          "final": {
+            "stopped": true,
+            "signal": "SIGINT",
+            "generation": "trial-2-old",
+            "pid": 32101,
+            "at": 35082.6465,
+            "cpu": {
+              "user": 3111291,
+              "system": 1530810
+            },
+            "rss": 51986432,
+            "activeHTTP": 0,
+            "handlerActive": 0,
+            "handlerMax": 5,
+            "rawDependency": 0,
+            "rawMax": 5,
+            "logSummary": {
+              "rows": 14851,
+              "bytes": 2003983,
+              "parsedRows": 14851,
+              "parseFailures": 0,
+              "levelCounts": {
+                "30": 14851
+              },
+              "eventCounts": {
+                "server_started": 1,
+                "http_request": 14850
+              },
+              "unexpectedCount": 0,
+              "unexpectedRecords": [],
+              "diagnosticRecordCap": 16,
+              "diagnosticRecordsDropped": 0,
+              "partialCharacters": 0,
+              "oversizedPartial": false,
+              "partialLineCapCharacters": 8192,
+              "expectedLevelEvents": [
+                "30:server_started",
+                "30:http_request",
+                "40:http_rejected"
+              ],
+              "scope": "Safe Pino parsed counting sink; not collector/disk logging throughput qualification"
+            },
+            "mode": "healthy"
+          }
+        },
+        {
+          "generation": "trial-2-replacement",
+          "pid": 32111,
+          "exitCode": 0,
+          "sigterm": 1,
+          "sigkill": 0,
+          "reaped": true,
+          "stdout": "{\"started\":true,\"pid\":32111,\"generation\":\"trial-2-replacement\"}\n{\"stopped\":true,\"signal\":\"SIGTERM\",\"generation\":\"trial-2-replacement\",\"pid\":32111,\"at\":40143.493125,\"cpu\":{\"user\":3393553,\"system\":1384580},\"rss\":50282496,\"activeHTTP\":0,\"handlerActive\":0,\"handlerMax\":5,\"rawDependency\":0,\"rawMax\":5,\"logSummary\":{\"rows\":12921,\"bytes\":1743318,\"parsedRows\":12921,\"parseFailures\":0,\"levelCounts\":{\"30\":12921},\"eventCounts\":{\"server_started\":1,\"http_request\":12920},\"unexpectedCount\":0,\"unexpectedRecords\":[],\"diagnosticRecordCap\":16,\"diagnosticRecordsDropped\":0,\"partialCharacters\":0,\"oversizedPartial\":false,\"partialLineCapCharacters\":8192,\"expectedLevelEvents\":[\"30:server_started\",\"30:http_request\",\"40:http_rejected\"],\"scope\":\"Safe Pino parsed counting sink; not collector/disk logging throughput qualification\"},\"mode\":\"healthy\"}\n",
+          "stderr": "",
+          "final": {
+            "stopped": true,
+            "signal": "SIGTERM",
+            "generation": "trial-2-replacement",
+            "pid": 32111,
+            "at": 40143.493125,
+            "cpu": {
+              "user": 3393553,
+              "system": 1384580
+            },
+            "rss": 50282496,
+            "activeHTTP": 0,
+            "handlerActive": 0,
+            "handlerMax": 5,
+            "rawDependency": 0,
+            "rawMax": 5,
+            "logSummary": {
+              "rows": 12921,
+              "bytes": 1743318,
+              "parsedRows": 12921,
+              "parseFailures": 0,
+              "levelCounts": {
+                "30": 12921
+              },
+              "eventCounts": {
+                "server_started": 1,
+                "http_request": 12920
+              },
+              "unexpectedCount": 0,
+              "unexpectedRecords": [],
+              "diagnosticRecordCap": 16,
+              "diagnosticRecordsDropped": 0,
+              "partialCharacters": 0,
+              "oversizedPartial": false,
+              "partialLineCapCharacters": 8192,
+              "expectedLevelEvents": [
+                "30:server_started",
+                "30:http_request",
+                "40:http_rejected"
+              ],
+              "scope": "Safe Pino parsed counting sink; not collector/disk logging throughput qualification"
+            },
+            "mode": "healthy"
+          }
+        }
+      ],
+      "elapsedMs": 75222.824834,
+      "timeouts": {
+        "requestMs": 1000,
+        "telemetryMs": 500,
+        "driverMs": 90000
+      },
+      "rawCounts": {
+        "arrivals": 26000,
+        "telemetry": 301,
+        "readiness": 1515
+      }
+    },
+    {
+      "trial": 3,
+      "driverPid": 32122,
+      "port": 56477,
+      "config": {
+        "schema": "perf01-local-confirmation-config-v1",
+        "label": "perf-01-local-confirmation-2026-10-07",
+        "scope": "Local source plus synthetic dependency only; scenario-local budgets, not business SLO, packed/Redis qualification or production acceptance",
+        "signals": [
+          "SIGTERM",
+          "SIGINT",
+          "SIGTERM"
+        ],
+        "server": {
+          "host": "127.0.0.1",
+          "endpoint": "/work",
+          "admissionCap": 32,
+          "healthyDelayMs": 2,
+          "callerBudgetMs": 20,
+          "shutdownTimeoutMs": 1000,
+          "bodyLimitBytes": 2048,
+          "requestBytes": 1024,
+          "successBodyBytes": 1024,
+          "healthProbeCacheMs": 0,
+          "logging": "safe Pino synchronous parsed counting/discard sink"
+        },
+        "phases": [
+          {
+            "name": "warmup",
+            "durationMs": 5000,
+            "rate": 400
+          },
+          {
+            "name": "nominal",
+            "durationMs": 30000,
+            "rate": 400
+          },
+          {
+            "name": "restart-fault",
+            "durationMs": 10000,
+            "rate": 400
+          },
+          {
+            "name": "restored",
+            "durationMs": 20000,
+            "rate": 400
+          },
+          {
+            "name": "idle",
+            "durationMs": 10000,
+            "rate": 0
+          }
+        ],
+        "totalOfferWindowMs": 225000,
+        "watchdogMs": 300000,
+        "driverTrialTimeoutMs": 90000,
+        "clientCap": 8,
+        "requestTimeoutMs": 1000,
+        "telemetryTimeoutMs": 500,
+        "samplingMs": 250,
+        "readinessSamplingMs": 50,
+        "startupTimeoutMs": 5000,
+        "childDrainTimeoutMs": 2000,
+        "childKillReapTimeoutMs": 2000,
+        "restartWindowMs": 2000,
+        "sustainedRecoveryMs": 250,
+        "sustainedReadinessMinimum": 3,
+        "sustainedValidatedMinimum": 20,
+        "baselineHealthyMs": 5000,
+        "finalIdleMs": 2000,
+        "minimumMemorySamples": 6,
+        "healthySuccessFraction": 1,
+        "healthyDrops": 0,
+        "unexpectedFailures": 0,
+        "healthyP95Ms": 20,
+        "healthyP99Ms": 50,
+        "sampledRSSBytes": 134217728,
+        "idleGrowthBytes": 33554432,
+        "rawMax": 32,
+        "finalIdleRaw": 0,
+        "finalIdleHandlers": 0,
+        "logParseFailures": 0,
+        "logUnexpected": 0,
+        "driverLatenessP99Ms": 10,
+        "driverLatenessMaxMs": 100,
+        "driverCPUPercentOneCore": 80,
+        "maximumRawRecords": 200000,
+        "expectedRestartStatuses": [
+          0,
+          503
+        ],
+        "pacing": "Half-open absolute arrivals i*1000/rate; every offer retained, no queue/retry; capOverflow and overdueAtPhaseEnd separate; telemetry and restart tasks never awaited by pacing",
+        "expectedRestartFailureRule": "Only transport status 0 or HTTP 503 with empty body, launched at/after signal and completed strictly before signal+2000ms; HTTP 500, bad payload and failures completed at/after deadline always unexpected",
+        "successValidation": "HTTP 200 and exact x.repeat(1024) payload with known generation and matching pid; success latency includes full body consumption",
+        "recoveryRule": "From signal to end of a 250ms sustained interval of replacement-only readiness and validated workload responses; at least 3 readiness and 20 validated work completions, no failed or old-generation observations; endpoint traffic uninterrupted during drain/exit/spawn",
+        "memoryRule": "Per-generation RSS samples; replacement first 5s healthy after measured sustained recovery baseline median versus final 2s idle median; missing/insufficient baseline inconclusive",
+        "cleanupRule": "TERM then KILL if bounded drain expires, always reap; restart old process must drain exit 0 without KILL"
+      },
+      "signal": "SIGTERM",
+      "signalMs": 35000.657875,
+      "replacementSpawnMs": 35007.842208,
+      "recovered": {
+        "startMs": 35123.515916,
+        "endMs": 35375.737666,
+        "elapsedFromSignalMs": 375.07979100000375,
+        "ready": 6,
+        "work": 103,
+        "generation": "trial-3-replacement"
+      },
+      "memory": {
+        "generation": "trial-3-replacement",
+        "baselineCount": 20,
+        "idleCount": 8,
+        "baselineMedian": 56885248,
+        "idleMedian": 56983552,
+        "growthBytes": 98304
+      },
+      "phases": [
+        {
+          "name": "warmup",
+          "durationMs": 5000,
+          "rate": 400,
+          "startMs": 0,
+          "endMs": 5000,
+          "offerLoopEndMs": 5001.282666,
+          "cpu": {
+            "startAt": 118.024375,
+            "endAt": 5119.028667,
+            "startCPU": {
+              "user": 8530,
+              "system": 6740
+            },
+            "endCPU": {
+              "user": 196031,
+              "system": 247733
+            },
+            "user": 187501,
+            "system": 240993,
+            "percentOneCore": 8.568159013289646
+          },
+          "accounting": {
+            "offered": 2000,
+            "launched": 2000,
+            "completed": 2000,
+            "success": 2000,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.238333999999668,
+            "p99Ms": 3.564374999999984,
+            "latenessP99Ms": 1.2721660000001975,
+            "latenessMaxMs": 3.004000000000133
+          },
+          "gates": [
+            {
+              "name": "warmup.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "warmup.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "warmup.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.568159013289646
+            },
+            {
+              "name": "warmup.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.2721660000001975
+            },
+            {
+              "name": "warmup.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 3.004000000000133
+            },
+            {
+              "name": "warmup.successFraction",
+              "status": "pass",
+              "limit": 1,
+              "actual": 1
+            },
+            {
+              "name": "warmup.p95Ms",
+              "status": "pass",
+              "limit": 20,
+              "actual": 3.238333999999668
+            },
+            {
+              "name": "warmup.p99Ms",
+              "status": "pass",
+              "limit": 50,
+              "actual": 3.564374999999984
+            }
+          ],
+          "completedInTail": 0
+        },
+        {
+          "name": "nominal",
+          "durationMs": 30000,
+          "rate": 400,
+          "startMs": 5000,
+          "endMs": 35000,
+          "offerLoopEndMs": 35001.385,
+          "cpu": {
+            "startAt": 5119.118875,
+            "endAt": 35119.15325,
+            "startCPU": {
+              "user": 196096,
+              "system": 247753
+            },
+            "endCPU": {
+              "user": 1349697,
+              "system": 1667772
+            },
+            "user": 1153601,
+            "system": 1420019,
+            "percentOneCore": 8.578723503545985
+          },
+          "accounting": {
+            "offered": 12000,
+            "launched": 12000,
+            "completed": 12000,
+            "success": 12000,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.172082999999475,
+            "p99Ms": 3.4986659999995027,
+            "latenessP99Ms": 1.33679100000154,
+            "latenessMaxMs": 8.338125000000218
+          },
+          "gates": [
+            {
+              "name": "nominal.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "nominal.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "nominal.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.578723503545985
+            },
+            {
+              "name": "nominal.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.33679100000154
+            },
+            {
+              "name": "nominal.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 8.338125000000218
+            },
+            {
+              "name": "nominal.successFraction",
+              "status": "pass",
+              "limit": 1,
+              "actual": 1
+            },
+            {
+              "name": "nominal.p95Ms",
+              "status": "pass",
+              "limit": 20,
+              "actual": 3.172082999999475
+            },
+            {
+              "name": "nominal.p99Ms",
+              "status": "pass",
+              "limit": 50,
+              "actual": 3.4986659999995027
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "restart-fault",
+          "durationMs": 10000,
+          "rate": 400,
+          "startMs": 35000,
+          "endMs": 45000,
+          "offerLoopEndMs": 45001.120416,
+          "cpu": {
+            "startAt": 35119.199125,
+            "endAt": 45118.906083,
+            "startCPU": {
+              "user": 1349741,
+              "system": 1667799
+            },
+            "endCPU": {
+              "user": 1743637,
+              "system": 2154343
+            },
+            "user": 393896,
+            "system": 486544,
+            "percentOneCore": 8.804658013459356
+          },
+          "accounting": {
+            "offered": 4000,
+            "launched": 4000,
+            "completed": 4000,
+            "success": 3953,
+            "expectedRestartFailures": 47,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.251040999995894,
+            "p99Ms": 3.658917000000656,
+            "latenessP99Ms": 1.3494579999969574,
+            "latenessMaxMs": 2.92949999999837
+          },
+          "gates": [
+            {
+              "name": "restart-fault.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restart-fault.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restart-fault.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.804658013459356
+            },
+            {
+              "name": "restart-fault.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.3494579999969574
+            },
+            {
+              "name": "restart-fault.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 2.92949999999837
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "restored",
+          "durationMs": 20000,
+          "rate": 400,
+          "startMs": 45000,
+          "endMs": 65000,
+          "offerLoopEndMs": 65000.209833,
+          "cpu": {
+            "startAt": 45118.92675,
+            "endAt": 65118.000333,
+            "startCPU": {
+              "user": 1743646,
+              "system": 2154352
+            },
+            "endCPU": {
+              "user": 2473732,
+              "system": 3084889
+            },
+            "user": 730086,
+            "system": 930537,
+            "percentOneCore": 8.30349962516061
+          },
+          "accounting": {
+            "offered": 8000,
+            "launched": 8000,
+            "completed": 8000,
+            "success": 8000,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": 3.1665829999983544,
+            "p99Ms": 3.5670420000024023,
+            "latenessP99Ms": 1.3407080000033602,
+            "latenessMaxMs": 7.999000000003434
+          },
+          "gates": [
+            {
+              "name": "restored.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restored.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "restored.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 8.30349962516061
+            },
+            {
+              "name": "restored.driverLatenessP99Ms",
+              "status": "pass",
+              "limit": 10,
+              "actual": 1.3407080000033602
+            },
+            {
+              "name": "restored.driverLatenessMaxMs",
+              "status": "pass",
+              "limit": 100,
+              "actual": 7.999000000003434
+            },
+            {
+              "name": "restored.successFraction",
+              "status": "pass",
+              "limit": 1,
+              "actual": 1
+            },
+            {
+              "name": "restored.p95Ms",
+              "status": "pass",
+              "limit": 20,
+              "actual": 3.1665829999983544
+            },
+            {
+              "name": "restored.p99Ms",
+              "status": "pass",
+              "limit": 50,
+              "actual": 3.5670420000024023
+            }
+          ],
+          "completedInTail": 1
+        },
+        {
+          "name": "idle",
+          "durationMs": 10000,
+          "rate": 0,
+          "startMs": 65000,
+          "endMs": 75000,
+          "offerLoopEndMs": 75001.048333,
+          "cpu": {
+            "startAt": 65118.015875,
+            "endAt": 75118.834292,
+            "startCPU": {
+              "user": 2473739,
+              "system": 3084895
+            },
+            "endCPU": {
+              "user": 2599597,
+              "system": 3214435
+            },
+            "user": 125858,
+            "system": 129540,
+            "percentOneCore": 2.553770995040354
+          },
+          "accounting": {
+            "offered": 0,
+            "launched": 0,
+            "completed": 0,
+            "success": 0,
+            "expectedRestartFailures": 0,
+            "unexpected": 0,
+            "capOverflow": 0,
+            "overdueAtPhaseEnd": 0,
+            "p95Ms": null,
+            "p99Ms": null,
+            "latenessP99Ms": null,
+            "latenessMaxMs": null
+          },
+          "gates": [
+            {
+              "name": "idle.unexpected",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "idle.drops",
+              "status": "pass",
+              "limit": 0,
+              "actual": 0
+            },
+            {
+              "name": "idle.driverCPUPercentOneCore",
+              "status": "pass",
+              "limit": 80,
+              "actual": 2.553770995040354
+            }
+          ],
+          "completedInTail": 0
+        }
+      ],
+      "gates": [
+        {
+          "name": "warmup.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "warmup.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "warmup.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.568159013289646
+        },
+        {
+          "name": "warmup.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.2721660000001975
+        },
+        {
+          "name": "warmup.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 3.004000000000133
+        },
+        {
+          "name": "warmup.successFraction",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "warmup.p95Ms",
+          "status": "pass",
+          "limit": 20,
+          "actual": 3.238333999999668
+        },
+        {
+          "name": "warmup.p99Ms",
+          "status": "pass",
+          "limit": 50,
+          "actual": 3.564374999999984
+        },
+        {
+          "name": "nominal.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "nominal.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "nominal.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.578723503545985
+        },
+        {
+          "name": "nominal.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.33679100000154
+        },
+        {
+          "name": "nominal.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 8.338125000000218
+        },
+        {
+          "name": "nominal.successFraction",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "nominal.p95Ms",
+          "status": "pass",
+          "limit": 20,
+          "actual": 3.172082999999475
+        },
+        {
+          "name": "nominal.p99Ms",
+          "status": "pass",
+          "limit": 50,
+          "actual": 3.4986659999995027
+        },
+        {
+          "name": "restart-fault.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restart-fault.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restart-fault.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.804658013459356
+        },
+        {
+          "name": "restart-fault.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.3494579999969574
+        },
+        {
+          "name": "restart-fault.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 2.92949999999837
+        },
+        {
+          "name": "restored.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restored.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restored.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 8.30349962516061
+        },
+        {
+          "name": "restored.driverLatenessP99Ms",
+          "status": "pass",
+          "limit": 10,
+          "actual": 1.3407080000033602
+        },
+        {
+          "name": "restored.driverLatenessMaxMs",
+          "status": "pass",
+          "limit": 100,
+          "actual": 7.999000000003434
+        },
+        {
+          "name": "restored.successFraction",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "restored.p95Ms",
+          "status": "pass",
+          "limit": 20,
+          "actual": 3.1665829999983544
+        },
+        {
+          "name": "restored.p99Ms",
+          "status": "pass",
+          "limit": 50,
+          "actual": 3.5670420000024023
+        },
+        {
+          "name": "idle.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "idle.drops",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "idle.driverCPUPercentOneCore",
+          "status": "pass",
+          "limit": 80,
+          "actual": 2.553770995040354
+        },
+        {
+          "name": "trial-3-old.exitCode",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-3-old.sigkill",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-3-old.reaped",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "trial-3-old.logsParseFailures",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-3-old.logsUnexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-3-replacement.exitCode",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-3-replacement.sigkill",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-3-replacement.reaped",
+          "status": "pass",
+          "limit": 1,
+          "actual": 1
+        },
+        {
+          "name": "trial-3-replacement.logsParseFailures",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial-3-replacement.logsUnexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "readiness.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "telemetry.unexpected",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "responses.staleAfterRestartDeadline",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "restart.sustainedRecoveryMs",
+          "status": "pass",
+          "limit": 2000,
+          "actual": 375.07979100000375
+        },
+        {
+          "name": "memory.sampledRSSBytes",
+          "status": "pass",
+          "limit": 134217728,
+          "actual": 71008256
+        },
+        {
+          "name": "memory.idleGrowthBytes",
+          "status": "pass",
+          "limit": 33554432,
+          "actual": 98304
+        },
+        {
+          "name": "resources.rawMax",
+          "status": "pass",
+          "limit": 32,
+          "actual": 5
+        },
+        {
+          "name": "finalIdle.raw",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "finalIdle.handlers",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial.phaseCount",
+          "status": "pass",
+          "limit": 5,
+          "actual": 5
+        },
+        {
+          "name": "trial.failure",
+          "status": "pass",
+          "limit": 0,
+          "actual": 0
+        },
+        {
+          "name": "trial.serverGenerations",
+          "status": "pass",
+          "limit": 2,
+          "actual": 2
+        }
+      ],
+      "decision": "pass",
+      "failure": null,
+      "outputs": [
+        {
+          "generation": "trial-3-old",
+          "pid": 32123,
+          "exitCode": 0,
+          "sigterm": 1,
+          "sigkill": 0,
+          "reaped": true,
+          "stdout": "{\"started\":true,\"pid\":32123,\"generation\":\"trial-3-old\"}\n{\"stopped\":true,\"signal\":\"SIGTERM\",\"generation\":\"trial-3-old\",\"pid\":32123,\"at\":35105.174709,\"cpu\":{\"user\":3442929,\"system\":1516184},\"rss\":60375040,\"activeHTTP\":0,\"handlerActive\":0,\"handlerMax\":5,\"rawDependency\":0,\"rawMax\":5,\"logSummary\":{\"rows\":14851,\"bytes\":2003983,\"parsedRows\":14851,\"parseFailures\":0,\"levelCounts\":{\"30\":14851},\"eventCounts\":{\"server_started\":1,\"http_request\":14850},\"unexpectedCount\":0,\"unexpectedRecords\":[],\"diagnosticRecordCap\":16,\"diagnosticRecordsDropped\":0,\"partialCharacters\":0,\"oversizedPartial\":false,\"partialLineCapCharacters\":8192,\"expectedLevelEvents\":[\"30:server_started\",\"30:http_request\",\"40:http_rejected\"],\"scope\":\"Safe Pino parsed counting sink; not collector/disk logging throughput qualification\"},\"mode\":\"healthy\"}\n",
+          "stderr": "",
+          "final": {
+            "stopped": true,
+            "signal": "SIGTERM",
+            "generation": "trial-3-old",
+            "pid": 32123,
+            "at": 35105.174709,
+            "cpu": {
+              "user": 3442929,
+              "system": 1516184
+            },
+            "rss": 60375040,
+            "activeHTTP": 0,
+            "handlerActive": 0,
+            "handlerMax": 5,
+            "rawDependency": 0,
+            "rawMax": 5,
+            "logSummary": {
+              "rows": 14851,
+              "bytes": 2003983,
+              "parsedRows": 14851,
+              "parseFailures": 0,
+              "levelCounts": {
+                "30": 14851
+              },
+              "eventCounts": {
+                "server_started": 1,
+                "http_request": 14850
+              },
+              "unexpectedCount": 0,
+              "unexpectedRecords": [],
+              "diagnosticRecordCap": 16,
+              "diagnosticRecordsDropped": 0,
+              "partialCharacters": 0,
+              "oversizedPartial": false,
+              "partialLineCapCharacters": 8192,
+              "expectedLevelEvents": [
+                "30:server_started",
+                "30:http_request",
+                "40:http_rejected"
+              ],
+              "scope": "Safe Pino parsed counting sink; not collector/disk logging throughput qualification"
+            },
+            "mode": "healthy"
+          }
+        },
+        {
+          "generation": "trial-3-replacement",
+          "pid": 32129,
+          "exitCode": 0,
+          "sigterm": 1,
+          "sigkill": 0,
+          "reaped": true,
+          "stdout": "{\"started\":true,\"pid\":32129,\"generation\":\"trial-3-replacement\"}\n{\"stopped\":true,\"signal\":\"SIGTERM\",\"generation\":\"trial-3-replacement\",\"pid\":32129,\"at\":40136.371458,\"cpu\":{\"user\":3145015,\"system\":1343518},\"rss\":53608448,\"activeHTTP\":0,\"handlerActive\":0,\"handlerMax\":5,\"rawDependency\":0,\"rawMax\":5,\"logSummary\":{\"rows\":12920,\"bytes\":1743182,\"parsedRows\":12920,\"parseFailures\":0,\"levelCounts\":{\"30\":12920},\"eventCounts\":{\"server_started\":1,\"http_request\":12919},\"unexpectedCount\":0,\"unexpectedRecords\":[],\"diagnosticRecordCap\":16,\"diagnosticRecordsDropped\":0,\"partialCharacters\":0,\"oversizedPartial\":false,\"partialLineCapCharacters\":8192,\"expectedLevelEvents\":[\"30:server_started\",\"30:http_request\",\"40:http_rejected\"],\"scope\":\"Safe Pino parsed counting sink; not collector/disk logging throughput qualification\"},\"mode\":\"healthy\"}\n",
+          "stderr": "",
+          "final": {
+            "stopped": true,
+            "signal": "SIGTERM",
+            "generation": "trial-3-replacement",
+            "pid": 32129,
+            "at": 40136.371458,
+            "cpu": {
+              "user": 3145015,
+              "system": 1343518
+            },
+            "rss": 53608448,
+            "activeHTTP": 0,
+            "handlerActive": 0,
+            "handlerMax": 5,
+            "rawDependency": 0,
+            "rawMax": 5,
+            "logSummary": {
+              "rows": 12920,
+              "bytes": 1743182,
+              "parsedRows": 12920,
+              "parseFailures": 0,
+              "levelCounts": {
+                "30": 12920
+              },
+              "eventCounts": {
+                "server_started": 1,
+                "http_request": 12919
+              },
+              "unexpectedCount": 0,
+              "unexpectedRecords": [],
+              "diagnosticRecordCap": 16,
+              "diagnosticRecordsDropped": 0,
+              "partialCharacters": 0,
+              "oversizedPartial": false,
+              "partialLineCapCharacters": 8192,
+              "expectedLevelEvents": [
+                "30:server_started",
+                "30:http_request",
+                "40:http_rejected"
+              ],
+              "scope": "Safe Pino parsed counting sink; not collector/disk logging throughput qualification"
+            },
+            "mode": "healthy"
+          }
+        }
+      ],
+      "elapsedMs": 75223.434416,
+      "timeouts": {
+        "requestMs": 1000,
+        "telemetryMs": 500,
+        "driverMs": 90000
+      },
+      "rawCounts": {
+        "arrivals": 26000,
+        "telemetry": 301,
+        "readiness": 1516
+      }
+    }
+  ],
+  "gates": [
+    {
+      "name": "driver-1.exitCode",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "driver-1.forcedCleanup",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "driver-2.exitCode",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "driver-2.forcedCleanup",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "driver-3.exitCode",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "driver-3.forcedCleanup",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "campaign.sourceStable",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "campaign.configStable",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "campaign.trialCount",
+      "status": "pass",
+      "limit": 3,
+      "actual": 3
+    },
+    {
+      "name": "campaign.failure",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "campaign.freshDriverPids",
+      "status": "pass",
+      "limit": 3,
+      "actual": 3
+    },
+    {
+      "name": "campaign.rawRecordCount",
+      "status": "pass",
+      "limit": 200000,
+      "actual": 83450
+    },
+    {
+      "name": "trial-1.warmup.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.warmup.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.warmup.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.521218567313767
+    },
+    {
+      "name": "trial-1.warmup.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.2322500000000218
+    },
+    {
+      "name": "trial-1.warmup.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 1.7532909999999902
+    },
+    {
+      "name": "trial-1.warmup.successFraction",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-1.warmup.p95Ms",
+      "status": "pass",
+      "limit": 20,
+      "actual": 3.147624999999607
+    },
+    {
+      "name": "trial-1.warmup.p99Ms",
+      "status": "pass",
+      "limit": 50,
+      "actual": 3.357250000000022
+    },
+    {
+      "name": "trial-1.nominal.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.nominal.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.nominal.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.235168339302392
+    },
+    {
+      "name": "trial-1.nominal.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.4192499999990105
+    },
+    {
+      "name": "trial-1.nominal.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 9.33062499999869
+    },
+    {
+      "name": "trial-1.nominal.successFraction",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-1.nominal.p95Ms",
+      "status": "pass",
+      "limit": 20,
+      "actual": 3.0690409999988333
+    },
+    {
+      "name": "trial-1.nominal.p99Ms",
+      "status": "pass",
+      "limit": 50,
+      "actual": 3.326708000000508
+    },
+    {
+      "name": "trial-1.restart-fault.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.restart-fault.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.restart-fault.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.312544943736748
+    },
+    {
+      "name": "trial-1.restart-fault.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.3016659999993863
+    },
+    {
+      "name": "trial-1.restart-fault.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 2.6008329999967827
+    },
+    {
+      "name": "trial-1.restored.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.restored.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.restored.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.203827125918238
+    },
+    {
+      "name": "trial-1.restored.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.358790999998746
+    },
+    {
+      "name": "trial-1.restored.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 8.189540999999736
+    },
+    {
+      "name": "trial-1.restored.successFraction",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-1.restored.p95Ms",
+      "status": "pass",
+      "limit": 20,
+      "actual": 3.1520000000018626
+    },
+    {
+      "name": "trial-1.restored.p99Ms",
+      "status": "pass",
+      "limit": 50,
+      "actual": 4.090625000004366
+    },
+    {
+      "name": "trial-1.idle.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.idle.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.idle.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 2.419298336031762
+    },
+    {
+      "name": "trial-1.trial-1-old.exitCode",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.trial-1-old.sigkill",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.trial-1-old.reaped",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-1.trial-1-old.logsParseFailures",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.trial-1-old.logsUnexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.trial-1-replacement.exitCode",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.trial-1-replacement.sigkill",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.trial-1-replacement.reaped",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-1.trial-1-replacement.logsParseFailures",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.trial-1-replacement.logsUnexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.readiness.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.telemetry.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.responses.staleAfterRestartDeadline",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.restart.sustainedRecoveryMs",
+      "status": "pass",
+      "limit": 2000,
+      "actual": 364.73016700000153
+    },
+    {
+      "name": "trial-1.memory.sampledRSSBytes",
+      "status": "pass",
+      "limit": 134217728,
+      "actual": 65699840
+    },
+    {
+      "name": "trial-1.memory.idleGrowthBytes",
+      "status": "pass",
+      "limit": 33554432,
+      "actual": -1736704
+    },
+    {
+      "name": "trial-1.resources.rawMax",
+      "status": "pass",
+      "limit": 32,
+      "actual": 8
+    },
+    {
+      "name": "trial-1.finalIdle.raw",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.finalIdle.handlers",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.trial.phaseCount",
+      "status": "pass",
+      "limit": 5,
+      "actual": 5
+    },
+    {
+      "name": "trial-1.trial.failure",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-1.trial.serverGenerations",
+      "status": "pass",
+      "limit": 2,
+      "actual": 2
+    },
+    {
+      "name": "trial-2.warmup.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.warmup.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.warmup.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.531579524779053
+    },
+    {
+      "name": "trial-2.warmup.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.3550000000000182
+    },
+    {
+      "name": "trial-2.warmup.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 7.401208999999994
+    },
+    {
+      "name": "trial-2.warmup.successFraction",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-2.warmup.p95Ms",
+      "status": "pass",
+      "limit": 20,
+      "actual": 3.1628749999999854
+    },
+    {
+      "name": "trial-2.warmup.p99Ms",
+      "status": "pass",
+      "limit": 50,
+      "actual": 3.553333000000066
+    },
+    {
+      "name": "trial-2.nominal.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.nominal.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.nominal.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.132810687140566
+    },
+    {
+      "name": "trial-2.nominal.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.3485839999993914
+    },
+    {
+      "name": "trial-2.nominal.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 9.268083999999362
+    },
+    {
+      "name": "trial-2.nominal.successFraction",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-2.nominal.p95Ms",
+      "status": "pass",
+      "limit": 20,
+      "actual": 3.1442499999975553
+    },
+    {
+      "name": "trial-2.nominal.p99Ms",
+      "status": "pass",
+      "limit": 50,
+      "actual": 3.574083999999857
+    },
+    {
+      "name": "trial-2.restart-fault.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.restart-fault.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.restart-fault.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 9.222943247759067
+    },
+    {
+      "name": "trial-2.restart-fault.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.398084000000381
+    },
+    {
+      "name": "trial-2.restart-fault.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 3.115916999995534
+    },
+    {
+      "name": "trial-2.restored.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.restored.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.restored.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.723117909278455
+    },
+    {
+      "name": "trial-2.restored.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.4047089999949094
+    },
+    {
+      "name": "trial-2.restored.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 8.274583999998868
+    },
+    {
+      "name": "trial-2.restored.successFraction",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-2.restored.p95Ms",
+      "status": "pass",
+      "limit": 20,
+      "actual": 3.2663749999992433
+    },
+    {
+      "name": "trial-2.restored.p99Ms",
+      "status": "pass",
+      "limit": 50,
+      "actual": 3.6665409999986878
+    },
+    {
+      "name": "trial-2.idle.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.idle.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.idle.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 2.621971582732127
+    },
+    {
+      "name": "trial-2.trial-2-old.exitCode",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.trial-2-old.sigkill",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.trial-2-old.reaped",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-2.trial-2-old.logsParseFailures",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.trial-2-old.logsUnexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.trial-2-replacement.exitCode",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.trial-2-replacement.sigkill",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.trial-2-replacement.reaped",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-2.trial-2-replacement.logsParseFailures",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.trial-2-replacement.logsUnexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.readiness.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.telemetry.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.responses.staleAfterRestartDeadline",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.restart.sustainedRecoveryMs",
+      "status": "pass",
+      "limit": 2000,
+      "actual": 372.8958330000023
+    },
+    {
+      "name": "trial-2.memory.sampledRSSBytes",
+      "status": "pass",
+      "limit": 134217728,
+      "actual": 65093632
+    },
+    {
+      "name": "trial-2.memory.idleGrowthBytes",
+      "status": "pass",
+      "limit": 33554432,
+      "actual": -6733824
+    },
+    {
+      "name": "trial-2.resources.rawMax",
+      "status": "pass",
+      "limit": 32,
+      "actual": 5
+    },
+    {
+      "name": "trial-2.finalIdle.raw",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.finalIdle.handlers",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.trial.phaseCount",
+      "status": "pass",
+      "limit": 5,
+      "actual": 5
+    },
+    {
+      "name": "trial-2.trial.failure",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-2.trial.serverGenerations",
+      "status": "pass",
+      "limit": 2,
+      "actual": 2
+    },
+    {
+      "name": "trial-3.warmup.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.warmup.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.warmup.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.568159013289646
+    },
+    {
+      "name": "trial-3.warmup.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.2721660000001975
+    },
+    {
+      "name": "trial-3.warmup.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 3.004000000000133
+    },
+    {
+      "name": "trial-3.warmup.successFraction",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-3.warmup.p95Ms",
+      "status": "pass",
+      "limit": 20,
+      "actual": 3.238333999999668
+    },
+    {
+      "name": "trial-3.warmup.p99Ms",
+      "status": "pass",
+      "limit": 50,
+      "actual": 3.564374999999984
+    },
+    {
+      "name": "trial-3.nominal.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.nominal.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.nominal.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.578723503545985
+    },
+    {
+      "name": "trial-3.nominal.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.33679100000154
+    },
+    {
+      "name": "trial-3.nominal.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 8.338125000000218
+    },
+    {
+      "name": "trial-3.nominal.successFraction",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-3.nominal.p95Ms",
+      "status": "pass",
+      "limit": 20,
+      "actual": 3.172082999999475
+    },
+    {
+      "name": "trial-3.nominal.p99Ms",
+      "status": "pass",
+      "limit": 50,
+      "actual": 3.4986659999995027
+    },
+    {
+      "name": "trial-3.restart-fault.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.restart-fault.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.restart-fault.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.804658013459356
+    },
+    {
+      "name": "trial-3.restart-fault.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.3494579999969574
+    },
+    {
+      "name": "trial-3.restart-fault.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 2.92949999999837
+    },
+    {
+      "name": "trial-3.restored.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.restored.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.restored.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 8.30349962516061
+    },
+    {
+      "name": "trial-3.restored.driverLatenessP99Ms",
+      "status": "pass",
+      "limit": 10,
+      "actual": 1.3407080000033602
+    },
+    {
+      "name": "trial-3.restored.driverLatenessMaxMs",
+      "status": "pass",
+      "limit": 100,
+      "actual": 7.999000000003434
+    },
+    {
+      "name": "trial-3.restored.successFraction",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-3.restored.p95Ms",
+      "status": "pass",
+      "limit": 20,
+      "actual": 3.1665829999983544
+    },
+    {
+      "name": "trial-3.restored.p99Ms",
+      "status": "pass",
+      "limit": 50,
+      "actual": 3.5670420000024023
+    },
+    {
+      "name": "trial-3.idle.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.idle.drops",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.idle.driverCPUPercentOneCore",
+      "status": "pass",
+      "limit": 80,
+      "actual": 2.553770995040354
+    },
+    {
+      "name": "trial-3.trial-3-old.exitCode",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.trial-3-old.sigkill",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.trial-3-old.reaped",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-3.trial-3-old.logsParseFailures",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.trial-3-old.logsUnexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.trial-3-replacement.exitCode",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.trial-3-replacement.sigkill",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.trial-3-replacement.reaped",
+      "status": "pass",
+      "limit": 1,
+      "actual": 1
+    },
+    {
+      "name": "trial-3.trial-3-replacement.logsParseFailures",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.trial-3-replacement.logsUnexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.readiness.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.telemetry.unexpected",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.responses.staleAfterRestartDeadline",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.restart.sustainedRecoveryMs",
+      "status": "pass",
+      "limit": 2000,
+      "actual": 375.07979100000375
+    },
+    {
+      "name": "trial-3.memory.sampledRSSBytes",
+      "status": "pass",
+      "limit": 134217728,
+      "actual": 71008256
+    },
+    {
+      "name": "trial-3.memory.idleGrowthBytes",
+      "status": "pass",
+      "limit": 33554432,
+      "actual": 98304
+    },
+    {
+      "name": "trial-3.resources.rawMax",
+      "status": "pass",
+      "limit": 32,
+      "actual": 5
+    },
+    {
+      "name": "trial-3.finalIdle.raw",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.finalIdle.handlers",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.trial.phaseCount",
+      "status": "pass",
+      "limit": 5,
+      "actual": 5
+    },
+    {
+      "name": "trial-3.trial.failure",
+      "status": "pass",
+      "limit": 0,
+      "actual": 0
+    },
+    {
+      "name": "trial-3.trial.serverGenerations",
+      "status": "pass",
+      "limit": 2,
+      "actual": 2
+    }
+  ],
+  "limitations": [
+    "Source plus controlled synthetic 2ms dependency; no packed or Redis claim and no production acceptance.",
+    "Fixed order, local shared host; three fresh driver children and six fresh server generations, not randomized or long soak.",
+    "RSS periodic samples, not continuous peaks or proof of absence of leaks; active HTTP sampling includes sample request.",
+    "Safe parsed Pino counting/discard sink, not collector or disk throughput.",
+    "Validated completions and success latency include tail drain; target rate is offered arrival rate, not completion-window throughput.",
+    "Transport or empty 503 failures only within frozen restart window; no retries for workload requests."
+  ],
+  "rawArtifact": {
+    "path": "docs/evidence/perf-01-local-confirmation-2026-10-07.raw.json.gz",
+    "compressedBytes": 2576557,
+    "compressedSHA256": "c32fc90750effed5f2854df87ca2cf2e3461034d3db3d7ab935ab14e81b76416",
+    "uncompressedBytes": 24994624,
+    "uncompressedSHA256": "9ddd428f178969e3702e76e5bc7691551f0e7571ad647c81de2bc2fb11cb88e3",
+    "verification": "On-disk gzip bytes and exact decompressed bytes verified"
+  }
+}
