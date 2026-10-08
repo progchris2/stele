@@ -1,0 +1,23 @@
+# Load-driver calibration (not PERF acceptance)
+
+Run once with `bun packages/core/scripts/load-driver-calibration.ts --evidence docs/evidence/perf-01-driver-calibration-2026-10-08.json`. Evidence and raw gzip are exclusive-create; never overwrite a campaign to chase a result. Configuration is `load-driver-calibration-config.freeze.json`, committed to disk before execution and retained with source hashes in evidence. No confirmation campaign is run.
+
+## Chosen workload semantics
+
+Recommend **bounded buffered open-loop driver offers** when the intended workload requires retaining due offers through short generator stalls. Arrival `i` is permanently scheduled at `i * 2.5ms` in the half-open five-second offer window (2,000 offers). Count logical due offers even when the event loop processes them late. Retain at most 64 waiting offers plus eight active HTTP requests per policy; overflow is explicit. FIFO dispatch occurs whenever a full-body completion releases a slot, concurrently with the arrival loop. A queued offer's deadline is two seconds after its original arrival; the same deadline aborts in-flight body consumption. Queue entries contain offer references, not response payloads. The complete evidence ledger deliberately retains all 2,000 offer records, so total driver memory is not just the 64-entry queue.
+
+This queue is unavoidable **driver buffering**, not framework admission or a capacity claim. It changes the traffic delivered relative to R5: fewer dropped offers can mean catch-up bursts and longer arrival-to-body latency. It cannot retroactively accept R5. No 100ms gate or business SLO is introduced.
+
+Scheduled arrival → full response body is the primary observed latency, including scheduling delay, driver queueing and transport. Dispatch → full body and scheduled arrival → dispatch (reported as queue wait, including scheduler lateness even for immediate dispatch) are separate. Dropped offers do not enter body-latency distributions; outcome counts are mandatory context. Nearest-rank p95/p99/max are observational only.
+
+At cut: offered = launched-at-cut + queued-at-cut + overflow + undue/end-cut drops + queued expirations before cut. At finite drain: offered = launched-total + remaining queue + overflow + undue/end-cut drops + queued expirations/tail queue drops. Launch is counted even for requests that later fail. Completion does not create offers. The tail permits completions only; 400 offers/s is an offer-window rate, not achieved capacity. Undue/end-cut drops reproduce R5's overdue-at-phase-end classification, including a due offer processed after the live cut.
+
+## Control fidelity and experiment limits
+
+The frozen `performance-confirmation-driver-r5.ts` lines 151–173 capture one due clock, immediately launch due offers while pending < cap, check the live phase boundary for each offer, drop cap overflow without queueing, sleep 1ms and discard unprocessed end-of-window offers. The control reproduces that issuance policy, labelled `frozen-r5-immediate-catchup-control`; it does **not** replay R5's framework, restart protocol or performance gates. R5's dispatch-based latency remains untouched.
+
+Three fresh driver processes each run baseline 5s, one 20ms artificial event-loop busy-loop stall at midphase, and one 100ms stall at midphase, with requested and actual duration retained. Both policies run in each driver concurrently to share exactly the same single stall. They share an isolated raw Bun loopback control server, not the framework; this contention and fixed iteration order are confounds, not a controlled framework comparison. Server work is a nominal 2ms timer, with exact 1KiB `x` payload and no raw dependency. `/health` returns identity, RSS and CPU. Handler-delay distributions measure server work only (not network/full body), and are pooled across both policies. Health RTT is separate.
+
+Driver CPU includes both policies and the artificial busy loop, and RSS is sampled every 250ms rather than a continuous peak or leak proof. Server CPU/RSS health snapshots are cumulative observations. Queue and inflight maxima are exact scheduler observations. Three trials cannot establish robust tail statistics. Local runtime, transport behavior, timer granularity and shared-server interference limit extrapolation.
+
+Each driver has an 18.5s watchdog. Parent campaign has a 60s watchdog, then bounded termination escalation; no indefinite requests or unmanaged child process are intended. The finite drain is 2.1s per phase, bounded by the driver watchdog. Raw evidence is gzip round-trip/deep-equality/sample-count verified using the existing unmodified evidence helper; calibration uses its own schema, not helper-generated PERF summaries.

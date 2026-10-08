@@ -1,0 +1,22 @@
+{
+  "schema": "driver-calibration-config-v1",
+  "purpose": "Synthetic generator calibration only; not PERF acceptance, framework capacity or business SLO",
+  "rate": 400,
+  "durationMs": 5000,
+  "trials": 3,
+  "stallsMs": [0, 20, 100],
+  "stallAtMs": 2500,
+  "queueCap": 64,
+  "inflightCap": 8,
+  "deadlineMs": 2000,
+  "tailMs": 2100,
+  "campaignTimeoutMs": 60000,
+  "driverTimeoutMs": 18500,
+  "serverDelayMs": 2,
+  "payloadBytes": 1024,
+  "rawDependency": "none",
+  "policies": ["frozen-r5-immediate-catchup-control", "bounded-fifo-open-loop"],
+  "comparison": "Concurrent policies in one driver share one stall and isolated raw Bun loopback server; shared control-server contention is a confound",
+  "budgets": {"queueEntries": 64, "inflightRequestsPerPolicy": 8, "memory": "RSS observation only; no acceptance budget", "latency": "p95 p99 max observation only; no 100ms acceptance gate"},
+  "semantics": "Immutable half-open scheduled arrivals; due offers counted during catchup; finite tail permits completions not extra offers; queue is driver buffering, not framework admission"
+}
