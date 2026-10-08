@@ -1,0 +1,1 @@
+{"routes":[{"method":"POST","path":"/work","handlerKey":"perf.work"},{"method":"GET","path":"/ready","handlerKey":"health.ready"},{"method":"GET","path":"/live","handlerKey":"health.live"},{"method":"POST","path":"/control","handlerKey":"perf.control"},{"method":"GET","path":"/sample","handlerKey":"perf.sample"}]}
