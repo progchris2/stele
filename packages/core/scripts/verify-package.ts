@@ -33,6 +33,7 @@ if (evidencePath) {
 }
 const sha256 = (source: string | Buffer) => createHash("sha256").update(source).digest("hex");
 const readinessSource = await readFile(join(import.meta.dir, "readiness-consumer.ts.txt"), "utf8");
+const logSource = await readFile(join(import.meta.dir, "log-consumer.ts.txt"), "utf8");
 
 function run(
   command: string,
@@ -313,6 +314,7 @@ try {
     ),
     writeFile(join(consumerRoot, "smoke.ts"), consumerSource),
     writeFile(join(consumerRoot, "readiness.ts"), readinessSource),
+        writeFile(join(consumerRoot, "logs.ts"), logSource),
     writeFile(join(consumerRoot, "routes.yml"), routesDocument),
   ]);
 
@@ -321,7 +323,9 @@ try {
   run("bun", ["run", "typecheck"], consumerRoot);
   run("bun", ["run", "smoke.ts"], consumerRoot);
   run("bun", ["run", "readiness.ts"], consumerRoot);
+  run("bun", ["run", "logs.ts"], consumerRoot);
   if (evidencePath) {
+    const logQualification: unknown = JSON.parse(await readFile(join(consumerRoot, "log-results.json"), "utf8"));
     const qualification: unknown = JSON.parse(await readFile(join(consumerRoot, "readiness-results.json"), "utf8"));
     await writeFile(evidencePath, `${JSON.stringify({
       schemaVersion: 1,
@@ -331,11 +335,13 @@ try {
       hashes: {
         archiveSha256: sha256(await readFile(archivePath)),
         readinessConsumerSha256: sha256(readinessSource),
+                logConsumerSha256: sha256(logSource),
         smokeConsumerSha256: sha256(consumerSource),
         consumerLockSha256: sha256(await readFile(join(consumerRoot, "bun.lock"))),
       },
-      validation: ["archive contents", "isolated archive install", "frozen lockfile install", "consumer tsc --noEmit", "compatibility smoke", "real Bun HTTP readiness"],
+      validation: ["archive contents", "isolated archive install", "frozen lockfile install", "consumer tsc --noEmit", "compatibility smoke", "real Bun HTTP readiness", "real Bun HTTP packed logs"],
       qualification,
+      logQualification,
     }, null, 2)}\n`, { flag: "wx" });
     console.log(`Package qualification evidence: ${evidencePath}`);
   }

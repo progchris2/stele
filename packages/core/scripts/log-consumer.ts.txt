@@ -1,0 +1,164 @@
+import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
+import { writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { Writable } from "node:stream";
+import { ConfigService, HttpException, Kernel, Logger } from "@stele/core";
+import { createLogger, PinoLoggerAdapter } from "@stele/core/services/logger";
+
+const budgets = { requestMs: 3000, shutdownMs: 2000, runnerMs: 120000 };
+type EvidenceValue = { kind: "undefined" } | { kind: "value"; value: unknown };
+const evidenceValue = (value: unknown): EvidenceValue => value === undefined
+  ? { kind: "undefined" }
+  : { kind: "value", value };
+const assertions: Array<{ name: string; actual: EvidenceValue; expected: EvidenceValue }> = [];
+function check(name: string, actual: unknown, expected: unknown) {
+  // Compare original values before encoding: evidence tags must never become the test oracle.
+  assert.deepEqual(actual, expected, name);
+  assertions.push({ name, actual: evidenceValue(actual), expected: evidenceValue(expected) });
+}
+const markers = {
+  authorization: "obsAuthTokenABC123", cookie: "obsCookieABC123", setCookie: "obsSetCookieABC123",
+  query: "obsQueryABC123", body: "obsBodyPasswordABC123", email: "obs.person@example.test",
+  reset: "ResetTokenABC123xyz", phone: "15559876543", message: "obsErrorMessageABC123",
+  stack: "obsErrorStackABC123", cause: "obsErrorCauseABC123", code: "OBS_APPLICATION_SECRET_CODE",
+  custom: "obsCustomStructuredABC123",
+};
+const uuid = "123e4567-e89b-42d3-a456-426614174001";
+const publicIds = [uuid, "plain-upstream-id", `Bearer ${markers.authorization}`, markers.email];
+const hash = (id: string) => createHash("sha256").update(id, "utf8").digest("hex");
+const routes = new URL("./log-routes.yml", import.meta.url).pathname;
+await writeFile(routes, "routes:\n" + ["/success", "/typed", "/unhandled", "/reset/:token", "/phone/:number"].map((path, index) => `  - method: POST\n    path: ${path}\n    handlerKey: log.${index}\n`).join(""));
+const modes = ["production", "development-json", "development-pretty"] as const;
+const observations: Array<{ mode: string; format: string; emittedRecords: number | null; recordCounting: "parsed-json" | "not-measured"; requests: number }> = [];
+const inheritedMessageNames = ["constructor", "toString", "hasOwnProperty", "__proto__"] as const;
+for (const mode of modes) {
+  const chunks: string[] = [];
+  const destination = new Writable({ write(chunk, _encoding, callback) { chunks.push(chunk.toString()); callback(); } });
+  const config = new ConfigService({ NODE_ENV: mode === "production" ? "production" : "development", NO_COLOR: "1" });
+  const logger = mode === "development-json"
+    ? new Logger(new PinoLoggerAdapter({ safe: false, pretty: false, destination }))
+    : createLogger(config, { destination });
+  const cause = new Error(markers.cause);
+  const error = Object.assign(new Error(markers.message, { cause }), { code: markers.code });
+  error.stack = markers.stack;
+  const typed = new HttpException({ status: 401, code: markers.code, detail: markers.email, cause, headers: { "set-cookie": markers.setCookie } });
+  const port = await new Promise<number>((resolve, reject) => {
+    const socket = createServer();
+    socket.once("error", reject);
+    socket.listen(0, "127.0.0.1", () => {
+      const address = socket.address();
+      if (!address || typeof address === "string") { socket.close(); reject(new Error("No fixture port")); return; }
+      socket.close((error) => error ? reject(error) : resolve(address.port));
+    });
+  });
+  const kernel = new Kernel({ routesFilePaths: [routes], logger,
+    configService: new ConfigService({ HOST: "127.0.0.1", PORT: String(port), METRICS_PORT: "0" }),
+    shutdownTimeoutMs: budgets.shutdownMs,
+    routeHandlers: {
+      "log.0": async (request) => { await request.json(); return new Response(markers.email, { headers: { "set-cookie": markers.setCookie } }); },
+      "log.1": async (request) => { await request.json(); throw typed; },
+      "log.2": async (request) => { await request.json(); throw error; },
+      "log.3": async () => { throw error; }, "log.4": async () => { throw error; },
+    },
+  });
+  let requests = 0;
+  try {
+    await kernel.start();
+    for (const id of publicIds) {
+      for (const [path, status] of [["/success", 200], ["/typed", 401], ["/unhandled", 500]] as const) {
+        const response = await fetch(`http://127.0.0.1:${port}${path}?token=${markers.query}`, {
+          method: "POST", signal: AbortSignal.timeout(budgets.requestMs),
+          headers: { "x-request-id": `  ${id}  `, authorization: `Bearer ${markers.authorization}`, cookie: markers.cookie, "content-type": "application/json" },
+          body: JSON.stringify({ password: markers.body, user: { email: markers.email } }),
+        });
+        requests++;
+        const label = `${mode} request ${requests}`;
+        check(`${label} status`, response.status, status);
+        check(`${label} exact public header ID`, response.headers.get("x-request-id"), id);
+        if (status === 200) {
+          check(`${label} intentional response body unchanged`, await response.text(), markers.email);
+          check(`${label} response cookie unchanged`, response.headers.get("set-cookie"), markers.setCookie);
+        } else {
+          const problem = await response.json() as Record<string, unknown>;
+          check(`${label} exact public problem ID`, problem.requestId, id);
+          check(`${label} public instance unchanged`, problem.instance, path);
+          check(`${label} problem code`, problem.code, status === 401 ? markers.code : "INTERNAL_SERVER_ERROR");
+          if (status === 401) {
+            check(`${label} intentional typed detail unchanged`, problem.detail, markers.email);
+            check(`${label} typed response cookie unchanged`, response.headers.get("set-cookie"), markers.setCookie);
+          } else check(`${label} unhandled detail omitted`, problem.detail, undefined);
+        }
+      }
+    }
+    for (const supplied of [undefined, "", "x".repeat(129)]) {
+      for (const path of [`/reset/${markers.reset}`, `/phone/${markers.phone}`]) {
+        const response = await fetch(`http://127.0.0.1:${port}${path}`, { method: "POST", signal: AbortSignal.timeout(budgets.requestMs), ...(supplied === undefined ? {} : { headers: { "x-request-id": supplied } }) });
+        requests++;
+        const id = response.headers.get("x-request-id");
+        check(`${mode} generated ID ${requests} UUID`, typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id), true);
+        const problem = await response.json() as Record<string, unknown>;
+        check(`${mode} generated ID ${requests} response correlation`, problem.requestId, id);
+        check(`${mode} path fixture ${requests} status`, response.status, 500);
+        check(`${mode} path fixture ${requests} public instance`, problem.instance, path);
+      }
+    }
+    check(`${mode} original cause preserved`, error.cause === cause && typed.cause === cause, true);
+    check(`${mode} original error preserved`, [error.message, error.stack, error.code], [markers.message, markers.stack, markers.code]);
+  } finally {
+    try { await kernel.stop(); } finally { destination.end(); }
+  }
+  const httpOutput = chunks.join("");
+  for (const [name, marker] of Object.entries(markers)) check(`${mode} HTTP output excludes ${name}`, httpOutput.includes(marker), false);
+  for (const id of publicIds.slice(1)) {
+    check(`${mode} HTTP output excludes raw nonUUID ID`, httpOutput.includes(id), false);
+    check(`${mode} HTTP output contains exact digest`, httpOutput.includes(hash(id)), true);
+  }
+  check(`${mode} HTTP UUID plaintext`, httpOutput.includes(uuid), true);
+  for (const field of ["pathname", "headers", "body", "stack", "cause"]) check(`${mode} HTTP output omits ${field}`, httpOutput.includes(field), false);
+  if (mode !== "development-pretty") {
+    const entries = httpOutput.trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+    const names = mode === "production" ? ["http_request", "http_rejected", "http_error"] : ["HTTP request", "HTTP request rejected", "Unhandled HTTP request error"];
+    check(`${mode} HTTP event counts`, names.map((msg) => entries.filter((entry) => entry.msg === msg).length), [18, 4, 10]);
+    for (const id of publicIds) {
+      const correlated = entries.filter((entry) => id === uuid ? entry.requestId === id : entry.requestIdHash === hash(id));
+      check(`${mode} correlation records for public ID`, correlated.length, 5);
+      check(`${mode} request method`, correlated.every((entry) => entry.method === "POST"), true);
+      check(`${mode} typed error category/status`, correlated.some((entry) => entry.msg === names[1] && entry.status === 401 && entry.category === "http_exception"), true);
+      check(`${mode} unhandled category/status`, correlated.some((entry) => entry.msg === names[2] && entry.status === 500 && entry.category === "unhandled"), true);
+      if (id !== uuid) check(`${mode} digest has no plaintext field`, correlated.every((entry) => !("requestId" in entry)), true);
+    }
+    if (mode === "production") check("production all emitted keys allowlisted", entries.every((entry) => Object.keys(entry).every((key) => ["level", "time", "msg", "port", "durationMs", "status", "requestId", "requestIdHash", "method", "category", "code"].includes(key))), true);
+    observations.push({ mode, format: "pino JSON sink", emittedRecords: entries.length, recordCounting: "parsed-json", requests });
+  } else {
+    for (const text of ["HTTP request", "HTTP request rejected", "Unhandled HTTP request error", "http_exception", "unhandled", "401", "500", "POST"]) check(`${mode} fixed HTTP output ${text}`, httpOutput.includes(text), true);
+    observations.push({ mode, format: "factory pino-pretty sink", emittedRecords: null, recordCounting: "not-measured", requests });
+  }
+  // Separate application-log fixtures from HTTP events: arbitrary development strings are deliberately outside the guarantee.
+  const applicationChunks: string[] = [];
+  const sink = new Writable({ write(chunk, _encoding, callback) { applicationChunks.push(chunk.toString()); callback(); } });
+  const applicationLogger = mode === "production" ? createLogger(config, { destination: sink }) : new Logger(new PinoLoggerAdapter({ destination: sink }));
+  try {
+    const context = { authorization: markers.authorization, cookie: markers.cookie, "Set-Cookie": markers.setCookie, token: markers.query, password: markers.body, email: markers.email, body: { secret: markers.body }, headers: { authorization: markers.authorization }, req: { body: markers.body, headers: { cookie: markers.cookie } }, res: { headers: { "set-cookie": markers.setCookie } }, user: { email: markers.email }, custom: markers.custom, pathname: `/reset/${markers.reset}`, method: "CUSTOMSECRET", category: markers.code, status: Infinity };
+    applicationLogger.info(mode === "production" ? markers.message : "known structured redaction fixture", context);
+    if (mode === "production") {
+          applicationLogger.error(markers.message, error, context);
+          for (const message of inheritedMessageNames) applicationLogger.info(message, context);
+        }
+  } finally { sink.end(); }
+  const output = applicationChunks.join("");
+  const entries = output.trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+  if (mode === "production") {
+    check("production arbitrary messages normalized", entries.map((entry) => entry.msg), Array.from({ length: 2 + inheritedMessageNames.length }, () => "application_event"));
+        inheritedMessageNames.forEach((message, index) => check(`production inherited message ${message} normalized`, entries[index + 2]?.msg, "application_event"));
+    check("production fixed error code", entries[1]?.code, "INTERNAL_ERROR");
+    check("production custom fields and invalid allowlist values omitted", entries.every((entry) => Object.keys(entry).every((key) => ["level", "time", "msg", "code"].includes(key))), true);
+    for (const [name, marker] of Object.entries(markers)) check(`production application excludes ${name}`, output.includes(marker), false);
+  } else {
+    for (const name of ["authorization", "cookie", "setCookie", "query", "body", "email"] as const) check(`${mode} known structured redaction ${name}`, output.includes(markers[name]), false);
+    check(`${mode} known fields censored`, entries[0]?.authorization, "[Redacted]");
+    check(`${mode} arbitrary structured fields explicitly outside guarantee`, entries[0]?.custom, markers.custom);
+  }
+}
+await writeFile("log-results.json", JSON.stringify({ passed: true, consumerType: "independent public installed archive Bun HTTP consumer", budgets, observations, assertions, limitations: ["Synthetic loopback fixtures, not load/fault-injection or production acceptance", "Development JSON uses public PinoLoggerAdapter with safe:false/pretty:false; factory development pretty output is qualified separately", "Arbitrary development application messages/errors/free fields are outside redaction guarantee", "Fallback handleBunError is not publicly exported; not exercised", "Response bodies and typed error details are intentionally public, not log sinks", "120s SIGKILL applies to each direct runner child, not process trees or hard real-time", "Temporary archive and consumer lock are hashed but not retained; no exact source provenance claim"] }, null, 2) + "\n");
+console.log(`packed log qualification passed: ${assertions.length} assertions`);

@@ -1,0 +1,3035 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "timestamp": "2026-10-07T21:15:56.955Z",
+  "runtime": {
+    "bun": "1.4.2",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "hashes": {
+    "archiveSha256": "234a6bcb7fcdb302caf810c2e0af65862a17b22c1e33b57de778e5782079f6c4",
+    "readinessConsumerSha256": "604f7c1fdb2772230463972c1310270c945edeb66bfe34e8c3fa8ac44c347086",
+    "logConsumerSha256": "6e26617149b10bc2b2989a1b34c2074b64c444f1ceaed314bc683dcaadf14ca0",
+    "smokeConsumerSha256": "53918f56335902ee8d2812a7963b7383699b63b2efe40b92022f64fa6138c2b9",
+    "consumerLockSha256": "88f8eff79cc5dbe54c8e1604ffe7f9854ec2118d70a8c6f1006ec8de5a60dde8"
+  },
+  "validation": [
+    "archive contents",
+    "isolated archive install",
+    "frozen lockfile install",
+    "consumer tsc --noEmit",
+    "compatibility smoke",
+    "real Bun HTTP readiness",
+    "real Bun HTTP packed logs"
+  ],
+  "qualification": {
+    "budgets": {
+      "probeMs": 80,
+      "cacheMs": 5000,
+      "requestMs": 3000,
+      "elapsedMs": 1500,
+      "drainMs": 2000,
+      "concurrency": 20
+    },
+    "assertions": [
+      {
+        "name": "startup closed",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "startup does not invoke dependency",
+        "actual": 0,
+        "expected": 0
+      },
+      {
+        "name": "startup liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "independent instance remains ready",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "owner opens admission after ready",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "success invokes dependency once",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "withdrawal bypasses cached success",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "withdrawal does not retry cached dependency",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "withdrawal liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "dependency initially healthy",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "dependency outage sanitized 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "outage liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "dependency recovery 200",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 0 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 1 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 2 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 3 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 4 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 5 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 6 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 7 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 8 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 9 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 10 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 11 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 12 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 13 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 14 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 15 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 16 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 17 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 18 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung concurrent response 19 bounded 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung batch within elapsed ceiling",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "hung concurrent raw operation coalesced",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "hung retry 0 remains 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung retry 1 remains 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung retry 2 remains 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "hung retries do not duplicate raw work",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "hung liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending request active before withdrawal (drain=false)",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "withdraw while probe pending returns 503",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "no late 200 after pending withdrawal (drain=false)",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending probe invoked once (drain=false)",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "late success cache cannot reopen withdrawal",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending withdrawal liveness independent",
+        "actual": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 200,
+          "body": {
+            "status": "ok"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending request active before withdrawal (drain=true)",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "no late 200 after pending withdrawal (drain=true)",
+        "actual": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        },
+        "expected": {
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          },
+          "cache": "no-store"
+        }
+      },
+      {
+        "name": "pending probe invoked once (drain=true)",
+        "actual": 1,
+        "expected": 1
+      },
+      {
+        "name": "graceful drain releases active work",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "public Readiness.check closed",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "public Readiness closed skips probe",
+        "actual": 0,
+        "expected": 0
+      },
+      {
+        "name": "public Readiness.check open",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "public Readiness.check withdrawal overrides cache",
+        "actual": false,
+        "expected": false
+      }
+    ],
+    "limitations": [
+      "Application owner explicitly controls admission; no automatic Kernel state or internal composition qualification.",
+      "Synthetic injected dependency probes; no Redis driver, external dependency, cancellation, or forced Redis mock qualification.",
+      "Real loopback Bun HTTP and graceful drain only; elapsed ceilings are qualification budgets, not production latency guarantees.",
+      "Timeout bounds callers, not raw operations; hung raw probe is released during cleanup.",
+      "TCP port allocation has a close/rebind race; no distributed or deployment readiness qualification."
+    ]
+  },
+  "logQualification": {
+    "passed": true,
+    "consumerType": "independent public installed archive Bun HTTP consumer",
+    "budgets": {
+      "requestMs": 3000,
+      "shutdownMs": 2000,
+      "runnerMs": 120000
+    },
+    "observations": [
+      {
+        "mode": "production",
+        "format": "pino JSON sink",
+        "emittedRecords": 33,
+        "requests": 18
+      },
+      {
+        "mode": "development-json",
+        "format": "pino JSON sink",
+        "emittedRecords": 33,
+        "requests": 18
+      },
+      {
+        "mode": "development-pretty",
+        "format": "factory pino-pretty sink",
+        "emittedRecords": 0,
+        "requests": 18
+      }
+    ],
+    "assertions": [
+      {
+        "name": "production request 1 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "production request 1 exact public header ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "production request 1 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 1 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "production request 2 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "production request 2 exact public header ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "production request 2 exact public problem ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "production request 2 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "production request 2 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "production request 2 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 2 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "production request 3 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production request 3 exact public header ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "production request 3 exact public problem ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "production request 3 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "production request 3 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "production request 3 unhandled detail omitted"
+      },
+      {
+        "name": "production request 4 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "production request 4 exact public header ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "production request 4 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 4 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "production request 5 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "production request 5 exact public header ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "production request 5 exact public problem ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "production request 5 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "production request 5 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "production request 5 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 5 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "production request 6 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production request 6 exact public header ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "production request 6 exact public problem ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "production request 6 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "production request 6 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "production request 6 unhandled detail omitted"
+      },
+      {
+        "name": "production request 7 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "production request 7 exact public header ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "production request 7 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 7 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "production request 8 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "production request 8 exact public header ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "production request 8 exact public problem ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "production request 8 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "production request 8 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "production request 8 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 8 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "production request 9 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production request 9 exact public header ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "production request 9 exact public problem ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "production request 9 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "production request 9 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "production request 9 unhandled detail omitted"
+      },
+      {
+        "name": "production request 10 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "production request 10 exact public header ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 10 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 10 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "production request 11 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "production request 11 exact public header ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 11 exact public problem ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 11 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "production request 11 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "production request 11 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 11 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "production request 12 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production request 12 exact public header ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 12 exact public problem ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "production request 12 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "production request 12 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "production request 12 unhandled detail omitted"
+      },
+      {
+        "name": "production generated ID 13 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production generated ID 13 response correlation",
+        "actual": "dac5a2b7-a2d4-44a2-9625-65db20c8c804",
+        "expected": "dac5a2b7-a2d4-44a2-9625-65db20c8c804"
+      },
+      {
+        "name": "production path fixture 13 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production path fixture 13 public instance",
+        "actual": "/reset/ResetTokenABC123xyz",
+        "expected": "/reset/ResetTokenABC123xyz"
+      },
+      {
+        "name": "production generated ID 14 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production generated ID 14 response correlation",
+        "actual": "21e704e3-d654-4b79-969c-ed62558a094b",
+        "expected": "21e704e3-d654-4b79-969c-ed62558a094b"
+      },
+      {
+        "name": "production path fixture 14 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production path fixture 14 public instance",
+        "actual": "/phone/15559876543",
+        "expected": "/phone/15559876543"
+      },
+      {
+        "name": "production generated ID 15 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production generated ID 15 response correlation",
+        "actual": "79434a09-3aa7-43a0-bc8a-acae2ec31fa5",
+        "expected": "79434a09-3aa7-43a0-bc8a-acae2ec31fa5"
+      },
+      {
+        "name": "production path fixture 15 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production path fixture 15 public instance",
+        "actual": "/reset/ResetTokenABC123xyz",
+        "expected": "/reset/ResetTokenABC123xyz"
+      },
+      {
+        "name": "production generated ID 16 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production generated ID 16 response correlation",
+        "actual": "09c46998-a96a-46bd-8116-55aa1b8db2b5",
+        "expected": "09c46998-a96a-46bd-8116-55aa1b8db2b5"
+      },
+      {
+        "name": "production path fixture 16 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production path fixture 16 public instance",
+        "actual": "/phone/15559876543",
+        "expected": "/phone/15559876543"
+      },
+      {
+        "name": "production generated ID 17 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production generated ID 17 response correlation",
+        "actual": "c643c635-2269-4050-b159-81a6bf237aa2",
+        "expected": "c643c635-2269-4050-b159-81a6bf237aa2"
+      },
+      {
+        "name": "production path fixture 17 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production path fixture 17 public instance",
+        "actual": "/reset/ResetTokenABC123xyz",
+        "expected": "/reset/ResetTokenABC123xyz"
+      },
+      {
+        "name": "production generated ID 18 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production generated ID 18 response correlation",
+        "actual": "3b7d416b-3156-46ba-a5fa-4319b61d30f9",
+        "expected": "3b7d416b-3156-46ba-a5fa-4319b61d30f9"
+      },
+      {
+        "name": "production path fixture 18 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "production path fixture 18 public instance",
+        "actual": "/phone/15559876543",
+        "expected": "/phone/15559876543"
+      },
+      {
+        "name": "production original cause preserved",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production original error preserved",
+        "actual": [
+          "obsErrorMessageABC123",
+          "obsErrorStackABC123",
+          "OBS_APPLICATION_SECRET_CODE"
+        ],
+        "expected": [
+          "obsErrorMessageABC123",
+          "obsErrorStackABC123",
+          "OBS_APPLICATION_SECRET_CODE"
+        ]
+      },
+      {
+        "name": "production HTTP output excludes authorization",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes cookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes setCookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes query",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes body",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes email",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes reset",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes phone",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes message",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes stack",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes cause",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes code",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes custom",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output excludes raw nonUUID ID",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output contains exact digest",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production HTTP output excludes raw nonUUID ID",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output contains exact digest",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production HTTP output excludes raw nonUUID ID",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output contains exact digest",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production HTTP UUID plaintext",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production HTTP output omits pathname",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output omits headers",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output omits body",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output omits stack",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP output omits cause",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production HTTP event counts",
+        "actual": [
+          18,
+          4,
+          10
+        ],
+        "expected": [
+          18,
+          4,
+          10
+        ]
+      },
+      {
+        "name": "production correlation records for public ID",
+        "actual": 5,
+        "expected": 5
+      },
+      {
+        "name": "production request method",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production typed error category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production unhandled category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production correlation records for public ID",
+        "actual": 5,
+        "expected": 5
+      },
+      {
+        "name": "production request method",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production typed error category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production unhandled category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production digest has no plaintext field",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production correlation records for public ID",
+        "actual": 5,
+        "expected": 5
+      },
+      {
+        "name": "production request method",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production typed error category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production unhandled category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production digest has no plaintext field",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production correlation records for public ID",
+        "actual": 5,
+        "expected": 5
+      },
+      {
+        "name": "production request method",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production typed error category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production unhandled category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production digest has no plaintext field",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production all emitted keys allowlisted",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production arbitrary messages normalized",
+        "actual": [
+          "application_event",
+          "application_event"
+        ],
+        "expected": [
+          "application_event",
+          "application_event"
+        ]
+      },
+      {
+        "name": "production fixed error code",
+        "actual": "INTERNAL_ERROR",
+        "expected": "INTERNAL_ERROR"
+      },
+      {
+        "name": "production custom fields and invalid allowlist values omitted",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "production application excludes authorization",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes cookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes setCookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes query",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes body",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes email",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes reset",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes phone",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes message",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes stack",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes cause",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes code",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "production application excludes custom",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json request 1 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "development-json request 1 exact public header ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-json request 1 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 1 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-json request 2 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "development-json request 2 exact public header ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-json request 2 exact public problem ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-json request 2 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "development-json request 2 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "development-json request 2 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 2 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-json request 3 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json request 3 exact public header ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-json request 3 exact public problem ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-json request 3 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "development-json request 3 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "development-json request 3 unhandled detail omitted"
+      },
+      {
+        "name": "development-json request 4 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "development-json request 4 exact public header ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-json request 4 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 4 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-json request 5 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "development-json request 5 exact public header ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-json request 5 exact public problem ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-json request 5 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "development-json request 5 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "development-json request 5 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 5 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-json request 6 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json request 6 exact public header ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-json request 6 exact public problem ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-json request 6 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "development-json request 6 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "development-json request 6 unhandled detail omitted"
+      },
+      {
+        "name": "development-json request 7 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "development-json request 7 exact public header ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-json request 7 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 7 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-json request 8 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "development-json request 8 exact public header ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-json request 8 exact public problem ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-json request 8 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "development-json request 8 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "development-json request 8 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 8 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-json request 9 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json request 9 exact public header ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-json request 9 exact public problem ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-json request 9 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "development-json request 9 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "development-json request 9 unhandled detail omitted"
+      },
+      {
+        "name": "development-json request 10 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "development-json request 10 exact public header ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 10 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 10 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-json request 11 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "development-json request 11 exact public header ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 11 exact public problem ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 11 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "development-json request 11 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "development-json request 11 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 11 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-json request 12 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json request 12 exact public header ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 12 exact public problem ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-json request 12 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "development-json request 12 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "development-json request 12 unhandled detail omitted"
+      },
+      {
+        "name": "development-json generated ID 13 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json generated ID 13 response correlation",
+        "actual": "bc662cd0-1a3a-4e0a-880f-819b5e1ddf75",
+        "expected": "bc662cd0-1a3a-4e0a-880f-819b5e1ddf75"
+      },
+      {
+        "name": "development-json path fixture 13 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json path fixture 13 public instance",
+        "actual": "/reset/ResetTokenABC123xyz",
+        "expected": "/reset/ResetTokenABC123xyz"
+      },
+      {
+        "name": "development-json generated ID 14 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json generated ID 14 response correlation",
+        "actual": "5fcfba02-6c33-485b-a795-9911dd7365aa",
+        "expected": "5fcfba02-6c33-485b-a795-9911dd7365aa"
+      },
+      {
+        "name": "development-json path fixture 14 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json path fixture 14 public instance",
+        "actual": "/phone/15559876543",
+        "expected": "/phone/15559876543"
+      },
+      {
+        "name": "development-json generated ID 15 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json generated ID 15 response correlation",
+        "actual": "a9726325-9022-4cb4-92d1-44f2efc43200",
+        "expected": "a9726325-9022-4cb4-92d1-44f2efc43200"
+      },
+      {
+        "name": "development-json path fixture 15 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json path fixture 15 public instance",
+        "actual": "/reset/ResetTokenABC123xyz",
+        "expected": "/reset/ResetTokenABC123xyz"
+      },
+      {
+        "name": "development-json generated ID 16 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json generated ID 16 response correlation",
+        "actual": "f1321de8-1c65-47b1-a2a1-0ffc25950c37",
+        "expected": "f1321de8-1c65-47b1-a2a1-0ffc25950c37"
+      },
+      {
+        "name": "development-json path fixture 16 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json path fixture 16 public instance",
+        "actual": "/phone/15559876543",
+        "expected": "/phone/15559876543"
+      },
+      {
+        "name": "development-json generated ID 17 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json generated ID 17 response correlation",
+        "actual": "e64a0bd0-e0cd-4b6b-93a0-134ca89174a5",
+        "expected": "e64a0bd0-e0cd-4b6b-93a0-134ca89174a5"
+      },
+      {
+        "name": "development-json path fixture 17 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json path fixture 17 public instance",
+        "actual": "/reset/ResetTokenABC123xyz",
+        "expected": "/reset/ResetTokenABC123xyz"
+      },
+      {
+        "name": "development-json generated ID 18 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json generated ID 18 response correlation",
+        "actual": "56a3f3b4-dd92-4f32-b51e-a52ab374b000",
+        "expected": "56a3f3b4-dd92-4f32-b51e-a52ab374b000"
+      },
+      {
+        "name": "development-json path fixture 18 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-json path fixture 18 public instance",
+        "actual": "/phone/15559876543",
+        "expected": "/phone/15559876543"
+      },
+      {
+        "name": "development-json original cause preserved",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json original error preserved",
+        "actual": [
+          "obsErrorMessageABC123",
+          "obsErrorStackABC123",
+          "OBS_APPLICATION_SECRET_CODE"
+        ],
+        "expected": [
+          "obsErrorMessageABC123",
+          "obsErrorStackABC123",
+          "OBS_APPLICATION_SECRET_CODE"
+        ]
+      },
+      {
+        "name": "development-json HTTP output excludes authorization",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes cookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes setCookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes query",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes body",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes email",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes reset",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes phone",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes message",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes stack",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes cause",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes code",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes custom",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output excludes raw nonUUID ID",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output contains exact digest",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json HTTP output excludes raw nonUUID ID",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output contains exact digest",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json HTTP output excludes raw nonUUID ID",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output contains exact digest",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json HTTP UUID plaintext",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json HTTP output omits pathname",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output omits headers",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output omits body",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output omits stack",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP output omits cause",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json HTTP event counts",
+        "actual": [
+          18,
+          4,
+          10
+        ],
+        "expected": [
+          18,
+          4,
+          10
+        ]
+      },
+      {
+        "name": "development-json correlation records for public ID",
+        "actual": 5,
+        "expected": 5
+      },
+      {
+        "name": "development-json request method",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json typed error category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json unhandled category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json correlation records for public ID",
+        "actual": 5,
+        "expected": 5
+      },
+      {
+        "name": "development-json request method",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json typed error category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json unhandled category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json digest has no plaintext field",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json correlation records for public ID",
+        "actual": 5,
+        "expected": 5
+      },
+      {
+        "name": "development-json request method",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json typed error category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json unhandled category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json digest has no plaintext field",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json correlation records for public ID",
+        "actual": 5,
+        "expected": 5
+      },
+      {
+        "name": "development-json request method",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json typed error category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json unhandled category/status",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json digest has no plaintext field",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-json known structured redaction authorization",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json known structured redaction cookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json known structured redaction setCookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json known structured redaction query",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json known structured redaction body",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json known structured redaction email",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-json known fields censored",
+        "actual": "[Redacted]",
+        "expected": "[Redacted]"
+      },
+      {
+        "name": "development-json arbitrary structured fields explicitly outside guarantee",
+        "actual": "obsCustomStructuredABC123",
+        "expected": "obsCustomStructuredABC123"
+      },
+      {
+        "name": "development-pretty request 1 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "development-pretty request 1 exact public header ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-pretty request 1 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 1 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-pretty request 2 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "development-pretty request 2 exact public header ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-pretty request 2 exact public problem ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-pretty request 2 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "development-pretty request 2 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "development-pretty request 2 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 2 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-pretty request 3 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty request 3 exact public header ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-pretty request 3 exact public problem ID",
+        "actual": "123e4567-e89b-42d3-a456-426614174001",
+        "expected": "123e4567-e89b-42d3-a456-426614174001"
+      },
+      {
+        "name": "development-pretty request 3 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "development-pretty request 3 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "development-pretty request 3 unhandled detail omitted"
+      },
+      {
+        "name": "development-pretty request 4 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "development-pretty request 4 exact public header ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-pretty request 4 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 4 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-pretty request 5 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "development-pretty request 5 exact public header ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-pretty request 5 exact public problem ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-pretty request 5 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "development-pretty request 5 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "development-pretty request 5 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 5 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-pretty request 6 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty request 6 exact public header ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-pretty request 6 exact public problem ID",
+        "actual": "plain-upstream-id",
+        "expected": "plain-upstream-id"
+      },
+      {
+        "name": "development-pretty request 6 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "development-pretty request 6 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "development-pretty request 6 unhandled detail omitted"
+      },
+      {
+        "name": "development-pretty request 7 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "development-pretty request 7 exact public header ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-pretty request 7 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 7 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-pretty request 8 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "development-pretty request 8 exact public header ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-pretty request 8 exact public problem ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-pretty request 8 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "development-pretty request 8 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "development-pretty request 8 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 8 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-pretty request 9 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty request 9 exact public header ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-pretty request 9 exact public problem ID",
+        "actual": "Bearer obsAuthTokenABC123",
+        "expected": "Bearer obsAuthTokenABC123"
+      },
+      {
+        "name": "development-pretty request 9 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "development-pretty request 9 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "development-pretty request 9 unhandled detail omitted"
+      },
+      {
+        "name": "development-pretty request 10 status",
+        "actual": 200,
+        "expected": 200
+      },
+      {
+        "name": "development-pretty request 10 exact public header ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 10 intentional response body unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 10 response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-pretty request 11 status",
+        "actual": 401,
+        "expected": 401
+      },
+      {
+        "name": "development-pretty request 11 exact public header ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 11 exact public problem ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 11 public instance unchanged",
+        "actual": "/typed",
+        "expected": "/typed"
+      },
+      {
+        "name": "development-pretty request 11 problem code",
+        "actual": "OBS_APPLICATION_SECRET_CODE",
+        "expected": "OBS_APPLICATION_SECRET_CODE"
+      },
+      {
+        "name": "development-pretty request 11 intentional typed detail unchanged",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 11 typed response cookie unchanged",
+        "actual": "obsSetCookieABC123",
+        "expected": "obsSetCookieABC123"
+      },
+      {
+        "name": "development-pretty request 12 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty request 12 exact public header ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 12 exact public problem ID",
+        "actual": "obs.person@example.test",
+        "expected": "obs.person@example.test"
+      },
+      {
+        "name": "development-pretty request 12 public instance unchanged",
+        "actual": "/unhandled",
+        "expected": "/unhandled"
+      },
+      {
+        "name": "development-pretty request 12 problem code",
+        "actual": "INTERNAL_SERVER_ERROR",
+        "expected": "INTERNAL_SERVER_ERROR"
+      },
+      {
+        "name": "development-pretty request 12 unhandled detail omitted"
+      },
+      {
+        "name": "development-pretty generated ID 13 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty generated ID 13 response correlation",
+        "actual": "ddfe0ab2-c194-4f44-b17b-2e387526d776",
+        "expected": "ddfe0ab2-c194-4f44-b17b-2e387526d776"
+      },
+      {
+        "name": "development-pretty path fixture 13 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty path fixture 13 public instance",
+        "actual": "/reset/ResetTokenABC123xyz",
+        "expected": "/reset/ResetTokenABC123xyz"
+      },
+      {
+        "name": "development-pretty generated ID 14 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty generated ID 14 response correlation",
+        "actual": "b3e427bd-e394-45ef-95e8-c06cbb8b8c4c",
+        "expected": "b3e427bd-e394-45ef-95e8-c06cbb8b8c4c"
+      },
+      {
+        "name": "development-pretty path fixture 14 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty path fixture 14 public instance",
+        "actual": "/phone/15559876543",
+        "expected": "/phone/15559876543"
+      },
+      {
+        "name": "development-pretty generated ID 15 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty generated ID 15 response correlation",
+        "actual": "7322f45b-949c-4165-9ec8-15ef99de3c5f",
+        "expected": "7322f45b-949c-4165-9ec8-15ef99de3c5f"
+      },
+      {
+        "name": "development-pretty path fixture 15 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty path fixture 15 public instance",
+        "actual": "/reset/ResetTokenABC123xyz",
+        "expected": "/reset/ResetTokenABC123xyz"
+      },
+      {
+        "name": "development-pretty generated ID 16 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty generated ID 16 response correlation",
+        "actual": "7ae6e51d-4cb9-4fde-ad71-2cd75a3cdc7c",
+        "expected": "7ae6e51d-4cb9-4fde-ad71-2cd75a3cdc7c"
+      },
+      {
+        "name": "development-pretty path fixture 16 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty path fixture 16 public instance",
+        "actual": "/phone/15559876543",
+        "expected": "/phone/15559876543"
+      },
+      {
+        "name": "development-pretty generated ID 17 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty generated ID 17 response correlation",
+        "actual": "eda5c3ca-a976-4163-b131-81dd4c4682ff",
+        "expected": "eda5c3ca-a976-4163-b131-81dd4c4682ff"
+      },
+      {
+        "name": "development-pretty path fixture 17 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty path fixture 17 public instance",
+        "actual": "/reset/ResetTokenABC123xyz",
+        "expected": "/reset/ResetTokenABC123xyz"
+      },
+      {
+        "name": "development-pretty generated ID 18 UUID",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty generated ID 18 response correlation",
+        "actual": "ab01c81e-0cd0-45ad-8c96-560b568918e0",
+        "expected": "ab01c81e-0cd0-45ad-8c96-560b568918e0"
+      },
+      {
+        "name": "development-pretty path fixture 18 status",
+        "actual": 500,
+        "expected": 500
+      },
+      {
+        "name": "development-pretty path fixture 18 public instance",
+        "actual": "/phone/15559876543",
+        "expected": "/phone/15559876543"
+      },
+      {
+        "name": "development-pretty original cause preserved",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty original error preserved",
+        "actual": [
+          "obsErrorMessageABC123",
+          "obsErrorStackABC123",
+          "OBS_APPLICATION_SECRET_CODE"
+        ],
+        "expected": [
+          "obsErrorMessageABC123",
+          "obsErrorStackABC123",
+          "OBS_APPLICATION_SECRET_CODE"
+        ]
+      },
+      {
+        "name": "development-pretty HTTP output excludes authorization",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes cookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes setCookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes query",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes body",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes email",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes reset",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes phone",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes message",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes stack",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes cause",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes code",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes custom",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output excludes raw nonUUID ID",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output contains exact digest",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty HTTP output excludes raw nonUUID ID",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output contains exact digest",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty HTTP output excludes raw nonUUID ID",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output contains exact digest",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty HTTP UUID plaintext",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty HTTP output omits pathname",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output omits headers",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output omits body",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output omits stack",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty HTTP output omits cause",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty fixed HTTP output HTTP request",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty fixed HTTP output HTTP request rejected",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty fixed HTTP output Unhandled HTTP request error",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty fixed HTTP output http_exception",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty fixed HTTP output unhandled",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty fixed HTTP output 401",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty fixed HTTP output 500",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty fixed HTTP output POST",
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "development-pretty known structured redaction authorization",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty known structured redaction cookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty known structured redaction setCookie",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty known structured redaction query",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty known structured redaction body",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty known structured redaction email",
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "development-pretty known fields censored",
+        "actual": "[Redacted]",
+        "expected": "[Redacted]"
+      },
+      {
+        "name": "development-pretty arbitrary structured fields explicitly outside guarantee",
+        "actual": "obsCustomStructuredABC123",
+        "expected": "obsCustomStructuredABC123"
+      }
+    ],
+    "limitations": [
+      "Synthetic loopback fixtures, not load/fault-injection or production acceptance",
+      "Development JSON uses public PinoLoggerAdapter with safe:false/pretty:false; factory development pretty output is qualified separately",
+      "Arbitrary development application messages/errors/free fields are outside redaction guarantee",
+      "Fallback handleBunError is not publicly exported; not exercised",
+      "Response bodies and typed error details are intentionally public, not log sinks",
+      "120s SIGKILL applies to each direct runner child, not process trees or hard real-time",
+      "Temporary archive and consumer lock are hashed but not retained; no exact source provenance claim"
+    ]
+  }
+}
