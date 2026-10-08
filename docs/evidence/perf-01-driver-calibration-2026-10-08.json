@@ -1,0 +1,4389 @@
+{
+  "schema": "driver-calibration-full-v1",
+  "purpose": "Synthetic generator calibration only; not PERF acceptance, framework capacity or business SLO",
+  "acceptance": "No PERF confirmation or business SLO acceptance claim; frozen R5 failure remains unchanged",
+  "config": {
+    "schema": "driver-calibration-config-v1",
+    "purpose": "Synthetic generator calibration only; not PERF acceptance, framework capacity or business SLO",
+    "rate": 400,
+    "durationMs": 5000,
+    "trials": 3,
+    "stallsMs": [
+      0,
+      20,
+      100
+    ],
+    "stallAtMs": 2500,
+    "queueCap": 64,
+    "inflightCap": 8,
+    "deadlineMs": 2000,
+    "tailMs": 2100,
+    "campaignTimeoutMs": 60000,
+    "driverTimeoutMs": 18500,
+    "serverDelayMs": 2,
+    "payloadBytes": 1024,
+    "rawDependency": "none",
+    "policies": [
+      "frozen-r5-immediate-catchup-control",
+      "bounded-fifo-open-loop"
+    ],
+    "comparison": "Concurrent policies in one driver share one stall and isolated raw Bun loopback server; shared control-server contention is a confound",
+    "budgets": {
+      "queueEntries": 64,
+      "inflightRequestsPerPolicy": 8,
+      "memory": "RSS observation only; no acceptance budget",
+      "latency": "p95 p99 max observation only; no 100ms acceptance gate"
+    },
+    "semantics": "Immutable half-open scheduled arrivals; due offers counted during catchup; finite tail permits completions not extra offers; queue is driver buffering, not framework admission"
+  },
+  "configFrozenBeforeRun": true,
+  "startedAt": "2026-10-08T08:29:38.841Z",
+  "elapsedMs": 45103.14775,
+  "runtime": {
+    "bun": "1.4.2",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "provenance": {
+    "sourcesUnchanged": true,
+    "before": [
+      {
+        "path": "packages/core/scripts/load-driver-calibration-driver.ts",
+        "sha256": "54f527da4ef4d3cfe65b14d514197cbcac051423859466444de10663d57f9328"
+      },
+      {
+        "path": "packages/core/scripts/load-driver-calibration-config.freeze.json",
+        "sha256": "53db2651e392ec2056e600468895e94be3b1f53ea4b2191abab8eb45862ce7d6"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-config-r5.json",
+        "sha256": "bf51faea47b86e95e319cbdc02c9d6fd36f3c3d6f6d6bcc54b08119af4dd3925"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-session-r5.ts",
+        "sha256": "6f77c68fc31247772338f83361a0ebb35fa382bfb922bf150878b341935f63c3"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-r5.ts",
+        "sha256": "d994fa7329c62e1829f46d61efbcb71b15d84c96cf2b5d980549b1f3ac602950"
+      },
+      {
+        "path": "packages/core/scripts/load-driver-calibration-scheduler.test.ts",
+        "sha256": "dc99be261a7ae7646937d6176317c58e1546bb68bb458d9dfcb7dd330cd099c6"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-clock-r5.ts",
+        "sha256": "738eae2cad2a3dc06e2565b33f55e4a88ec17d2c9a54054580c40ac529917632"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-driver-r5.ts",
+        "sha256": "3a4da7ad888973e58f7bc5244542ee303ac588bf135fa10a906e373425d95f46"
+      },
+      {
+        "path": "packages/core/scripts/load-driver-calibration-request.test.ts",
+        "sha256": "15c094ada346227ad538dca7a08d541506a78b87d711f773469aaf8733f4dd92"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-supervision-r5.ts",
+        "sha256": "ccb4174273f7b0c42266b5d24a23eb10c1e6d53f0373c4e6b460015a763e9a5f"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-config-r5.freeze.json",
+        "sha256": "955eb4581255b725699c72ac5f0bdb64caf4c3b72a21eeae392840dbfcc08de4"
+      },
+      {
+        "path": "packages/core/scripts/load-driver-calibration-request.ts",
+        "sha256": "70bd916cd4990682c91f999ec3a5e9ff413f43606af0ae65466713901856b6cb"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-server-r5.ts",
+        "sha256": "769a1759ec432e06b486d341a6f96c9b09e04101f09bef6efe1914a68355a4dc"
+      },
+      {
+        "path": "packages/core/scripts/load-driver-calibration-scheduler.ts",
+        "sha256": "0238ee88a83fedffb104d8fafa00025094dc0ddafb98addde5064b31f01d1d33"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-environment-r5.ts",
+        "sha256": "1871f8e2ad68ed8d306d4aae0ec6b352da3b6c927d1cbcb7d820e1ce1b4ca107"
+      },
+      {
+        "path": "packages/core/scripts/load-driver-calibration.ts",
+        "sha256": "4711b5fe84bf10a5e29bbf12539a28ea91ea540ec34a9a16b194aaf93822a192"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-metrics-r5.ts",
+        "sha256": "b57c9c8fd47da982b166b69534c393dcff200e47740c9e16b466ae03355de2a0"
+      },
+      {
+        "path": "packages/core/scripts/load-driver-calibration-server.ts",
+        "sha256": "d4a4b3494d924d423ccbba7c19dc28553954513e1c2e4b895733e1bc56bfe34f"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-protocol-r5.test.ts",
+        "sha256": "6040aac8ed6aea428b0e1835b4553e9118eaaeb3832d3d6822e726ae9c03d926"
+      },
+      {
+        "path": "packages/core/scripts/load-driver-calibration-notes.md",
+        "sha256": "b04cb3722a761d4da5cfd3df6b48c47c32c3e8066219e39a91a6aa2f70711a69"
+      },
+      {
+        "path": "packages/core/scripts/performance-confirmation-protocol-r5.ts",
+        "sha256": "d64611c395f16bdf87e89da4e01c1557f9a04e1790c44be8f78da8c55e5e7d0f"
+      }
+    ]
+  },
+  "failure": null,
+  "cleanup": {
+    "serverExit": 0,
+    "driverExitCodes": [
+      0,
+      0,
+      0
+    ],
+    "allChildrenExited": true
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "driverPid": 40916,
+      "ownership": {
+        "pendingRequests": 0,
+        "timersCleared": true
+      },
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "trial": 2,
+      "driverPid": 40928,
+      "ownership": {
+        "pendingRequests": 0,
+        "timersCleared": true
+      },
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "trial": 3,
+      "driverPid": 40930,
+      "ownership": {
+        "pendingRequests": 0,
+        "timersCleared": true
+      },
+      "exitCode": 0,
+      "stderr": ""
+    }
+  ],
+  "phases": [
+    {
+      "trial": 1,
+      "driverPid": 40916,
+      "policy": "frozen-r5-immediate-catchup-control",
+      "stallMs": 0,
+      "artificialEventLoopStall": null,
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.993041,
+      "endIncludingTailMs": 5002.495625,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 2,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.840000000000032,
+        "p99": 3.873790999999983,
+        "max": 4.086791
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.6613330000000133,
+        "p99": 2.7050829999999877,
+        "max": 3.256957999999999
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.2287499999993088,
+        "p99": 1.25579099999959,
+        "max": 1.3945000000003347
+      },
+      "controlServerHandlerLatency": {
+        "count": 4000,
+        "p95": 2.5279160000000047,
+        "p99": 2.540542000000187,
+        "max": 2.814041999999972
+      },
+      "healthMs": 0.18445799999972223,
+      "server": {
+        "pid": 40915,
+        "rss": 23658496,
+        "cpu": {
+          "user": 39997,
+          "system": 79669
+        }
+      },
+      "driverCPU": {
+        "user": 104482,
+        "system": 156409,
+        "percentOneCore": 5.213249327443458
+      },
+      "resources": [
+        {
+          "atMs": 0.8023750000000005,
+          "rss": 21282816,
+          "cpu": {
+            "user": 4971,
+            "system": 3710
+          }
+        },
+        {
+          "atMs": 251.194375,
+          "rss": 27492352,
+          "cpu": {
+            "user": 13840,
+            "system": 12127
+          }
+        },
+        {
+          "atMs": 500.012625,
+          "rss": 28344320,
+          "cpu": {
+            "user": 17834,
+            "system": 19568
+          }
+        },
+        {
+          "atMs": 751.0225409999999,
+          "rss": 29343744,
+          "cpu": {
+            "user": 22437,
+            "system": 27435
+          }
+        },
+        {
+          "atMs": 1001.103041,
+          "rss": 31178752,
+          "cpu": {
+            "user": 27568,
+            "system": 35835
+          }
+        },
+        {
+          "atMs": 1251.167791,
+          "rss": 31571968,
+          "cpu": {
+            "user": 32158,
+            "system": 43327
+          }
+        },
+        {
+          "atMs": 1500.875708,
+          "rss": 31686656,
+          "cpu": {
+            "user": 37716,
+            "system": 51924
+          }
+        },
+        {
+          "atMs": 1751.034708,
+          "rss": 31703040,
+          "cpu": {
+            "user": 41861,
+            "system": 58962
+          }
+        },
+        {
+          "atMs": 2000.948916,
+          "rss": 32030720,
+          "cpu": {
+            "user": 47218,
+            "system": 67326
+          }
+        },
+        {
+          "atMs": 2250.8531660000003,
+          "rss": 34340864,
+          "cpu": {
+            "user": 53617,
+            "system": 75091
+          }
+        },
+        {
+          "atMs": 2501.083708,
+          "rss": 34881536,
+          "cpu": {
+            "user": 58955,
+            "system": 83251
+          }
+        },
+        {
+          "atMs": 2750.9535,
+          "rss": 34947072,
+          "cpu": {
+            "user": 63224,
+            "system": 90447
+          }
+        },
+        {
+          "atMs": 3000.1800000000003,
+          "rss": 35340288,
+          "cpu": {
+            "user": 68878,
+            "system": 99261
+          }
+        },
+        {
+          "atMs": 3250.8290410000004,
+          "rss": 35340288,
+          "cpu": {
+            "user": 73186,
+            "system": 106912
+          }
+        },
+        {
+          "atMs": 3500.5720410000004,
+          "rss": 35979264,
+          "cpu": {
+            "user": 77112,
+            "system": 114065
+          }
+        },
+        {
+          "atMs": 3750.903916,
+          "rss": 36798464,
+          "cpu": {
+            "user": 81129,
+            "system": 121361
+          }
+        },
+        {
+          "atMs": 4000.6302910000004,
+          "rss": 37257216,
+          "cpu": {
+            "user": 86199,
+            "system": 129473
+          }
+        },
+        {
+          "atMs": 4250.351916,
+          "rss": 37289984,
+          "cpu": {
+            "user": 90735,
+            "system": 136746
+          }
+        },
+        {
+          "atMs": 4500.336249999999,
+          "rss": 38961152,
+          "cpu": {
+            "user": 98303,
+            "system": 144616
+          }
+        },
+        {
+          "atMs": 4750.801791,
+          "rss": 39043072,
+          "cpu": {
+            "user": 102631,
+            "system": 151797
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 1,
+      "driverPid": 40916,
+      "policy": "bounded-fifo-open-loop",
+      "stallMs": 0,
+      "artificialEventLoopStall": null,
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.993041,
+      "endIncludingTailMs": 5004.397833,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 2,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.8467909999999392,
+        "p99": 3.8795000000000073,
+        "max": 4.128041
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.6553339999999253,
+        "p99": 2.69595900000013,
+        "max": 3.0994579999999994
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.237583000000086,
+        "p99": 1.2674580000000333,
+        "max": 1.4251250000002074
+      },
+      "controlServerHandlerLatency": {
+        "count": 4000,
+        "p95": 2.5279160000000047,
+        "p99": 2.540542000000187,
+        "max": 2.814041999999972
+      },
+      "healthMs": 0.18445799999972223,
+      "server": {
+        "pid": 40915,
+        "rss": 23658496,
+        "cpu": {
+          "user": 39997,
+          "system": 79669
+        }
+      },
+      "driverCPU": {
+        "user": 104482,
+        "system": 156409,
+        "percentOneCore": 5.211955247357912
+      },
+      "resources": [
+        {
+          "atMs": 0.8023750000000005,
+          "rss": 21282816,
+          "cpu": {
+            "user": 4971,
+            "system": 3710
+          }
+        },
+        {
+          "atMs": 251.194375,
+          "rss": 27492352,
+          "cpu": {
+            "user": 13840,
+            "system": 12127
+          }
+        },
+        {
+          "atMs": 500.012625,
+          "rss": 28344320,
+          "cpu": {
+            "user": 17834,
+            "system": 19568
+          }
+        },
+        {
+          "atMs": 751.0225409999999,
+          "rss": 29343744,
+          "cpu": {
+            "user": 22437,
+            "system": 27435
+          }
+        },
+        {
+          "atMs": 1001.103041,
+          "rss": 31178752,
+          "cpu": {
+            "user": 27568,
+            "system": 35835
+          }
+        },
+        {
+          "atMs": 1251.167791,
+          "rss": 31571968,
+          "cpu": {
+            "user": 32158,
+            "system": 43327
+          }
+        },
+        {
+          "atMs": 1500.875708,
+          "rss": 31686656,
+          "cpu": {
+            "user": 37716,
+            "system": 51924
+          }
+        },
+        {
+          "atMs": 1751.034708,
+          "rss": 31703040,
+          "cpu": {
+            "user": 41861,
+            "system": 58962
+          }
+        },
+        {
+          "atMs": 2000.948916,
+          "rss": 32030720,
+          "cpu": {
+            "user": 47218,
+            "system": 67326
+          }
+        },
+        {
+          "atMs": 2250.8531660000003,
+          "rss": 34340864,
+          "cpu": {
+            "user": 53617,
+            "system": 75091
+          }
+        },
+        {
+          "atMs": 2501.083708,
+          "rss": 34881536,
+          "cpu": {
+            "user": 58955,
+            "system": 83251
+          }
+        },
+        {
+          "atMs": 2750.9535,
+          "rss": 34947072,
+          "cpu": {
+            "user": 63224,
+            "system": 90447
+          }
+        },
+        {
+          "atMs": 3000.1800000000003,
+          "rss": 35340288,
+          "cpu": {
+            "user": 68878,
+            "system": 99261
+          }
+        },
+        {
+          "atMs": 3250.8290410000004,
+          "rss": 35340288,
+          "cpu": {
+            "user": 73186,
+            "system": 106912
+          }
+        },
+        {
+          "atMs": 3500.5720410000004,
+          "rss": 35979264,
+          "cpu": {
+            "user": 77112,
+            "system": 114065
+          }
+        },
+        {
+          "atMs": 3750.903916,
+          "rss": 36798464,
+          "cpu": {
+            "user": 81129,
+            "system": 121361
+          }
+        },
+        {
+          "atMs": 4000.6302910000004,
+          "rss": 37257216,
+          "cpu": {
+            "user": 86199,
+            "system": 129473
+          }
+        },
+        {
+          "atMs": 4250.351916,
+          "rss": 37289984,
+          "cpu": {
+            "user": 90735,
+            "system": 136746
+          }
+        },
+        {
+          "atMs": 4500.336249999999,
+          "rss": 38961152,
+          "cpu": {
+            "user": 98303,
+            "system": 144616
+          }
+        },
+        {
+          "atMs": 4750.801791,
+          "rss": 39043072,
+          "cpu": {
+            "user": 102631,
+            "system": 151797
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 1,
+      "driverPid": 40916,
+      "policy": "frozen-r5-immediate-catchup-control",
+      "stallMs": 20,
+      "artificialEventLoopStall": {
+        "requestedMs": 20,
+        "startedMs": 2500.985375,
+        "observedMs": 20.01075000000037
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.011334000001,
+      "endIncludingTailMs": 5001.5265,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 1998,
+        "launchedAtCut": 1998,
+        "queuedAtCut": 0,
+        "overflow": 2,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 1998,
+        "capOverflow": 2
+      },
+      "endToEnd": {
+        "count": 1998,
+        "p95": 3.826666999999361,
+        "p99": 3.8967499999998836,
+        "max": 23.624041999999463
+      },
+      "dispatchToBody": {
+        "count": 1998,
+        "p95": 2.661041999999725,
+        "p99": 2.6922910000012052,
+        "max": 22.710374999999658
+      },
+      "queueWait": {
+        "count": 1998,
+        "p95": 1.2167499999995925,
+        "p99": 1.2586249999994834,
+        "max": 21.0048340000003
+      },
+      "controlServerHandlerLatency": {
+        "count": 3998,
+        "p95": 2.526625000000422,
+        "p99": 2.5365410000003976,
+        "max": 2.6209170000001905
+      },
+      "healthMs": 0.16112500000053842,
+      "server": {
+        "pid": 40915,
+        "rss": 24395776,
+        "cpu": {
+          "user": 78284,
+          "system": 153251
+        }
+      },
+      "driverCPU": {
+        "user": 138287,
+        "system": 156258,
+        "percentOneCore": 5.887500851383454
+      },
+      "resources": [
+        {
+          "atMs": 0.22033399999963876,
+          "rss": 42500096,
+          "cpu": {
+            "user": 113599,
+            "system": 160038
+          }
+        },
+        {
+          "atMs": 250.93795899999986,
+          "rss": 42844160,
+          "cpu": {
+            "user": 120224,
+            "system": 167229
+          }
+        },
+        {
+          "atMs": 500.34091699999954,
+          "rss": 43302912,
+          "cpu": {
+            "user": 125816,
+            "system": 174950
+          }
+        },
+        {
+          "atMs": 750.9753339999997,
+          "rss": 46137344,
+          "cpu": {
+            "user": 136159,
+            "system": 183257
+          }
+        },
+        {
+          "atMs": 1000.5855419999998,
+          "rss": 46530560,
+          "cpu": {
+            "user": 141605,
+            "system": 191239
+          }
+        },
+        {
+          "atMs": 1250.5176249999995,
+          "rss": 46596096,
+          "cpu": {
+            "user": 145845,
+            "system": 198248
+          }
+        },
+        {
+          "atMs": 1500.5933749999995,
+          "rss": 46596096,
+          "cpu": {
+            "user": 151253,
+            "system": 206100
+          }
+        },
+        {
+          "atMs": 1750.5322500000002,
+          "rss": 46661632,
+          "cpu": {
+            "user": 155445,
+            "system": 213113
+          }
+        },
+        {
+          "atMs": 2000.7432499999995,
+          "rss": 46678016,
+          "cpu": {
+            "user": 160320,
+            "system": 220638
+          }
+        },
+        {
+          "atMs": 2250.9747499999994,
+          "rss": 46678016,
+          "cpu": {
+            "user": 164552,
+            "system": 227634
+          }
+        },
+        {
+          "atMs": 2521.0029999999997,
+          "rss": 48087040,
+          "cpu": {
+            "user": 194367,
+            "system": 236305
+          }
+        },
+        {
+          "atMs": 2750.484542,
+          "rss": 48463872,
+          "cpu": {
+            "user": 203676,
+            "system": 244830
+          }
+        },
+        {
+          "atMs": 3000.651084,
+          "rss": 48463872,
+          "cpu": {
+            "user": 208840,
+            "system": 252825
+          }
+        },
+        {
+          "atMs": 3251.21075,
+          "rss": 48463872,
+          "cpu": {
+            "user": 213481,
+            "system": 260345
+          }
+        },
+        {
+          "atMs": 3501.0131249999995,
+          "rss": 48480256,
+          "cpu": {
+            "user": 218647,
+            "system": 268262
+          }
+        },
+        {
+          "atMs": 3751.0896250000005,
+          "rss": 48496640,
+          "cpu": {
+            "user": 224366,
+            "system": 276634
+          }
+        },
+        {
+          "atMs": 4000.993209,
+          "rss": 48496640,
+          "cpu": {
+            "user": 229456,
+            "system": 284505
+          }
+        },
+        {
+          "atMs": 4250.658667,
+          "rss": 48545792,
+          "cpu": {
+            "user": 234152,
+            "system": 292252
+          }
+        },
+        {
+          "atMs": 4501.034374999999,
+          "rss": 48545792,
+          "cpu": {
+            "user": 238917,
+            "system": 300087
+          }
+        },
+        {
+          "atMs": 4751.2709589999995,
+          "rss": 48660480,
+          "cpu": {
+            "user": 245906,
+            "system": 308407
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 1,
+      "driverPid": 40916,
+      "policy": "bounded-fifo-open-loop",
+      "stallMs": 20,
+      "artificialEventLoopStall": {
+        "requestedMs": 20,
+        "startedMs": 2500.985375,
+        "observedMs": 20.01075000000037
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.011334000001,
+      "endIncludingTailMs": 5002.887333999999,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 2,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.8324589999992895,
+        "p99": 3.906708999998955,
+        "max": 23.73474999999962
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.657583000000159,
+        "p99": 2.7188749999995707,
+        "max": 22.708333999999923
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.2265840000000026,
+        "p99": 1.2747920000001614,
+        "max": 21.06104200000027
+      },
+      "controlServerHandlerLatency": {
+        "count": 3998,
+        "p95": 2.526625000000422,
+        "p99": 2.5365410000003976,
+        "max": 2.6209170000001905
+      },
+      "healthMs": 0.16112500000053842,
+      "server": {
+        "pid": 40915,
+        "rss": 24395776,
+        "cpu": {
+          "user": 78284,
+          "system": 153251
+        }
+      },
+      "driverCPU": {
+        "user": 138287,
+        "system": 156258,
+        "percentOneCore": 5.886193546794822
+      },
+      "resources": [
+        {
+          "atMs": 0.22033399999963876,
+          "rss": 42500096,
+          "cpu": {
+            "user": 113599,
+            "system": 160038
+          }
+        },
+        {
+          "atMs": 250.93795899999986,
+          "rss": 42844160,
+          "cpu": {
+            "user": 120224,
+            "system": 167229
+          }
+        },
+        {
+          "atMs": 500.34091699999954,
+          "rss": 43302912,
+          "cpu": {
+            "user": 125816,
+            "system": 174950
+          }
+        },
+        {
+          "atMs": 750.9753339999997,
+          "rss": 46137344,
+          "cpu": {
+            "user": 136159,
+            "system": 183257
+          }
+        },
+        {
+          "atMs": 1000.5855419999998,
+          "rss": 46530560,
+          "cpu": {
+            "user": 141605,
+            "system": 191239
+          }
+        },
+        {
+          "atMs": 1250.5176249999995,
+          "rss": 46596096,
+          "cpu": {
+            "user": 145845,
+            "system": 198248
+          }
+        },
+        {
+          "atMs": 1500.5933749999995,
+          "rss": 46596096,
+          "cpu": {
+            "user": 151253,
+            "system": 206100
+          }
+        },
+        {
+          "atMs": 1750.5322500000002,
+          "rss": 46661632,
+          "cpu": {
+            "user": 155445,
+            "system": 213113
+          }
+        },
+        {
+          "atMs": 2000.7432499999995,
+          "rss": 46678016,
+          "cpu": {
+            "user": 160320,
+            "system": 220638
+          }
+        },
+        {
+          "atMs": 2250.9747499999994,
+          "rss": 46678016,
+          "cpu": {
+            "user": 164552,
+            "system": 227634
+          }
+        },
+        {
+          "atMs": 2521.0029999999997,
+          "rss": 48087040,
+          "cpu": {
+            "user": 194367,
+            "system": 236305
+          }
+        },
+        {
+          "atMs": 2750.484542,
+          "rss": 48463872,
+          "cpu": {
+            "user": 203676,
+            "system": 244830
+          }
+        },
+        {
+          "atMs": 3000.651084,
+          "rss": 48463872,
+          "cpu": {
+            "user": 208840,
+            "system": 252825
+          }
+        },
+        {
+          "atMs": 3251.21075,
+          "rss": 48463872,
+          "cpu": {
+            "user": 213481,
+            "system": 260345
+          }
+        },
+        {
+          "atMs": 3501.0131249999995,
+          "rss": 48480256,
+          "cpu": {
+            "user": 218647,
+            "system": 268262
+          }
+        },
+        {
+          "atMs": 3751.0896250000005,
+          "rss": 48496640,
+          "cpu": {
+            "user": 224366,
+            "system": 276634
+          }
+        },
+        {
+          "atMs": 4000.993209,
+          "rss": 48496640,
+          "cpu": {
+            "user": 229456,
+            "system": 284505
+          }
+        },
+        {
+          "atMs": 4250.658667,
+          "rss": 48545792,
+          "cpu": {
+            "user": 234152,
+            "system": 292252
+          }
+        },
+        {
+          "atMs": 4501.034374999999,
+          "rss": 48545792,
+          "cpu": {
+            "user": 238917,
+            "system": 300087
+          }
+        },
+        {
+          "atMs": 4751.2709589999995,
+          "rss": 48660480,
+          "cpu": {
+            "user": 245906,
+            "system": 308407
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 1,
+      "driverPid": 40916,
+      "policy": "frozen-r5-immediate-catchup-control",
+      "stallMs": 100,
+      "artificialEventLoopStall": {
+        "requestedMs": 100,
+        "startedMs": 2500.673666999999,
+        "observedMs": 100.0130420000005
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.635,
+      "endIncludingTailMs": 5002.059083,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 1966,
+        "launchedAtCut": 1966,
+        "queuedAtCut": 0,
+        "overflow": 34,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 1966,
+        "capOverflow": 34
+      },
+      "endToEnd": {
+        "count": 1966,
+        "p95": 3.836041999998997,
+        "p99": 3.8850000000002183,
+        "max": 103.38070799999878
+      },
+      "dispatchToBody": {
+        "count": 1966,
+        "p95": 2.6728750000002037,
+        "p99": 2.7572090000012395,
+        "max": 4.0639590000009775
+      },
+      "queueWait": {
+        "count": 1966,
+        "p95": 1.2252499999995052,
+        "p99": 1.2591249999986758,
+        "max": 100.6905829999996
+      },
+      "controlServerHandlerLatency": {
+        "count": 3966,
+        "p95": 2.528333999998722,
+        "p99": 2.542749999998705,
+        "max": 2.8130829999990965
+      },
+      "healthMs": 0.1419580000001588,
+      "server": {
+        "pid": 40915,
+        "rss": 24592384,
+        "cpu": {
+          "user": 120530,
+          "system": 229488
+        }
+      },
+      "driverCPU": {
+        "user": 241905,
+        "system": 158827,
+        "percentOneCore": 8.009065623050207
+      },
+      "resources": [
+        {
+          "atMs": 0.19620799999938754,
+          "rss": 48693248,
+          "cpu": {
+            "user": 254634,
+            "system": 316393
+          }
+        },
+        {
+          "atMs": 251.1772919999985,
+          "rss": 48693248,
+          "cpu": {
+            "user": 259594,
+            "system": 324022
+          }
+        },
+        {
+          "atMs": 501.093832999999,
+          "rss": 48693248,
+          "cpu": {
+            "user": 265022,
+            "system": 332138
+          }
+        },
+        {
+          "atMs": 750.8063329999986,
+          "rss": 48709632,
+          "cpu": {
+            "user": 269883,
+            "system": 339948
+          }
+        },
+        {
+          "atMs": 1000.1198329999988,
+          "rss": 48742400,
+          "cpu": {
+            "user": 276479,
+            "system": 348902
+          }
+        },
+        {
+          "atMs": 1251.206291999999,
+          "rss": 48742400,
+          "cpu": {
+            "user": 281202,
+            "system": 356700
+          }
+        },
+        {
+          "atMs": 1501.1671669999996,
+          "rss": 48742400,
+          "cpu": {
+            "user": 285567,
+            "system": 364344
+          }
+        },
+        {
+          "atMs": 1751.1590419999993,
+          "rss": 48742400,
+          "cpu": {
+            "user": 291058,
+            "system": 372584
+          }
+        },
+        {
+          "atMs": 2000.971916999999,
+          "rss": 48742400,
+          "cpu": {
+            "user": 295942,
+            "system": 380242
+          }
+        },
+        {
+          "atMs": 2251.0350419999995,
+          "rss": 48742400,
+          "cpu": {
+            "user": 300196,
+            "system": 387365
+          }
+        },
+        {
+          "atMs": 2600.6883749999997,
+          "rss": 64405504,
+          "cpu": {
+            "user": 439968,
+            "system": 396932
+          }
+        },
+        {
+          "atMs": 2750.9969999999994,
+          "rss": 64405504,
+          "cpu": {
+            "user": 444246,
+            "system": 403213
+          }
+        },
+        {
+          "atMs": 3000.9694169999984,
+          "rss": 64405504,
+          "cpu": {
+            "user": 449504,
+            "system": 411196
+          }
+        },
+        {
+          "atMs": 3250.938333,
+          "rss": 64405504,
+          "cpu": {
+            "user": 454479,
+            "system": 418684
+          }
+        },
+        {
+          "atMs": 3500.766207999999,
+          "rss": 64405504,
+          "cpu": {
+            "user": 458594,
+            "system": 425922
+          }
+        },
+        {
+          "atMs": 3751.010542,
+          "rss": 64405504,
+          "cpu": {
+            "user": 464034,
+            "system": 433546
+          }
+        },
+        {
+          "atMs": 4000.367542,
+          "rss": 64405504,
+          "cpu": {
+            "user": 471488,
+            "system": 443323
+          }
+        },
+        {
+          "atMs": 4251.088,
+          "rss": 64405504,
+          "cpu": {
+            "user": 477403,
+            "system": 451041
+          }
+        },
+        {
+          "atMs": 4500.925792,
+          "rss": 64405504,
+          "cpu": {
+            "user": 483005,
+            "system": 458233
+          }
+        },
+        {
+          "atMs": 4751.179042,
+          "rss": 64405504,
+          "cpu": {
+            "user": 487249,
+            "system": 465177
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 1,
+      "driverPid": 40916,
+      "policy": "bounded-fifo-open-loop",
+      "stallMs": 100,
+      "artificialEventLoopStall": {
+        "requestedMs": 100,
+        "startedMs": 2500.673666999999,
+        "observedMs": 100.0130420000005
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.635,
+      "endIncludingTailMs": 5003.4815419999995,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 34,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.86083299999882,
+        "p99": 58.40745799999968,
+        "max": 103.43962499999907
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.6640000000006694,
+        "p99": 2.743916999999783,
+        "max": 4.0544169999993755
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.2501249999986612,
+        "p99": 55.99070799999936,
+        "max": 100.73633299999892
+      },
+      "controlServerHandlerLatency": {
+        "count": 3966,
+        "p95": 2.528333999998722,
+        "p99": 2.542749999998705,
+        "max": 2.8130829999990965
+      },
+      "healthMs": 0.1419580000001588,
+      "server": {
+        "pid": 40915,
+        "rss": 24592384,
+        "cpu": {
+          "user": 120530,
+          "system": 229488
+        }
+      },
+      "driverCPU": {
+        "user": 241905,
+        "system": 158827,
+        "percentOneCore": 8.00733870838223
+      },
+      "resources": [
+        {
+          "atMs": 0.19620799999938754,
+          "rss": 48693248,
+          "cpu": {
+            "user": 254634,
+            "system": 316393
+          }
+        },
+        {
+          "atMs": 251.1772919999985,
+          "rss": 48693248,
+          "cpu": {
+            "user": 259594,
+            "system": 324022
+          }
+        },
+        {
+          "atMs": 501.093832999999,
+          "rss": 48693248,
+          "cpu": {
+            "user": 265022,
+            "system": 332138
+          }
+        },
+        {
+          "atMs": 750.8063329999986,
+          "rss": 48709632,
+          "cpu": {
+            "user": 269883,
+            "system": 339948
+          }
+        },
+        {
+          "atMs": 1000.1198329999988,
+          "rss": 48742400,
+          "cpu": {
+            "user": 276479,
+            "system": 348902
+          }
+        },
+        {
+          "atMs": 1251.206291999999,
+          "rss": 48742400,
+          "cpu": {
+            "user": 281202,
+            "system": 356700
+          }
+        },
+        {
+          "atMs": 1501.1671669999996,
+          "rss": 48742400,
+          "cpu": {
+            "user": 285567,
+            "system": 364344
+          }
+        },
+        {
+          "atMs": 1751.1590419999993,
+          "rss": 48742400,
+          "cpu": {
+            "user": 291058,
+            "system": 372584
+          }
+        },
+        {
+          "atMs": 2000.971916999999,
+          "rss": 48742400,
+          "cpu": {
+            "user": 295942,
+            "system": 380242
+          }
+        },
+        {
+          "atMs": 2251.0350419999995,
+          "rss": 48742400,
+          "cpu": {
+            "user": 300196,
+            "system": 387365
+          }
+        },
+        {
+          "atMs": 2600.6883749999997,
+          "rss": 64405504,
+          "cpu": {
+            "user": 439968,
+            "system": 396932
+          }
+        },
+        {
+          "atMs": 2750.9969999999994,
+          "rss": 64405504,
+          "cpu": {
+            "user": 444246,
+            "system": 403213
+          }
+        },
+        {
+          "atMs": 3000.9694169999984,
+          "rss": 64405504,
+          "cpu": {
+            "user": 449504,
+            "system": 411196
+          }
+        },
+        {
+          "atMs": 3250.938333,
+          "rss": 64405504,
+          "cpu": {
+            "user": 454479,
+            "system": 418684
+          }
+        },
+        {
+          "atMs": 3500.766207999999,
+          "rss": 64405504,
+          "cpu": {
+            "user": 458594,
+            "system": 425922
+          }
+        },
+        {
+          "atMs": 3751.010542,
+          "rss": 64405504,
+          "cpu": {
+            "user": 464034,
+            "system": 433546
+          }
+        },
+        {
+          "atMs": 4000.367542,
+          "rss": 64405504,
+          "cpu": {
+            "user": 471488,
+            "system": 443323
+          }
+        },
+        {
+          "atMs": 4251.088,
+          "rss": 64405504,
+          "cpu": {
+            "user": 477403,
+            "system": 451041
+          }
+        },
+        {
+          "atMs": 4500.925792,
+          "rss": 64405504,
+          "cpu": {
+            "user": 483005,
+            "system": 458233
+          }
+        },
+        {
+          "atMs": 4751.179042,
+          "rss": 64405504,
+          "cpu": {
+            "user": 487249,
+            "system": 465177
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 2,
+      "driverPid": 40928,
+      "policy": "frozen-r5-immediate-catchup-control",
+      "stallMs": 0,
+      "artificialEventLoopStall": null,
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.629667,
+      "endIncludingTailMs": 5002.18925,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 2,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.8395419999997102,
+        "p99": 3.872292000000016,
+        "max": 4.168958999999859
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.6584579999998823,
+        "p99": 2.6963340000000002,
+        "max": 3.1572499999999764
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.2342919999999964,
+        "p99": 1.2563750000000482,
+        "max": 1.3252919999999904
+      },
+      "controlServerHandlerLatency": {
+        "count": 4000,
+        "p95": 2.5281250000007276,
+        "p99": 2.5397499999999127,
+        "max": 2.662584000001516
+      },
+      "healthMs": 0.14729199999965203,
+      "server": {
+        "pid": 40915,
+        "rss": 26673152,
+        "cpu": {
+          "user": 162877,
+          "system": 305644
+        }
+      },
+      "driverCPU": {
+        "user": 104103,
+        "system": 157920,
+        "percentOneCore": 5.2359684982579235
+      },
+      "resources": [
+        {
+          "atMs": 0.930542,
+          "rss": 19890176,
+          "cpu": {
+            "user": 4699,
+            "system": 3887
+          }
+        },
+        {
+          "atMs": 251.17725,
+          "rss": 27049984,
+          "cpu": {
+            "user": 13565,
+            "system": 12115
+          }
+        },
+        {
+          "atMs": 501.17295900000005,
+          "rss": 27934720,
+          "cpu": {
+            "user": 17565,
+            "system": 19620
+          }
+        },
+        {
+          "atMs": 751.188167,
+          "rss": 28950528,
+          "cpu": {
+            "user": 21928,
+            "system": 27149
+          }
+        },
+        {
+          "atMs": 1000.1258750000001,
+          "rss": 30851072,
+          "cpu": {
+            "user": 26829,
+            "system": 35817
+          }
+        },
+        {
+          "atMs": 1251.058834,
+          "rss": 31342592,
+          "cpu": {
+            "user": 31082,
+            "system": 43322
+          }
+        },
+        {
+          "atMs": 1501.114834,
+          "rss": 31670272,
+          "cpu": {
+            "user": 36119,
+            "system": 51144
+          }
+        },
+        {
+          "atMs": 1751.1520839999998,
+          "rss": 31866880,
+          "cpu": {
+            "user": 40120,
+            "system": 58247
+          }
+        },
+        {
+          "atMs": 2001.0292089999998,
+          "rss": 32342016,
+          "cpu": {
+            "user": 45710,
+            "system": 67021
+          }
+        },
+        {
+          "atMs": 2251.227667,
+          "rss": 34570240,
+          "cpu": {
+            "user": 51923,
+            "system": 74636
+          }
+        },
+        {
+          "atMs": 2500.869209,
+          "rss": 34750464,
+          "cpu": {
+            "user": 56592,
+            "system": 81878
+          }
+        },
+        {
+          "atMs": 2750.920125,
+          "rss": 35438592,
+          "cpu": {
+            "user": 60612,
+            "system": 88965
+          }
+        },
+        {
+          "atMs": 3000.79625,
+          "rss": 35831808,
+          "cpu": {
+            "user": 66671,
+            "system": 98808
+          }
+        },
+        {
+          "atMs": 3250.955375,
+          "rss": 36012032,
+          "cpu": {
+            "user": 70954,
+            "system": 105925
+          }
+        },
+        {
+          "atMs": 3501.114125,
+          "rss": 36077568,
+          "cpu": {
+            "user": 75049,
+            "system": 112941
+          }
+        },
+        {
+          "atMs": 3751.153459,
+          "rss": 36077568,
+          "cpu": {
+            "user": 79249,
+            "system": 120203
+          }
+        },
+        {
+          "atMs": 4000.263875,
+          "rss": 36913152,
+          "cpu": {
+            "user": 84435,
+            "system": 128668
+          }
+        },
+        {
+          "atMs": 4250.499709,
+          "rss": 36962304,
+          "cpu": {
+            "user": 89821,
+            "system": 136693
+          }
+        },
+        {
+          "atMs": 4500.232875,
+          "rss": 38305792,
+          "cpu": {
+            "user": 97624,
+            "system": 145245
+          }
+        },
+        {
+          "atMs": 4750.889417,
+          "rss": 38305792,
+          "cpu": {
+            "user": 101906,
+            "system": 152716
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 2,
+      "driverPid": 40928,
+      "policy": "bounded-fifo-open-loop",
+      "stallMs": 0,
+      "artificialEventLoopStall": null,
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.629667,
+      "endIncludingTailMs": 5004.306209,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 2,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.844499999999698,
+        "p99": 3.8789999999999054,
+        "max": 4.174209000000019
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.6537920000000668,
+        "p99": 2.6910000000000007,
+        "max": 3.1585000000000036
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.2416670000000067,
+        "p99": 1.26949999999988,
+        "max": 1.3700420000000122
+      },
+      "controlServerHandlerLatency": {
+        "count": 4000,
+        "p95": 2.5281250000007276,
+        "p99": 2.5397499999999127,
+        "max": 2.662584000001516
+      },
+      "healthMs": 0.14729199999965203,
+      "server": {
+        "pid": 40915,
+        "rss": 26673152,
+        "cpu": {
+          "user": 162877,
+          "system": 305644
+        }
+      },
+      "driverCPU": {
+        "user": 104103,
+        "system": 157920,
+        "percentOneCore": 5.234556640807777
+      },
+      "resources": [
+        {
+          "atMs": 0.930542,
+          "rss": 19890176,
+          "cpu": {
+            "user": 4699,
+            "system": 3887
+          }
+        },
+        {
+          "atMs": 251.17725,
+          "rss": 27049984,
+          "cpu": {
+            "user": 13565,
+            "system": 12115
+          }
+        },
+        {
+          "atMs": 501.17295900000005,
+          "rss": 27934720,
+          "cpu": {
+            "user": 17565,
+            "system": 19620
+          }
+        },
+        {
+          "atMs": 751.188167,
+          "rss": 28950528,
+          "cpu": {
+            "user": 21928,
+            "system": 27149
+          }
+        },
+        {
+          "atMs": 1000.1258750000001,
+          "rss": 30851072,
+          "cpu": {
+            "user": 26829,
+            "system": 35817
+          }
+        },
+        {
+          "atMs": 1251.058834,
+          "rss": 31342592,
+          "cpu": {
+            "user": 31082,
+            "system": 43322
+          }
+        },
+        {
+          "atMs": 1501.114834,
+          "rss": 31670272,
+          "cpu": {
+            "user": 36119,
+            "system": 51144
+          }
+        },
+        {
+          "atMs": 1751.1520839999998,
+          "rss": 31866880,
+          "cpu": {
+            "user": 40120,
+            "system": 58247
+          }
+        },
+        {
+          "atMs": 2001.0292089999998,
+          "rss": 32342016,
+          "cpu": {
+            "user": 45710,
+            "system": 67021
+          }
+        },
+        {
+          "atMs": 2251.227667,
+          "rss": 34570240,
+          "cpu": {
+            "user": 51923,
+            "system": 74636
+          }
+        },
+        {
+          "atMs": 2500.869209,
+          "rss": 34750464,
+          "cpu": {
+            "user": 56592,
+            "system": 81878
+          }
+        },
+        {
+          "atMs": 2750.920125,
+          "rss": 35438592,
+          "cpu": {
+            "user": 60612,
+            "system": 88965
+          }
+        },
+        {
+          "atMs": 3000.79625,
+          "rss": 35831808,
+          "cpu": {
+            "user": 66671,
+            "system": 98808
+          }
+        },
+        {
+          "atMs": 3250.955375,
+          "rss": 36012032,
+          "cpu": {
+            "user": 70954,
+            "system": 105925
+          }
+        },
+        {
+          "atMs": 3501.114125,
+          "rss": 36077568,
+          "cpu": {
+            "user": 75049,
+            "system": 112941
+          }
+        },
+        {
+          "atMs": 3751.153459,
+          "rss": 36077568,
+          "cpu": {
+            "user": 79249,
+            "system": 120203
+          }
+        },
+        {
+          "atMs": 4000.263875,
+          "rss": 36913152,
+          "cpu": {
+            "user": 84435,
+            "system": 128668
+          }
+        },
+        {
+          "atMs": 4250.499709,
+          "rss": 36962304,
+          "cpu": {
+            "user": 89821,
+            "system": 136693
+          }
+        },
+        {
+          "atMs": 4500.232875,
+          "rss": 38305792,
+          "cpu": {
+            "user": 97624,
+            "system": 145245
+          }
+        },
+        {
+          "atMs": 4750.889417,
+          "rss": 38305792,
+          "cpu": {
+            "user": 101906,
+            "system": 152716
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 2,
+      "driverPid": 40928,
+      "policy": "frozen-r5-immediate-catchup-control",
+      "stallMs": 20,
+      "artificialEventLoopStall": {
+        "requestedMs": 20,
+        "startedMs": 2501.228333,
+        "observedMs": 20.012250000000677
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.853625000001,
+      "endIncludingTailMs": 5002.366042000001,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 1998,
+        "launchedAtCut": 1998,
+        "queuedAtCut": 0,
+        "overflow": 2,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 1998,
+        "capOverflow": 2
+      },
+      "endToEnd": {
+        "count": 1998,
+        "p95": 3.8548749999999927,
+        "p99": 3.89850000000024,
+        "max": 23.867333000000144
+      },
+      "dispatchToBody": {
+        "count": 1998,
+        "p95": 2.661207999999533,
+        "p99": 2.6942920000001322,
+        "max": 22.7245410000005
+      },
+      "queueWait": {
+        "count": 1998,
+        "p95": 1.2408330000007481,
+        "p99": 1.2650000000003274,
+        "max": 21.247707999999875
+      },
+      "controlServerHandlerLatency": {
+        "count": 3998,
+        "p95": 2.527291000002151,
+        "p99": 2.537584000001516,
+        "max": 2.9275000000016007
+      },
+      "healthMs": 0.1613340000003518,
+      "server": {
+        "pid": 40915,
+        "rss": 27836416,
+        "cpu": {
+          "user": 204093,
+          "system": 382575
+        }
+      },
+      "driverCPU": {
+        "user": 144706,
+        "system": 162682,
+        "percentOneCore": 6.14319417290801
+      },
+      "resources": [
+        {
+          "atMs": 0.2742920000000595,
+          "rss": 41074688,
+          "cpu": {
+            "user": 113838,
+            "system": 161931
+          }
+        },
+        {
+          "atMs": 251.238292,
+          "rss": 41304064,
+          "cpu": {
+            "user": 120599,
+            "system": 169547
+          }
+        },
+        {
+          "atMs": 500.8569580000003,
+          "rss": 41533440,
+          "cpu": {
+            "user": 125238,
+            "system": 177031
+          }
+        },
+        {
+          "atMs": 751.1687499999998,
+          "rss": 44449792,
+          "cpu": {
+            "user": 135121,
+            "system": 186107
+          }
+        },
+        {
+          "atMs": 1001.077875,
+          "rss": 44466176,
+          "cpu": {
+            "user": 141730,
+            "system": 195262
+          }
+        },
+        {
+          "atMs": 1250.4001250000001,
+          "rss": 44482560,
+          "cpu": {
+            "user": 146718,
+            "system": 202752
+          }
+        },
+        {
+          "atMs": 1501.1973749999997,
+          "rss": 44482560,
+          "cpu": {
+            "user": 151506,
+            "system": 210425
+          }
+        },
+        {
+          "atMs": 1751.2467500000002,
+          "rss": 45563904,
+          "cpu": {
+            "user": 159707,
+            "system": 218472
+          }
+        },
+        {
+          "atMs": 2000.5884999999998,
+          "rss": 45580288,
+          "cpu": {
+            "user": 166296,
+            "system": 227845
+          }
+        },
+        {
+          "atMs": 2250.9369580000002,
+          "rss": 45580288,
+          "cpu": {
+            "user": 170631,
+            "system": 235169
+          }
+        },
+        {
+          "atMs": 2521.246792,
+          "rss": 47136768,
+          "cpu": {
+            "user": 198557,
+            "system": 243068
+          }
+        },
+        {
+          "atMs": 2750.921292,
+          "rss": 47628288,
+          "cpu": {
+            "user": 206588,
+            "system": 250667
+          }
+        },
+        {
+          "atMs": 3001.097458,
+          "rss": 47644672,
+          "cpu": {
+            "user": 214832,
+            "system": 260920
+          }
+        },
+        {
+          "atMs": 3251.171875000001,
+          "rss": 47644672,
+          "cpu": {
+            "user": 219891,
+            "system": 268448
+          }
+        },
+        {
+          "atMs": 3501.1499169999997,
+          "rss": 47693824,
+          "cpu": {
+            "user": 224936,
+            "system": 275720
+          }
+        },
+        {
+          "atMs": 3751.031333,
+          "rss": 47693824,
+          "cpu": {
+            "user": 229287,
+            "system": 283225
+          }
+        },
+        {
+          "atMs": 4000.7601669999995,
+          "rss": 47693824,
+          "cpu": {
+            "user": 234998,
+            "system": 291812
+          }
+        },
+        {
+          "atMs": 4251.260125,
+          "rss": 47693824,
+          "cpu": {
+            "user": 239696,
+            "system": 299363
+          }
+        },
+        {
+          "atMs": 4500.252958,
+          "rss": 47693824,
+          "cpu": {
+            "user": 245078,
+            "system": 307457
+          }
+        },
+        {
+          "atMs": 4750.725458,
+          "rss": 47693824,
+          "cpu": {
+            "user": 250603,
+            "system": 315308
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 2,
+      "driverPid": 40928,
+      "policy": "bounded-fifo-open-loop",
+      "stallMs": 20,
+      "artificialEventLoopStall": {
+        "requestedMs": 20,
+        "startedMs": 2501.228333,
+        "observedMs": 20.012250000000677
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.853625000001,
+      "endIncludingTailMs": 5003.717417000001,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 2,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.860750000000735,
+        "p99": 3.9084169999996448,
+        "max": 23.983374999999796
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.657583000000159,
+        "p99": 2.702957999999853,
+        "max": 22.72516700000051
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.249457999999322,
+        "p99": 1.2804580000001806,
+        "max": 21.305207999999766
+      },
+      "controlServerHandlerLatency": {
+        "count": 3998,
+        "p95": 2.527291000002151,
+        "p99": 2.537584000001516,
+        "max": 2.9275000000016007
+      },
+      "healthMs": 0.1613340000003518,
+      "server": {
+        "pid": 40915,
+        "rss": 27836416,
+        "cpu": {
+          "user": 204093,
+          "system": 382575
+        }
+      },
+      "driverCPU": {
+        "user": 144706,
+        "system": 162682,
+        "percentOneCore": 6.141836557323716
+      },
+      "resources": [
+        {
+          "atMs": 0.2742920000000595,
+          "rss": 41074688,
+          "cpu": {
+            "user": 113838,
+            "system": 161931
+          }
+        },
+        {
+          "atMs": 251.238292,
+          "rss": 41304064,
+          "cpu": {
+            "user": 120599,
+            "system": 169547
+          }
+        },
+        {
+          "atMs": 500.8569580000003,
+          "rss": 41533440,
+          "cpu": {
+            "user": 125238,
+            "system": 177031
+          }
+        },
+        {
+          "atMs": 751.1687499999998,
+          "rss": 44449792,
+          "cpu": {
+            "user": 135121,
+            "system": 186107
+          }
+        },
+        {
+          "atMs": 1001.077875,
+          "rss": 44466176,
+          "cpu": {
+            "user": 141730,
+            "system": 195262
+          }
+        },
+        {
+          "atMs": 1250.4001250000001,
+          "rss": 44482560,
+          "cpu": {
+            "user": 146718,
+            "system": 202752
+          }
+        },
+        {
+          "atMs": 1501.1973749999997,
+          "rss": 44482560,
+          "cpu": {
+            "user": 151506,
+            "system": 210425
+          }
+        },
+        {
+          "atMs": 1751.2467500000002,
+          "rss": 45563904,
+          "cpu": {
+            "user": 159707,
+            "system": 218472
+          }
+        },
+        {
+          "atMs": 2000.5884999999998,
+          "rss": 45580288,
+          "cpu": {
+            "user": 166296,
+            "system": 227845
+          }
+        },
+        {
+          "atMs": 2250.9369580000002,
+          "rss": 45580288,
+          "cpu": {
+            "user": 170631,
+            "system": 235169
+          }
+        },
+        {
+          "atMs": 2521.246792,
+          "rss": 47136768,
+          "cpu": {
+            "user": 198557,
+            "system": 243068
+          }
+        },
+        {
+          "atMs": 2750.921292,
+          "rss": 47628288,
+          "cpu": {
+            "user": 206588,
+            "system": 250667
+          }
+        },
+        {
+          "atMs": 3001.097458,
+          "rss": 47644672,
+          "cpu": {
+            "user": 214832,
+            "system": 260920
+          }
+        },
+        {
+          "atMs": 3251.171875000001,
+          "rss": 47644672,
+          "cpu": {
+            "user": 219891,
+            "system": 268448
+          }
+        },
+        {
+          "atMs": 3501.1499169999997,
+          "rss": 47693824,
+          "cpu": {
+            "user": 224936,
+            "system": 275720
+          }
+        },
+        {
+          "atMs": 3751.031333,
+          "rss": 47693824,
+          "cpu": {
+            "user": 229287,
+            "system": 283225
+          }
+        },
+        {
+          "atMs": 4000.7601669999995,
+          "rss": 47693824,
+          "cpu": {
+            "user": 234998,
+            "system": 291812
+          }
+        },
+        {
+          "atMs": 4251.260125,
+          "rss": 47693824,
+          "cpu": {
+            "user": 239696,
+            "system": 299363
+          }
+        },
+        {
+          "atMs": 4500.252958,
+          "rss": 47693824,
+          "cpu": {
+            "user": 245078,
+            "system": 307457
+          }
+        },
+        {
+          "atMs": 4750.725458,
+          "rss": 47693824,
+          "cpu": {
+            "user": 250603,
+            "system": 315308
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 2,
+      "driverPid": 40928,
+      "policy": "frozen-r5-immediate-catchup-control",
+      "stallMs": 100,
+      "artificialEventLoopStall": {
+        "requestedMs": 100,
+        "startedMs": 2501.064625000001,
+        "observedMs": 100.00091699999939
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.174041,
+      "endIncludingTailMs": 5001.743666,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 1966,
+        "launchedAtCut": 1966,
+        "queuedAtCut": 0,
+        "overflow": 34,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 1966,
+        "capOverflow": 34
+      },
+      "endToEnd": {
+        "count": 1966,
+        "p95": 3.8379580000000715,
+        "p99": 3.879541000000245,
+        "max": 103.78483299999971
+      },
+      "dispatchToBody": {
+        "count": 1966,
+        "p95": 2.660249999998996,
+        "p99": 2.689875000000029,
+        "max": 102.6246659999997
+      },
+      "queueWait": {
+        "count": 1966,
+        "p95": 1.226875000000291,
+        "p99": 1.2551249999996799,
+        "max": 101.07033299999966
+      },
+      "controlServerHandlerLatency": {
+        "count": 3966,
+        "p95": 2.5277079999978014,
+        "p99": 2.536707999999635,
+        "max": 2.7386249999981374
+      },
+      "healthMs": 0.19041700000161654,
+      "server": {
+        "pid": 40915,
+        "rss": 27901952,
+        "cpu": {
+          "user": 244603,
+          "system": 457526
+        }
+      },
+      "driverCPU": {
+        "user": 238608,
+        "system": 153785,
+        "percentOneCore": 7.843047767847443
+      },
+      "resources": [
+        {
+          "atMs": 0.19229100000120525,
+          "rss": 47742976,
+          "cpu": {
+            "user": 261040,
+            "system": 324654
+          }
+        },
+        {
+          "atMs": 250.76545799999985,
+          "rss": 47759360,
+          "cpu": {
+            "user": 266120,
+            "system": 332308
+          }
+        },
+        {
+          "atMs": 501.2472080000007,
+          "rss": 47759360,
+          "cpu": {
+            "user": 270585,
+            "system": 339856
+          }
+        },
+        {
+          "atMs": 750.846375000001,
+          "rss": 47759360,
+          "cpu": {
+            "user": 274723,
+            "system": 347329
+          }
+        },
+        {
+          "atMs": 1001.0485829999998,
+          "rss": 47775744,
+          "cpu": {
+            "user": 280829,
+            "system": 355544
+          }
+        },
+        {
+          "atMs": 1251.1447079999998,
+          "rss": 47775744,
+          "cpu": {
+            "user": 285575,
+            "system": 363129
+          }
+        },
+        {
+          "atMs": 1501.1051660000012,
+          "rss": 47775744,
+          "cpu": {
+            "user": 290129,
+            "system": 370524
+          }
+        },
+        {
+          "atMs": 1751.0692909999998,
+          "rss": 47775744,
+          "cpu": {
+            "user": 294508,
+            "system": 378241
+          }
+        },
+        {
+          "atMs": 2000.529458000001,
+          "rss": 47792128,
+          "cpu": {
+            "user": 300097,
+            "system": 386786
+          }
+        },
+        {
+          "atMs": 2250.6441250000007,
+          "rss": 47792128,
+          "cpu": {
+            "user": 304541,
+            "system": 394095
+          }
+        },
+        {
+          "atMs": 2601.0696660000012,
+          "rss": 64012288,
+          "cpu": {
+            "user": 447942,
+            "system": 403760
+          }
+        },
+        {
+          "atMs": 2750.944875000001,
+          "rss": 64012288,
+          "cpu": {
+            "user": 452784,
+            "system": 409682
+          }
+        },
+        {
+          "atMs": 3000.7390830000004,
+          "rss": 64012288,
+          "cpu": {
+            "user": 457569,
+            "system": 417359
+          }
+        },
+        {
+          "atMs": 3250.562833,
+          "rss": 64012288,
+          "cpu": {
+            "user": 462367,
+            "system": 424639
+          }
+        },
+        {
+          "atMs": 3500.4693750000006,
+          "rss": 64012288,
+          "cpu": {
+            "user": 466458,
+            "system": 431490
+          }
+        },
+        {
+          "atMs": 3750.732541000001,
+          "rss": 64012288,
+          "cpu": {
+            "user": 473388,
+            "system": 439827
+          }
+        },
+        {
+          "atMs": 4000.6873749999995,
+          "rss": 64012288,
+          "cpu": {
+            "user": 478388,
+            "system": 447485
+          }
+        },
+        {
+          "atMs": 4251.082708,
+          "rss": 64012288,
+          "cpu": {
+            "user": 482679,
+            "system": 454671
+          }
+        },
+        {
+          "atMs": 4501.119083,
+          "rss": 64012288,
+          "cpu": {
+            "user": 486965,
+            "system": 462178
+          }
+        },
+        {
+          "atMs": 4750.994541,
+          "rss": 64012288,
+          "cpu": {
+            "user": 493988,
+            "system": 470093
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 2,
+      "driverPid": 40928,
+      "policy": "bounded-fifo-open-loop",
+      "stallMs": 100,
+      "artificialEventLoopStall": {
+        "requestedMs": 100,
+        "startedMs": 2501.064625000001,
+        "observedMs": 100.00091699999939
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.174041,
+      "endIncludingTailMs": 5003.0692500000005,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 34,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.8604159999995318,
+        "p99": 61.32999999999993,
+        "max": 103.847541000001
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.655791000001045,
+        "p99": 2.684957999999824,
+        "max": 102.62641700000131
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.248875000001135,
+        "p99": 56.316375000000335,
+        "max": 101.12395800000013
+      },
+      "controlServerHandlerLatency": {
+        "count": 3966,
+        "p95": 2.5277079999978014,
+        "p99": 2.536707999999635,
+        "max": 2.7386249999981374
+      },
+      "healthMs": 0.19041700000161654,
+      "server": {
+        "pid": 40915,
+        "rss": 27901952,
+        "cpu": {
+          "user": 244603,
+          "system": 457526
+        }
+      },
+      "driverCPU": {
+        "user": 238608,
+        "system": 153785,
+        "percentOneCore": 7.841213135357537
+      },
+      "resources": [
+        {
+          "atMs": 0.19229100000120525,
+          "rss": 47742976,
+          "cpu": {
+            "user": 261040,
+            "system": 324654
+          }
+        },
+        {
+          "atMs": 250.76545799999985,
+          "rss": 47759360,
+          "cpu": {
+            "user": 266120,
+            "system": 332308
+          }
+        },
+        {
+          "atMs": 501.2472080000007,
+          "rss": 47759360,
+          "cpu": {
+            "user": 270585,
+            "system": 339856
+          }
+        },
+        {
+          "atMs": 750.846375000001,
+          "rss": 47759360,
+          "cpu": {
+            "user": 274723,
+            "system": 347329
+          }
+        },
+        {
+          "atMs": 1001.0485829999998,
+          "rss": 47775744,
+          "cpu": {
+            "user": 280829,
+            "system": 355544
+          }
+        },
+        {
+          "atMs": 1251.1447079999998,
+          "rss": 47775744,
+          "cpu": {
+            "user": 285575,
+            "system": 363129
+          }
+        },
+        {
+          "atMs": 1501.1051660000012,
+          "rss": 47775744,
+          "cpu": {
+            "user": 290129,
+            "system": 370524
+          }
+        },
+        {
+          "atMs": 1751.0692909999998,
+          "rss": 47775744,
+          "cpu": {
+            "user": 294508,
+            "system": 378241
+          }
+        },
+        {
+          "atMs": 2000.529458000001,
+          "rss": 47792128,
+          "cpu": {
+            "user": 300097,
+            "system": 386786
+          }
+        },
+        {
+          "atMs": 2250.6441250000007,
+          "rss": 47792128,
+          "cpu": {
+            "user": 304541,
+            "system": 394095
+          }
+        },
+        {
+          "atMs": 2601.0696660000012,
+          "rss": 64012288,
+          "cpu": {
+            "user": 447942,
+            "system": 403760
+          }
+        },
+        {
+          "atMs": 2750.944875000001,
+          "rss": 64012288,
+          "cpu": {
+            "user": 452784,
+            "system": 409682
+          }
+        },
+        {
+          "atMs": 3000.7390830000004,
+          "rss": 64012288,
+          "cpu": {
+            "user": 457569,
+            "system": 417359
+          }
+        },
+        {
+          "atMs": 3250.562833,
+          "rss": 64012288,
+          "cpu": {
+            "user": 462367,
+            "system": 424639
+          }
+        },
+        {
+          "atMs": 3500.4693750000006,
+          "rss": 64012288,
+          "cpu": {
+            "user": 466458,
+            "system": 431490
+          }
+        },
+        {
+          "atMs": 3750.732541000001,
+          "rss": 64012288,
+          "cpu": {
+            "user": 473388,
+            "system": 439827
+          }
+        },
+        {
+          "atMs": 4000.6873749999995,
+          "rss": 64012288,
+          "cpu": {
+            "user": 478388,
+            "system": 447485
+          }
+        },
+        {
+          "atMs": 4251.082708,
+          "rss": 64012288,
+          "cpu": {
+            "user": 482679,
+            "system": 454671
+          }
+        },
+        {
+          "atMs": 4501.119083,
+          "rss": 64012288,
+          "cpu": {
+            "user": 486965,
+            "system": 462178
+          }
+        },
+        {
+          "atMs": 4750.994541,
+          "rss": 64012288,
+          "cpu": {
+            "user": 493988,
+            "system": 470093
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 3,
+      "driverPid": 40930,
+      "policy": "frozen-r5-immediate-catchup-control",
+      "stallMs": 0,
+      "artificialEventLoopStall": null,
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.731916000001,
+      "endIncludingTailMs": 5002.360875,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 2,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.8460000000000036,
+        "p99": 3.881750000000011,
+        "max": 5.3657499999999985
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.6594169999998485,
+        "p99": 2.696874999999636,
+        "max": 4.269083000000002
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.234958000000006,
+        "p99": 1.2589579999999785,
+        "max": 2.107082999999996
+      },
+      "controlServerHandlerLatency": {
+        "count": 4000,
+        "p95": 2.5282920000026934,
+        "p99": 2.5392920000012964,
+        "max": 3.764333999999508
+      },
+      "healthMs": 0.16824999999971624,
+      "server": {
+        "pid": 40915,
+        "rss": 27951104,
+        "cpu": {
+          "user": 286134,
+          "system": 535437
+        }
+      },
+      "driverCPU": {
+        "user": 104229,
+        "system": 157834,
+        "percentOneCore": 5.236775531262717
+      },
+      "resources": [
+        {
+          "atMs": 0.8393330000000003,
+          "rss": 20414464,
+          "cpu": {
+            "user": 5001,
+            "system": 3292
+          }
+        },
+        {
+          "atMs": 251.179208,
+          "rss": 26574848,
+          "cpu": {
+            "user": 13922,
+            "system": 11583
+          }
+        },
+        {
+          "atMs": 501.17375000000004,
+          "rss": 27443200,
+          "cpu": {
+            "user": 17977,
+            "system": 19061
+          }
+        },
+        {
+          "atMs": 751.240458,
+          "rss": 28590080,
+          "cpu": {
+            "user": 22495,
+            "system": 26572
+          }
+        },
+        {
+          "atMs": 1000.518291,
+          "rss": 30474240,
+          "cpu": {
+            "user": 27551,
+            "system": 35591
+          }
+        },
+        {
+          "atMs": 1251.062875,
+          "rss": 30883840,
+          "cpu": {
+            "user": 31826,
+            "system": 42918
+          }
+        },
+        {
+          "atMs": 1500.4064580000002,
+          "rss": 31014912,
+          "cpu": {
+            "user": 36985,
+            "system": 51132
+          }
+        },
+        {
+          "atMs": 1750.6448750000002,
+          "rss": 31014912,
+          "cpu": {
+            "user": 41098,
+            "system": 58464
+          }
+        },
+        {
+          "atMs": 2000.855458,
+          "rss": 31293440,
+          "cpu": {
+            "user": 46055,
+            "system": 66583
+          }
+        },
+        {
+          "atMs": 2251.1532909999996,
+          "rss": 33292288,
+          "cpu": {
+            "user": 52303,
+            "system": 74189
+          }
+        },
+        {
+          "atMs": 2500.234583,
+          "rss": 33554432,
+          "cpu": {
+            "user": 57713,
+            "system": 82397
+          }
+        },
+        {
+          "atMs": 2750.289708,
+          "rss": 33603584,
+          "cpu": {
+            "user": 61882,
+            "system": 89903
+          }
+        },
+        {
+          "atMs": 3000.83425,
+          "rss": 34045952,
+          "cpu": {
+            "user": 66921,
+            "system": 98276
+          }
+        },
+        {
+          "atMs": 3251.1839999999997,
+          "rss": 34045952,
+          "cpu": {
+            "user": 71420,
+            "system": 105863
+          }
+        },
+        {
+          "atMs": 3501.122958,
+          "rss": 34045952,
+          "cpu": {
+            "user": 75568,
+            "system": 113447
+          }
+        },
+        {
+          "atMs": 3751.06475,
+          "rss": 34340864,
+          "cpu": {
+            "user": 80832,
+            "system": 121803
+          }
+        },
+        {
+          "atMs": 4001.2528749999997,
+          "rss": 34422784,
+          "cpu": {
+            "user": 85744,
+            "system": 129764
+          }
+        },
+        {
+          "atMs": 4251.2385,
+          "rss": 34422784,
+          "cpu": {
+            "user": 90010,
+            "system": 137163
+          }
+        },
+        {
+          "atMs": 4501.12125,
+          "rss": 35602432,
+          "cpu": {
+            "user": 96769,
+            "system": 144890
+          }
+        },
+        {
+          "atMs": 4750.648125000001,
+          "rss": 36208640,
+          "cpu": {
+            "user": 102439,
+            "system": 152755
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 3,
+      "driverPid": 40930,
+      "policy": "bounded-fifo-open-loop",
+      "stallMs": 0,
+      "artificialEventLoopStall": null,
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.731916000001,
+      "endIncludingTailMs": 5004.297208,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 2,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.851083000000017,
+        "p99": 3.889499999999998,
+        "max": 5.379957999999995
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.654167000000143,
+        "p99": 2.6894589999999994,
+        "max": 4.220666000000001
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.24595800000003,
+        "p99": 1.2679159999997864,
+        "max": 2.145333000000001
+      },
+      "controlServerHandlerLatency": {
+        "count": 4000,
+        "p95": 2.5282920000026934,
+        "p99": 2.5392920000012964,
+        "max": 3.764333999999508
+      },
+      "healthMs": 0.16824999999971624,
+      "server": {
+        "pid": 40915,
+        "rss": 27951104,
+        "cpu": {
+          "user": 286134,
+          "system": 535437
+        }
+      },
+      "driverCPU": {
+        "user": 104229,
+        "system": 157834,
+        "percentOneCore": 5.235415095679293
+      },
+      "resources": [
+        {
+          "atMs": 0.8393330000000003,
+          "rss": 20414464,
+          "cpu": {
+            "user": 5001,
+            "system": 3292
+          }
+        },
+        {
+          "atMs": 251.179208,
+          "rss": 26574848,
+          "cpu": {
+            "user": 13922,
+            "system": 11583
+          }
+        },
+        {
+          "atMs": 501.17375000000004,
+          "rss": 27443200,
+          "cpu": {
+            "user": 17977,
+            "system": 19061
+          }
+        },
+        {
+          "atMs": 751.240458,
+          "rss": 28590080,
+          "cpu": {
+            "user": 22495,
+            "system": 26572
+          }
+        },
+        {
+          "atMs": 1000.518291,
+          "rss": 30474240,
+          "cpu": {
+            "user": 27551,
+            "system": 35591
+          }
+        },
+        {
+          "atMs": 1251.062875,
+          "rss": 30883840,
+          "cpu": {
+            "user": 31826,
+            "system": 42918
+          }
+        },
+        {
+          "atMs": 1500.4064580000002,
+          "rss": 31014912,
+          "cpu": {
+            "user": 36985,
+            "system": 51132
+          }
+        },
+        {
+          "atMs": 1750.6448750000002,
+          "rss": 31014912,
+          "cpu": {
+            "user": 41098,
+            "system": 58464
+          }
+        },
+        {
+          "atMs": 2000.855458,
+          "rss": 31293440,
+          "cpu": {
+            "user": 46055,
+            "system": 66583
+          }
+        },
+        {
+          "atMs": 2251.1532909999996,
+          "rss": 33292288,
+          "cpu": {
+            "user": 52303,
+            "system": 74189
+          }
+        },
+        {
+          "atMs": 2500.234583,
+          "rss": 33554432,
+          "cpu": {
+            "user": 57713,
+            "system": 82397
+          }
+        },
+        {
+          "atMs": 2750.289708,
+          "rss": 33603584,
+          "cpu": {
+            "user": 61882,
+            "system": 89903
+          }
+        },
+        {
+          "atMs": 3000.83425,
+          "rss": 34045952,
+          "cpu": {
+            "user": 66921,
+            "system": 98276
+          }
+        },
+        {
+          "atMs": 3251.1839999999997,
+          "rss": 34045952,
+          "cpu": {
+            "user": 71420,
+            "system": 105863
+          }
+        },
+        {
+          "atMs": 3501.122958,
+          "rss": 34045952,
+          "cpu": {
+            "user": 75568,
+            "system": 113447
+          }
+        },
+        {
+          "atMs": 3751.06475,
+          "rss": 34340864,
+          "cpu": {
+            "user": 80832,
+            "system": 121803
+          }
+        },
+        {
+          "atMs": 4001.2528749999997,
+          "rss": 34422784,
+          "cpu": {
+            "user": 85744,
+            "system": 129764
+          }
+        },
+        {
+          "atMs": 4251.2385,
+          "rss": 34422784,
+          "cpu": {
+            "user": 90010,
+            "system": 137163
+          }
+        },
+        {
+          "atMs": 4501.12125,
+          "rss": 35602432,
+          "cpu": {
+            "user": 96769,
+            "system": 144890
+          }
+        },
+        {
+          "atMs": 4750.648125000001,
+          "rss": 36208640,
+          "cpu": {
+            "user": 102439,
+            "system": 152755
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 3,
+      "driverPid": 40930,
+      "policy": "frozen-r5-immediate-catchup-control",
+      "stallMs": 20,
+      "artificialEventLoopStall": {
+        "requestedMs": 20,
+        "startedMs": 2500.930875,
+        "observedMs": 20.01079100000061
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.809499999999,
+      "endIncludingTailMs": 5002.248291,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 1998,
+        "launchedAtCut": 1998,
+        "queuedAtCut": 0,
+        "overflow": 2,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 1998,
+        "capOverflow": 2
+      },
+      "endToEnd": {
+        "count": 1998,
+        "p95": 3.844082999999955,
+        "p99": 3.8794159999997646,
+        "max": 23.562291000000187
+      },
+      "dispatchToBody": {
+        "count": 1998,
+        "p95": 2.661292000000685,
+        "p99": 2.6919580000003407,
+        "max": 22.655915999999706
+      },
+      "queueWait": {
+        "count": 1998,
+        "p95": 1.2378749999998035,
+        "p99": 1.2583749999994325,
+        "max": 20.94775000000027
+      },
+      "controlServerHandlerLatency": {
+        "count": 3998,
+        "p95": 2.526958000002196,
+        "p99": 2.5369579999969574,
+        "max": 2.827958000001672
+      },
+      "healthMs": 0.13008399999853282,
+      "server": {
+        "pid": 40915,
+        "rss": 28065792,
+        "cpu": {
+          "user": 327195,
+          "system": 613272
+        }
+      },
+      "driverCPU": {
+        "user": 138263,
+        "system": 160681,
+        "percentOneCore": 5.974556661435868
+      },
+      "resources": [
+        {
+          "atMs": 0.21829100000013568,
+          "rss": 39436288,
+          "cpu": {
+            "user": 113370,
+            "system": 161056
+          }
+        },
+        {
+          "atMs": 250.59020800000053,
+          "rss": 40009728,
+          "cpu": {
+            "user": 119833,
+            "system": 168556
+          }
+        },
+        {
+          "atMs": 500.28708300000017,
+          "rss": 40894464,
+          "cpu": {
+            "user": 124462,
+            "system": 176262
+          }
+        },
+        {
+          "atMs": 750.4325410000001,
+          "rss": 44793856,
+          "cpu": {
+            "user": 135249,
+            "system": 185736
+          }
+        },
+        {
+          "atMs": 1001.156583,
+          "rss": 44810240,
+          "cpu": {
+            "user": 141126,
+            "system": 194444
+          }
+        },
+        {
+          "atMs": 1251.0553330000002,
+          "rss": 44810240,
+          "cpu": {
+            "user": 145392,
+            "system": 202053
+          }
+        },
+        {
+          "atMs": 1500.9992080000002,
+          "rss": 45056000,
+          "cpu": {
+            "user": 149844,
+            "system": 209269
+          }
+        },
+        {
+          "atMs": 1750.56725,
+          "rss": 45056000,
+          "cpu": {
+            "user": 154953,
+            "system": 217337
+          }
+        },
+        {
+          "atMs": 2000.6898330000004,
+          "rss": 45121536,
+          "cpu": {
+            "user": 159879,
+            "system": 225308
+          }
+        },
+        {
+          "atMs": 2251.0560830000004,
+          "rss": 45137920,
+          "cpu": {
+            "user": 164134,
+            "system": 232838
+          }
+        },
+        {
+          "atMs": 2520.9461659999997,
+          "rss": 46940160,
+          "cpu": {
+            "user": 191871,
+            "system": 240829
+          }
+        },
+        {
+          "atMs": 2751.118208,
+          "rss": 47497216,
+          "cpu": {
+            "user": 203300,
+            "system": 250520
+          }
+        },
+        {
+          "atMs": 3001.0433330000005,
+          "rss": 47497216,
+          "cpu": {
+            "user": 208537,
+            "system": 258484
+          }
+        },
+        {
+          "atMs": 3251.1877079999995,
+          "rss": 47497216,
+          "cpu": {
+            "user": 212884,
+            "system": 265906
+          }
+        },
+        {
+          "atMs": 3501.1086250000008,
+          "rss": 47513600,
+          "cpu": {
+            "user": 217990,
+            "system": 273318
+          }
+        },
+        {
+          "atMs": 3751.051375000001,
+          "rss": 47513600,
+          "cpu": {
+            "user": 223262,
+            "system": 281356
+          }
+        },
+        {
+          "atMs": 4001.0048750000005,
+          "rss": 47513600,
+          "cpu": {
+            "user": 228322,
+            "system": 289094
+          }
+        },
+        {
+          "atMs": 4251.078874999999,
+          "rss": 47513600,
+          "cpu": {
+            "user": 232904,
+            "system": 296597
+          }
+        },
+        {
+          "atMs": 4501.092875,
+          "rss": 47513600,
+          "cpu": {
+            "user": 237156,
+            "system": 304095
+          }
+        },
+        {
+          "atMs": 4750.542208000001,
+          "rss": 47546368,
+          "cpu": {
+            "user": 245825,
+            "system": 313402
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 3,
+      "driverPid": 40930,
+      "policy": "bounded-fifo-open-loop",
+      "stallMs": 20,
+      "artificialEventLoopStall": {
+        "requestedMs": 20,
+        "startedMs": 2500.930875,
+        "observedMs": 20.01079100000061
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.809499999999,
+      "endIncludingTailMs": 5003.620290999999,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 2,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.850166000000172,
+        "p99": 3.885833000000275,
+        "max": 23.949875000000247
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.654457999999977,
+        "p99": 2.694999999999709,
+        "max": 22.65466699999979
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.2455410000002303,
+        "p99": 1.27666599999975,
+        "max": 21.00183300000026
+      },
+      "controlServerHandlerLatency": {
+        "count": 3998,
+        "p95": 2.526958000002196,
+        "p99": 2.5369579999969574,
+        "max": 2.827958000001672
+      },
+      "healthMs": 0.13008399999853282,
+      "server": {
+        "pid": 40915,
+        "rss": 28065792,
+        "cpu": {
+          "user": 327195,
+          "system": 613272
+        }
+      },
+      "driverCPU": {
+        "user": 138263,
+        "system": 160681,
+        "percentOneCore": 5.973224949629118
+      },
+      "resources": [
+        {
+          "atMs": 0.21829100000013568,
+          "rss": 39436288,
+          "cpu": {
+            "user": 113370,
+            "system": 161056
+          }
+        },
+        {
+          "atMs": 250.59020800000053,
+          "rss": 40009728,
+          "cpu": {
+            "user": 119833,
+            "system": 168556
+          }
+        },
+        {
+          "atMs": 500.28708300000017,
+          "rss": 40894464,
+          "cpu": {
+            "user": 124462,
+            "system": 176262
+          }
+        },
+        {
+          "atMs": 750.4325410000001,
+          "rss": 44793856,
+          "cpu": {
+            "user": 135249,
+            "system": 185736
+          }
+        },
+        {
+          "atMs": 1001.156583,
+          "rss": 44810240,
+          "cpu": {
+            "user": 141126,
+            "system": 194444
+          }
+        },
+        {
+          "atMs": 1251.0553330000002,
+          "rss": 44810240,
+          "cpu": {
+            "user": 145392,
+            "system": 202053
+          }
+        },
+        {
+          "atMs": 1500.9992080000002,
+          "rss": 45056000,
+          "cpu": {
+            "user": 149844,
+            "system": 209269
+          }
+        },
+        {
+          "atMs": 1750.56725,
+          "rss": 45056000,
+          "cpu": {
+            "user": 154953,
+            "system": 217337
+          }
+        },
+        {
+          "atMs": 2000.6898330000004,
+          "rss": 45121536,
+          "cpu": {
+            "user": 159879,
+            "system": 225308
+          }
+        },
+        {
+          "atMs": 2251.0560830000004,
+          "rss": 45137920,
+          "cpu": {
+            "user": 164134,
+            "system": 232838
+          }
+        },
+        {
+          "atMs": 2520.9461659999997,
+          "rss": 46940160,
+          "cpu": {
+            "user": 191871,
+            "system": 240829
+          }
+        },
+        {
+          "atMs": 2751.118208,
+          "rss": 47497216,
+          "cpu": {
+            "user": 203300,
+            "system": 250520
+          }
+        },
+        {
+          "atMs": 3001.0433330000005,
+          "rss": 47497216,
+          "cpu": {
+            "user": 208537,
+            "system": 258484
+          }
+        },
+        {
+          "atMs": 3251.1877079999995,
+          "rss": 47497216,
+          "cpu": {
+            "user": 212884,
+            "system": 265906
+          }
+        },
+        {
+          "atMs": 3501.1086250000008,
+          "rss": 47513600,
+          "cpu": {
+            "user": 217990,
+            "system": 273318
+          }
+        },
+        {
+          "atMs": 3751.051375000001,
+          "rss": 47513600,
+          "cpu": {
+            "user": 223262,
+            "system": 281356
+          }
+        },
+        {
+          "atMs": 4001.0048750000005,
+          "rss": 47513600,
+          "cpu": {
+            "user": 228322,
+            "system": 289094
+          }
+        },
+        {
+          "atMs": 4251.078874999999,
+          "rss": 47513600,
+          "cpu": {
+            "user": 232904,
+            "system": 296597
+          }
+        },
+        {
+          "atMs": 4501.092875,
+          "rss": 47513600,
+          "cpu": {
+            "user": 237156,
+            "system": 304095
+          }
+        },
+        {
+          "atMs": 4750.542208000001,
+          "rss": 47546368,
+          "cpu": {
+            "user": 245825,
+            "system": 313402
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 3,
+      "driverPid": 40930,
+      "policy": "frozen-r5-immediate-catchup-control",
+      "stallMs": 100,
+      "artificialEventLoopStall": {
+        "requestedMs": 100,
+        "startedMs": 2500.643833,
+        "observedMs": 100.00133300000016
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.774625,
+      "endIncludingTailMs": 5002.292292,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 1966,
+        "launchedAtCut": 1966,
+        "queuedAtCut": 0,
+        "overflow": 34,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 0,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 1966,
+        "capOverflow": 34
+      },
+      "endToEnd": {
+        "count": 1966,
+        "p95": 3.856499999999869,
+        "p99": 3.890832999999475,
+        "max": 103.35941699999967
+      },
+      "dispatchToBody": {
+        "count": 1966,
+        "p95": 2.6587500000005093,
+        "p99": 2.6917499999999563,
+        "max": 102.62724999999955
+      },
+      "queueWait": {
+        "count": 1966,
+        "p95": 1.242207999999664,
+        "p99": 1.2631249999994907,
+        "max": 100.64979200000016
+      },
+      "controlServerHandlerLatency": {
+        "count": 3966,
+        "p95": 2.527874999999767,
+        "p99": 2.5390000000043074,
+        "max": 2.609500000005937
+      },
+      "healthMs": 0.1703749999996944,
+      "server": {
+        "pid": 40915,
+        "rss": 28098560,
+        "cpu": {
+          "user": 367409,
+          "system": 689661
+        }
+      },
+      "driverCPU": {
+        "user": 238985,
+        "system": 157186,
+        "percentOneCore": 7.917696230886046
+      },
+      "resources": [
+        {
+          "atMs": 0.19737499999973807,
+          "rss": 47595520,
+          "cpu": {
+            "user": 254420,
+            "system": 321912
+          }
+        },
+        {
+          "atMs": 251.11520799999926,
+          "rss": 47595520,
+          "cpu": {
+            "user": 259001,
+            "system": 329265
+          }
+        },
+        {
+          "atMs": 501.14237499999945,
+          "rss": 47595520,
+          "cpu": {
+            "user": 264538,
+            "system": 337536
+          }
+        },
+        {
+          "atMs": 750.3290829999987,
+          "rss": 47595520,
+          "cpu": {
+            "user": 269470,
+            "system": 345527
+          }
+        },
+        {
+          "atMs": 1001.0637079999997,
+          "rss": 47644672,
+          "cpu": {
+            "user": 276164,
+            "system": 354568
+          }
+        },
+        {
+          "atMs": 1251.2444999999989,
+          "rss": 47644672,
+          "cpu": {
+            "user": 280715,
+            "system": 362091
+          }
+        },
+        {
+          "atMs": 1501.128166999999,
+          "rss": 47661056,
+          "cpu": {
+            "user": 285974,
+            "system": 370433
+          }
+        },
+        {
+          "atMs": 1751.1299579999995,
+          "rss": 47661056,
+          "cpu": {
+            "user": 290417,
+            "system": 377756
+          }
+        },
+        {
+          "atMs": 2001.0245419999992,
+          "rss": 47693824,
+          "cpu": {
+            "user": 295959,
+            "system": 385878
+          }
+        },
+        {
+          "atMs": 2251.2355419999985,
+          "rss": 47693824,
+          "cpu": {
+            "user": 300424,
+            "system": 393198
+          }
+        },
+        {
+          "atMs": 2600.6490830000002,
+          "rss": 63979520,
+          "cpu": {
+            "user": 444294,
+            "system": 404323
+          }
+        },
+        {
+          "atMs": 2751.1741249999995,
+          "rss": 63979520,
+          "cpu": {
+            "user": 447666,
+            "system": 409693
+          }
+        },
+        {
+          "atMs": 3001.2502079999995,
+          "rss": 63979520,
+          "cpu": {
+            "user": 453116,
+            "system": 417892
+          }
+        },
+        {
+          "atMs": 3251.181208,
+          "rss": 63979520,
+          "cpu": {
+            "user": 457743,
+            "system": 425166
+          }
+        },
+        {
+          "atMs": 3500.894042,
+          "rss": 63979520,
+          "cpu": {
+            "user": 461901,
+            "system": 432471
+          }
+        },
+        {
+          "atMs": 3750.679333,
+          "rss": 63979520,
+          "cpu": {
+            "user": 467316,
+            "system": 440486
+          }
+        },
+        {
+          "atMs": 4000.580249999999,
+          "rss": 63979520,
+          "cpu": {
+            "user": 472242,
+            "system": 448303
+          }
+        },
+        {
+          "atMs": 4250.567707999999,
+          "rss": 63979520,
+          "cpu": {
+            "user": 476918,
+            "system": 455649
+          }
+        },
+        {
+          "atMs": 4501.162999999999,
+          "rss": 63979520,
+          "cpu": {
+            "user": 482677,
+            "system": 463043
+          }
+        },
+        {
+          "atMs": 4751.021375,
+          "rss": 63979520,
+          "cpu": {
+            "user": 486990,
+            "system": 470604
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    },
+    {
+      "trial": 3,
+      "driverPid": 40930,
+      "policy": "bounded-fifo-open-loop",
+      "stallMs": 100,
+      "artificialEventLoopStall": {
+        "requestedMs": 100,
+        "startedMs": 2500.643833,
+        "observedMs": 100.00133300000016
+      },
+      "offerWindowMs": 5000,
+      "actualCutMs": 5000.774625,
+      "endIncludingTailMs": 5003.616333,
+      "counts": {
+        "offered": 2000,
+        "due": 2000,
+        "launched": 2000,
+        "launchedAtCut": 2000,
+        "queuedAtCut": 0,
+        "overflow": 0,
+        "undueDrops": 0,
+        "expiredQueued": 0,
+        "queued": 0,
+        "inflight": 0,
+        "maxQueue": 34,
+        "maxInflight": 8,
+        "cutConservation": true,
+        "finalConservation": true
+      },
+      "outcomes": {
+        "success": 2000
+      },
+      "endToEnd": {
+        "count": 2000,
+        "p95": 3.871166999999332,
+        "p99": 60.84608299999854,
+        "max": 103.39204199999949
+      },
+      "dispatchToBody": {
+        "count": 2000,
+        "p95": 2.6547909999990225,
+        "p99": 2.692665999999008,
+        "max": 102.62745800000084
+      },
+      "queueWait": {
+        "count": 2000,
+        "p95": 1.2591249999986758,
+        "p99": 55.80016699999942,
+        "max": 100.69345799999974
+      },
+      "controlServerHandlerLatency": {
+        "count": 3966,
+        "p95": 2.527874999999767,
+        "p99": 2.5390000000043074,
+        "max": 2.609500000005937
+      },
+      "healthMs": 0.1703749999996944,
+      "server": {
+        "pid": 40915,
+        "rss": 28098560,
+        "cpu": {
+          "user": 367409,
+          "system": 689661
+        }
+      },
+      "driverCPU": {
+        "user": 238985,
+        "system": 157186,
+        "percentOneCore": 7.915919006553648
+      },
+      "resources": [
+        {
+          "atMs": 0.19737499999973807,
+          "rss": 47595520,
+          "cpu": {
+            "user": 254420,
+            "system": 321912
+          }
+        },
+        {
+          "atMs": 251.11520799999926,
+          "rss": 47595520,
+          "cpu": {
+            "user": 259001,
+            "system": 329265
+          }
+        },
+        {
+          "atMs": 501.14237499999945,
+          "rss": 47595520,
+          "cpu": {
+            "user": 264538,
+            "system": 337536
+          }
+        },
+        {
+          "atMs": 750.3290829999987,
+          "rss": 47595520,
+          "cpu": {
+            "user": 269470,
+            "system": 345527
+          }
+        },
+        {
+          "atMs": 1001.0637079999997,
+          "rss": 47644672,
+          "cpu": {
+            "user": 276164,
+            "system": 354568
+          }
+        },
+        {
+          "atMs": 1251.2444999999989,
+          "rss": 47644672,
+          "cpu": {
+            "user": 280715,
+            "system": 362091
+          }
+        },
+        {
+          "atMs": 1501.128166999999,
+          "rss": 47661056,
+          "cpu": {
+            "user": 285974,
+            "system": 370433
+          }
+        },
+        {
+          "atMs": 1751.1299579999995,
+          "rss": 47661056,
+          "cpu": {
+            "user": 290417,
+            "system": 377756
+          }
+        },
+        {
+          "atMs": 2001.0245419999992,
+          "rss": 47693824,
+          "cpu": {
+            "user": 295959,
+            "system": 385878
+          }
+        },
+        {
+          "atMs": 2251.2355419999985,
+          "rss": 47693824,
+          "cpu": {
+            "user": 300424,
+            "system": 393198
+          }
+        },
+        {
+          "atMs": 2600.6490830000002,
+          "rss": 63979520,
+          "cpu": {
+            "user": 444294,
+            "system": 404323
+          }
+        },
+        {
+          "atMs": 2751.1741249999995,
+          "rss": 63979520,
+          "cpu": {
+            "user": 447666,
+            "system": 409693
+          }
+        },
+        {
+          "atMs": 3001.2502079999995,
+          "rss": 63979520,
+          "cpu": {
+            "user": 453116,
+            "system": 417892
+          }
+        },
+        {
+          "atMs": 3251.181208,
+          "rss": 63979520,
+          "cpu": {
+            "user": 457743,
+            "system": 425166
+          }
+        },
+        {
+          "atMs": 3500.894042,
+          "rss": 63979520,
+          "cpu": {
+            "user": 461901,
+            "system": 432471
+          }
+        },
+        {
+          "atMs": 3750.679333,
+          "rss": 63979520,
+          "cpu": {
+            "user": 467316,
+            "system": 440486
+          }
+        },
+        {
+          "atMs": 4000.580249999999,
+          "rss": 63979520,
+          "cpu": {
+            "user": 472242,
+            "system": 448303
+          }
+        },
+        {
+          "atMs": 4250.567707999999,
+          "rss": 63979520,
+          "cpu": {
+            "user": 476918,
+            "system": 455649
+          }
+        },
+        {
+          "atMs": 4501.162999999999,
+          "rss": 63979520,
+          "cpu": {
+            "user": 482677,
+            "system": 463043
+          }
+        },
+        {
+          "atMs": 4751.021375,
+          "rss": 63979520,
+          "cpu": {
+            "user": 486990,
+            "system": 470604
+          }
+        }
+      ],
+      "rawSampleCount": 2000
+    }
+  ],
+  "interpretation": "Bounded FIFO is recommended only for explicitly buffered open-loop driver offers. Scheduled-to-body includes event-loop lateness and queue wait. Dispatch-to-body is not the same metric. Tail drains existing offers only: 400 offers/s is offer-window rate, not capacity. Concurrent policies share server contention; handler timing excludes transport. RSS is sampled observation, not a leak verdict. Dropped offers have no latency; distributions must be read with counts. No framework admission or retroactive R5 acceptance.",
+  "rawArtifact": {
+    "path": "docs/evidence/perf-01-driver-calibration-2026-10-08.raw.json.gz",
+    "mediaType": "application/json",
+    "compression": "gzip",
+    "compressedBytes": 1425164,
+    "compressedSha256": "967b18a4af39e6c4b5a6dcf31d658f4de37de2b6bebf1b255a42e2ecaa16ea8f",
+    "uncompressedBytes": 7788374,
+    "uncompressedSha256": "dc2a51b2a5ae686b22de7793fb4dedbc8f219db72e5aaea5ceb179b43aca7af2",
+    "schema": "driver-calibration-full-v1",
+    "phaseCount": 18,
+    "latencySampleCount": 36000,
+    "contents": "Complete calibration evidence including all immutable offer timestamps, outcomes, dispatch/completion times and telemetry",
+    "verification": "On-disk compressed bytes, exact decompressed bytes/SHA256, deep-equal parsed fields and latency sample count verified before summary publication."
+  }
+}
