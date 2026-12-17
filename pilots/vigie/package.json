@@ -13,7 +13,7 @@
     "test": "bun test --timeout 15000"
   },
   "dependencies": {
-    "@stele/core": "file:vendor/stele-core-1.0.0.tgz",
+    "@stele/core": "file:vendor/stele-core-c0df72b91abde9175292129c561b89d72724d082b45de1a496e17fdf19f885b7.tgz",
     "zod": "^4.1.0",
     "ioredis": "6.0.0"
   },

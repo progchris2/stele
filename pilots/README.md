@@ -16,7 +16,7 @@ bun install --frozen-lockfile
 bun run pilots:prepare
 ```
 
-Cette commande construit le paquet local, vérifie son intégrité contre les deux verrous et place une copie dans chaque dossier `vendor/`. Les fichiers produits sont ignorés par Git. Chaque archive dans `dist/pilots/` embarque le paquet, les sources, les tests et le guide de son projet. Les dépendances tierces sont à installer avec le verrou fourni.
+Cette commande construit le cœur et place dans chaque dossier `vendor/` une archive dont le nom contient son SHA-256. Elle actualise la référence locale dans les deux manifestes et les verrous, ainsi que l’intégrité SHA-512 du cœur. Les versions et empreintes des dépendances tierces restent inchangées. Si le graphe des dépendances du cœur change, revoir et régénérer les deux verrous. Les commandes de vérification, de charge et d’endurance préparent leurs copies dans un dossier temporaire sans modifier les sources. Chaque archive dans `dist/pilots/` embarque le paquet, les sources, les tests et le guide de son projet. Les dépendances tierces sont à installer avec le verrou fourni.
 
 Pour déplacer Atelier dans un nouveau répertoire, par exemple, exécuter ces commandes puis suivre son guide.
 

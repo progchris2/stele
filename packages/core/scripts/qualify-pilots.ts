@@ -214,8 +214,9 @@ const stage = await mkdtemp(join(tmpdir(), "stele-pilots-"));
 const distribution = new Distribution(stage);
 const redis = new RedisFixture();
 try {
-  const checksums = await distribution.create();
-  if (process.argv.includes("--prepare"))
+  const prepare = process.argv.includes("--prepare");
+  const checksums = await distribution.create(prepare);
+  if (prepare)
     console.log(
       "Prepared both projects and standalone archives in dist/pilots",
     );

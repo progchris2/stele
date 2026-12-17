@@ -1,3 +1,5 @@
+import manifest from "../package.json";
+
 export type ProjectTemplate = {
   projectName: string;
   pkgManager: string;
@@ -20,7 +22,7 @@ const templates: Record<string, (ctx: ProjectTemplate) => string> = {
       typecheck: "tsc --noEmit",
     },
     dependencies: {
-      "@stele/core": coreDependency ?? "^1.0.0",
+      "@stele/core": coreDependency ?? manifest.stele.coreRange,
     },
     devDependencies: {
       "@types/bun": "latest",
@@ -76,7 +78,7 @@ NODE_ENV=development
   // ── README.md ─────────────────────────────────────────────────────────────
   "README.md": ({ projectName, pkgManager }) => `# ${projectName}
 
-Application Stele 1.0.0 pour Bun 1.4.2 ou supérieur.
+Application Stele pour Bun 1.4.2 ou supérieur.
 
 ## Getting started
 

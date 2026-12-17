@@ -2,7 +2,7 @@
 
 ## Développement
 
-Avec Bun 1.4.2, lancer `bun install --frozen-lockfile` puis `bun run verify` à la racine. Le [workflow](../.github/workflows/verify.yml) reprend ces étapes sur macOS et Linux. Les tests utilisent des ports locaux éphémères. Les installations isolées nécessitent un accès au registre.
+Avec Bun 1.4.2, lancer `bun install --frozen-lockfile` puis `bun run verify` à la racine. Le [workflow](../.github/workflows/ci.yml) reprend ces étapes sur macOS et Linux. Les pilotes sont vérifiés sous Linux. Voir [la procédure de livraison](publication.md) pour les trois autres workflows. Les tests utilisent des ports locaux éphémères. Les installations isolées nécessitent un accès au registre.
 
 | Commande | Usage |
 |---|---|

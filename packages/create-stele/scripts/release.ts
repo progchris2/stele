@@ -11,24 +11,20 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
+import { ReleaseTarget } from "./release-target";
+import core from "../../core/package.json";
+import cli from "../package.json";
+
 const root = resolve(import.meta.dir, "../../..");
-const core = await Bun.file(join(root, "packages/core/package.json")).json();
-const cli = await Bun.file(
-  join(root, "packages/create-stele/package.json"),
-).json();
-const version: string = core.version;
-if (!/^\d+\.\d+\.\d+$/.test(version) || cli.version !== version)
-  throw new Error("Release versions disagree");
-if (
-  process.env.GITHUB_REF_TYPE === "tag" &&
-  process.env.GITHUB_REF_NAME !== "v" + version
-)
-  throw new Error("Tag does not match package versions");
+const framework = new ReleaseTarget("core", core);
+const generator = new ReleaseTarget("create-stele", cli);
+if (process.env.GITHUB_REF_TYPE === "tag")
+  ReleaseTarget.select(process.env.GITHUB_REF_NAME ?? "", core, cli);
 
 const stage = await mkdtemp(join(tmpdir(), "stele-candidate-"));
 const files = [
-  "stele-core-" + version + ".tgz",
-  "create-stele-" + version + ".tgz",
+  framework.archive,
+  generator.archive,
   "load.json",
   "pilot/main.js",
   "pilot/Dockerfile",
@@ -63,14 +59,14 @@ try {
   );
   run(["install", "--ignore-scripts"], stage);
   run(["audit"], stage);
-  for (const name of ["@stele/core", "create-stele"]) {
+  for (const { name, version } of [core, cli]) {
     const installed = await Bun.file(
       join(stage, "node_modules", name, "package.json"),
     ).json();
     if (installed.name !== name || installed.version !== version)
       throw new Error("Wrong installed package " + name);
   }
-  const output = join(root, "dist", version);
+  const output = join(root, "dist", core.version);
   await mkdir(join(output, "pilot"), { recursive: true });
   const checksums = [];
   for (const name of files) {

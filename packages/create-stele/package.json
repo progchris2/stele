@@ -3,6 +3,17 @@
   "version": "1.0.0",
   "description": "Scaffold a new Stele application",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/progchris2/stele.git",
+    "directory": "packages/create-stele"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "stele": {
+    "coreRange": "^1.0.0"
+  },
   "files": [
     "bin/*.ts",
     "src/*.ts",

@@ -11,6 +11,7 @@ import {
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import cli from "../package.json";
 import { scaffold } from "../src/scaffold";
 import { qualifyTraffic } from "./qualify-traffic";
 
@@ -197,7 +198,7 @@ async function smokeTemplate(
       throw new Error("Installed CLI overwrote the existing project manifest");
     }
     const manifest = JSON.parse(before);
-    if (manifest.dependencies["@stele/core"] !== "^1.0.0")
+    if (manifest.dependencies["@stele/core"] !== cli.stele.coreRange)
       throw new Error("Wrong generated core version");
     // Keep the binary-generated sources intact; only select the unpublished core candidate.
     manifest.dependencies["@stele/core"] = `file:${archivePath}`;
@@ -477,7 +478,7 @@ try {
     run("bun", ["install", "--frozen-lockfile"], consumer);
     cliBinary = join(consumer, "node_modules/.bin/create-stele");
     for (const [option, expected] of [
-      ["--version", "1.0.0"],
+      ["--version", cli.version],
       ["--help", "--template"],
     ] as const) {
       const result = spawnSync(cliBinary, [option], {
@@ -485,7 +486,12 @@ try {
         encoding: "utf8",
         timeout: 5000,
       });
-      if (result.status !== 0 || !result.stdout.includes(expected))
+      if (
+        result.status !== 0 ||
+        (option === "--version"
+          ? result.stdout.trim() !== expected
+          : !result.stdout.includes(expected))
+      )
         throw new Error("Broken CLI " + option);
     }
   }

@@ -1,5 +1,10 @@
 # Stele changelog
 
+## Unreleased
+
+- Split CI, performance, private GitHub releases and manual npm staging into separate workflows. Each package has its own version, tag and approval.
+- Read package versions from their manifests and identify each pilot’s local core archive by its SHA-256 to prevent stale installs.
+
 ## 1.0.0 · 17 December 2026
 
 This entry describes the local release. Publishing to a registry is a separate operation.

@@ -23,7 +23,7 @@ Exécuter `bun install --frozen-lockfile` puis `bun run release:local`. Dans `di
 
 Pour Redis, le script requiert l’image Linux ARM64 identifiée dans la preuve et un fichier de sortie neuf. Lancer `bun run packages/core/scripts/verify-redis-readiness.ts --run --evidence dist/redis-check.json`. Le pilote utilise des données éphémères.
 
-Le [workflow](../.github/workflows/verify.yml) est configuré pour vérifier les changements et produire les [artefacts de CI](https://docs.github.com/en/actions/tutorials/store-and-share-data) sur demande ou sur un tag de version concordant. Il n’a pas été exécuté à distance. Aucun dépôt distant, canal privé confirmé, retour des deux pilotes externes ou autorisation de publication ne fait partie de cet essai.
+Le rapport historique porte sur une qualification locale. La [procédure de livraison](publication.md) décrit les contrôles GitHub Actions et les approbations npm désormais séparées par paquet.
 
 ## Protocole avant exécution
 
@@ -33,7 +33,7 @@ Le contrôle porte sur les archives installées de la version courante. Utiliser
 2. Charger depuis l’archive une application avec un service injecté, un contrôleur de lecture et une sonde. Écouter en boucle locale. Exécuter 100 appels de préchauffage puis trois séries de 800 GET avec huit clients concurrents en boucle fermée. Attendre la lecture du JSON et vérifier chaque identifiant. Rejeter toute erreur, toute réponse hors délai de 2 s, un p95 supérieur à 50 ms ou un p99 supérieur à 200 ms sur une série. Mesurer la mémoire résidente du processus commun client et serveur. Ces seuils vérifient le scénario local sans constituer un engagement de capacité.
 3. Entre les séries, faire échouer la sonde, vérifier que la disponibilité passe à 503 et que la vivacité reste à 200. Rétablir la dépendance puis vérifier le retour à 200. Contrôler les métriques et la fermeture.
 4. Tester la construction et le retour arrière du pilote stateless sur Docker avec deux images identifiées par leur empreinte. Ouvrir les ports uniquement sur le loopback hôte. Un mauvais B doit rester indisponible et laisser A répondre. Réutiliser la même image B avec la dépendance saine puis retirer A et recréer A depuis son identifiant initial. Exiger une réponse de chaque version attendue, les codes des sondes et la fermeture des processus. Les contrôles de trafic en cours et de fermeture du port de supervision s’exécutent séparément dans `bun run verify`.
-5. Vérifier les sommes SHA-256 et la correspondance des versions des deux archives. La chaîne livre des artefacts locaux ou de CI. Toute publication publique et toute mise en service distante requièrent une autorisation séparée.
+5. Vérifier les sommes SHA-256 et la correspondance de chaque archive avec la version de son manifeste. La chaîne livre des artefacts locaux ou de CI. Toute publication publique et toute mise en service distante requièrent une autorisation séparée.
 
 ## Limites
 

@@ -83,7 +83,7 @@ Pour le cycle de vie complet avec SIGINT et SIGTERM, reprendre le point d’entr
 
 ## Préparer les artefacts
 
-Depuis la racine, `bun run release:local` contrôle les dépendances, les tests et les archives, puis dépose le cœur, le CLI, un exemple Docker, la mesure de charge et `SHA256SUMS` dans `dist/1.0.0/`. Pour l’essai de déploiement, consulter le [protocole](docs/qualification-1.0.md). Le [guide de contribution](CONTRIBUTING.md) et la [politique de sécurité](SECURITY.md) précisent les contrôles avant diffusion.
+Depuis la racine, `bun run release:local` contrôle les dépendances, les tests et les archives, puis dépose le cœur, le CLI, un exemple Docker, la mesure de charge et `SHA256SUMS` dans `dist/<version-du-cœur>/`. Les [workflows GitHub Actions](docs/publication.md) gèrent séparément les tags et les validations npm de `@stele/core` et de `create-stele`. Pour l’essai de déploiement, consulter le [protocole](docs/qualification-1.0.md). Le [guide de contribution](CONTRIBUTING.md) et la [politique de sécurité](SECURITY.md) précisent les contrôles avant diffusion.
 
 ## Développement
 

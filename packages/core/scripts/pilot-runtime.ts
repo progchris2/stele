@@ -9,13 +9,16 @@ import {
   realpath,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import coreManifest from "../package.json";
 import { gzipSync } from "node:zlib";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 export const output = join(root, "dist/pilots");
-const core = "stele-core-1.0.0.tgz";
+const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+assert.match(coreManifest.version, versionPattern);
+const core = "stele-core-" + coreManifest.version + ".tgz";
 export const image =
   "redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99";
 const projects = {
@@ -50,7 +53,51 @@ export async function digest(file: string) {
 
 export class Distribution {
   constructor(readonly stage: string) {}
-  async create() {
+  private async filename(name: Name) {
+    const { version } = await Bun.file(
+      join(root, "pilots", name, "package.json"),
+    ).json();
+    assert.match(version, versionPattern);
+    return name + "-" + version + ".tgz";
+  }
+
+  private async manifests(
+    directory: string,
+    vendor: string,
+    integrity: string,
+  ) {
+    const manifest = await readFile(join(directory, "package.json"), "utf8");
+    const reference: string = JSON.parse(manifest).dependencies["@stele/core"];
+    assert.match(reference, /^file:vendor\/stele-core-[a-f0-9]{64}\.tgz$/);
+    const previous = reference.slice(5);
+    const source = await readFile(join(directory, "bun.lock"), "utf8");
+    const lock = Bun.JSONC.parse(source) as {
+      packages: Record<string, [string, { dependencies: unknown }, string]>;
+      workspaces: Record<string, { dependencies: Record<string, string> }>;
+    };
+    const entry = lock.packages["@stele/core"];
+    assert.ok(
+      entry && entry[0] === "@stele/core@" + previous,
+      "Missing local core in pilot lock",
+    );
+    assert.equal(lock.workspaces[""]?.dependencies["@stele/core"], reference);
+    assert.deepEqual(
+      entry[1],
+      { dependencies: coreManifest.dependencies },
+      "Review the pilot dependency graph",
+    );
+    assert.match(entry[2], /^sha512-[A-Za-z0-9+/]{86}==$/);
+    // Only the locally built file changes. Preserve every registry integrity.
+    assert.equal(source.split(entry[2]).length, 2);
+    assert.equal(source.split(previous).length, 3);
+    assert.equal(manifest.split(previous).length, 2);
+    return {
+      manifest: manifest.replace(previous, vendor),
+      lock: source.replace(entry[2], integrity).replaceAll(previous, vendor),
+    };
+  }
+
+  async create(prepare = false) {
     await mkdir(output, { recursive: true });
     command(
       process.execPath,
@@ -71,40 +118,44 @@ export class Distribution {
         .update(await readFile(archive))
         .digest("base64");
     const checksum = await digest(archive);
+    // Bun can reuse an older file: tarball from its cache when the path stays the same.
+    const vendor = "vendor/stele-core-" + checksum + ".tgz";
     const checksums = [checksum + "  " + core];
+    const archives = [core];
+    const staging = join(this.stage, "sources");
     for (const name of names) {
       const directory = join(root, "pilots", name);
-      const lock = (await readFile(join(directory, "bun.lock"), "utf8"))
-        .split("\n")
-        .find((line) => line.includes('"@stele/core": ['));
-      assert.ok(
-        lock?.includes(integrity),
-        "The built core differs from " +
-          name +
-          "/bun.lock. Check the Bun version and the reviewed core archive.",
+      const project = join(staging, name);
+      const { manifest, lock } = await this.manifests(
+        directory,
+        vendor,
+        integrity,
       );
-      await mkdir(join(directory, "vendor"), { recursive: true });
-      const vendor = join(directory, "vendor", core);
-      if (
-        !(await Bun.file(vendor).exists()) ||
-        (await digest(vendor)) !== checksum
-      )
-        await copyFile(archive, vendor);
-      const files = [
+      const sources = [
         ".env.example",
         ".gitignore",
         "README.md",
-        "package.json",
-        "bun.lock",
         "tsconfig.json",
         "inspect.ts",
         "main.ts",
-        "vendor/" + core,
         ...projects[name].map(
           (path) => (path.startsWith("test/") ? "" : "src/") + path + ".ts",
         ),
       ];
-      const filename = name + "-1.0.0.tgz";
+      for (const source of sources) {
+        const to = join(project, source);
+        await mkdir(dirname(to), { recursive: true });
+        await copyFile(join(directory, source), to);
+      }
+      for (const target of prepare ? [project, directory] : [project]) {
+        await mkdir(join(target, "vendor"), { recursive: true });
+        await copyFile(archive, join(target, vendor));
+        await writeFile(join(target, "package.json"), manifest);
+        await writeFile(join(target, "bun.lock"), lock);
+      }
+      const files = [...sources, "package.json", "bun.lock", vendor];
+      const filename = await this.filename(name);
+      archives.push(filename);
       const payload = join(this.stage, name + ".tar");
       command(
         "tar",
@@ -114,7 +165,7 @@ export class Distribution {
           payload,
           ...files.map((file) => name + "/" + file),
         ],
-        join(root, "pilots"),
+        staging,
         { ...process.env, COPYFILE_DISABLE: "1" },
       );
       // tar -z can inject the wall clock in the gzip header on macOS.
@@ -126,13 +177,13 @@ export class Distribution {
         (await digest(join(this.stage, filename))) + "  " + filename,
       );
     }
-    for (const filename of [core, ...names.map((name) => name + "-1.0.0.tgz")])
+    for (const filename of archives)
       await copyFile(join(this.stage, filename), join(output, filename));
     await writeFile(join(output, "SHA256SUMS"), checksums.join("\n") + "\n");
     return checksums;
   }
   async install(name: Name, redisUrl: string) {
-    const file = join(this.stage, name + "-1.0.0.tgz");
+    const file = join(this.stage, await this.filename(name));
     command("tar", ["-xzf", file], this.stage);
     const cwd = join(this.stage, name);
     const env = {
@@ -152,7 +203,7 @@ export class Distribution {
     );
     const manifest = await Bun.file(join(installed, "package.json")).json();
     assert.equal(manifest.name, "@stele/core");
-    assert.equal(manifest.version, "1.0.0");
+    assert.equal(manifest.version, coreManifest.version);
     for (const path of command("tar", ["-tzf", join(this.stage, core)]).split(
       "\n",
     )) {

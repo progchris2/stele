@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "description": "Class-based HTTP framework for Bun with constructor injection and typed route groups",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/progchris2/stele.git",
+    "directory": "packages/core"
+  },
   "main": "./index.ts",
   "files": [
     "application/*.ts",
