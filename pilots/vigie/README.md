@@ -1,6 +1,6 @@
 # Vigie · suivi de stations
 
-API HTTP de télémétrie pour `north` et `south`. L’archive embarque Stele 1.0.0 sous `vendor/`. Depuis les sources du dépôt, lancer d’abord `bun run pilots:prepare` à sa racine. Le projet peut ensuite être déplacé et lancé seul avec Bun 1.4.2 et Redis 7.4.
+API HTTP de télémétrie pour `north` et `south`. L’archive embarque le cœur Stele vérifié sous `vendor/`. Depuis les sources du dépôt, lancer d’abord `bun run pilots:prepare` à sa racine. Le projet peut ensuite être déplacé et lancé seul avec Bun 1.4.2 et Redis 7.4.
 
 ## Démarrage local
 

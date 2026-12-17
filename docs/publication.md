@@ -16,6 +16,8 @@ Chaque paquet suit sa propre version stable `X.Y.Z`. Une livraison GitHub et une
 | [Release](../.github/workflows/release.yml) | Tag sur un commit de `main` ou simulation depuis `main` | Vérification des deux consommateurs, de Docker, du retour arrière, des pilotes et des empreintes. Seul un push de tag crée une release privée avec un paquet et son fichier `SHA256SUMS`. |
 | [Prepare npm approval](../.github/workflows/publish.yml) | Lancement manuel depuis `main` | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Un mainteneur décide de sa publication. |
 
+Le workflow de performance utilise le disque temporaire monté sur `/mnt` quand le runner le fournit, sinon le répertoire temporaire standard. L’artefact `storage.txt` identifie le système de fichiers de la campagne. Les mesures d’Atelier incluent les écritures synchrones SQLite en mode WAL. Comparer les résultats sur des stockages similaires.
+
 ## Préparer une release
 
 1. Modifier la version du seul paquet concerné et le journal des changements. Exécuter `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI désigne les versions du cœur compatibles avec les applications générées. La modifier uniquement si cette compatibilité évolue.

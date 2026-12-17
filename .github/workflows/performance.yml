@@ -38,6 +38,14 @@ jobs:
           CAMPAIGN: ${{ inputs.campaign || 'soak' }}
           DURATION: ${{ github.event.inputs.seconds || '600' }}
         run: |
+          # Keep SQLite WAL and fsync on disk, away from the runner OS when possible.
+          export TMPDIR="$RUNNER_TEMP"
+          if mountpoint -q /mnt; then
+            TMPDIR=$(sudo mktemp -d /mnt/stele-XXXXXXXX)
+            sudo chown "$(id -u):$(id -g)" "$TMPDIR"
+          fi
+          mkdir -p dist/pilots
+          df -hT "$TMPDIR" | tee dist/pilots/storage.txt
           case "$CAMPAIGN" in
             load) bun run pilots:load --queue ;;
             soak) bun run pilots:soak --queue "--seconds=$DURATION" ;;
@@ -48,6 +56,7 @@ jobs:
         with:
           name: performance-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            dist/pilots/storage.txt
             dist/pilots/*.json
             dist/pilots/SHA256SUMS
           if-no-files-found: error

@@ -40,7 +40,7 @@ bun run pilots:verify
 
 Le [script de qualification](../packages/core/scripts/qualify-pilots.ts) extrait les archives hors du dépôt. Il contrôle les installations figées, les fichiers de Stele réellement chargés, les audits, le typage, les tests et les contrats OpenAPI. Il exécute ensuite les scénarios multiprocessus sur des bases temporaires. Seul le Redis de l’essai est suspendu, relancé puis retiré. Les applications reçoivent des jetons générés pour l’occasion. Les résultats d’une exécution réussie se trouvent dans `dist/pilots/results.json`, à comparer avec les empreintes des archives correspondantes.
 
-Les verrous identifient le cœur testé par son SHA-512. Après une modification volontaire du paquet, vérifier les différences, reconstruire l’archive et régénérer les deux verrous avec Bun dans des copies propres avant de requalifier. Une installation obtenue par mise à jour en place peut conserver l’ancienne empreinte.
+Le nom de l’archive locale change avec son contenu pour éviter qu’une ancienne copie soit réutilisée par le cache de Bun. Après modification du cœur, `bun run pilots:prepare` actualise les références locales. Vérifier les différences avant de valider les fichiers.
 
 Consulter le [rapport des incidents et des essais](../docs/pilotes-1.0.0.md).
 

@@ -1,6 +1,6 @@
 # Atelier · réservations de salles
 
-API HTTP privée pour deux salles, `studio` et `loft`. L’archive contient le cœur Stele 1.0.0 sous `vendor/`. Depuis une copie du dépôt, exécuter d’abord `bun run pilots:prepare` à sa racine. Le projet peut ensuite être déplacé et lancé seul avec Bun 1.4.2.
+API HTTP privée pour deux salles, `studio` et `loft`. L’archive contient le cœur Stele vérifié sous `vendor/`. Depuis une copie du dépôt, exécuter d’abord `bun run pilots:prepare` à sa racine. Le projet peut ensuite être déplacé et lancé seul avec Bun 1.4.2.
 
 ## Démarrage local
 
