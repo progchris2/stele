@@ -1,7 +1,5 @@
-import path from "node:path";
+import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
-
-const root = import.meta.dirname;
 
 export default defineConfig({
   test: {
@@ -16,7 +14,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@stele/core": path.resolve(root, "packages/core/index.ts"),
+      "@stele/core": resolve(import.meta.dirname, "packages/core/index.ts"),
     },
   },
 });
