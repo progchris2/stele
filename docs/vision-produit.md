@@ -1,5 +1,7 @@
 # Vision produit — Stele
 
+> **Référence 1.0.0** — Consulter le [guide du cœur](../packages/core/README.md), le [suivi actuel](suivi.md) et le [rapport du 17 décembre](qualification-1.0.md). Les propositions et campagnes historiques ci-dessous restent attachées à leur révision.
+
 > Proposition de cadrage du Product Owner, 5 octobre 2026. Les capacités cibles ne sont pas des API disponibles. État réel : [audit](./audit.md). Livraison : [suivi](./suivi.md).
 
 ## Problème et positionnement

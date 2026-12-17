@@ -1,0 +1,113 @@
+{
+  "wall": "2026-10-08T09:29:28.470Z",
+  "kind": "Read-only post-run R2 audit; NOT another Docker campaign, NOT a rewritten pass",
+  "originalStatus": "failed",
+  "evidence": {
+    "path": "docs/evidence/ops-01-local-deployment-2026-10-08-r2.json",
+    "sha256": "37eb3b40a8f7c70745581a131180e7283805db087c4863e480d47c5d6ef29ccd"
+  },
+  "freeze": {
+    "path": "docs/evidence/ops-01-local-deployment-2026-10-08-r2.freeze.json",
+    "sha256": "2ddcebf49d737110fed418bbf4ccf36d56984b64ac9b8835f096876823a4a0e0"
+  },
+  "deploymentScenarioCompleted": true,
+  "rawInventoryDifferences": [
+    {
+      "id": "6088911d539e",
+      "changedFields": [
+        "Mounts"
+      ]
+    },
+    {
+      "id": "adbe66dd652f",
+      "changedFields": []
+    },
+    {
+      "id": "a7a57f18c0e8",
+      "changedFields": []
+    }
+  ],
+  "normalizedRecordedInventoryUnchanged": true,
+  "guardFailure": {
+    "operation": "absence-and-other-containers",
+    "error": "Error: Base or existing running containers changed"
+  },
+  "traffic": {
+    "offered": 106,
+    "completed": 106,
+    "errors": 0,
+    "dropped": 0,
+    "wrongIdentity": 0
+  },
+  "cleanupMs": 1447.0164170000007,
+  "remainingOwned": "",
+  "remainingOwnedImages": "",
+  "basePreserved": true,
+  "archives": [
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/core.tgz",
+      "sha256": "71fbf25625eee082aa7ce90e207cc124278b69d363cfcb3933f8f120f3a623d2",
+      "bytes": 46775,
+      "origin": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/stele-core-0.1.0.tgz"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/bun.lock",
+      "sha256": "207966c5e46ed640568e8dbe5805755f3a8e39db02c6337d6e3a1df566483d48",
+      "bytes": 8524,
+      "origin": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/bun.lock"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/main.js",
+      "sha256": "6da14e1c70ce7fc487210db4da8c133a7a02edec0d450259fbd620533e139f21",
+      "bytes": 543356,
+      "origin": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/main.js"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/main.ts.txt",
+      "sha256": "5e7d54d1e558dae226f17ae3731975e4c2aaa19275bf6376e3529e992427bfc5",
+      "bytes": 4501,
+      "origin": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/main.ts"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/lifecycle.ts.txt",
+      "sha256": "ee40e7329318b5c89032d360725ad5398964136d82294e8d09e9df13db0f68e5",
+      "bytes": 2403,
+      "origin": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/lifecycle.ts"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/routes.yml",
+      "sha256": "41de873fe74b1a4b0785dfeb189ed11b5eafe6df676baa63462f87e74bba0305",
+      "bytes": 260,
+      "origin": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/routes.yml"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/Dockerfile",
+      "sha256": "16ba3c168bb8468536ebc5a3f928c912405bf4a1651f62eb053f3ebc588eff80",
+      "bytes": 346,
+      "origin": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/Dockerfile"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/consumer.package.json",
+      "sha256": "748be1c6658553a3f4bf3bd6f2c36496e01bc3944734a7648a2ca3c84cd138ec",
+      "bytes": 158,
+      "origin": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/package.json"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/consumer.tsconfig.json",
+      "sha256": "8c48e606ccfaed1ffcf7d9214a3c0f8007a62d359259ee33fb3031a0abd04662",
+      "bytes": 187,
+      "origin": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/tsconfig.json"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/qualify-deployment.ts.txt",
+      "sha256": "daa4f959a0f9c6edfa5d4ef238a70c1b873604b02ec3d959529466a4d9389ab2",
+      "provenance": "Reversed only post-run inventory-comparator edits; exact frozen SHA256 verified before exclusive write."
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/qualify-deployment.helpers.ts.txt",
+      "sha256": "a5a76a1866cfcc47c56e5caf838f4dfef365e65a258244b47582b6e69d3cd614",
+      "provenance": "Removed only post-run comparator addition; exact frozen SHA256 verified before exclusive write."
+    }
+  ],
+  "limits": "Recorded docker ps summaries are not complete configuration attestation. Sampled traffic is not continuous availability proof. Frozen historical code hashes need not match current post-run corrected code."
+}

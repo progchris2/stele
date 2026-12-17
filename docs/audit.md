@@ -1,8 +1,12 @@
 # Audit du dépôt — Stele 0.1.0
 
+> **17 décembre 2026** — [Correctifs et contrôles](verification.md) · [Guide actuel](../packages/core/README.md) · [Statut des tickets](suivi.md). Les campagnes précédentes décrivent leur révision respective.
+
 > Revue du 5 octobre 2026. Cible : dépôt local, core et create-stele. Diagnostic documentaire et produit, sans correction du runtime. Les versions sont celles des manifests, pas une preuve de publication.
 >
 > **Mise à jour du 7 octobre 2026 :** ce document reste le constat historique initial. Après régression et correction, G0 est réaccepté sur a7654c7 : qualification depuis clone propre et archives core/CLI avec Bun 1.4.2/macOS arm64. Les résultats rouges et recommandations ci-dessous ne décrivent pas tous l'état courant ; consulter le [suivi](./suivi.md) et l'[évaluation de maturité](./evaluation-marche.md). Provenance originale et autorisation MIT confirmées ; production non qualifiée.
+>
+> **Décision courante du 2026-10-25 :** après audit indépendant sans blocker, HTTP-01, HTTP-02 et TEST-02 sont acceptés sur leurs périmètres étroits. HTTP-01 couvre l'exception boundary avant/après middleware exactement une fois par défaut, avec headers contractuels, headers inconnus privés, remplacement du service supporté et duplication manuelle d'intercepteur non supportée. HTTP-02 ne s'étend pas aux percent-encodings malformés, permutations de chevauchement, provenances de réponse ou bodies 204 au-delà de sa checklist exacte. TEST-02 couvre pipeline applicatif partagé, DI/cleanup et snippets littéraux empaquetés, pas la parité transport. Depuis, VAL-01 est accepté étroitement. La validation parent finale observée le 2026-10-25 compte 507 tests / 53 fichiers réussis à 23:08:22 en 3,25 s ; les deux typechecks, `verify-package` avec exemples littéraux README HTTP + VAL et consommateur empaqueté, `verify-scaffold --packed-cli` et `git diff --check` ont tous réussi. 502/53 avant les corrections finales reste historique. Cette clôture documentaire n'ajoute ni code, ni preuve, ni commit. G1 reste bloqué par SEC-01, SEC-02, OBS-01 et TYPE-01 du [suivi](./suivi.md).
 
 ## Verdict Product Owner
 
@@ -35,7 +39,7 @@ L'audit initial parlait de « socle solide » et notait le serveur 9/10. Ces not
 Deux blocages supplémentaires ont été vérifiés dans les sources ; aucune reproduction dynamique de ces scénarios n'a été exécutée :
 
 - **DI concurrente** : [Container.resolve](../packages/core/DI/container.ts) attend la factory avant de remplir le cache. Deux résolutions simultanées peuvent donc construire deux instances du même singleton. Réenregistrer un singleton ne purge pas non plus l'ancienne instance.
-- **Démarrage non transactionnel** : [Server.start](../packages/core/server.ts) ouvre le listener principal avant celui des métriques, sans rollback si le second échoue. Le premier reste actif, et un nouvel appel retourne puisque `instance` existe. Les appels start/stop concurrents ne sont pas sérialisés.
+- **Démarrage non transactionnel** : `Server.start` ouvrait le listener principal avant celui des métriques, sans rollback si le second échouait. Le premier restait actif, et un nouvel appel retournait puisque `instance` existait. Les appels start/stop concurrents n'étaient pas sérialisés. Ce constat historique vise l'ancienne implémentation supprimée ; aucun lien vers un fichier courant ne lui est attribué.
 
 Ces défauts passent en P0 dans le suivi, avant qualification de nouvelles fonctionnalités.
 

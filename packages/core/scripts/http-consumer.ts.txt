@@ -1,0 +1,55 @@
+import {
+  Application, Controller, HttpException, HttpContext, InMemoryLoggerAdapter, Middleware,
+  Next, RouteGroup, Router, type HttpSecurityPolicyOptions,
+} from "@stele/core";
+
+const adapter = new InMemoryLoggerAdapter();
+const cause = new Error("private cause");
+const unknown = new Error("private message", { cause });
+let calls = 0;
+class Boundary extends Middleware {
+  async handle(context: HttpContext, next: Next) {
+    calls++;
+    switch (context.pathname) {
+      case "/typed": throw HttpException.unauthorized({ headers: { "WWW-Authenticate": "Basic realm=archive" } });
+      case "/unknown": throw unknown;
+      case "/double": await next.run(); return next.run();
+      case "/short": return new Response("short");
+      default: return next.run();
+    }
+  }
+}
+class Show extends Controller {
+  index() {return "ok";}
+}
+class Routes extends RouteGroup {
+  register(router:Router) {router.get("/:which",Show,"index");}
+}
+class App extends Application {
+  override readonly groups = [Routes];
+  override readonly middleware = [Boundary];
+}
+const security: HttpSecurityPolicyOptions = { allowedOrigins: ["https://archive.test"] };
+const app = new App({logger:adapter, security});
+const ids=new Set<string>();
+for (let cycle = 0; cycle < 2; cycle++) {
+  await app.start();
+  try {
+    for (const [path, status] of [["/typed", 401], ["/unknown", 500], ["/double", 500], ["/short", 200], ["/ok", 200]] as const) {
+      const before = calls;
+      const response = await app.fetch(new Request(`http://archive${path}`, {headers:{Origin:"https://archive.test"}}));
+      const id=response.headers.get("x-request-id");
+      if (response.status !== status || calls !== before+1 || !id || ids.has(id)) throw new Error("Archive boundary status/correlation/exactly-once failed");
+      ids.add(id);
+      if (response.headers.get("access-control-allow-origin") !== "https://archive.test" || response.headers.get("x-content-type-options") !== "nosniff") throw new Error("Archive security policy failed");
+      if (status >= 400) {
+        const problem = await response.json() as {status:number;requestId:string};
+        if (problem.status !== status || problem.requestId !== id || response.headers.get("content-type") !== "application/problem+json" || response.headers.get("cache-control") !== "no-store") throw new Error("Archive Problem Details failed");
+        if (path === "/typed" && response.headers.get("www-authenticate") !== "Basic realm=archive") throw new Error("Archive auth header lost");
+      }
+    }
+  } finally {await app.stop();}
+}
+if (unknown.message !== "private message" || unknown.cause !== cause) throw new Error("Original error mutated");
+if (JSON.stringify(adapter.entries).includes("private")) throw new Error("Error privacy regression");
+console.log("HTTP-01 packed consumer passed");

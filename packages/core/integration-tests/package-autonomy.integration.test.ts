@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 const packageRoot = join(import.meta.dirname ?? import.meta.dir, "..");
 const sourceEntries = [
+  "application",
   "DI",
   "http",
   "modules",
@@ -11,7 +12,7 @@ const sourceEntries = [
   "router",
   "services",
   "index.ts",
-  "kernel.ts",
+  "transport.ts",
 ] as const;
 
 async function sourceFiles(path: string): Promise<string[]> {
@@ -45,16 +46,13 @@ describe("package autonomy", () => {
 
     expect(modules).toHaveLength(entryPoints.length);
     const root = modules[0]!;
-    const kernel = modules[entryPoints.indexOf("@stele/core/kernel")]!;
-    const server = modules[entryPoints.indexOf("@stele/core/server")]!;
-    expect(root.Kernel).toBeTypeOf("function");
-    expect(kernel.Kernel).toBe(root.Kernel);
-    expect(server.Kernel).toBe(root.Kernel);
-    expect(root.Server).toBe(root.Kernel);
-    expect(server.Server).toBe(root.Kernel);
-    expect(root.createServerApp).toBe(root.createKernelApp);
-    expect(kernel.createKernelApp).toBe(root.createKernelApp);
-    expect(server.createServerApp).toBe(root.createKernelApp);
+    expect(entryPoints).toEqual(["@stele/core"]);
+    for (const component of ["Application", "Module", "Controller", "Router", "RouteGroup", "Middleware", "Guard", "Service", "HttpContext"]) {
+      expect(root[component]).toBeTypeOf("function");
+    }
+    for (const removed of ["Kernel", "Server", "createApplicationContainer", "defineRoute", "withValidation", "createTestApplication", "Container"]) {
+      expect(root).not.toHaveProperty(removed);
+    }
   });
 
   it("contains no application-private or package-external internal imports", async () => {

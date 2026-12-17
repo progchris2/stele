@@ -1,13 +1,64 @@
 # Documentation Stele
 
-**Stele 0.1.0 est un socle extrait en consolidation, pas un framework qualifié production.** Cette documentation distingue code présent, preuves obtenues et contrats proposés.
+> **17 décembre 2026** — [Correctifs et contrôles](verification.md) · [Guide actuel](../packages/core/README.md) · [Statut des tickets](suivi.md). Les campagnes précédentes décrivent leur révision respective.
+
+**Stele 1.0.0** est disponible sous forme d’archives locales. Le [rapport de qualification](qualification-1.0.md) distingue les vérifications reproductibles et les décisions externes encore nécessaires.
+
+| Sujet | Guide |
+|---|---|
+| Premiers pas | [Français](../README.md) · [English](getting-started.md) |
+| Développement | [API du cœur](../packages/core/README.md) · [Générateur](../packages/create-stele/README.md) |
+| Mise à niveau | [Depuis 0.1](migration-0.2.0.md) · [Depuis 0.2](migration-1.0.md) · [Changements](../CHANGELOG.md) |
+| Applications pilotes | [Installer Atelier et Vigie](../pilots/README.md) · [Incidents, corrections et résultats](pilotes-1.0.0.md) · [Charge et endurance](charge-pilotes-1.0.0.md) |
+| Exploitation | [Vérifications](verification.md) · [Qualification](qualification-1.0.md) · [Suivi](suivi.md) |
+| Communauté | [Contribution](../CONTRIBUTING.md) · [Sécurité](../SECURITY.md) |
+
+## Historique 0.1
+
+Les campagnes ci-dessous concernent le code et les API de leurs révisions respectives. Le guide du cœur fait référence pour l’API 0.2.0.
+
+## HTTP-01, HTTP-02 et TEST-02 — acceptés sur périmètre étroit, 2026-10-25
+
+Après audit indépendant sans blocker, **HTTP-01** est accepté pour la frontière d'exception autour des handlers et middlewares avant/après résolution, avec traitement exactement une fois par défaut et headers contractuels ; les headers inconnus restent privés, le remplacement du service est supporté, mais la duplication manuelle de l'intercepteur ne l'est pas. **HTTP-02** est accepté sur sa checklist exacte, sans revendiquer l'exhaustivité des percent-encodings malformés, permutations de routes chevauchantes, provenances de réponse ou bodies 204. **TEST-02** est accepté pour le pipeline applicatif partagé, les overrides DI, le cleanup et les snippets littéraux du README empaqueté, sans parité de transport Bun.
+
+Depuis, VAL-01 est accepté étroitement. **Validation parent finale observée le 2026-10-25 : 507 tests / 53 fichiers réussis à 23:08:22 en 3,25 s** ; les deux typechecks, `verify-package` avec exemples littéraux README HTTP + VAL et consommateur empaqueté, `verify-scaffold --packed-cli` et `git diff --check` ont tous réussi. **502/53 avant les corrections finales reste historique.** Mise à jour documentaire uniquement : aucun code, aucune preuve ni aucun commit ajoutés. **G1 reste bloqué par SEC-01, SEC-02, OBS-01 et TYPE-01 dans le [suivi](./suivi.md)** ; aucune acceptation G1, G2 ou production.
+
+## OPS-01 — R3 accepté sur périmètre étroit, 2026-10-08
+
+**Décision courante — 2026-10-08 : OPS-01 accepté sur le seul pilote local stateless R3 gelé.** L’audit indépendant de clôture communiqué ne relève aucun bug restant invalidant sur les critères exacts : image/exemple effectivement exécuté, probes, arrêt, smoke et rollback. Cette décision adopte l’acceptation étroite ; **OBS-02, LIFE-02/LIFE-03 et PERF-01 R6 conservent leurs acceptations et limites propres**. **G1 reste en revue ; G2 exige G1 et n’est pas accepté automatiquement, pas plus que la production.**
+
+**Cible et provenance :** une exécution R3, consommateur indépendant de l’archive publique core, installé et typechecké puis bundlé ; Linux ARM64, **Bun 1.4.2**, base Docker épinglée, builds sans réseau. **11 artefacts retenus** (archive core, lock, bundle, manifests/configuration et snapshots exécutés), avec manifest ; images A/B retirées après campagne, **aucun tar d’image conservé**. Le bundle core retenu n’est ni une publication ni une qualification générale registry. Les freezes/hashes décrivent la campagne historique : les sept documents actualisés ne revendiquent plus une correspondance courante avec leurs hashes gelés. Aucun code, exemple, preuve, hash ou freeze édité ; aucun commit créé.
+
+| Critère exécuté R3 | Observation et portée |
+|---|---|
+| Probes et smoke | A, bon B et A recréé : trois readiness management 200 consécutives, liveness et identité métier vérifiées |
+| Refus de promotion | Mauvais B : live 200 / ready 503 ; refus préservant le **container A exact**. Bon B promu depuis la **même image B immuable** |
+| Rollback réel | Ancien A détruit ; nouveau CID A recréé depuis la **même image A**, sans rebuild ni ancien A gardé en service ; smoke et fenêtre restored complets |
+| Drain et ownership | Listener management séparé : ready 503 pendant drain métier ; fixtures held gardant les ressources vivantes et complétant avec l’ancienne identité et `resourceAlive`, puis cleanup ressources et fermeture management en dernier ; sorties naturelles **0 pour les deux drains**, sans SIGKILL |
+| Trafic conservé | **100 offres / 100 outcomes / 100 completions**, **0 erreur / drop / mauvaise cible** ; fenêtres A/B/restored : **19/20/19** offres et completions |
+| Récupération échantillonnée | Première completion réussie après switch : **36,52 / 10,09 ms**, pas mesure continue ni preuve de zéro outage |
+| Cleanup exact | **3 178,86 ms < 25 s** ; containers/images possédés retirés par ownership exact (CID complet, nom exact, label structuré et image attendue), base conservée ; snapshots sémantiques des **69 containers préexistants** concordants |
+
+**Limites de concurrence et mesure :** pacing nominal 20 offres/s, pas fixed-rate calibré ni test de charge. Trafic ordinaire : **`inflightBefore = 0` aux switches**, donc aucune requête ordinaire effectivement traversant le switch. Les fixtures held contrôlées démontrent ce franchissement et la rétention des ressources, **pas une concurrence générale du trafic**. Les observations de récupération ne prouvent ni disponibilité continue ni absence mathématique d’interruption entre samples. Temps issus du driver local ; completion de la commande signal Docker ≠ livraison du signal dans l’application.
+
+**Guard indépendant des autres containers :** inspection sémantique de Config/HostConfig/Mounts/Ports/Networks et état stable, hashes **HMAC-SHA256**, clé aléatoire uniquement en mémoire et abandonnée après campagne. Cela soutient l’égalité **au sein de l’exécution**, pas une attestation de configuration recomputable indépendamment après coup. Aucun secret/configuration brut des containers étrangers archivé ni log étranger demandé.
+
+**Historique OPS-01 immuable : R1 FAIL, R2 FAIL.** R1 n’a pas atteint rollback et a nécessité SIGKILL/137 ; R2 a terminé le scénario mais son comparator display était invalide comme guard de configuration. Les corrections et R3 ne rétroacceptent pas R2 ; aucune réécriture de ses counts ou de ses preuves. Ne pas confondre ces révisions OPS avec les campagnes PERF homonymes.
+
+**Sécurité et données :** exemple/fixture local contrôlé, ports publiés sur loopback ; administration fixture **sans authentification**, pas une garantie de sécurité production. Stateless uniquement : ni migrations, ni restauration de données/DB, ni rollback de secrets. Un Dockerfile local exécuté est désormais présent ; **aucun manifeste Kubernetes ni CI de qualification production livré**.
+
+**Validation logicielle finale observée par le parent, fournie pour le 2026-10-08 : 464 tests / 50 fichiers à 12:07:33, durée 3,24 s**, tous réussis ; typechecks core/CLI, `verify-package` sur archive empaquetée, `verify-scaffold --packed-cli` et `git diff --check` réussis. **428/48 à 10:57:53 (3,28 s) reste la référence historique PERF R6**, pas la validation globale finale courante. Aucun test ou campagne rejoué par cette mise à jour docs-only.
+
+**Prochaine tâche : audit/clôture G1 existant**, notamment **HTTP-01, HTTP-02 et TEST-02 en revue**, puis **VAL-01 existant** pour le parcours validé ; aucun nouveau ticket, aucune implémentation ou acceptation G2/production automatique.
+
+**Références OPS R3 :** [preuve JSON](evidence/ops-01-local-deployment-2026-10-08-r3.json), [freeze préalable](evidence/ops-01-local-deployment-2026-10-08-r3.freeze.json), [exemple exécuté et limites](../packages/create-stele/examples/ops-01/README.md), [artefacts retenus](../packages/create-stele/examples/ops-01/artifacts-r3), [audit documentaire post-run](../packages/create-stele/examples/ops-01/r3-audit.json).
 
 ## Parcours de lecture
 
 | Document | Question traitée | Nature |
 |---|---|---|
 | [Audit](./audit.md) | Quels constats et preuves historiques ont motivé le plan ? | Diagnostic historique |
-| [Évaluation maturité et marché](./evaluation-marche.md) | Le produit actuel est-il adoptable et quelles preuves manquent ? | Référence évolutive, actualisée le 8 octobre 2026 |
+| [Évaluation maturité et marché](./evaluation-marche.md) | Le produit actuel est-il adoptable et quelles preuves manquent ? | Référence évolutive, actualisée le 25 octobre 2026 |
 | [Vision produit](./vision-produit.md) | Pour qui construire Stele et pourquoi ? | Cadrage PO proposé |
 | [Suivi et gates](./suivi.md) | Que livrer ensuite et comment accepter une livraison ? | Backlog priorisé |
 | [Contrats framework](./contrats-framework.md) | Quelles garanties stabiliser ? | Spécification cible |
@@ -51,11 +102,11 @@ Le pire p95 sain est **4,304 ms**, le pire p99 sain **12,584 ms** ; warmup/nomin
 
 **Provenance de campagne :** freeze de **142 sources et 31 fichiers historiques protégés**, hashes au moment de la campagne. Ces hashes sont des références historiques ; les documents protégés modifiés par cette mise à jour ne correspondent plus à leurs hashes de campagne. Aucune assertion de correspondance courante de tous les documents protégés, de release propre ou d’équivalence source → packed.
 
-**Validation logicielle finale observée par le parent — 2026-10-08 : 428 tests/48 fichiers réussis à 10:57:53, durée 3,28 s.** Typechecks core/CLI, vérifications des archives (`verify-package`), scaffold CLI empaqueté (`verify-scaffold --packed-cli`) et `git diff --check` réussis, selon la validation parent fournie. Les validations antérieures, notamment 423/47 à 10:44:28, restent historiques. Aucun test ni campagne rejoué par cette mise à jour **docs-only** ; aucun code, preuve ou commit modifié/créé.
+**Validation logicielle historique PERF R6 observée par le parent — 2026-10-08 : 428 tests/48 fichiers réussis à 10:57:53, durée 3,28 s.** Typechecks core/CLI, vérifications des archives (`verify-package`), scaffold CLI empaqueté (`verify-scaffold --packed-cli`) et `git diff --check` réussis, selon la validation parent fournie. Les validations antérieures, notamment 423/47 à 10:44:28, restent historiques. Aucun test ni campagne rejoué par cette mise à jour **docs-only** ; aucun code, preuve ou commit modifié/créé.
 
 **Historique inchangé : R5 FAIL (227 pass/2 fail), R3 et R4 inconclusive.** R6 ne rétroclasse aucun outcome ni métrique R5 et n’efface aucun drop ; les décisions et prochaines tâches ci-dessous sont celles de leurs étapes historiques, remplacées pour l’état courant par R6.
 
-**Prochaine tâche au 2026-10-08 : OPS-01 existant**, préparer les preuves de déploiement/rollback prévues au suivi ; aucune implémentation démarrée automatiquement. G2/production restent non acceptés et G1 en revue.
+**Suite historique après PERF R6 : OPS-01**, depuis accepté étroitement en R3 ; **suite courante : audit G1 (HTTP-01/HTTP-02/TEST-02), puis VAL-01 existant**. G2/production non acceptés ; aucune implémentation automatique.
 
 **Références R6 :** [résumé JSON](evidence/perf-01-local-confirmation-2026-10-08-r6.json), [preuve gzip](evidence/perf-01-local-confirmation-2026-10-08-r6.json.gz), [configuration](../packages/core/scripts/performance-confirmation-config-r6.json), [freeze de campagne](../packages/core/scripts/performance-confirmation-config-r6.freeze.json).
 

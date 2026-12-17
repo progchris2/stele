@@ -9,5 +9,5 @@
     "skipLibCheck": true
   },
   "include": ["**/*.ts", "scripts/traffic-module.fixture.txt"],
-  "exclude": ["node_modules", "templates"]
+  "exclude": ["node_modules", "templates", "examples"]
 }

@@ -96,14 +96,14 @@ export class Container {
   private readonly dependencies = new Map<Promise<unknown>, Set<Promise<unknown>>>();
 
   forServices<Services>(): ServiceContainer<Services> {
-    const container = this;
+    const pending = () => this.pendingDisposal;
     return {
       register: (key, provider, options) =>
         this.register(key, provider as Provider<unknown>, options as ProviderOptions<unknown>),
       resolve: (key) => this.resolve(key),
       has: (key) => this.has(key),
       dispose: () => this.dispose(),
-      get pendingDisposal() { return container.pendingDisposal; },
+      get pendingDisposal() { return pending(); },
     };
   }
 

@@ -1,0 +1,847 @@
+{
+  "started": "2026-12-17T19:58:04.088Z",
+  "finished": "2026-12-17T19:58:47.342Z",
+  "bun": "1.4.2",
+  "platform": "darwin",
+  "arch": "arm64",
+  "redisImage": "redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99",
+  "quota": 200000,
+  "limits": {
+    "p95Ms": 50,
+    "p99Ms": 100,
+    "rssDriftMiB": 32
+  },
+  "maxInFlight": 64,
+  "queue": {
+    "capacity": 256,
+    "expiresMs": 200
+  },
+  "checksums": [
+    "910cfdce446a260c3b421bc0f3e84bba98ea6ce7eaa2a244c511a47a9e86788a  stele-core-1.0.0.tgz",
+    "85236ff7fafe55a9c236cc3a4f5bb2714a5c5580d1bef1d1cc475bbb419e39f6  atelier-1.0.0.tgz",
+    "a58203d48e90222229725f8fc50d98bacfbfa8738b01454247973fcca84b6dd4  vigie-1.0.0.tgz"
+  ],
+  "series": [
+    {
+      "name": "warmup",
+      "seconds": 5,
+      "rate": 150,
+      "tickMs": 4,
+      "atelier": {
+        "offered": 750,
+        "completed": 750,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 525,
+          "201": 150,
+          "409": 75
+        },
+        "goodput": 149.98,
+        "elapsedMs": 5000.54,
+        "peakPending": 2,
+        "largestBatch": 1,
+        "maxDispatchLagMs": 4.49,
+        "p50": 2.9,
+        "p95": 5,
+        "p99": 6.1,
+        "maxMs": 15.29,
+        "errors": [],
+        "queued": 0,
+        "peakQueue": 0,
+        "expired": 0
+      },
+      "vigie": {
+        "offered": 750,
+        "completed": 750,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 600,
+          "201": 150
+        },
+        "goodput": 149.97,
+        "elapsedMs": 5001.01,
+        "peakPending": 2,
+        "largestBatch": 1,
+        "maxDispatchLagMs": 4.54,
+        "p50": 3.3,
+        "p95": 5.5,
+        "p99": 6.9,
+        "maxMs": 12.28,
+        "errors": [],
+        "queued": 0,
+        "peakQueue": 0,
+        "expired": 0
+      },
+      "memory": {
+        "atelier": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 59.13,
+          "finalMiB": 49.09,
+          "rssDriftMiB": -10.04,
+          "maxMiB": 61.58,
+          "cpuCores": 0.08,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 68.5,
+          "finalMiB": 57.71,
+          "rssDriftMiB": -10.79,
+          "maxMiB": 74.13,
+          "cpuCores": 0.1,
+          "peakActive": 8
+        }
+      },
+      "xrangeCalls": 84,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 56.67,
+            "cpuSec": 0.074523,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.86,
+            "cpuSec": 0.090793,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 61.58,
+            "cpuSec": 0.27354,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 74.13,
+            "cpuSec": 0.327033,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 53.84,
+            "cpuSec": 0.432344,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.89,
+            "cpuSec": 0.525855,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 5,
+          "atelier": {
+            "rssMiB": 44.33,
+            "cpuSec": 0.496226,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.53,
+            "cpuSec": 0.600483,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "steady",
+      "seconds": 10,
+      "rate": 400,
+      "tickMs": 2,
+      "atelier": {
+        "offered": 4000,
+        "completed": 4000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 2800,
+          "201": 800,
+          "409": 400
+        },
+        "goodput": 399.94,
+        "elapsedMs": 10001.55,
+        "peakPending": 11,
+        "largestBatch": 5,
+        "maxDispatchLagMs": 11.1,
+        "p50": 1.6,
+        "p95": 2.8,
+        "p99": 6.2,
+        "maxMs": 27.43,
+        "errors": [],
+        "queued": 0,
+        "peakQueue": 0,
+        "expired": 0
+      },
+      "vigie": {
+        "offered": 4000,
+        "completed": 4000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 3200,
+          "201": 800
+        },
+        "goodput": 399.96,
+        "elapsedMs": 10001,
+        "peakPending": 64,
+        "largestBatch": 5,
+        "maxDispatchLagMs": 10.86,
+        "p50": 1.9,
+        "p95": 3.5,
+        "p99": 66.5,
+        "maxMs": 165.56,
+        "errors": [],
+        "queued": 2,
+        "peakQueue": 2,
+        "expired": 0
+      },
+      "memory": {
+        "atelier": {
+          "samples": 6,
+          "windowSamples": 3,
+          "initialMiB": 48.34,
+          "finalMiB": 52.52,
+          "rssDriftMiB": 4.18,
+          "maxMiB": 52.98,
+          "cpuCores": 0.12,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 6,
+          "windowSamples": 3,
+          "initialMiB": 54.69,
+          "finalMiB": 60.63,
+          "rssDriftMiB": 5.94,
+          "maxMiB": 62.38,
+          "cpuCores": 0.12,
+          "peakActive": 8
+        }
+      },
+      "xrangeCalls": 166,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 44.34,
+            "cpuSec": 0.496684,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.45,
+            "cpuSec": 0.600713,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 48.34,
+            "cpuSec": 0.713793,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.69,
+            "cpuSec": 0.806556,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 48.8,
+            "cpuSec": 0.937701,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.39,
+            "cpuSec": 1.041406,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 6,
+          "atelier": {
+            "rssMiB": 51.17,
+            "cpuSec": 1.198853,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.86,
+            "cpuSec": 1.295647,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 8,
+          "atelier": {
+            "rssMiB": 52.98,
+            "cpuSec": 1.451955,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.38,
+            "cpuSec": 1.575233,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 10,
+          "atelier": {
+            "rssMiB": 52.52,
+            "cpuSec": 1.680339,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.63,
+            "cpuSec": 1.811102,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "high",
+      "seconds": 10,
+      "rate": 1200,
+      "tickMs": 1,
+      "atelier": {
+        "offered": 12000,
+        "completed": 12000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 8400,
+          "201": 2400,
+          "409": 1200
+        },
+        "goodput": 1199.96,
+        "elapsedMs": 10000.33,
+        "peakPending": 64,
+        "largestBatch": 8,
+        "maxDispatchLagMs": 6.28,
+        "p50": 0.9,
+        "p95": 1.9,
+        "p99": 26.5,
+        "maxMs": 95.25,
+        "errors": [],
+        "queued": 11,
+        "peakQueue": 7,
+        "expired": 0
+      },
+      "vigie": {
+        "offered": 12000,
+        "completed": 12000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 9600,
+          "201": 2400
+        },
+        "goodput": 1199.93,
+        "elapsedMs": 10000.57,
+        "peakPending": 16,
+        "largestBatch": 7,
+        "maxDispatchLagMs": 5.37,
+        "p50": 1.1,
+        "p95": 2,
+        "p99": 3.3,
+        "maxMs": 12.84,
+        "errors": [],
+        "queued": 0,
+        "peakQueue": 0,
+        "expired": 0
+      },
+      "memory": {
+        "atelier": {
+          "samples": 6,
+          "windowSamples": 3,
+          "initialMiB": 52.55,
+          "finalMiB": 53.41,
+          "rssDriftMiB": 0.86,
+          "maxMiB": 53.7,
+          "cpuCores": 0.21,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 6,
+          "windowSamples": 3,
+          "initialMiB": 60.13,
+          "finalMiB": 66.27,
+          "rssDriftMiB": 6.14,
+          "maxMiB": 66.33,
+          "cpuCores": 0.21,
+          "peakActive": 8
+        }
+      },
+      "xrangeCalls": 251,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 52.55,
+            "cpuSec": 1.683697,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.53,
+            "cpuSec": 1.815266,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 51.75,
+            "cpuSec": 2.162372,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.13,
+            "cpuSec": 2.273157,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 53.69,
+            "cpuSec": 2.541404,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.23,
+            "cpuSec": 2.668996,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 6,
+          "atelier": {
+            "rssMiB": 53.7,
+            "cpuSec": 2.936418,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 66.27,
+            "cpuSec": 3.092474,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 8,
+          "atelier": {
+            "rssMiB": 53.41,
+            "cpuSec": 3.387331,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 66.16,
+            "cpuSec": 3.527434,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 10,
+          "atelier": {
+            "rssMiB": 53.05,
+            "cpuSec": 3.817574,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 66.33,
+            "cpuSec": 3.931699,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "burst",
+      "seconds": 5,
+      "rate": 2400,
+      "tickMs": 1,
+      "atelier": {
+        "offered": 12000,
+        "completed": 12000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 8400,
+          "201": 2400,
+          "409": 1200
+        },
+        "goodput": 2399.52,
+        "elapsedMs": 5001.01,
+        "peakPending": 44,
+        "largestBatch": 9,
+        "maxDispatchLagMs": 3.53,
+        "p50": 0.9,
+        "p95": 1.8,
+        "p99": 9.6,
+        "maxMs": 35.31,
+        "errors": [],
+        "queued": 0,
+        "peakQueue": 0,
+        "expired": 0
+      },
+      "vigie": {
+        "offered": 12000,
+        "completed": 12000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 9600,
+          "201": 2400
+        },
+        "goodput": 2399.37,
+        "elapsedMs": 5001.31,
+        "peakPending": 54,
+        "largestBatch": 8,
+        "maxDispatchLagMs": 3.32,
+        "p50": 1.2,
+        "p95": 2,
+        "p99": 4.5,
+        "maxMs": 22.9,
+        "errors": [],
+        "queued": 0,
+        "peakQueue": 0,
+        "expired": 0
+      },
+      "memory": {
+        "atelier": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 53.21,
+          "finalMiB": 53.17,
+          "rssDriftMiB": -0.04,
+          "maxMiB": 53.69,
+          "cpuCores": 0.37,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 68.22,
+          "finalMiB": 65.42,
+          "rssDriftMiB": -2.8,
+          "maxMiB": 70.25,
+          "cpuCores": 0.34,
+          "peakActive": 13
+        }
+      },
+      "xrangeCalls": 168,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 52.72,
+            "cpuSec": 3.818652,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 66.19,
+            "cpuSec": 3.9355,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 53.69,
+            "cpuSec": 4.465507,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 70.25,
+            "cpuSec": 4.547419,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 53.22,
+            "cpuSec": 5.311589,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 66.06,
+            "cpuSec": 5.307041,
+            "active": 13,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 5,
+          "atelier": {
+            "rssMiB": 53.11,
+            "cpuSec": 5.675363,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 64.78,
+            "cpuSec": 5.611441,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "recovery",
+      "seconds": 5,
+      "rate": 200,
+      "tickMs": 4,
+      "atelier": {
+        "offered": 1000,
+        "completed": 1000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 700,
+          "201": 200,
+          "409": 100
+        },
+        "goodput": 199.95,
+        "elapsedMs": 5001.19,
+        "peakPending": 2,
+        "largestBatch": 2,
+        "maxDispatchLagMs": 5.19,
+        "p50": 3,
+        "p95": 5.2,
+        "p99": 6,
+        "maxMs": 8.75,
+        "errors": [],
+        "queued": 0,
+        "peakQueue": 0,
+        "expired": 0
+      },
+      "vigie": {
+        "offered": 1000,
+        "completed": 1000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 800,
+          "201": 200
+        },
+        "goodput": 199.94,
+        "elapsedMs": 5001.45,
+        "peakPending": 3,
+        "largestBatch": 2,
+        "maxDispatchLagMs": 6.72,
+        "p50": 3.4,
+        "p95": 5.6,
+        "p99": 6.6,
+        "maxMs": 11.37,
+        "errors": [],
+        "queued": 0,
+        "peakQueue": 0,
+        "expired": 0
+      },
+      "memory": {
+        "atelier": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 52.86,
+          "finalMiB": 51.96,
+          "rssDriftMiB": -0.9,
+          "maxMiB": 53.11,
+          "cpuCores": 0.11,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 64.32,
+          "finalMiB": 61.85,
+          "rssDriftMiB": -2.47,
+          "maxMiB": 64.88,
+          "cpuCores": 0.11,
+          "peakActive": 8
+        }
+      },
+      "xrangeCalls": 86,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 53.11,
+            "cpuSec": 5.677103,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 64.88,
+            "cpuSec": 5.61441,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 52.61,
+            "cpuSec": 5.889527,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.75,
+            "cpuSec": 5.819011,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 52.42,
+            "cpuSec": 6.111591,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.38,
+            "cpuSec": 6.027174,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 5,
+          "atelier": {
+            "rssMiB": 51.5,
+            "cpuSec": 6.240392,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.31,
+            "cpuSec": 6.147177,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    }
+  ],
+  "idle": {
+    "second": 3,
+    "atelier": {
+      "rssMiB": 44.59,
+      "cpuSec": 6.253064,
+      "active": 0,
+      "quotaRejected": 0
+    },
+    "vigie": {
+      "rssMiB": 52.92,
+      "cpuSec": 6.176891,
+      "active": 8,
+      "quotaRejected": 0
+    }
+  },
+  "integrity": {
+    "atelier": {
+      "seedCount": 50000,
+      "count": 55951,
+      "created": 5950,
+      "overlaps": 0,
+      "consistent": true
+    },
+    "vigie": {
+      "writes": 5950,
+      "disconnects": 19,
+      "shutdownMs": 113,
+      "readers": [
+        {
+          "events": 5950,
+          "consistent": true
+        },
+        {
+          "events": 5950,
+          "consistent": true
+        },
+        {
+          "events": 5950,
+          "consistent": true
+        },
+        {
+          "events": 5950,
+          "consistent": true
+        },
+        {
+          "events": 5950,
+          "consistent": true
+        },
+        {
+          "events": 5950,
+          "consistent": true
+        },
+        {
+          "events": 5950,
+          "consistent": true
+        },
+        {
+          "events": 5950,
+          "consistent": true
+        }
+      ],
+      "consistent": true
+    }
+  },
+  "failures": [],
+  "redisRemoved": true
+}

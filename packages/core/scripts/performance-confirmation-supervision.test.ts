@@ -5,7 +5,7 @@ import { PassThrough } from "node:stream";
 import { resolve } from "node:path";
 import { ServerSession } from "./performance-confirmation-session";
 import { OwnedChildren, captureOutput, bounded, type OwnedChild } from "./performance-confirmation-supervision";
-import { compareEnvironment } from "./performance-confirmation-environment";
+import { compareEnvironment, observeEnvironment, requireEnvironment } from "./performance-confirmation-environment";
 import { config } from "./performance-confirmation-metrics";
 import historicalConfig from "./performance-confirmation-config.json";
 
@@ -33,6 +33,7 @@ describe("PERF01 parent-owned supervision and frozen environment",()=>{
       const result=compareEnvironment(changed);
       expect(result.matches,field).toBe(false);
       expect(result.mismatches).toContain(field);
+      expect(() => requireEnvironment(changed)).toThrow("Frozen environment mismatch");
     }
     expect(compareEnvironment({...environment,arbitrary:42} as typeof environment).matches).toBe(false);
   });
@@ -67,7 +68,9 @@ describe("PERF01 parent-owned supervision and frozen environment",()=>{
   it.skipIf(!process.versions.bun)("handshakes real server identity/environment and SIGINT replacement under direct parent ownership",async()=>{
     const reserve=Bun.serve({hostname:"127.0.0.1",port:0,fetch:()=>new Response()});
     const port=reserve.port!;await reserve.stop(true);
-    const session=new ServerSession(2,port,resolve(import.meta.dirname,"../../.."),import.meta.dirname);
+    // The qualification command retains the frozen R3 contract on parent and children.
+    const expected = process.env.STELE_STRICT_R3 === "1" ? undefined : observeEnvironment();
+    const session=new ServerSession(2,port,resolve(import.meta.dirname,"../../.."),import.meta.dirname,expected);
     async function readyGeneration(generation:string,pid:number) {
       const started=performance.now();
       while(performance.now()-started<5000) {
@@ -91,8 +94,8 @@ describe("PERF01 parent-owned supervision and frozen environment",()=>{
       expect(outputs).toHaveLength(2);expect(outputs.every(o=>o.reaped && o.exitCode===0 && o.sigkill===0)).toBe(true);
       expect(outputs[0]).toMatchObject({parentPid:process.pid,sigint:1,sigterm:0});
       for(const output of outputs) {
-        expect(compareEnvironment(output.started.environmentBefore).matches).toBe(true);
-        expect(compareEnvironment(output.final.environmentAfter).matches).toBe(true);
+        expect(compareEnvironment(output.started.environmentBefore,expected).matches).toBe(true);
+        expect(compareEnvironment(output.final.environmentAfter,expected).matches).toBe(true);
         expect(output.streams.stdout.timedOut).toBe(false);expect(output.streams.stderr.timedOut).toBe(false);
       }
     }finally {await session.finish();}

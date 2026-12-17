@@ -1,0 +1,10 @@
+{
+  "owner": "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd",
+  "container": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+  "exit": 137,
+  "forced": true,
+  "image": "sha256:c862a515dfc0f4397730a4829e88e00dd0d36da657733c7f437231413b50ca2e",
+  "remainingOwned": "",
+  "wall": "2026-10-08T09:14:52.316Z",
+  "note": "Recovery after failed bounded cleanup; original failure evidence unchanged. No pilot pass."
+}

@@ -2,6 +2,20 @@ import { describe, expect, it } from "vitest";
 import { Router } from "../router/router";
 
 describe("Router", () => {
+  it.each([true, false])("prefers exact paths and required parameters in either registration order (%s)", async reverse => {
+    const paths = ["/", "/*root", "/users", "/users/:id", "/users/:id?", "/users/*rest", "/projects/:id", "/projects/:id/*tail"];
+    const router = new Router();
+    for (const path of reverse ? paths.reverse() : paths) {
+      router.addRoute("GET", path, () => new Response(null, { headers: { "x-handler": path } }));
+    }
+    for (const method of ["GET", "HEAD"]) {
+      for (const [url, pattern] of [["/", "/"], ["/users/", "/users"], ["/users/2", "/users/:id"], ["/users/a/b", "/users/*rest"], ["/projects/1", "/projects/:id"]] as const) {
+        const response = await router.handleRequest(new Request("http://local" + url, { method }));
+        expect(response.headers.get("x-handler")).toBe(pattern);
+      }
+    }
+  });
+
   it("matches dynamic and optional segments", async () => {
     const router = new Router([
       {
@@ -257,4 +271,16 @@ describe("Router", () => {
       router.handleRequest(new Request("http://localhost/")),
     ).rejects.toThrow("next() called multiple times");
   });
+});
+
+it("bounds optional matching and preserves backtracking for literals and parameters", async () => {
+  const pattern = Array.from({length: 32}, (_, i) => "/:s" + i + "?").join("");
+  const router = new Router([
+    { method: "GET", path: pattern + "/end", handle: () => new Response("wrong") },
+    { method: "GET", path: "/fixed?/fixed/:value?/:id", handle: (_, ctx) => Response.json(ctx.params) },
+  ]);
+  const miss = await router.handleRequest(new Request("http://test" + "/a".repeat(16)));
+  expect(miss.status).toBe(404);
+  const match = await router.handleRequest(new Request("http://test/fixed/42"));
+  expect(await match.json()).toEqual({id:"42"});
 });

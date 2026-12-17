@@ -1,4 +1,8 @@
-import { Kernel, ConfigService, HealthModule, Logger, PinoLoggerAdapter, metrics } from "../index";
+import { Kernel } from "../kernel";
+import { ConfigService } from "../services/config.service";
+import { HealthModule } from "../modules/health-module";
+import { Logger, PinoLoggerAdapter } from "../services/logger";
+import { Metrics } from "../services/metrics-registry";
 import { Admission, expectedResponseBody, sleep } from "./performance-helpers";
 import { BoundedLogSummary } from "./performance-log-summary";
 import type { RouteContext } from "../router/definitions";
@@ -6,6 +10,7 @@ import { requireEnvironment, observeEnvironment, compareEnvironment } from "./pe
 const environmentBefore = requireEnvironment();
 const generation = process.argv[3]!;
 const identityHeaders = { "x-perf-generation": generation, "x-perf-pid": String(process.pid) };
+const metrics = new Metrics();
 const cap = new Admission(32);
 let mode = "healthy", handlerActive = 0, handlerMax = 0;
 const logs = new BoundedLogSummary();
@@ -19,7 +24,7 @@ const healthHandlers = Object.fromEntries(Object.entries(await health.getRouteHa
   for (const [key, value] of Object.entries(identityHeaders)) response.headers.set(key, value);
   return response;
 }]));
-const kernel = new Kernel({ routesFilePaths: [import.meta.dir + "/performance-routes.json"], shutdownTimeoutMs: 1000,
+const kernel = new Kernel({ metrics, routesFilePaths: [import.meta.dir + "/performance-routes.json"], shutdownTimeoutMs: 1000,
   configService: new ConfigService({ HOST: "127.0.0.1", PORT: process.argv[2], MAX_REQUEST_BODY_BYTES: "2048", METRICS_PORT: "0" }), logger,
   routeHandlers: { ...healthHandlers,
     "perf.control": async req => { const value = await req.text(); if (!["healthy", "cut", "slow"].includes(value)) return new Response(null, {status:400}); mode = value; cap.max = cap.active; handlerMax = handlerActive; return new Response("ok"); },

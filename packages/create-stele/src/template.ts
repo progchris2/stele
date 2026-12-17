@@ -15,14 +15,16 @@ const templates: Record<string, (ctx: ProjectTemplate) => string> = {
       dev: "bun run --watch main.ts",
       start: "bun run main.ts",
       test: "bun test",
+      routes: "bun run inspect.ts routes",
+      openapi: "bun run inspect.ts openapi",
       typecheck: "tsc --noEmit",
     },
     dependencies: {
-      "@stele/core": coreDependency ?? "^0.1.0",
+      "@stele/core": coreDependency ?? "^1.0.0",
     },
     devDependencies: {
       "@types/bun": "latest",
-      typescript: "^5.0.0",
+      typescript: "^5.9.3",
     },
   }, null, 2) + "\n",
 
@@ -33,6 +35,9 @@ const templates: Record<string, (ctx: ProjectTemplate) => string> = {
       module: "ESNext",
       moduleResolution: "bundler",
       strict: true,
+      noImplicitOverride: true,
+      resolveJsonModule: true,
+      noEmit: true,
       exactOptionalPropertyTypes: true,
       noUncheckedIndexedAccess: true,
       lib: ["ESNext"],
@@ -61,7 +66,7 @@ dist/
 
   // ── .env.example ─────────────────────────────────────────────────────────
   "env.example": () => `# Stele configuration
-HOST=0.0.0.0
+HOST=127.0.0.1
 PORT=4444
 METRICS_PORT=0
 LOG_LEVEL=info
@@ -71,7 +76,7 @@ NODE_ENV=development
   // ── README.md ─────────────────────────────────────────────────────────────
   "README.md": ({ projectName, pkgManager }) => `# ${projectName}
 
-A [Stele](https://github.com/stele-js/stele) application.
+Application Stele 1.0.0 pour Bun 1.4.2 ou supérieur.
 
 ## Getting started
 
@@ -85,179 +90,112 @@ Copy \`.env.example\` to \`.env\` and adjust values.
 
 ## Structure
 
-\`\`\`
-src/
-  conf/routes/routes.yml   # Route definitions
-  modules/                 # Application modules
-main.ts                    # Entry point
-\`\`\`
+- main.ts — démarrage et gestion des signaux
+- src/Application.ts — modules et configuration
+- GET /health/live et GET /health/ready — état de l'application
+
+Exécuter \`bun test\` pour tester l'application sans socket.
+Lister les routes avec \`bun run routes\` et exporter le contrat avec \`bun run openapi > openapi.json\`.
 `,
 
-  // ── main.ts (base) ────────────────────────────────────────────────────────
-  "main-base.ts": () => `import { HealthModule, Kernel } from "@stele/core";
+  "main.ts": () => `import { Application } from "./src/Application";
 
-const health = new HealthModule();
-const server = new Kernel({
-  routeHandlers: await health.getRouteHandlers(),
-});
-let stopping: Promise<void> | undefined;
+export const application = new Application();
 
-export function shutdown(): Promise<void> {
-  stopping ??= server.stop().catch((error: unknown) => {
-    stopping = undefined;
-    throw error;
-  });
-  return stopping;
-}
+process.once("SIGTERM", application.shutdown.bind(application, "SIGTERM"));
+process.once("SIGINT", application.shutdown.bind(application, "SIGINT"));
 
-function handleSignal(): void {
-  void shutdown().catch((error: unknown) => {
-    console.error("Failed to stop the server", error);
-    process.exitCode = 1;
-  });
-}
-
-process.once("SIGTERM", handleSignal);
-process.once("SIGINT", handleSignal);
-
-await server.start();
+await application.listen();
 `,
 
-  // ── main.ts (module) ─────────────────────────────────────────────────────
-  "main-module.ts": () => `import {
-  CompositeApplicationModule,
-  HealthModule,
-  Kernel,
-} from "@stele/core";
-import { HelloModule } from "@app/modules/hello/hello.module";
+  "app-base.ts": () => applicationSource(false),
+  "app-module.ts": () => applicationSource(true),
 
-const app = new CompositeApplicationModule([
-  new HealthModule(),
-  new HelloModule(),
-]);
-const server = new Kernel({
-  routeHandlers: await app.getRouteHandlers(),
+  "inspect.ts": () => `import { Application } from "./src/Application";
+import manifest from "./package.json";
+
+const catalog = await new Application().inspect();
+if (Bun.argv[2] === "routes") {
+  console.table(catalog.routes);
+} else {
+  console.log(JSON.stringify(catalog.openApi({title: manifest.name, version: manifest.version}), null, 2));
+}
+`,
+
+  "application.test.ts": () => `import { expect, test } from "bun:test";
+import { Application } from "./src/Application";
+
+test("application is ready", async () => {
+  const app = new Application();
+  await app.start();
+  try {
+    const response = await app.fetch(new Request("http://local/health/ready"));
+    expect(response.status).toBe(200);
+  } finally {
+    await app.stop();
+  }
 });
-let stopping: Promise<void> | undefined;
+`,
 
-export function shutdown(): Promise<void> {
-  if (!stopping) {
-    stopping = (async () => {
-      // A timeout does not settle the underlying resource cleanup.
-      if (app.hasPendingCleanup()) {
-        throw new Error("Cannot complete shutdown while previous module cleanup is still active");
-      }
-      const errors: unknown[] = [];
-      try {
-        await server.stop();
-      } catch (error) {
-        errors.push(error);
-        // Only explicit quiescence permits releasing handler dependencies.
-        if (server.hasPendingWork?.() !== false) {
-          throw new AggregateError(errors, "Failed to stop the application");
-        }
-      }
-      try {
-        await app.stop();
-      } catch (error) {
-        errors.push(error);
-      }
-      if (errors.length > 0) {
-        throw new AggregateError(errors, "Failed to stop the application");
-      }
-    })().catch((error: unknown) => {
-      stopping = undefined;
-      throw error;
+  "hello.module.ts": () => `import { Module } from "@stele/core";
+import { HelloRoutes } from "./hello.routes";
+
+export class HelloModule extends Module {
+  override readonly groups = [HelloRoutes];
+}
+`,
+  "hello.routes.ts": () => `import { RouteGroup, type Router } from "@stele/core";
+import { HelloController } from "./hello.controller";
+
+export class HelloRoutes extends RouteGroup {
+  override readonly prefix = "/hello";
+
+  register(router: Router): void {
+    router.get("/:name?", HelloController, "greet");
+  }
+}
+`,
+  "hello.controller.ts": () => `import { Controller, type HttpContext } from "@stele/core";
+import { HelloService } from "./hello.service";
+
+export class HelloController extends Controller {
+  static readonly inject = [HelloService] as const;
+
+  constructor(private readonly service: HelloService) {
+    super();
+  }
+
+  greet(context: HttpContext<"/:name?">) {
+    return { message: this.service.greet(context.params.name) };
+  }
+}
+`,
+  "hello.service.ts": () => `import { Service } from "@stele/core";
+
+export class HelloService extends Service {
+  greet(name = "world"): string {
+    return "Hello, " + name + "!";
+  }
+}
+`,
+};
+
+function applicationSource(module: boolean): string {
+  return `import { Application as SteleApplication } from "@stele/core";
+${module ? 'import { HelloModule } from "./modules/hello/hello.module";\n' : ""}
+export class Application extends SteleApplication {
+  override readonly modules = [${module ? "HelloModule" : ""}];
+
+  shutdown(signal: string): void {
+    const operation = this.stop();
+    void operation.catch((error: unknown) => {
+      console.error("Shutdown failed", signal, error);
+      process.exitCode = 1;
     });
   }
-  return stopping;
 }
-
-function handleSignal(): void {
-  void shutdown().catch((error: unknown) => {
-    console.error("Failed to stop the application", error);
-    process.exitCode = 1;
-  });
+`;
 }
-
-process.once("SIGTERM", handleSignal);
-process.once("SIGINT", handleSignal);
-
-await app.start();
-try {
-  await server.start();
-} catch (error) {
-  try {
-    await app.stop();
-  } catch (cleanupError) {
-    throw new AggregateError(
-      [error, cleanupError],
-      "Failed to start the server and stop the application",
-      { cause: error },
-    );
-  }
-  throw error;
-}
-`,
-
-  // ── routes (base) ─────────────────────────────────────────────────────────
-  "routes-base.yml": () => `routes:
-  - method: GET
-    path: /health/live
-    handlerKey: health.live
-
-  - method: GET
-    path: /health/ready
-    handlerKey: health.ready
-`,
-
-  // ── routes (module) ───────────────────────────────────────────────────────
-  "routes-module.yml": () => `routes:
-  - method: GET
-    path: /health/live
-    handlerKey: health.live
-
-  - method: GET
-    path: /health/ready
-    handlerKey: health.ready
-
-  - method: GET
-    path: /hello/:name
-    handlerKey: helloHandler
-
-  - method: GET
-    path: /hello
-    handlerKey: helloHandler
-`,
-
-  // ── hello.module.ts ───────────────────────────────────────────────────────
-  "hello.module.ts": () => `import type { ApplicationModule, Handler, LifecycleResource } from "@stele/core";
-import { helloHandler } from "./hello.handler";
-
-export class HelloModule implements ApplicationModule {
-  readonly name = "hello";
-
-  async getRouteHandlers(): Promise<Record<string, Handler>> {
-    return {
-      helloHandler,
-    };
-  }
-
-  getResources(): readonly LifecycleResource[] {
-    return [];
-  }
-}
-`,
-
-  // ── hello.handler.ts ──────────────────────────────────────────────────────
-  "hello.handler.ts": () => `import type { Handler } from "@stele/core";
-
-export const helloHandler: Handler = (_req, ctx) => {
-  const name = ctx.params["name"] ?? "world";
-  return Response.json({ message: \`Hello, \${name}!\` });
-};
-`,
-};
 
 export function renderTemplate(name: string, ctx: ProjectTemplate): string {
   const fn = templates[name];

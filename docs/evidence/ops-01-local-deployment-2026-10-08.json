@@ -1,0 +1,1045 @@
+{
+  "criterion": "OPS01 local stateless Docker pilot ONLY; not G2 production acceptance",
+  "owner": "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd",
+  "work": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy",
+  "wallStarted": "2026-10-08T09:13:42.111Z",
+  "phases": [
+    {
+      "phase": "qualified",
+      "target": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "elapsedMs": 422.99958300000026
+    },
+    {
+      "phase": "bad-refused",
+      "live": {
+        "status": 200,
+        "body": {
+          "status": "ok"
+        }
+      },
+      "ready": {
+        "status": 503,
+        "body": {
+          "status": "unavailable"
+        }
+      },
+      "preserved": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      }
+    },
+    {
+      "phase": "qualified",
+      "target": {
+        "id": "7f97113622ac6303c02abfd649681bf5874883ca897a10235ad253b1393a6587",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32773"
+      },
+      "elapsedMs": 308.2717080000002
+    },
+    {
+      "phase": "switch-B",
+      "at": 6675.038875,
+      "selected": {
+        "id": "7f97113622ac6303c02abfd649681bf5874883ca897a10235ad253b1393a6587",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32773"
+      }
+    }
+  ],
+  "traffic": [
+    {
+      "offered": 4415.126541,
+      "completed": 4417.166625,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4467.262625,
+      "completed": 4468.650708,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4517.352833,
+      "completed": 4519.05475,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4568.164333,
+      "completed": 4569.987166,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4620.22225,
+      "completed": 4622.02025,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4672.066541,
+      "completed": 4673.31925,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4724.152666,
+      "completed": 4725.872458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4774.550125,
+      "completed": 4776.27775,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4826.616583,
+      "completed": 4828.349416,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4878.65675,
+      "completed": 4880.610458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4930.416833,
+      "completed": 4932.777083,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 4982.5085,
+      "completed": 4984.325166,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5034.958958,
+      "completed": 5036.969791,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5087.01775,
+      "completed": 5088.920916,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5138.529625,
+      "completed": 5140.206333,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5190.579,
+      "completed": 5192.12475,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5242.62575,
+      "completed": 5244.066791,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5294.665875,
+      "completed": 5296.406958,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5346.72325,
+      "completed": 5348.65125,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5398.780916,
+      "completed": 5400.519625,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5449.646208,
+      "completed": 5451.632,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5501.583375,
+      "completed": 5502.823833,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5552.651208,
+      "completed": 5553.638041,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5603.641875,
+      "completed": 5604.858541,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5655.41425,
+      "completed": 5657.081833,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5707.50075,
+      "completed": 5708.397833,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5757.9205,
+      "completed": 5759.49025,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5809.979416,
+      "completed": 5810.99625,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5862.0565,
+      "completed": 5863.921125,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5913.610041,
+      "completed": 5915.51325,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 5965.698333,
+      "completed": 5967.738416,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6015.955625,
+      "completed": 6017.075541,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6066.475125,
+      "completed": 6067.830916,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6117.168291,
+      "completed": 6117.92525,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6167.532375,
+      "completed": 6168.443875,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6217.807875,
+      "completed": 6218.986166,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6268.750791,
+      "completed": 6269.579625,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6319.572541,
+      "completed": 6320.579,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6369.65425,
+      "completed": 6370.607416,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6419.832291,
+      "completed": 6420.863041,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6470.97675,
+      "completed": 6471.91875,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6523.027,
+      "completed": 6523.855541,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6575.038,
+      "completed": 6576.036208,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6625.360666,
+      "completed": 6628.9335,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32771"
+      },
+      "ok": true
+    },
+    {
+      "offered": 6675.860625,
+      "completed": 6676.61725,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "7f97113622ac6303c02abfd649681bf5874883ca897a10235ad253b1393a6587",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32773"
+      },
+      "ok": true
+    }
+  ],
+  "cleanup": [
+    {
+      "id": "3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2",
+      "error": "Error: docker stop --time 10 3655bc4b90dc2aabe90757a2b8889ffa9ffbb24e8ce934fff71726e187baa2c2 exit 137:  Flag --time has been deprecated, use --timeout instead\n"
+    },
+    {
+      "id": "381d3755f6d5f091c8621d96f3aa6a094853617119074206ed0bffa0307a1bcb",
+      "exit": 0,
+      "forced": false
+    },
+    {
+      "id": "7f97113622ac6303c02abfd649681bf5874883ca897a10235ad253b1393a6587",
+      "exit": 0,
+      "forced": false
+    },
+    {
+      "image": "sha256:c862a515dfc0f4397730a4829e88e00dd0d36da657733c7f437231413b50ca2e",
+      "error": "Error: docker image rm sha256:c862a515dfc0f4397730a4829e88e00dd0d36da657733c7f437231413b50ca2e exit 1: Error response from daemon: conflict: unable to delete c862a515dfc0 (must be forced) - image is being used by stopped container 3655bc4b90dc\n "
+    }
+  ],
+  "status": "failed",
+  "environment": {
+    "hostBun": "1.4.2",
+    "hostPlatform": "darwin",
+    "hostArch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "cpuCount": 15,
+    "docker": "Client:\n Version:           29.4.0\n API version:       1.54\n Go version:        go1.26.4\n Git commit:        9d7ad9f\n Built:             Fri Aug  7 04:38:56 2026\n OS/Arch:           darwin/arm64\n Context:           orbstack\n\nServer: Docker Engine - Community\n Engine:\n  Version:          29.4.0\n  API version:      1.54 (minimum version 1.40)\n  Go version:       go1.26.1\n  Git commit:       daa0cb7f\n  Built:            Tue Apr  7 08:35:43 2026\n  OS/Arch:          linux/arm64\n  Experimental:     true\n containerd:\n  Version:          v2.2.2\n  GitCommit:        301b2dac98f15c27117da5c8af12118a041a31d9\n runc:\n  Version:          1.5.1\n  GitCommit:        bb14dabeb7185bb72c8c86735d090dcb20f36587\n docker-init:\n  Version:          0.19.0\n  GitCommit:        de40ad0",
+    "base": {
+      "Id": "sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895",
+      "RepoTags": [
+        "oven/bun@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895"
+      ],
+      "RepoDigests": [
+        "oven/bun@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895"
+      ],
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-09-05T06:01:13.615694305Z",
+      "Config": {
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin",
+          "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0",
+          "BUN_INSTALL_BIN=/usr/local/bin"
+        ],
+        "Entrypoint": [
+          "/usr/local/bin/docker-entrypoint.sh"
+        ],
+        "Cmd": [
+          "/usr/local/bin/bun"
+        ],
+        "WorkingDir": "/home/bun/app",
+        "Labels": {
+          "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+          "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+          "org.opencontainers.image.licenses": "NOASSERTION",
+          "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+          "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.title": "bun",
+          "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.version": "1.4.2"
+        },
+        "ArgsEscaped": true
+      },
+      "Architecture": "arm64",
+      "Os": "linux",
+      "Size": 94032534,
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:c2caaa72c4a963c1553b18956384946fa6ee330b44b6e2b53da36f8817151642",
+          "sha256:3804768a2738bab6687407f60d36534296e301bf6c5389739b662a90debc4cb6",
+          "sha256:7e233db2dc4e2d7f95af90fc1aad4d7f62918981e4c1e6c66db562229e22b6fd",
+          "sha256:7bbb17cf261c4f4e7b3c16d410f115575922195b691fbb329078b52db2031c8f",
+          "sha256:bccee48e49250da4b7c729912bb94b96e334e6438629be0b9a7edb39805979f9",
+          "sha256:b01391909e2ad3a0c2c1e8e51f81875625b0b9c8a9c7141ed92f2432ab666017",
+          "sha256:734066262fcc07a49e9a4db864f78ce86c5325f2910716595e218266da785a1a"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-10-06T08:52:08.625837196Z"
+      },
+      "Descriptor": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "digest": "sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895",
+        "size": 1609
+      },
+      "Identity": {
+        "Pull": [
+          {
+            "Repository": "docker.io/oven/bun"
+          }
+        ]
+      }
+    },
+    "head": "eea72e749ebe10c1d87797d2e1dbf1b6e6f824a4"
+  },
+  "resolution": "Normal public consumer bun install may resolve npm dependencies; Docker builds have no network and never pull.",
+  "artifacts": {
+    "archive": {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/stele-core-0.1.0.tgz",
+      "sha256": "71fbf25625eee082aa7ce90e207cc124278b69d363cfcb3933f8f120f3a623d2"
+    },
+    "lock": {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/bun.lock",
+      "sha256": "207966c5e46ed640568e8dbe5805755f3a8e39db02c6337d6e3a1df566483d48"
+    },
+    "bundle": {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/main.js",
+      "sha256": "ce6235bf6cf2439ac774e916024ab65356e038176d1adeff55feccc406ba68b5"
+    },
+    "dependencies": [
+      {
+        "name": "fast-safe-stringify",
+        "version": "2.1.1"
+      },
+      {
+        "name": "@types/bun",
+        "version": "1.4.2"
+      },
+      {
+        "name": "@types/node",
+        "version": "26.6.4"
+      },
+      {
+        "name": "pino-std-serializers",
+        "version": "7.1.0"
+      },
+      {
+        "name": "pino",
+        "version": "10.4.0"
+      },
+      {
+        "name": "ms",
+        "version": "2.1.3"
+      },
+      {
+        "name": "strip-json-comments",
+        "version": "5.0.3"
+      },
+      {
+        "name": "help-me",
+        "version": "5.0.0"
+      },
+      {
+        "name": "real-require",
+        "version": "1.0.0"
+      },
+      {
+        "name": "once",
+        "version": "1.4.0"
+      },
+      {
+        "name": "sonic-boom",
+        "version": "4.2.1"
+      },
+      {
+        "name": "@ioredis/commands",
+        "version": "2.0.0"
+      },
+      {
+        "name": "typescript",
+        "version": "5.9.3"
+      },
+      {
+        "name": "bun-types",
+        "version": "1.4.2"
+      },
+      {
+        "name": "ioredis",
+        "version": "6.0.0"
+      },
+      {
+        "name": "pino-pretty",
+        "version": "13.2.0"
+      },
+      {
+        "name": "undici-types",
+        "version": "8.9.0"
+      },
+      {
+        "name": "end-of-stream",
+        "version": "1.4.5"
+      },
+      {
+        "name": "minimist",
+        "version": "1.2.8"
+      },
+      {
+        "name": "on-exit-leak-free",
+        "version": "2.1.2"
+      },
+      {
+        "name": "split2",
+        "version": "4.2.0"
+      },
+      {
+        "name": "@stele/core",
+        "version": "0.1.0"
+      },
+      {
+        "name": "quick-format-unescaped",
+        "version": "4.0.4"
+      },
+      {
+        "name": "redis-errors",
+        "version": "1.2.0"
+      },
+      {
+        "name": "safe-stable-stringify",
+        "version": "2.5.0"
+      },
+      {
+        "name": "atomic-sleep",
+        "version": "1.0.0"
+      },
+      {
+        "name": "process-warning",
+        "version": "5.1.0"
+      },
+      {
+        "name": "denque",
+        "version": "2.1.0"
+      },
+      {
+        "name": "joycon",
+        "version": "3.1.1"
+      },
+      {
+        "name": "pump",
+        "version": "3.0.4"
+      },
+      {
+        "name": "yaml",
+        "version": "2.9.1"
+      },
+      {
+        "name": "standard-as-callback",
+        "version": "2.1.0"
+      },
+      {
+        "name": "thread-stream",
+        "version": "4.2.0"
+      },
+      {
+        "name": "dateformat",
+        "version": "4.6.3"
+      },
+      {
+        "name": "wrappy",
+        "version": "1.0.2"
+      },
+      {
+        "name": "fast-copy",
+        "version": "4.1.2"
+      },
+      {
+        "name": "pino-abstract-transport",
+        "version": "3.0.0"
+      },
+      {
+        "name": "cluster-key-slot",
+        "version": "1.1.1"
+      },
+      {
+        "name": "colorette",
+        "version": "2.0.20"
+      },
+      {
+        "name": "@pinojs/redact",
+        "version": "0.4.0"
+      },
+      {
+        "name": "secure-json-parse",
+        "version": "4.1.0"
+      },
+      {
+        "name": "debug",
+        "version": "4.4.3"
+      }
+    ],
+    "source": [
+      {
+        "file": "main.ts",
+        "sha256": "d3c3a8f7413cf1b81f0dece6477f3d22f251208590d692e277bc11dfc7d43195"
+      },
+      {
+        "file": "routes.yml",
+        "sha256": "41de873fe74b1a4b0785dfeb189ed11b5eafe6df676baa63462f87e74bba0305"
+      },
+      {
+        "file": "Dockerfile",
+        "sha256": "c7d5dfac4dc7a9716562df5b2e820c73209bd1a23069ba5c84da32a02a0837ca"
+      }
+    ]
+  },
+  "images": [
+    {
+      "Id": "sha256:c862a515dfc0f4397730a4829e88e00dd0d36da657733c7f437231413b50ca2e",
+      "RepoTags": [
+        "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd:a"
+      ],
+      "RepoDigests": [
+        "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd@sha256:c862a515dfc0f4397730a4829e88e00dd0d36da657733c7f437231413b50ca2e"
+      ],
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-10-08T11:13:43.983563675+02:00",
+      "Config": {
+        "User": "1000:1000",
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin",
+          "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0",
+          "BUN_INSTALL_BIN=/usr/local/bin",
+          "RELEASE=A",
+          "HOST=0.0.0.0",
+          "PORT=8080",
+          "NODE_ENV=production"
+        ],
+        "Entrypoint": [
+          "/usr/local/bin/bun",
+          "/app/main.js"
+        ],
+        "WorkingDir": "/app",
+        "Labels": {
+          "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+          "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+          "org.opencontainers.image.licenses": "NOASSERTION",
+          "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+          "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.title": "bun",
+          "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.version": "1.4.2",
+          "stele.ops01.owner": "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd"
+        },
+        "ArgsEscaped": true
+      },
+      "Architecture": "arm64",
+      "Os": "linux",
+      "Size": 94144845,
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:c2caaa72c4a963c1553b18956384946fa6ee330b44b6e2b53da36f8817151642",
+          "sha256:3804768a2738bab6687407f60d36534296e301bf6c5389739b662a90debc4cb6",
+          "sha256:7e233db2dc4e2d7f95af90fc1aad4d7f62918981e4c1e6c66db562229e22b6fd",
+          "sha256:7bbb17cf261c4f4e7b3c16d410f115575922195b691fbb329078b52db2031c8f",
+          "sha256:bccee48e49250da4b7c729912bb94b96e334e6438629be0b9a7edb39805979f9",
+          "sha256:b01391909e2ad3a0c2c1e8e51f81875625b0b9c8a9c7141ed92f2432ab666017",
+          "sha256:734066262fcc07a49e9a4db864f78ce86c5325f2910716595e218266da785a1a",
+          "sha256:51d57b90352e77338daf42b5c0c4890f77479c1fa87dd1bdf14b8ae94d3275d5",
+          "sha256:f8330e5b98c0173c6d86aa65df5092c790c3c00c0fcb4abbd227a1bd686eeafc"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-10-08T09:13:44.305682401Z"
+      },
+      "Descriptor": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "digest": "sha256:c862a515dfc0f4397730a4829e88e00dd0d36da657733c7f437231413b50ca2e",
+        "size": 856
+      },
+      "Identity": {
+        "Build": [
+          {
+            "Ref": "dvplu0zuvv8whrf4z0yuxfome",
+            "CreatedAt": "2026-10-08T11:13:44.364208776+02:00"
+          }
+        ]
+      }
+    },
+    {
+      "Id": "sha256:a539d447cd22f3d44af6cc78e1b524118f3ea9b905250d52173dc914efddbf0f",
+      "RepoTags": [
+        "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd:b"
+      ],
+      "RepoDigests": [
+        "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd@sha256:a539d447cd22f3d44af6cc78e1b524118f3ea9b905250d52173dc914efddbf0f"
+      ],
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-10-08T11:13:43.983563675+02:00",
+      "Config": {
+        "User": "1000:1000",
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin",
+          "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0",
+          "BUN_INSTALL_BIN=/usr/local/bin",
+          "RELEASE=B",
+          "HOST=0.0.0.0",
+          "PORT=8080",
+          "NODE_ENV=production"
+        ],
+        "Entrypoint": [
+          "/usr/local/bin/bun",
+          "/app/main.js"
+        ],
+        "WorkingDir": "/app",
+        "Labels": {
+          "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+          "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+          "org.opencontainers.image.licenses": "NOASSERTION",
+          "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+          "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.title": "bun",
+          "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.version": "1.4.2",
+          "stele.ops01.owner": "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd"
+        },
+        "ArgsEscaped": true
+      },
+      "Architecture": "arm64",
+      "Os": "linux",
+      "Size": 94144845,
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:c2caaa72c4a963c1553b18956384946fa6ee330b44b6e2b53da36f8817151642",
+          "sha256:3804768a2738bab6687407f60d36534296e301bf6c5389739b662a90debc4cb6",
+          "sha256:7e233db2dc4e2d7f95af90fc1aad4d7f62918981e4c1e6c66db562229e22b6fd",
+          "sha256:7bbb17cf261c4f4e7b3c16d410f115575922195b691fbb329078b52db2031c8f",
+          "sha256:bccee48e49250da4b7c729912bb94b96e334e6438629be0b9a7edb39805979f9",
+          "sha256:b01391909e2ad3a0c2c1e8e51f81875625b0b9c8a9c7141ed92f2432ab666017",
+          "sha256:734066262fcc07a49e9a4db864f78ce86c5325f2910716595e218266da785a1a",
+          "sha256:51d57b90352e77338daf42b5c0c4890f77479c1fa87dd1bdf14b8ae94d3275d5",
+          "sha256:f8330e5b98c0173c6d86aa65df5092c790c3c00c0fcb4abbd227a1bd686eeafc"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-10-08T09:13:45.139537007Z"
+      },
+      "Descriptor": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "digest": "sha256:a539d447cd22f3d44af6cc78e1b524118f3ea9b905250d52173dc914efddbf0f",
+        "size": 856
+      },
+      "Identity": {
+        "Build": [
+          {
+            "Ref": "uls66wu0yudxneuapfuge5yau",
+            "CreatedAt": "2026-10-08T11:13:45.148737443+02:00"
+          }
+        ]
+      }
+    }
+  ],
+  "failure": "TypeError: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()",
+  "cleanupMs": 10600.743833,
+  "remainingOwned": "3655bc4b90dc",
+  "wallFinished": "2026-10-08T09:13:59.449Z",
+  "timing": "All elapsed timings use host driver performance.now; wall times diagnostics only. Traffic 50ms offered sampling; unavailable interval only bounded by sample resolution, not continuous proof."
+}

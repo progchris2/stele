@@ -1,0 +1,85 @@
+import { Kernel, HealthModule, ConfigService, createLogger, type LifecycleResource } from '@stele/core';
+import { lifecycle } from './lifecycle';
+const env = process.env;
+function port(value: string | undefined) {
+  if (!value || !/^[1-9]\d*$/.test(value)) throw new Error('Invalid port');
+  const number = Number(value);
+  if (!Number.isSafeInteger(number) || number > 65535) throw new Error('Invalid port');
+  return number;
+}
+const businessPort = port(env.PORT);
+const managementPort = port(env.MANAGEMENT_PORT);
+if (businessPort === managementPort || env.HOST !== '0.0.0.0' || env.NODE_ENV !== 'production' || !['A', 'B'].includes(env.RELEASE ?? '') || !['good', 'bad'].includes(env.DEPENDENCY ?? '') || !['0', '1'].includes(env.OPS_FIXTURE ?? '')) throw new Error('Invalid deployment configuration');
+const release = env.RELEASE!;
+const fixture = env.OPS_FIXTURE === '1';
+let alive = false;
+let entered = false;
+let completed = false;
+let releaseSlow: (() => void) | undefined;
+let management: ReturnType<typeof Bun.serve> | undefined;
+let server: Kernel;
+const events: string[] = [];
+function event(name: string) { events.push(name); console.log(JSON.stringify({ event: name, release })); }
+const resource: LifecycleResource = {
+  name: 'local-stateless',
+  start: async () => { alive = true; event('resource-started'); },
+  stop: async () => { alive = false; event('resource-stopped'); },
+};
+const owner = lifecycle({
+  stopBusiness: () => server.stop(),
+  hasPendingWork: () => server.hasPendingWork(),
+  stopResources: () => resource.stop(),
+  stopManagement: async () => { event('management-stopping'); await management?.stop(false); event('management-stopped'); },
+});
+const health = new HealthModule({
+  isReady: owner.isReady,
+  readinessProbes: [() => { if (env.DEPENDENCY !== 'good' || !alive) throw new Error('dependency unavailable'); }],
+  probeCacheMs: 0,
+});
+const handlers = await health.getRouteHandlers();
+handlers.hello = () => Response.json({ release });
+if (fixture) handlers.slow = async () => {
+  if (entered) return new Response(null, { status: 409 });
+  entered = true; event('slow-entered');
+  await new Promise<void>(resolve => { releaseSlow = resolve; });
+  if (!alive) throw new Error('resource released before request settlement');
+  completed = true; event('slow-handler-settled');
+  return Response.json({ release, resourceAlive: alive });
+};
+server = new Kernel({
+  routesFilePaths: ['/app/routes.yml'], routeHandlers: handlers, shutdownTimeoutMs: 5000,
+  configService: new ConfigService({ HOST: env.HOST, PORT: String(businessPort), METRICS_PORT: '0', NODE_ENV: env.NODE_ENV }),
+  logger: createLogger(new ConfigService({ NODE_ENV: 'production', LOG_LEVEL: 'info' })),
+});
+// Management stays available while Kernel closes and drains the business socket.
+// These unauthenticated fixture controls are local qualification only, not a
+// production administration/security design. They do not exist with fixture=0.
+management = Bun.serve({
+  hostname: env.HOST, port: managementPort,
+  fetch(req) {
+    const path = new URL(req.url).pathname;
+    if (req.method === 'GET' && path === '/health/live') return handlers['health.live']!(req, { method: req.method, pathname: path, params: {}, query: new URL(req.url).searchParams });
+    if (req.method === 'GET' && path === '/health/ready') return handlers['health.ready']!(req, { method: req.method, pathname: path, params: {}, query: new URL(req.url).searchParams });
+    if (fixture && req.method === 'GET' && path === '/fixture/state') return Response.json({ release, ready: owner.isReady(), resourceAlive: alive, entered, completed, pending: server.hasPendingWork(), events });
+    if (fixture && req.method === 'POST' && path === '/fixture/release') {
+      if (!entered || !releaseSlow) return new Response(null, { status: 409 });
+      releaseSlow(); return Response.json({ released: true, release });
+    }
+    return new Response(null, { status: 404 });
+  },
+});
+
+process.on('SIGTERM', () => {
+  const stopped = owner.stop();
+  event('withdrawn');
+  void stopped.then(() => process.exit(0), error => { console.error(String(error)); process.exit(1); });
+});
+try {
+  await resource.start();
+  await server.start();
+  owner.started();
+  console.log(JSON.stringify({ event: 'started', release, bun: Bun.version, platform: process.platform, arch: process.arch, businessPort, managementPort }));
+} catch (error) {
+  await owner.stop().catch(shutdownError => console.error(String(shutdownError)));
+  throw error;
+}

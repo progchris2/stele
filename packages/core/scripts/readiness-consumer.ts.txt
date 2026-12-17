@@ -1,8 +1,6 @@
 import { strict as assert } from "node:assert";
-import { createServer } from "node:net";
 import { writeFile } from "node:fs/promises";
-import { HealthModule, Kernel, ConfigService } from "@stele/core";
-import { Readiness } from "@stele/core/services/readiness";
+import { Application, Probe, ConfigService } from "@stele/core";
 
 const budgets = { probeMs: 80, cacheMs: 5000, requestMs: 3000, elapsedMs: 1500, drainMs: 2000, concurrency: 20 };
 const assertions: Array<{ name: string; actual: unknown; expected: unknown }> = [];
@@ -23,25 +21,29 @@ async function bounded<T>(promise: Promise<T>): Promise<T> {
     })]);
   } finally { clearTimeout(timer); }
 }
-const routes = new URL("./health-routes.yml", import.meta.url).pathname;
-await writeFile(routes, "routes:\n  - method: GET\n    path: /ready\n    handlerKey: health.ready\n  - method: GET\n    path: /live\n    handlerKey: health.live\n");
-async function fixture(options: ConstructorParameters<typeof HealthModule>[0]) {
-  const port = await new Promise<number>((resolve, reject) => {
-    const socket = createServer();
-    socket.once("error", reject);
-    socket.listen(0, "127.0.0.1", () => {
-      const address = socket.address();
-      if (!address || typeof address === "string") { socket.close(); reject(new Error("No TCP port")); return; }
-      socket.close((error) => error ? reject(error) : resolve(address.port));
-    });
+async function fixture(options: { isReady?: () => boolean; readinessProbes?: (()=>unknown)[]; probeCacheMs?: number; probeBudgetMs?: number }) {
+  class Check extends Probe {
+    async check() {
+      for (const probe of options.readinessProbes ?? []) await probe();
+      return true;
+    }
+  }
+  class App extends Application {
+    override readonly probes = options.readinessProbes ? [Check] : [];
+    protected override acceptsTraffic() { return options.isReady?.() ?? true; }
+  }
+  const kernel = new App({
+    config: new ConfigService({HOST:"127.0.0.1"}),
+    probeCacheMs: options.probeCacheMs ?? 250,
+    probeBudgetMs: options.probeBudgetMs ?? budgets.probeMs,
+    shutdownTimeoutMs: budgets.drainMs,
   });
-  const kernel = new Kernel({ routesFilePaths: [routes], routeHandlers: await new HealthModule(options).getRouteHandlers(),
-    configService: new ConfigService({ HOST: "127.0.0.1", PORT: String(port), METRICS_PORT: "0" }), shutdownTimeoutMs: budgets.drainMs });
-  try { await kernel.start(); } catch (error) { await kernel.stop(); throw error; }
+  await kernel.listen(0);
+  const port = kernel.port;
   return {
     kernel,
     async get(path = "/ready") {
-      const response = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(budgets.requestMs) });
+      const response = await fetch(`http://127.0.0.1:${port}/health${path}`, { signal: AbortSignal.timeout(budgets.requestMs) });
       return { status: response.status, body: await response.json(), cache: response.headers.get("cache-control") };
     },
     stop: () => bounded(kernel.stop()),
@@ -123,19 +125,21 @@ for (const drain of [false, true]) {
 
 let publicAdmission = false;
 let publicCalls = 0;
-const readiness = new Readiness([() => { publicCalls++; }], budgets.probeMs, budgets.cacheMs, () => publicAdmission);
-check("public Readiness.check closed", await readiness.check(), false);
-check("public Readiness closed skips probe", publicCalls, 0);
-publicAdmission = true;
-check("public Readiness.check open", await readiness.check(), true);
-publicAdmission = false;
-check("public Readiness.check withdrawal overrides cache", await readiness.check(), false);
+const checkApp = await fixture({ isReady: () => publicAdmission, readinessProbes: [() => { publicCalls++; }] });
+try {
+  check("Application.ready closed", await checkApp.kernel.ready(), false);
+  check("closed skips probe", publicCalls, 0);
+  publicAdmission = true;
+  check("Application.ready open", await checkApp.kernel.ready(), true);
+  publicAdmission = false;
+  check("withdrawal overrides cache", await checkApp.kernel.ready(), false);
+} finally { await checkApp.stop(); }
 
 await writeFile(new URL("./readiness-results.json", import.meta.url), JSON.stringify({ budgets, assertions, limitations: [
   "Application owner explicitly controls admission; no automatic Kernel state or internal composition qualification.",
   "Synthetic injected dependency probes; no Redis driver, external dependency, cancellation, or forced Redis mock qualification.",
   "Real loopback Bun HTTP and graceful drain only; elapsed ceilings are qualification budgets, not production latency guarantees.",
   "Timeout bounds callers, not raw operations; hung raw probe is released during cleanup.",
-  "TCP port allocation has a close/rebind race; no distributed or deployment readiness qualification."
+  "Ephemeral loopback port; no distributed or deployment readiness qualification."
 ] }, null, 2));
 console.log(`packed readiness qualification passed (${assertions.length} assertions)`);

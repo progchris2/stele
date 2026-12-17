@@ -8,6 +8,32 @@ export type RouteContext<T = unknown> = {
   body?: T;
 };
 
+type SegmentParams<S extends string> = S extends `:${infer K}?`
+  ? { [P in K]?: string }
+  : S extends `:${infer K}` | `*${infer K}`
+    ? { [P in K]: string }
+    : {};
+
+export type RouteParams<Path extends string> = string extends Path
+  ? Record<string, string>
+  : Path extends `${infer First}/${infer Rest}`
+    ? SegmentParams<First> & RouteParams<Rest>
+    : SegmentParams<Path>;
+
+export type RouteHandler<Path extends string> = (
+  request: Request,
+  context: Omit<RouteContext, "params"> & { params: RouteParams<Path> },
+) => ApiResponse;
+
+/** Preserve literal inference until registration with the runtime router. */
+export function defineRoute<const Path extends string>(route: {
+  method: string;
+  path: Path;
+  handle: RouteHandler<NoInfer<Path>>;
+}): Route & { path: Path } {
+  return { ...route, handle: route.handle as Handler };
+}
+
 export type Handler = (req: Request, ctx: RouteContext) => ApiResponse;
 export type Middleware = (
   req: Request,
@@ -29,12 +55,7 @@ export abstract class IRouter {
 export type HandlerRegistry = Record<string, Handler>;
 
 export type RouteData =
-  | null
-  | string
-  | number
-  | boolean
-  | RouteData[]
-  | { [key: string]: RouteData };
+  null | string | number | boolean | RouteData[] | { [key: string]: RouteData };
 
 export type ResponseBranchConfig = {
   if: ConditionConfig;

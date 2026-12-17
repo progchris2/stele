@@ -87,8 +87,6 @@ async function createDirectories(
 ): Promise<void> {
   const dirs = [
     join(root, "src"),
-    join(root, "src", "conf"),
-    join(root, "src", "conf", "routes"),
   ];
 
   if (template === "module") {
@@ -114,26 +112,18 @@ async function writeFiles(
     "bunfig.toml": renderTemplate("bunfig.toml", context),
     ".gitignore": renderTemplate("gitignore", context),
     ".env.example": renderTemplate("env.example", context),
-    "main.ts": renderTemplate(
-      template === "module" ? "main-module.ts" : "main-base.ts",
-      context,
-    ),
-    "src/conf/routes/routes.yml": renderTemplate(
-      template === "module" ? "routes-module.yml" : "routes-base.yml",
-      context,
-    ),
+    "main.ts": renderTemplate("main.ts", context),
+    "inspect.ts": renderTemplate("inspect.ts", context),
+    "application.test.ts": renderTemplate("application.test.ts", context),
+    "src/Application.ts": renderTemplate(`app-${template}.ts`, context),
     "README.md": renderTemplate("README.md", context),
   };
 
   if (template === "module") {
-    files["src/modules/hello/hello.module.ts"] = renderTemplate(
-      "hello.module.ts",
-      context,
-    );
-    files["src/modules/hello/hello.handler.ts"] = renderTemplate(
-      "hello.handler.ts",
-      context,
-    );
+    for (const component of ["module", "routes", "controller", "service"]) {
+      const file = `hello.${component}.ts`;
+      files[`src/modules/hello/${file}`] = renderTemplate(file, context);
+    }
   }
 
   for (const [filePath, content] of Object.entries(files)) {

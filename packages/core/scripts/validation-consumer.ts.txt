@@ -1,0 +1,104 @@
+import {Application, Controller, HttpContext, RouteGroup, Router, Validator, type StandardSchemaV1} from "@stele/core";
+
+type OfficialResult<Output> = Readonly<{
+  value?: Output | undefined;
+  issues?: ReadonlyArray<{
+    message: string;
+    path?: ReadonlyArray<PropertyKey | Readonly<{ key: PropertyKey }>> | undefined;
+  }> | undefined;
+}>;
+
+type OfficialSchema<Input, Output> = Readonly<{
+  "~standard": Readonly<{
+    version: 1;
+    vendor: string;
+    validate: (value: unknown) => OfficialResult<Output> | Promise<OfficialResult<Output>>;
+    types?: Readonly<{ input: Input; output: Output }> | undefined;
+  }>;
+}>;
+
+const officialSchema: OfficialSchema<string, number> = {
+  "~standard": {
+    version: 1,
+    vendor: "official-compatible",
+    validate: () => ({ value: 1, issues: undefined }),
+    types: undefined,
+  },
+};
+const steleSchema: StandardSchemaV1<string, number> = officialSchema;
+void steleSchema;
+
+const transformed = {
+  "~standard": {
+    version: 1,
+    vendor: "package-smoke",
+    validate(value: unknown) {
+      const input = value as { count?: unknown };
+      return typeof input?.count === "string"
+        ? { value: { count: Number(input.count) }, issues: undefined }
+        : { issues: [{ message: "private package issue", path: ["count"] }] };
+    },
+  },
+} satisfies StandardSchemaV1<unknown, { count: number }>;
+
+const query = {
+  "~standard": {
+    version: 1,
+    vendor: "package-smoke",
+    validate(value: unknown) {
+      return { value: value as Record<string, string | string[]> };
+    },
+    types: undefined,
+  },
+} satisfies StandardSchemaV1<unknown, Record<string, string | string[]>>;
+
+class Input extends Validator {
+  readonly schemas = { body: transformed, query };
+}
+class ValidatedController extends Controller {
+  save(context: HttpContext<"/validated",Input>) {
+  const shared: HttpContext = context;
+  if (shared.draining.aborted) throw new Error("Unexpected drain");
+  const count: number = context.validated.body.count;
+  // @ts-expect-error no header schema on this action
+  void context.validated.headers;
+  if (Object.getPrototypeOf(context.validated.query) !== null) throw new Error("Query record has a prototype");
+  if (!Object.hasOwn(context.validated.query, "__proto__") || !Object.hasOwn(context.validated.query, "constructor")) {
+    throw new Error("Dangerous query keys were not preserved as own properties");
+  }
+  const repeated = context.validated.query.__proto__;
+  if (!Array.isArray(repeated) || repeated.join(",") !== "first,second") throw new Error("Repeated dangerous key failed");
+    return { count };
+  }
+}
+
+class Routes extends RouteGroup {
+  register(router: Router) {
+    router.post("/validated", ValidatedController, "save", { validator: Input });
+  }
+}
+class App extends Application { override readonly groups = [Routes]; }
+const application = new App();
+await application.start();
+try {
+  const valid = await application.fetch(new Request("http://package/validated?__proto__=first&constructor=ctor&__proto__=second", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{\"count\":\"4\"}",
+  }));
+  if (valid.status !== 200 || (await valid.json() as { count?: number }).count !== 4) {
+    throw new Error("Packaged validation transform failed");
+  }
+
+  const invalid = await application.fetch(new Request("http://package/validated", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{\"count\":false}",
+  }));
+  const problem = await invalid.json() as { status?: number; code?: string; detail?: string };
+  if (invalid.status !== 400 || problem.code !== "VALIDATION_ERROR" || JSON.stringify(problem).includes("private")) {
+    throw new Error("Packaged validation error boundary failed");
+  }
+} finally { await application.stop(); }
+
+console.log("VAL01 packed consumer passed");

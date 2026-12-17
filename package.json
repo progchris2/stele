@@ -6,12 +6,27 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "bun run --filter='*' build",
+    "pilots:load": "bun run packages/core/scripts/pilot-load.ts",
+    "pilots:soak": "bun run packages/core/scripts/pilot-load.ts --soak",
+    "pilots:prepare": "bun run packages/core/scripts/qualify-pilots.ts --prepare",
+    "pilots:verify": "bun run packages/core/scripts/qualify-pilots.ts",
+    "release:local": "bun run packages/create-stele/scripts/release.ts",
+    "qualify:deployment": "bun run packages/create-stele/scripts/qualify-release.ts",
+    "build": "bun run packages/core/scripts/verify-package.ts && bun run packages/create-stele/scripts/verify-scaffold.ts --packed-cli",
+    "qualify:perf:r3": "STELE_STRICT_R3=1 bun --bun vitest run packages/core/scripts/performance-confirmation-supervision.test.ts",
+    "verify": "bun run typecheck && bun run lint && bun run test && bun run build",
     "test": "bun --bun vitest run",
+    "test:app": "bun --bun vitest run --exclude='**/scripts/**'",
+    "test:tooling": "bun --bun vitest run packages/core/scripts",
+    "bench:router": "bun run packages/core/scripts/bench-router.ts",
     "test:watch": "bun --bun vitest",
-    "typecheck": "bun run --filter='*' typecheck"
+    "typecheck": "bun run --filter='*' typecheck",
+    "lint": "bun run --cwd packages/core lint"
   },
   "devDependencies": {
     "vitest": "^5.0.3"
+  },
+  "overrides": {
+    "minimatch": "^11.0.10"
   }
 }

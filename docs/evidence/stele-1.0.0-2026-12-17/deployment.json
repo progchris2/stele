@@ -1,0 +1,48 @@
+{
+  "version": "1.0.0",
+  "checks": [
+    {
+      "release": "A",
+      "image": "sha256:1e7b6b7baeaea727f1033c9306be8bf4e124a15af82eb1e8ba275c177cdca536",
+      "ready": 200,
+      "live": 200,
+      "samples": 3
+    },
+    {
+      "release": "B",
+      "image": "sha256:3927f08a8b42b2a643914a55580db128bdad7047bbb15504ba3e645ed7691a36",
+      "ready": 503,
+      "live": 200,
+      "samples": 3
+    },
+    {
+      "release": "A",
+      "image": "sha256:1e7b6b7baeaea727f1033c9306be8bf4e124a15af82eb1e8ba275c177cdca536",
+      "ready": 200,
+      "live": 200,
+      "samples": 3
+    },
+    {
+      "release": "B",
+      "image": "sha256:3927f08a8b42b2a643914a55580db128bdad7047bbb15504ba3e645ed7691a36",
+      "ready": 200,
+      "live": 200,
+      "samples": 3
+    },
+    {
+      "release": "A",
+      "image": "sha256:1e7b6b7baeaea727f1033c9306be8bf4e124a15af82eb1e8ba275c177cdca536",
+      "ready": 200,
+      "live": 200,
+      "samples": 3
+    },
+    {
+      "release": "A",
+      "image": "sha256:1e7b6b7baeaea727f1033c9306be8bf4e124a15af82eb1e8ba275c177cdca536",
+      "ready": 200,
+      "live": 200,
+      "samples": 3
+    }
+  ],
+  "cleaned": true
+}

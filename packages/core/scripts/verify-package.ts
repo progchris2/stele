@@ -12,6 +12,10 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import {
+  createDocSnippetConsumers,
+  readLiteralSnippet,
+} from "./doc-snippet-consumer";
 
 type PackageManifest = Readonly<{
   exports: Readonly<Record<string, string>>;
@@ -19,8 +23,13 @@ type PackageManifest = Readonly<{
 
 const packageRoot = join(import.meta.dir, "..");
 const args = process.argv.slice(2);
-if (args.length !== 0 && (args.length !== 2 || args[0] !== "--evidence" || !args[1])) {
-  throw new Error("Usage: bun run scripts/verify-package.ts [--evidence <path>]");
+if (
+  args.length !== 0 &&
+  (args.length !== 2 || args[0] !== "--evidence" || !args[1])
+) {
+  throw new Error(
+    "Usage: bun run scripts/verify-package.ts [--evidence <path>]",
+  );
 }
 const evidencePath = args[1] ? resolve(args[1]) : undefined;
 if (evidencePath) {
@@ -28,12 +37,32 @@ if (evidencePath) {
     await lstat(evidencePath);
     throw new Error(`Refusing to overwrite existing evidence: ${evidencePath}`);
   } catch (error) {
-    if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
+    if (
+      !(error instanceof Error) ||
+      !("code" in error) ||
+      error.code !== "ENOENT"
+    )
+      throw error;
   }
 }
-const sha256 = (source: string | Buffer) => createHash("sha256").update(source).digest("hex");
-const readinessSource = await readFile(join(import.meta.dir, "readiness-consumer.ts.txt"), "utf8");
-const logSource = await readFile(join(import.meta.dir, "log-consumer.ts.txt"), "utf8");
+const sha256 = (source: string | Buffer) =>
+  createHash("sha256").update(source).digest("hex");
+const readinessSource = await readFile(
+  join(import.meta.dir, "readiness-consumer.ts.txt"),
+  "utf8",
+);
+const logSource = await readFile(
+  join(import.meta.dir, "log-consumer.ts.txt"),
+  "utf8",
+);
+const httpSource = await readFile(
+  join(import.meta.dir, "http-consumer.ts.txt"),
+  "utf8",
+);
+const validationSource = await readFile(
+  join(import.meta.dir, "validation-consumer.ts.txt"),
+  "utf8",
+);
 
 function run(
   command: string,
@@ -67,7 +96,9 @@ function parseManifest(source: string): PackageManifest {
   try {
     value = JSON.parse(source);
   } catch (error) {
-    throw new Error("Core package manifest is not valid JSON", { cause: error });
+    throw new Error("Core package manifest is not valid JSON", {
+      cause: error,
+    });
   }
 
   if (
@@ -101,6 +132,9 @@ function verifyArchive(files: string[], manifest: PackageManifest): void {
   const forbidden = files.filter(
     (file) =>
       file.includes("/__tests__/") ||
+      /\/(?:kernel|routes-loader|production-environment|legacy-route-label|application-container)\.ts$/.test(
+        file,
+      ) ||
       file.includes("/integration-tests/") ||
       file.includes("/scripts/") ||
       file.endsWith("/eslint.config.ts") ||
@@ -108,7 +142,9 @@ function verifyArchive(files: string[], manifest: PackageManifest): void {
       file.endsWith("/bunfig.toml"),
   );
   if (forbidden.length > 0) {
-    throw new Error(`Package archive contains development files: ${forbidden.join(", ")}`);
+    throw new Error(
+      `Package archive contains development files: ${forbidden.join(", ")}`,
+    );
   }
 }
 
@@ -143,130 +179,98 @@ const consumerTsconfig = {
 };
 
 const consumerSource = `
+import * as stele from "@stele/core";
 import {
-  ConfigService,
-  Container,
-  ContainerTimeoutError,
-  type ContainerOptions,
-  HealthModule,
-  Logger,
-  Kernel,
-  Server,
-  createKernelApp,
-  createServerApp,
-  createTestApplication,
-  withTestApplication,
-  metrics,
-  withDeadline,
+  Application, Controller, HttpContext, RouteGroup, Router, Service, Module,
+  type RouteParams, type Component, type Middleware, type Guard,
 } from "@stele/core";
-import { Kernel as KernelFromSubpath, createKernelApp as createKernelAppFromSubpath } from "@stele/core/kernel";
-import { Server as ServerFromSubpath, createServerApp as createServerAppFromSubpath } from "@stele/core/server";
-import { IRouter } from "@stele/core/router";
-import type { ApplicationModule } from "@stele/core/modules";
-import type { LifecycleResource } from "@stele/core/resources";
-import { ConfigService as ConfigServiceFromSubpath } from "@stele/core/services/config";
-import { Logger as LoggerFromSubpath } from "@stele/core/services/logger";
-import { metrics as metricsFromSubpath } from "@stele/core/services/metrics";
-import { withDeadline as withDeadlineFromSubpath } from "@stele/core/services/deadline";
-import { Readiness } from "@stele/core/services/readiness";
-import { ContainerTimeoutError as TimeoutFromSubpath, type ContainerOptions as OptionsFromSubpath, Container as ContainerFromSubpath } from "@stele/core/DI";
-import { createTestApplication as createTestApplicationFromSubpath, withTestApplication as withTestApplicationFromSubpath } from "@stele/core/testing";
-
-const budgets: ContainerOptions & OptionsFromSubpath = { acquisitionTimeoutMs: 5, disposeTimeoutMs: 5 };
-if (ContainerTimeoutError !== TimeoutFromSubpath) throw new Error("DI timeout exports differ");
-const boundedContainer = new Container(budgets);
-let release!: () => void;
-const gate = new Promise<void>((done) => { release = done; });
-let cleanups = 0;
-boundedContainer.register("slow", async () => { await gate; return {}; }, { dispose: () => { cleanups += 1; } });
+const exported = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Middleware","Module","Next","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","Validator"];
+if (Object.keys(stele).sort().join() !== exported.sort().join() ||
+    !Object.values(stele).every(value => Function.prototype.toString.call(value).startsWith("class "))) {
+  throw new Error("The runtime surface must contain only the reviewed classes");
+}
+class UserService extends Service {
+  get(id: string) { return { id }; }
+}
+class Users extends Controller {
+  static readonly inject = [UserService] as const;
+  constructor(private readonly service: UserService) { super(); }
+  show(ctx: HttpContext<"/:id/:tab?/*rest">) {
+    const rest: string = ctx.params.rest;
+    const tab: string | undefined = ctx.params.tab;
+    // @ts-expect-error Optional segments require narrowing.
+    const required: string = ctx.params.tab;
+    // @ts-expect-error Unknown parameter
+    ctx.params.missing;
+    return this.service.get(ctx.params.id);
+  }
+}
+class Routes extends RouteGroup {
+  override readonly prefix = "/users";
+  register(router: Router) {
+    router.get("/:id/:tab?/*rest", Users, "show");
+    if (false) {
+      // @ts-expect-error No callback handler
+      router.get("/", () => new Response());
+      // @ts-expect-error Action name must exist
+      router.get("/:id", Users, "missing");
+      // @ts-expect-error Wrong parameter names for action
+      router.get("/:wrong", Users, "show");
+      // @ts-expect-error A controller must extend Controller
+      router.get("/", class Plain { show(){return "invalid";} }, "show");
+      // @ts-expect-error An instance is not a class
+      router.get("/", new Users(new UserService()), "show");
+      // @ts-expect-error Missing mandatory parameter
+      const missing: RouteParams<"/users/:id"> = {};
+      // @ts-expect-error No object modules
+      const mod: Component<Module> = {};
+      // @ts-expect-error No plain service classes
+      const svc: Component<Service> = class PlainService {};
+      // @ts-expect-error No functional middleware
+      const fn: Component<Middleware> = async () => new Response();
+      // @ts-expect-error No structural guard
+      const guard: Component<Guard> = class {allows(){return true;}};
+      // @ts-expect-error No functional override
+      new stele.ServiceOverride(UserService, () => new UserService());
+      // @ts-expect-error No structural controller
+      const plain: Component<Controller> = class { show() {return 1;} };
+      // @ts-expect-error No functional route groups
+      const group: Component<RouteGroup> = () => ({});
+      // @ts-expect-error No functional validation
+      router.get("/:id/:tab?/*rest", Users, "show", {validator: () => true});
+      // @ts-expect-error No callback-based log collector
+      new stele.InMemoryLoggerAdapter("info", () => {});
+      // @ts-expect-error Quota stores must be service classes
+      const quota: Component<stele.QuotaStore> = class {consume() { return 0; }};
+      // @ts-expect-error No functional probes
+      const probe: Component<stele.Probe> = () => true;
+      // @ts-expect-error The raw kernel is no longer public
+      stele.Kernel;
+      // @ts-expect-error Retired subpath
+      awaitImport(import("@stele/core/testing"));
+    }
+  }
+}
+function awaitImport(value: Promise<unknown>) { return value; }
+class UsersModule extends Module {override readonly groups = [Routes];}
+class App extends Application {override readonly modules = [UsersModule];}
+class Fake extends UserService {}
+const app = new App({overrides: [new stele.ServiceOverride(UserService, Fake)]});
+const catalog = await app.inspect();
+if (catalog.routes[0]?.controller !== "Users") throw new Error("Missing controller metadata");
+await app.start();
 try {
-  await boundedContainer.resolve("slow");
-  throw new Error("Acquisition budget was not applied");
-} catch (error) {
-  if (!(error instanceof ContainerTimeoutError) || error.operation !== "acquisition") throw error;
+  const response = await app.fetch(new Request("http://test/users/one"));
+  if ((await response.json() as {id: string}).id !== "one") throw new Error("Typed action failed");
+} finally {await app.stop();}
+for (const name of ["Kernel","Server","defineRoute","withValidation","createKernelApp","createTestApplication","Container"]) {
+  if (name in stele) throw new Error("Unexpected public API " + name);
 }
-try {
-  await boundedContainer.dispose();
-  throw new Error("Disposal budget was not applied");
-} catch (error) {
-  if (!(error instanceof ContainerTimeoutError) || error.operation !== "disposal") throw error;
+for (const subpath of ["kernel", "server", "testing", "router", "http", "DI/application-container"]) {
+  const exposed = await import("@stele/core/" + subpath).then(() => true, () => false);
+  if (exposed) throw new Error("Unexpected public subpath " + subpath);
 }
-if (!boundedContainer.pendingDisposal) throw new Error("Raw disposal was not retained");
-release();
-await boundedContainer.pendingDisposal;
-await boundedContainer.dispose();
-if (cleanups !== 1 || boundedContainer.pendingDisposal !== undefined) throw new Error("Retained disposal was not finalized exactly once");
-
-const routeFile = new URL("./routes.yml", import.meta.url).pathname;
-if (Kernel !== Server || Kernel !== KernelFromSubpath || Kernel !== ServerFromSubpath) {
-  throw new Error("Kernel and Server compatibility exports differ");
-}
-if (createKernelApp !== createServerApp || createKernelApp !== createKernelAppFromSubpath || createKernelApp !== createServerAppFromSubpath) {
-  throw new Error("Application factory compatibility exports differ");
-}
-const app = await createKernelApp([routeFile]);
-const response = await app.fetch(new Request("http://localhost/archive"));
-if (response.status !== 200) throw new Error(\`Unexpected status: \${response.status}\`);
-const payload = await response.json() as { source?: string };
-if (payload.source !== "archive") throw new Error("Archive route returned an unexpected payload");
-
-const handlers = await new HealthModule({ readinessProbes: [() => true] }).getRouteHandlers();
-const ready = handlers["health.ready"];
-if (!ready) throw new Error("HealthModule did not register health.ready");
-const healthResponse = await ready(new Request("http://localhost/health/ready"), {
-  method: "GET",
-  pathname: "/health/ready",
-  params: {},
-  query: new URLSearchParams(),
-});
-if (healthResponse.status !== 200) throw new Error("Injected readiness probe failed");
-
-if (createTestApplication !== createTestApplicationFromSubpath || withTestApplication !== withTestApplicationFromSubpath) {
-  throw new Error("Testing exports differ");
-}
-let disposed = 0;
-const testApp = await createTestApplicationFromSubpath({
-  routesFilePaths: [routeFile],
-  configureContainer: async (container) => {
-    container.register("owned", () => ({}), { dispose: () => { disposed += 1; } });
-    await container.resolve("owned");
-  },
-});
-try {
-  const response = await testApp.fetch(new Request("http://localhost/archive"));
-  if (response.status !== 200) throw new Error("Packaged testing harness failed");
-} finally {
-  await Promise.all([testApp.close(), testApp.close()]);
-}
-if (disposed !== 1) throw new Error("Packaged testing harness did not dispose its singleton exactly once");
-
-void [
-  ConfigService,
-  Container,
-  Logger,
-  Readiness,
-  metrics,
-  withDeadline,
-  createServerAppFromSubpath,
-  IRouter,
-  ConfigServiceFromSubpath,
-  LoggerFromSubpath,
-  metricsFromSubpath,
-  withDeadlineFromSubpath,
-  ContainerFromSubpath,
-];
-void (undefined as unknown as ApplicationModule);
-void (undefined as unknown as LifecycleResource);
-console.log("package smoke passed");
-`;
-
-const routesDocument = `
-routes:
-  - method: GET
-    path: /archive
-    response:
-      json:
-        source: archive
+console.log("class-only package smoke passed");
 `;
 
 const tempRoot = await mkdtemp(join(tmpdir(), "stele-package-"));
@@ -277,14 +281,7 @@ try {
 
   run(
     "bun",
-    [
-      "pm",
-      "pack",
-      "--destination",
-      tempRoot,
-      "--ignore-scripts",
-      "--quiet",
-    ],
+    ["pm", "pack", "--destination", tempRoot, "--ignore-scripts", "--quiet"],
     packageRoot,
   );
   const generatedArchive = (await readdir(tempRoot)).find((file) =>
@@ -303,7 +300,33 @@ try {
   );
   verifyArchive(archiveFiles, manifest);
 
+  // Read the README shipped in the archive, not an independently maintained example.
+  const archivedReadme = run(
+    "tar",
+    ["-xOf", archivePath, "package/README.md"],
+    packageRoot,
+    true,
+  );
+  const docConsumers = createDocSnippetConsumers(archivedReadme);
+  docConsumers["load.ts"] = await readFile(
+    join(import.meta.dir, "load-consumer.ts.txt"),
+    "utf8",
+  );
+  // Additional examples are checked by TypeScript only. Only reviewed fixtures run.
+  docConsumers["doc-start.ts"] = readLiteralSnippet(
+    archivedReadme,
+    "Première application",
+  );
+  docConsumers["doc-guards.ts"] = readLiteralSnippet(
+    archivedReadme,
+    "Middlewares et gardes",
+  );
   await Promise.all([
+    ...Object.entries(docConsumers).map(([name, source]) =>
+      writeFile(join(consumerRoot, name), source),
+    ),
+    writeFile(join(consumerRoot, "http.ts"), httpSource),
+    writeFile(join(consumerRoot, "validation.ts"), validationSource),
     writeFile(
       join(consumerRoot, "package.json"),
       `${JSON.stringify(consumerPackage, null, 2)}\n`,
@@ -314,8 +337,7 @@ try {
     ),
     writeFile(join(consumerRoot, "smoke.ts"), consumerSource),
     writeFile(join(consumerRoot, "readiness.ts"), readinessSource),
-        writeFile(join(consumerRoot, "logs.ts"), logSource),
-    writeFile(join(consumerRoot, "routes.yml"), routesDocument),
+    writeFile(join(consumerRoot, "logs.ts"), logSource),
   ]);
 
   run("bun", ["install"], consumerRoot);
@@ -324,25 +346,82 @@ try {
   run("bun", ["run", "smoke.ts"], consumerRoot);
   run("bun", ["run", "readiness.ts"], consumerRoot);
   run("bun", ["run", "logs.ts"], consumerRoot);
+  run("bun", ["run", "http.ts"], consumerRoot);
+  run("bun", ["run", "validation.ts"], consumerRoot);
+  run("bun", ["run", "doc-http-runtime.ts"], consumerRoot);
+  run("bun", ["run", "doc-testing.ts"], consumerRoot);
+  const stage = process.env.STELE_CANDIDATE_DIR;
+  if (stage) {
+    const load = run("bun", ["run", "load.ts"], consumerRoot, true);
+    const parsed = JSON.parse(load);
+    console.log("Packed workload passed", parsed.series);
+    await writeFile(
+      join(stage, "load.json"),
+      JSON.stringify(parsed, null, 2) + "\n",
+      { flag: "wx" },
+    );
+    await writeFile(
+      join(stage, generatedArchive),
+      await readFile(archivePath),
+      { flag: "wx" },
+    );
+  }
   if (evidencePath) {
-    const logQualification: unknown = JSON.parse(await readFile(join(consumerRoot, "log-results.json"), "utf8"));
-    const qualification: unknown = JSON.parse(await readFile(join(consumerRoot, "readiness-results.json"), "utf8"));
-    await writeFile(evidencePath, `${JSON.stringify({
-      schemaVersion: 1,
-      passed: true,
-      timestamp: new Date().toISOString(),
-      runtime: { bun: Bun.version, platform: process.platform, arch: process.arch },
-      hashes: {
-        archiveSha256: sha256(await readFile(archivePath)),
-        readinessConsumerSha256: sha256(readinessSource),
-                logConsumerSha256: sha256(logSource),
-        smokeConsumerSha256: sha256(consumerSource),
-        consumerLockSha256: sha256(await readFile(join(consumerRoot, "bun.lock"))),
-      },
-      validation: ["archive contents", "isolated archive install", "frozen lockfile install", "consumer tsc --noEmit", "compatibility smoke", "real Bun HTTP readiness", "real Bun HTTP packed logs"],
-      qualification,
-      logQualification,
-    }, null, 2)}\n`, { flag: "wx" });
+    const logQualification: unknown = JSON.parse(
+      await readFile(join(consumerRoot, "log-results.json"), "utf8"),
+    );
+    const qualification: unknown = JSON.parse(
+      await readFile(join(consumerRoot, "readiness-results.json"), "utf8"),
+    );
+    await writeFile(
+      evidencePath,
+      `${JSON.stringify(
+        {
+          schemaVersion: 1,
+          passed: true,
+          timestamp: new Date().toISOString(),
+          runtime: {
+            bun: Bun.version,
+            platform: process.platform,
+            arch: process.arch,
+          },
+          hashes: {
+            archiveSha256: sha256(await readFile(archivePath)),
+            readinessConsumerSha256: sha256(readinessSource),
+            logConsumerSha256: sha256(logSource),
+            smokeConsumerSha256: sha256(consumerSource),
+            httpConsumerSha256: sha256(httpSource),
+            validationConsumerSha256: sha256(validationSource),
+            httpReadmeSnippetSha256: sha256(
+              docConsumers["doc-http-compile.ts"]!,
+            ),
+            testingReadmeConsumerSha256: sha256(
+              docConsumers["doc-testing.ts"]!,
+            ),
+            consumerLockSha256: sha256(
+              await readFile(join(consumerRoot, "bun.lock")),
+            ),
+          },
+          validation: [
+            "archive contents",
+            "isolated archive install",
+            "frozen lockfile install",
+            "consumer tsc --noEmit",
+            "class-only application, typed actions and negative contracts",
+            "real Bun HTTP readiness",
+            "real Bun HTTP packed logs",
+            "packed HTTP-01 middleware boundary",
+            "packed VAL01 route validation",
+            "literal HTTP-01 and TEST-02 README compile and runtime",
+          ],
+          qualification,
+          logQualification,
+        },
+        null,
+        2,
+      )}\n`,
+      { flag: "wx" },
+    );
     console.log(`Package qualification evidence: ${evidencePath}`);
   }
 } finally {

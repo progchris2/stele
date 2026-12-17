@@ -1,0 +1,44 @@
+{
+  "macOS": {
+    "tests": 569,
+    "files": 59,
+    "readinessAssertions": 54,
+    "loggingAssertions": 442,
+    "cliTrafficExitCodes": [
+      0,
+      1,
+      137
+    ],
+    "archiveChecks": [
+      "No vulnerabilities found (checked 201 packages) [217.00ms]",
+      "class-only package smoke passed",
+      "HTTP-01 packed consumer passed",
+      "VAL01 packed consumer passed",
+      "installed CLI binary: base and module smoke passed",
+      "packed startup SIGTERM and SIGINT passed",
+      "Packed deployment example: withdrawal, drain and cleanup passed",
+      "No vulnerabilities found (checked 31 packages) [205.00ms]"
+    ]
+  },
+  "Linux": {
+    "tests": 569,
+    "files": 59,
+    "readinessAssertions": 54,
+    "loggingAssertions": 442,
+    "cliTrafficExitCodes": [
+      0,
+      1,
+      137
+    ],
+    "archiveChecks": [
+      "No vulnerabilities found (checked 201 packages) [223.00ms]",
+      "class-only package smoke passed",
+      "HTTP-01 packed consumer passed",
+      "VAL01 packed consumer passed",
+      "installed CLI binary: base and module smoke passed",
+      "packed startup SIGTERM and SIGINT passed",
+      "Packed deployment example: withdrawal, drain and cleanup passed",
+      "No vulnerabilities found (checked 31 packages) [195.00ms]"
+    ]
+  }
+}

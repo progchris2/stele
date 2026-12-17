@@ -1,0 +1,449 @@
+{
+  "wall": "2026-10-08T09:13:45.591Z",
+  "owner": "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd",
+  "environment": {
+    "hostBun": "1.4.2",
+    "hostPlatform": "darwin",
+    "hostArch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "cpuCount": 15,
+    "docker": "Client:\n Version:           29.4.0\n API version:       1.54\n Go version:        go1.26.4\n Git commit:        9d7ad9f\n Built:             Fri Aug  7 04:38:56 2026\n OS/Arch:           darwin/arm64\n Context:           orbstack\n\nServer: Docker Engine - Community\n Engine:\n  Version:          29.4.0\n  API version:      1.54 (minimum version 1.40)\n  Go version:       go1.26.1\n  Git commit:       daa0cb7f\n  Built:            Tue Apr  7 08:35:43 2026\n  OS/Arch:          linux/arm64\n  Experimental:     true\n containerd:\n  Version:          v2.2.2\n  GitCommit:        301b2dac98f15c27117da5c8af12118a041a31d9\n runc:\n  Version:          1.5.1\n  GitCommit:        bb14dabeb7185bb72c8c86735d090dcb20f36587\n docker-init:\n  Version:          0.19.0\n  GitCommit:        de40ad0",
+    "base": {
+      "Id": "sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895",
+      "RepoTags": [
+        "oven/bun@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895"
+      ],
+      "RepoDigests": [
+        "oven/bun@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895"
+      ],
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-09-05T06:01:13.615694305Z",
+      "Config": {
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin",
+          "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0",
+          "BUN_INSTALL_BIN=/usr/local/bin"
+        ],
+        "Entrypoint": [
+          "/usr/local/bin/docker-entrypoint.sh"
+        ],
+        "Cmd": [
+          "/usr/local/bin/bun"
+        ],
+        "WorkingDir": "/home/bun/app",
+        "Labels": {
+          "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+          "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+          "org.opencontainers.image.licenses": "NOASSERTION",
+          "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+          "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.title": "bun",
+          "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.version": "1.4.2"
+        },
+        "ArgsEscaped": true
+      },
+      "Architecture": "arm64",
+      "Os": "linux",
+      "Size": 94032534,
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:c2caaa72c4a963c1553b18956384946fa6ee330b44b6e2b53da36f8817151642",
+          "sha256:3804768a2738bab6687407f60d36534296e301bf6c5389739b662a90debc4cb6",
+          "sha256:7e233db2dc4e2d7f95af90fc1aad4d7f62918981e4c1e6c66db562229e22b6fd",
+          "sha256:7bbb17cf261c4f4e7b3c16d410f115575922195b691fbb329078b52db2031c8f",
+          "sha256:bccee48e49250da4b7c729912bb94b96e334e6438629be0b9a7edb39805979f9",
+          "sha256:b01391909e2ad3a0c2c1e8e51f81875625b0b9c8a9c7141ed92f2432ab666017",
+          "sha256:734066262fcc07a49e9a4db864f78ce86c5325f2910716595e218266da785a1a"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-10-06T08:52:08.625837196Z"
+      },
+      "Descriptor": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "digest": "sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895",
+        "size": 1609
+      },
+      "Identity": {
+        "Pull": [
+          {
+            "Repository": "docker.io/oven/bun"
+          }
+        ]
+      }
+    },
+    "head": "eea72e749ebe10c1d87797d2e1dbf1b6e6f824a4"
+  },
+  "artifacts": {
+    "archive": {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/stele-core-0.1.0.tgz",
+      "sha256": "71fbf25625eee082aa7ce90e207cc124278b69d363cfcb3933f8f120f3a623d2"
+    },
+    "lock": {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/bun.lock",
+      "sha256": "207966c5e46ed640568e8dbe5805755f3a8e39db02c6337d6e3a1df566483d48"
+    },
+    "bundle": {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/main.js",
+      "sha256": "ce6235bf6cf2439ac774e916024ab65356e038176d1adeff55feccc406ba68b5"
+    },
+    "dependencies": [
+      {
+        "name": "fast-safe-stringify",
+        "version": "2.1.1"
+      },
+      {
+        "name": "@types/bun",
+        "version": "1.4.2"
+      },
+      {
+        "name": "@types/node",
+        "version": "26.6.4"
+      },
+      {
+        "name": "pino-std-serializers",
+        "version": "7.1.0"
+      },
+      {
+        "name": "pino",
+        "version": "10.4.0"
+      },
+      {
+        "name": "ms",
+        "version": "2.1.3"
+      },
+      {
+        "name": "strip-json-comments",
+        "version": "5.0.3"
+      },
+      {
+        "name": "help-me",
+        "version": "5.0.0"
+      },
+      {
+        "name": "real-require",
+        "version": "1.0.0"
+      },
+      {
+        "name": "once",
+        "version": "1.4.0"
+      },
+      {
+        "name": "sonic-boom",
+        "version": "4.2.1"
+      },
+      {
+        "name": "@ioredis/commands",
+        "version": "2.0.0"
+      },
+      {
+        "name": "typescript",
+        "version": "5.9.3"
+      },
+      {
+        "name": "bun-types",
+        "version": "1.4.2"
+      },
+      {
+        "name": "ioredis",
+        "version": "6.0.0"
+      },
+      {
+        "name": "pino-pretty",
+        "version": "13.2.0"
+      },
+      {
+        "name": "undici-types",
+        "version": "8.9.0"
+      },
+      {
+        "name": "end-of-stream",
+        "version": "1.4.5"
+      },
+      {
+        "name": "minimist",
+        "version": "1.2.8"
+      },
+      {
+        "name": "on-exit-leak-free",
+        "version": "2.1.2"
+      },
+      {
+        "name": "split2",
+        "version": "4.2.0"
+      },
+      {
+        "name": "@stele/core",
+        "version": "0.1.0"
+      },
+      {
+        "name": "quick-format-unescaped",
+        "version": "4.0.4"
+      },
+      {
+        "name": "redis-errors",
+        "version": "1.2.0"
+      },
+      {
+        "name": "safe-stable-stringify",
+        "version": "2.5.0"
+      },
+      {
+        "name": "atomic-sleep",
+        "version": "1.0.0"
+      },
+      {
+        "name": "process-warning",
+        "version": "5.1.0"
+      },
+      {
+        "name": "denque",
+        "version": "2.1.0"
+      },
+      {
+        "name": "joycon",
+        "version": "3.1.1"
+      },
+      {
+        "name": "pump",
+        "version": "3.0.4"
+      },
+      {
+        "name": "yaml",
+        "version": "2.9.1"
+      },
+      {
+        "name": "standard-as-callback",
+        "version": "2.1.0"
+      },
+      {
+        "name": "thread-stream",
+        "version": "4.2.0"
+      },
+      {
+        "name": "dateformat",
+        "version": "4.6.3"
+      },
+      {
+        "name": "wrappy",
+        "version": "1.0.2"
+      },
+      {
+        "name": "fast-copy",
+        "version": "4.1.2"
+      },
+      {
+        "name": "pino-abstract-transport",
+        "version": "3.0.0"
+      },
+      {
+        "name": "cluster-key-slot",
+        "version": "1.1.1"
+      },
+      {
+        "name": "colorette",
+        "version": "2.0.20"
+      },
+      {
+        "name": "@pinojs/redact",
+        "version": "0.4.0"
+      },
+      {
+        "name": "secure-json-parse",
+        "version": "4.1.0"
+      },
+      {
+        "name": "debug",
+        "version": "4.4.3"
+      }
+    ],
+    "source": [
+      {
+        "file": "main.ts",
+        "sha256": "d3c3a8f7413cf1b81f0dece6477f3d22f251208590d692e277bc11dfc7d43195"
+      },
+      {
+        "file": "routes.yml",
+        "sha256": "41de873fe74b1a4b0785dfeb189ed11b5eafe6df676baa63462f87e74bba0305"
+      },
+      {
+        "file": "Dockerfile",
+        "sha256": "c7d5dfac4dc7a9716562df5b2e820c73209bd1a23069ba5c84da32a02a0837ca"
+      }
+    ]
+  },
+  "images": [
+    {
+      "Id": "sha256:c862a515dfc0f4397730a4829e88e00dd0d36da657733c7f437231413b50ca2e",
+      "RepoTags": [
+        "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd:a"
+      ],
+      "RepoDigests": [
+        "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd@sha256:c862a515dfc0f4397730a4829e88e00dd0d36da657733c7f437231413b50ca2e"
+      ],
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-10-08T11:13:43.983563675+02:00",
+      "Config": {
+        "User": "1000:1000",
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin",
+          "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0",
+          "BUN_INSTALL_BIN=/usr/local/bin",
+          "RELEASE=A",
+          "HOST=0.0.0.0",
+          "PORT=8080",
+          "NODE_ENV=production"
+        ],
+        "Entrypoint": [
+          "/usr/local/bin/bun",
+          "/app/main.js"
+        ],
+        "WorkingDir": "/app",
+        "Labels": {
+          "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+          "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+          "org.opencontainers.image.licenses": "NOASSERTION",
+          "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+          "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.title": "bun",
+          "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.version": "1.4.2",
+          "stele.ops01.owner": "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd"
+        },
+        "ArgsEscaped": true
+      },
+      "Architecture": "arm64",
+      "Os": "linux",
+      "Size": 94144845,
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:c2caaa72c4a963c1553b18956384946fa6ee330b44b6e2b53da36f8817151642",
+          "sha256:3804768a2738bab6687407f60d36534296e301bf6c5389739b662a90debc4cb6",
+          "sha256:7e233db2dc4e2d7f95af90fc1aad4d7f62918981e4c1e6c66db562229e22b6fd",
+          "sha256:7bbb17cf261c4f4e7b3c16d410f115575922195b691fbb329078b52db2031c8f",
+          "sha256:bccee48e49250da4b7c729912bb94b96e334e6438629be0b9a7edb39805979f9",
+          "sha256:b01391909e2ad3a0c2c1e8e51f81875625b0b9c8a9c7141ed92f2432ab666017",
+          "sha256:734066262fcc07a49e9a4db864f78ce86c5325f2910716595e218266da785a1a",
+          "sha256:51d57b90352e77338daf42b5c0c4890f77479c1fa87dd1bdf14b8ae94d3275d5",
+          "sha256:f8330e5b98c0173c6d86aa65df5092c790c3c00c0fcb4abbd227a1bd686eeafc"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-10-08T09:13:44.305682401Z"
+      },
+      "Descriptor": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "digest": "sha256:c862a515dfc0f4397730a4829e88e00dd0d36da657733c7f437231413b50ca2e",
+        "size": 856
+      },
+      "Identity": {
+        "Build": [
+          {
+            "Ref": "dvplu0zuvv8whrf4z0yuxfome",
+            "CreatedAt": "2026-10-08T11:13:44.364208776+02:00"
+          }
+        ]
+      }
+    },
+    {
+      "Id": "sha256:a539d447cd22f3d44af6cc78e1b524118f3ea9b905250d52173dc914efddbf0f",
+      "RepoTags": [
+        "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd:b"
+      ],
+      "RepoDigests": [
+        "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd@sha256:a539d447cd22f3d44af6cc78e1b524118f3ea9b905250d52173dc914efddbf0f"
+      ],
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-10-08T11:13:43.983563675+02:00",
+      "Config": {
+        "User": "1000:1000",
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin",
+          "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0",
+          "BUN_INSTALL_BIN=/usr/local/bin",
+          "RELEASE=B",
+          "HOST=0.0.0.0",
+          "PORT=8080",
+          "NODE_ENV=production"
+        ],
+        "Entrypoint": [
+          "/usr/local/bin/bun",
+          "/app/main.js"
+        ],
+        "WorkingDir": "/app",
+        "Labels": {
+          "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+          "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+          "org.opencontainers.image.licenses": "NOASSERTION",
+          "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+          "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.title": "bun",
+          "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.version": "1.4.2",
+          "stele.ops01.owner": "ops01-569b5de3-464f-46d3-bc58-ea064c8dcbbd"
+        },
+        "ArgsEscaped": true
+      },
+      "Architecture": "arm64",
+      "Os": "linux",
+      "Size": 94144845,
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:c2caaa72c4a963c1553b18956384946fa6ee330b44b6e2b53da36f8817151642",
+          "sha256:3804768a2738bab6687407f60d36534296e301bf6c5389739b662a90debc4cb6",
+          "sha256:7e233db2dc4e2d7f95af90fc1aad4d7f62918981e4c1e6c66db562229e22b6fd",
+          "sha256:7bbb17cf261c4f4e7b3c16d410f115575922195b691fbb329078b52db2031c8f",
+          "sha256:bccee48e49250da4b7c729912bb94b96e334e6438629be0b9a7edb39805979f9",
+          "sha256:b01391909e2ad3a0c2c1e8e51f81875625b0b9c8a9c7141ed92f2432ab666017",
+          "sha256:734066262fcc07a49e9a4db864f78ce86c5325f2910716595e218266da785a1a",
+          "sha256:51d57b90352e77338daf42b5c0c4890f77479c1fa87dd1bdf14b8ae94d3275d5",
+          "sha256:f8330e5b98c0173c6d86aa65df5092c790c3c00c0fcb4abbd227a1bd686eeafc"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-10-08T09:13:45.139537007Z"
+      },
+      "Descriptor": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "digest": "sha256:a539d447cd22f3d44af6cc78e1b524118f3ea9b905250d52173dc914efddbf0f",
+        "size": 856
+      },
+      "Identity": {
+        "Build": [
+          {
+            "Ref": "uls66wu0yudxneuapfuge5yau",
+            "CreatedAt": "2026-10-08T11:13:45.148737443+02:00"
+          }
+        ]
+      }
+    }
+  ],
+  "protocol": {
+    "requestMs": 1000,
+    "readinessMs": 10000,
+    "consecutiveReady": 3,
+    "drainMs": 5000,
+    "shutdownMs": 8000,
+    "dockerGraceSeconds": 10,
+    "cleanupMs": 25000,
+    "offeredPerSecond": 20,
+    "cap": 8,
+    "windowsMs": 1000,
+    "sampleResolutionMs": 50,
+    "stableTarget": "zero errors/drops/wrong snapshot identity",
+    "transition": "old release valid only for endpoint snapshot at admission",
+    "scenario": [
+      "A healthy traffic",
+      "B bad refuses promotion preserves exact A",
+      "B same immutable image good qualifies",
+      "hold A before switch B; SIGTERM readiness503 release held resource alive natural exit0",
+      "recreate A same image gate smoke rollback; hold B switch A drain",
+      "restored observation cleanup"
+    ],
+    "limits": "local stateless only; no secrets database data rollback or DI lifecycle claims"
+  }
+}

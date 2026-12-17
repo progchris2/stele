@@ -3,9 +3,7 @@ import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { Writable } from "node:stream";
-import { ConfigService, HttpException, Kernel, Logger } from "@stele/core";
-import { createLogger, PinoLoggerAdapter } from "@stele/core/services/logger";
-
+import { Application, Controller, RouteGroup, type Router, type HttpContext, HttpException, PinoLoggerAdapter, ConfigService } from "@stele/core";
 const budgets = { requestMs: 3000, shutdownMs: 2000, runnerMs: 120000 };
 type EvidenceValue = { kind: "undefined" } | { kind: "value"; value: unknown };
 const evidenceValue = (value: unknown): EvidenceValue => value === undefined
@@ -27,18 +25,13 @@ const markers = {
 const uuid = "123e4567-e89b-42d3-a456-426614174001";
 const publicIds = [uuid, "plain-upstream-id", `Bearer ${markers.authorization}`, markers.email];
 const hash = (id: string) => createHash("sha256").update(id, "utf8").digest("hex");
-const routes = new URL("./log-routes.yml", import.meta.url).pathname;
-await writeFile(routes, "routes:\n" + ["/success", "/typed", "/unhandled", "/reset/:token", "/phone/:number"].map((path, index) => `  - method: POST\n    path: ${path}\n    handlerKey: log.${index}\n`).join(""));
 const modes = ["production", "development-json", "development-pretty"] as const;
 const observations: Array<{ mode: string; format: string; emittedRecords: number | null; recordCounting: "parsed-json" | "not-measured"; requests: number }> = [];
 const inheritedMessageNames = ["constructor", "toString", "hasOwnProperty", "__proto__"] as const;
 for (const mode of modes) {
   const chunks: string[] = [];
   const destination = new Writable({ write(chunk, _encoding, callback) { chunks.push(chunk.toString()); callback(); } });
-  const config = new ConfigService({ NODE_ENV: mode === "production" ? "production" : "development", NO_COLOR: "1" });
-  const logger = mode === "development-json"
-    ? new Logger(new PinoLoggerAdapter({ safe: false, pretty: false, destination }))
-    : createLogger(config, { destination });
+  const logger = new PinoLoggerAdapter({safe:mode==="production", pretty:mode==="development-pretty", colorize:false, destination});
   const cause = new Error(markers.cause);
   const error = Object.assign(new Error(markers.message, { cause }), { code: markers.code });
   error.stack = markers.stack;
@@ -52,19 +45,26 @@ for (const mode of modes) {
       socket.close((error) => error ? reject(error) : resolve(address.port));
     });
   });
-  const kernel = new Kernel({ routesFilePaths: [routes], logger,
-    configService: new ConfigService({ HOST: "127.0.0.1", PORT: String(port), METRICS_PORT: "0" }),
-    shutdownTimeoutMs: budgets.shutdownMs,
-    routeHandlers: {
-      "log.0": async (request) => { await request.json(); return new Response(markers.email, { headers: { "set-cookie": markers.setCookie } }); },
-      "log.1": async (request) => { await request.json(); throw typed; },
-      "log.2": async (request) => { await request.json(); throw error; },
-      "log.3": async () => { throw error; }, "log.4": async () => { throw error; },
-    },
-  });
+  class LogController extends Controller {
+    async success(ctx:HttpContext) {await ctx.request.json();return new Response(markers.email, { headers: { "set-cookie": markers.setCookie } });}
+    async typed(ctx:HttpContext) {await ctx.request.json();throw typed;}
+    async unhandled(ctx:HttpContext) {await ctx.request.json();throw error;}
+    failure() {throw error;}
+  }
+  class LogRoutes extends RouteGroup {
+    register(router:Router) {
+      router.post("/success",LogController,"success");
+      router.post("/typed",LogController,"typed");
+      router.post("/unhandled",LogController,"unhandled");
+      router.post("/reset/:token",LogController,"failure");
+      router.post("/phone/:number",LogController,"failure");
+    }
+  }
+  class App extends Application {override readonly groups=[LogRoutes];}
+  const kernel = new App({ logger,config:new ConfigService({HOST:"127.0.0.1",PORT:String(port)}),shutdownTimeoutMs:budgets.shutdownMs });
   let requests = 0;
   try {
-    await kernel.start();
+    await kernel.listen();
     for (const id of publicIds) {
       for (const [path, status] of [["/success", 200], ["/typed", 401], ["/unhandled", 500]] as const) {
         const response = await fetch(`http://127.0.0.1:${port}${path}?token=${markers.query}`, {
@@ -132,12 +132,12 @@ for (const mode of modes) {
     observations.push({ mode, format: "pino JSON sink", emittedRecords: entries.length, recordCounting: "parsed-json", requests });
   } else {
     for (const text of ["HTTP request", "HTTP request rejected", "Unhandled HTTP request error", "http_exception", "unhandled", "401", "500", "POST"]) check(`${mode} fixed HTTP output ${text}`, httpOutput.includes(text), true);
-    observations.push({ mode, format: "factory pino-pretty sink", emittedRecords: null, recordCounting: "not-measured", requests });
+    observations.push({ mode, format: "pino-pretty sink", emittedRecords: null, recordCounting: "not-measured", requests });
   }
   // Separate application-log fixtures from HTTP events: arbitrary development strings are deliberately outside the guarantee.
   const applicationChunks: string[] = [];
   const sink = new Writable({ write(chunk, _encoding, callback) { applicationChunks.push(chunk.toString()); callback(); } });
-  const applicationLogger = mode === "production" ? createLogger(config, { destination: sink }) : new Logger(new PinoLoggerAdapter({ destination: sink }));
+  const applicationLogger = new PinoLoggerAdapter({safe:mode==="production", destination:sink});
   try {
     const context = { authorization: markers.authorization, cookie: markers.cookie, "Set-Cookie": markers.setCookie, token: markers.query, password: markers.body, email: markers.email, body: { secret: markers.body }, headers: { authorization: markers.authorization }, req: { body: markers.body, headers: { cookie: markers.cookie } }, res: { headers: { "set-cookie": markers.setCookie } }, user: { email: markers.email }, custom: markers.custom, pathname: `/reset/${markers.reset}`, method: "CUSTOMSECRET", category: markers.code, status: Infinity };
     applicationLogger.info(mode === "production" ? markers.message : "known structured redaction fixture", context);
@@ -160,5 +160,5 @@ for (const mode of modes) {
     check(`${mode} arbitrary structured fields explicitly outside guarantee`, entries[0]?.custom, markers.custom);
   }
 }
-await writeFile("log-results.json", JSON.stringify({ passed: true, consumerType: "independent public installed archive Bun HTTP consumer", budgets, observations, assertions, limitations: ["Synthetic loopback fixtures, not load/fault-injection or production acceptance", "Development JSON uses public PinoLoggerAdapter with safe:false/pretty:false; factory development pretty output is qualified separately", "Arbitrary development application messages/errors/free fields are outside redaction guarantee", "Fallback handleBunError is not publicly exported; not exercised", "Response bodies and typed error details are intentionally public, not log sinks", "120s SIGKILL applies to each direct runner child, not process trees or hard real-time", "Temporary archive and consumer lock are hashed but not retained; no exact source provenance claim"] }, null, 2) + "\n");
+await writeFile("log-results.json", JSON.stringify({ passed: true, consumerType: "independent public installed archive Bun HTTP consumer", budgets, observations, assertions, limitations: ["Synthetic loopback fixtures, not load/fault-injection or production acceptance", "Development JSON uses public PinoLoggerAdapter with safe:false/pretty:false; development pretty output is qualified separately", "Arbitrary development application messages/errors/free fields are outside redaction guarantee", "Fallback handleBunError is not publicly exported; not exercised", "Response bodies and typed error details are intentionally public, not log sinks", "120s SIGKILL applies to each direct runner child, not process trees or hard real-time", "Temporary archive and consumer lock are hashed but not retained; no exact source provenance claim"] }, null, 2) + "\n");
 console.log(`packed log qualification passed: ${assertions.length} assertions`);

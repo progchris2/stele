@@ -1,176 +1,258 @@
-import { describe, expect, it, vi } from "vitest";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { Kernel } from "../../core/kernel";
-import { ConfigService } from "../../core/services/config.service";
-import { InMemoryLoggerAdapter, Logger } from "../../core/services/logger";
-import { CompositeApplicationModule } from "../../core/modules/composite-application-module";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  Application,
+  Controller,
+  Service,
+  RouteGroup,
+  type Router,
+  ConfigService,
+  InMemoryLoggerAdapter,
+} from "../../core/index";
+import { HttpTransport } from "../../core/transport";
 import { renderTemplate } from "../src/template";
 
+const config = new ConfigService({ HOST: "127.0.0.1" });
+const settings = { config, logger: new InMemoryLoggerAdapter() };
 function gate() {
-  let resolve!: () => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<void>((yes, no) => { resolve = yes; reject = no; });
-  return { promise, resolve, reject };
+  return Promise.withResolvers<void>();
 }
 
-// Execute the generated owner verbatim, with controllable server/module boundaries.
-function owner(template: "base" | "module", server: object, app?: object) {
-  const source = renderTemplate(`main-${template}.ts`, { projectName: "test", pkgManager: "bun" });
-  const shutdown = source.slice(source.indexOf("let stopping:"), source.indexOf("function handleSignal"));
-  const js = new Bun.Transpiler({ loader: "ts" }).transformSync(shutdown.replace("export function", "function"));
-  return new Function("server", "app", `${js}\nreturn shutdown;`)(server, app) as () => Promise<void>;
-}
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe("generated shutdown owner", () => {
-  it.each(["base", "module"] as const)("%s coalesces callers and retries rejection, retaining successful finalization", async (template) => {
-    const pending = gate();
-    const failure = new Error("stop failed");
-    const server = { stop: vi.fn().mockReturnValueOnce(pending.promise).mockResolvedValue(undefined), hasPendingWork: () => true };
-    const app = { stop: vi.fn().mockResolvedValue(undefined), hasPendingCleanup: () => false };
-    const shutdown = owner(template, server, app);
-    const first = shutdown();
-    expect(shutdown()).toBe(first);
-    const observed = first.catch((error: unknown) => error);
-    pending.reject(failure);
-    const error = await observed;
-    if (template === "base") expect(error).toBe(failure);
-    else expect((error as AggregateError).errors).toEqual([failure]);
-    expect(app.stop).not.toHaveBeenCalled();
-    await shutdown();
-    await shutdown();
-    expect(server.stop).toHaveBeenCalledTimes(2);
-    expect(app.stop).toHaveBeenCalledTimes(template === "module" ? 1 : 0);
-  });
+  it.each(["SIGTERM", "SIGINT"])(
+    "withdraws during acquisition on %s",
+    async (signal) => {
+      const entered = gate(),
+        release = gate(),
+        stop = vi.fn();
+      class Slow extends Service {
+        override start() {
+          entered.resolve();
+          return release.promise;
+        }
+        override async stop() {
+          stop();
+        }
+      }
+      const source = renderTemplate("app-base.ts", {
+        projectName: "test",
+        pkgManager: "bun",
+      });
+      const js = new Bun.Transpiler({ loader: "ts" }).transformSync(
+        source
+          .slice(source.indexOf("export class"))
+          .replace("export class", "class"),
+      );
+      const Generated = new Function(
+        "SteleApplication",
+        js + "\nreturn Application;",
+      )(Application) as new () => Application & {
+        shutdown(signal: string): void;
+      };
+      class App extends Generated {
+        override readonly services = [Slow];
+      }
+      const app = new App();
+      const start = vi.spyOn(HttpTransport.prototype, "start");
+      const listening = app.listen(0);
+      await entered.promise;
+      app.shutdown(signal);
+      release.resolve();
+      await listening;
+      await app.stop();
+      expect(start).not.toHaveBeenCalled();
+      expect(stop).toHaveBeenCalledTimes(1);
+    },
+  );
 
-  it.each([true, undefined])("retains modules while failed HTTP drain is pending/unknown (%s)", async (pending) => {
-    let busy = pending;
-    let alive = true;
-    const failure = new Error("HTTP drain timeout");
-    const server = { stop: vi.fn(async () => { if (busy !== false) throw failure; }), hasPendingWork: () => busy };
-    const app = { stop: vi.fn(async () => { alive = false; }), hasPendingCleanup: () => false };
-    const shutdown = owner("module", server, app);
-    await expect(shutdown()).rejects.toMatchObject({ errors: [failure] });
-    expect(alive).toBe(true);
-    await expect(shutdown()).rejects.toMatchObject({ errors: [failure] });
-    expect(app.stop).not.toHaveBeenCalled();
-    busy = false;
-    await shutdown();
-    await shutdown();
-    expect(alive).toBe(false);
-    expect(app.stop).toHaveBeenCalledTimes(1);
-  });
+  it.each(["base", "module"])(
+    "%s coalesces overlapping stops and retries only pending work",
+    async (template) => {
+      const pending = gate(),
+        stopped = vi.fn();
+      class S extends Service {
+        override async stop() {
+          stopped();
+        }
+      }
+      class App extends Application {
+        override readonly services = template === "base" ? [] : [S];
+      }
+      const app = new App(settings);
+      await app.start();
+      const stop = vi
+        .spyOn(HttpTransport.prototype, "stop")
+        .mockReturnValueOnce(pending.promise);
+      vi.spyOn(HttpTransport.prototype, "hasPendingWork").mockReturnValueOnce(true);
+      const first = app.stop();
+      expect(app.stop()).toBe(first);
+      const rejection = expect(first).rejects.toThrow("HTTP drain incomplete");
+      await Promise.resolve();
+      pending.reject(new Error("drain"));
+      await rejection;
+      expect(stopped).not.toHaveBeenCalled();
+      await app.stop();
+      await app.stop();
+      expect(stop).toHaveBeenCalledTimes(2);
+      expect(stopped).toHaveBeenCalledTimes(template === "base" ? 0 : 1);
+    },
+  );
+
+  it.each([true, undefined])(
+    "retains resources after a failed drain with pending work %s",
+    async (busy) => {
+      const released = vi.fn();
+      class S extends Service {
+        override async stop() {
+          released();
+        }
+      }
+      class App extends Application {
+        override readonly services = [S];
+      }
+      const app = new App(settings);
+      await app.start();
+      const stop = vi
+        .spyOn(HttpTransport.prototype, "stop")
+        .mockRejectedValue(new Error("unknown"));
+      const work = vi
+        .spyOn(HttpTransport.prototype, "hasPendingWork")
+        .mockReturnValue(busy as boolean);
+      await expect(app.stop()).rejects.toThrow("HTTP drain incomplete");
+      await expect(app.stop()).rejects.toThrow("HTTP drain incomplete");
+      expect(released).not.toHaveBeenCalled();
+      stop.mockRestore();
+      work.mockRestore();
+      await app.stop();
+      expect(released).toHaveBeenCalledOnce();
+    },
+  );
 
   it("keeps a module alive after a real handler drain timeout and finalizes once after raw settlement", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "scaffold-shutdown-"));
-    const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
-    const port = probe.port;
-    await probe.stop(true);
-    const entered = gate();
-    const release = gate();
-    const finished = gate();
-    let alive = true;
+    const entered = gate(),
+      release = gate(),
+      finished = gate();
+    const stopped = vi.fn();
     let aliveAtSettlement = false;
-    const resourceStop = vi.fn(async () => { alive = false; });
-    const app = new CompositeApplicationModule([{
-      name: "handler-owner",
-      getRouteHandlers: async () => ({ slow: async () => {
+    class S extends Service {
+      override async stop() {
+        stopped();
+      }
+    }
+    class Slow extends Controller {
+      async run() {
         entered.resolve();
         await release.promise;
-        aliveAtSettlement = alive;
+        aliveAtSettlement = stopped.mock.calls.length === 0;
         finished.resolve();
         return new Response(null);
-      } }),
-      getResources: () => [{ name: "handler-resource", start: async () => {}, stop: resourceStop }],
-    }]);
-    const routes = join(directory, "routes.yml");
-    await writeFile(routes, "routes:\n  - method: GET\n    path: /slow\n    handlerKey: slow\n");
-    const server = new Kernel({
-      routesFilePaths: [routes], routeHandlers: await app.getRouteHandlers(), shutdownTimeoutMs: 30,
-      configService: new ConfigService({ HOST: "127.0.0.1", PORT: String(port), METRICS_PORT: "0" }),
-      logger: new Logger(new InMemoryLoggerAdapter()),
-    });
-    const shutdown = owner("module", server, app);
-    let request: Promise<unknown> | undefined;
+      }
+    }
+    class Routes extends RouteGroup {
+      register(r: Router) {
+        r.get("/slow", Slow, "run");
+      }
+    }
+    class App extends Application {
+      override readonly services = [S];
+      override readonly groups = [Routes];
+    }
+    const app = new App({ ...settings, shutdownTimeoutMs: 30 });
+    await app.listen(0);
+    const request = fetch("http://127.0.0.1:" + app.port + "/slow").catch(
+      () => undefined,
+    );
     try {
-      await app.start();
-      await server.start();
-      request = fetch(`http://127.0.0.1:${port}/slow`).catch(() => undefined);
       await entered.promise;
-      await expect(shutdown()).rejects.toBeInstanceOf(AggregateError);
-      expect(server.hasPendingWork()).toBe(true);
-      expect(alive).toBe(true);
-      expect(resourceStop).not.toHaveBeenCalled();
-      await expect(shutdown()).rejects.toBeInstanceOf(AggregateError);
+      await expect(app.stop()).rejects.toBeInstanceOf(AggregateError);
+      expect(app.hasPendingWork()).toBe(true);
+      await expect(app.stop()).rejects.toBeInstanceOf(AggregateError);
+      expect(stopped).not.toHaveBeenCalled();
       release.resolve();
       await finished.promise;
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await vi.waitFor(() => expect(app.hasPendingWork()).toBe(false));
       expect(aliveAtSettlement).toBe(true);
-      expect(server.hasPendingWork()).toBe(false);
-      await shutdown();
-      await shutdown();
-      expect(resourceStop).toHaveBeenCalledTimes(1);
+      await app.stop();
+      await app.stop();
+      expect(stopped).toHaveBeenCalledOnce();
     } finally {
       release.resolve();
       await request;
-      await server.stop().catch(() => undefined);
-      await app.stop().catch(() => undefined);
-      await rm(directory, { recursive: true, force: true });
+      await app.stop();
     }
-  }, 5_000);
-
-  it("retains both HTTP and module errors when HTTP is explicitly quiescent", async () => {
-    const httpError = new Error("listener failure");
-    const moduleError = new Error("resource failure");
-    const app = { stop: vi.fn().mockRejectedValue(moduleError), hasPendingCleanup: () => false };
-    const shutdown = owner("module", { stop: async () => { throw httpError; }, hasPendingWork: () => false }, app);
-    await expect(shutdown()).rejects.toMatchObject({ errors: [httpError, moduleError] });
-    expect(app.stop).toHaveBeenCalledOnce();
   });
 
-  it.each([false, true])("guards real composite pending cleanup and retains late rejection=%s", async (failsLate) => {
-    vi.useFakeTimers();
-    const cleanup = gate();
-    const lateError = new Error("late cleanup failure");
-    const resourceStop = vi.fn(() => cleanup.promise);
-    const app = new CompositeApplicationModule([{
-      name: "owned", getRouteHandlers: async () => ({}),
-      getResources: () => [{ name: "owned", start: async () => {}, stop: resourceStop }],
-    }]);
-    const stop = vi.spyOn(app, "stop");
-    const shutdown = owner("module", { stop: async () => {} }, app);
-    try {
+  it("retains both HTTP and resource errors when HTTP is explicitly quiescent", async () => {
+    const http = new Error("listener failure"),
+      resource = new Error("resource failure");
+    class S extends Service {
+      override async stop() {
+        throw resource;
+      }
+    }
+    class App extends Application {
+      override readonly services = [S];
+    }
+    const app = new App(settings);
+    await app.start();
+    vi.spyOn(HttpTransport.prototype, "stop").mockRejectedValueOnce(http);
+    await expect(app.stop()).rejects.toMatchObject({
+      errors: [http, { errors: [resource] }],
+    });
+  });
+
+  it.each([false, true])(
+    "guards pending cleanup and reports late rejection=%s",
+    async (failsLate) => {
+      vi.useFakeTimers();
+      const cleanup = gate(),
+        late = new Error("late cleanup"),
+        stopped = vi.fn();
+      class S extends Service {
+        override stop() {
+          stopped();
+          return cleanup.promise;
+        }
+      }
+      class App extends Application {
+        override readonly services = [S];
+      }
+      const app = new App(settings);
       await app.start();
-      const result = shutdown().catch((error: unknown) => error);
-      await vi.advanceTimersByTimeAsync(3_000);
-      expect(await result).toBeInstanceOf(AggregateError);
-      expect(app.hasPendingCleanup()).toBe(true);
-      await expect(shutdown()).rejects.toThrow("previous module cleanup");
-      expect(stop).toHaveBeenCalledTimes(1);
-      expect(resourceStop).toHaveBeenCalledTimes(1);
-      if (failsLate) cleanup.reject(lateError);
+      const failure = expect(app.stop()).rejects.toThrow(
+        "Module cleanup incomplete",
+      );
+      await vi.advanceTimersByTimeAsync(3000);
+      await failure;
+      expect(app.hasPendingWork()).toBe(true);
+      await expect(app.stop()).rejects.toThrow("Module cleanup incomplete");
+      if (failsLate) cleanup.reject(late);
       else cleanup.resolve();
       await vi.advanceTimersByTimeAsync(0);
-      expect(app.hasPendingCleanup()).toBe(false);
-      if (failsLate) {
-        const error = await shutdown().catch((error: AggregateError) => error);
-        expect(error).toBeInstanceOf(AggregateError);
-        expect((error as AggregateError).errors[0].errors).toEqual([lateError]);
-      }
-      await shutdown();
-      expect(resourceStop).toHaveBeenCalledTimes(1);
-    } finally {
-      cleanup.resolve();
-      vi.useRealTimers();
-    }
-  });
+      if (failsLate)
+        await expect(app.stop()).rejects.toMatchObject({
+          errors: [{ errors: [late] }],
+        });
+      await app.stop();
+      expect(stopped).toHaveBeenCalledOnce();
+    },
+  );
 
-  it.each(["base", "module"] as const)("%s generates an exported retry API and non-forcing signal failure policy", (template) => {
-    const source = renderTemplate(`main-${template}.ts`, { projectName: "test", pkgManager: "bun" });
-    expect(source).toContain("export function shutdown(): Promise<void>");
-    expect(source).toContain("process.exitCode = 1");
-    expect(source).toContain("console.error(");
-    expect(source).not.toContain("process.exit(");
-  });
+  it.each(["base", "module"])(
+    "%s delegates signals to the application without forcing exit",
+    (template) => {
+      const source = renderTemplate("app-" + template + ".ts", {
+        projectName: "test",
+        pkgManager: "bun",
+      });
+      expect(source).toContain("this.stop()");
+      expect(source).toContain("process.exitCode = 1");
+      expect(source).toContain("console.error(");
+      expect(source).not.toContain("process.exit(");
+    },
+  );
 });

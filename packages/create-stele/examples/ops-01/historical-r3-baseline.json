@@ -1,0 +1,146 @@
+{
+  "kind": "Pre-R3 SHA256 preservation inventory; original R1/R2 evidence, durable archives and retained original packed-consumer artifacts",
+  "wall": "2026-10-08T09:53:29.066Z",
+  "historical": [
+    {
+      "path": "docs/evidence/ops-01-local-deployment-2026-10-08.json",
+      "sha256": "cb91988b2eae04d3530549870c4a1593a97d6d13d77b5f92a8e532aa1c187b54"
+    },
+    {
+      "path": "docs/evidence/ops-01-local-deployment-2026-10-08.freeze.json",
+      "sha256": "3b1ef7de9df4384bb10b7c95a741290828248da5abda8b60ae814e38a9e7679b"
+    },
+    {
+      "path": "docs/evidence/ops-01-local-deployment-2026-10-08-r2.json",
+      "sha256": "37eb3b40a8f7c70745581a131180e7283805db087c4863e480d47c5d6ef29ccd"
+    },
+    {
+      "path": "docs/evidence/ops-01-local-deployment-2026-10-08-r2.freeze.json",
+      "sha256": "2ddcebf49d737110fed418bbf4ccf36d56984b64ac9b8835f096876823a4a0e0"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/r2-audit.json",
+      "sha256": "5abff2ea1a34446fe7819b7c425b8517024c64f059db7b6fb493c959b79f8f33"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/cleanup-recovery.json",
+      "sha256": "59549fe589a4ddd65891aa50811c8a7f9dbc744c90366ccbdae810347d46bb1b"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/core.tgz",
+      "sha256": "71fbf25625eee082aa7ce90e207cc124278b69d363cfcb3933f8f120f3a623d2"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/bun.lock",
+      "sha256": "207966c5e46ed640568e8dbe5805755f3a8e39db02c6337d6e3a1df566483d48"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/main.js",
+      "sha256": "6da14e1c70ce7fc487210db4da8c133a7a02edec0d450259fbd620533e139f21"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/main.ts.txt",
+      "sha256": "5e7d54d1e558dae226f17ae3731975e4c2aaa19275bf6376e3529e992427bfc5"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/lifecycle.ts.txt",
+      "sha256": "ee40e7329318b5c89032d360725ad5398964136d82294e8d09e9df13db0f68e5"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/routes.yml",
+      "sha256": "41de873fe74b1a4b0785dfeb189ed11b5eafe6df676baa63462f87e74bba0305"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/Dockerfile",
+      "sha256": "16ba3c168bb8468536ebc5a3f928c912405bf4a1651f62eb053f3ebc588eff80"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/consumer.package.json",
+      "sha256": "748be1c6658553a3f4bf3bd6f2c36496e01bc3944734a7648a2ca3c84cd138ec"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/consumer.tsconfig.json",
+      "sha256": "8c48e606ccfaed1ffcf7d9214a3c0f8007a62d359259ee33fb3031a0abd04662"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/qualify-deployment.ts.txt",
+      "sha256": "daa4f959a0f9c6edfa5d4ef238a70c1b873604b02ec3d959529466a4d9389ab2"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/artifacts-r2/qualify-deployment.helpers.ts.txt",
+      "sha256": "a5a76a1866cfcc47c56e5caf838f4dfef365e65a258244b47582b6e69d3cd614"
+    },
+    {
+      "path": "packages/create-stele/examples/ops-01/pre-r3-audit.json",
+      "sha256": "123371f84d70e8da6b6532f74f717f2799e1bb351f6bcf04af34782a1cd87928"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/stele-core-0.1.0.tgz",
+      "sha256": "71fbf25625eee082aa7ce90e207cc124278b69d363cfcb3933f8f120f3a623d2"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/bun.lock",
+      "sha256": "207966c5e46ed640568e8dbe5805755f3a8e39db02c6337d6e3a1df566483d48"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/main.js",
+      "sha256": "ce6235bf6cf2439ac774e916024ab65356e038176d1adeff55feccc406ba68b5"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/main.ts",
+      "sha256": "d3c3a8f7413cf1b81f0dece6477f3d22f251208590d692e277bc11dfc7d43195"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/routes.yml",
+      "sha256": "41de873fe74b1a4b0785dfeb189ed11b5eafe6df676baa63462f87e74bba0305"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/Dockerfile",
+      "sha256": "c7d5dfac4dc7a9716562df5b2e820c73209bd1a23069ba5c84da32a02a0837ca"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/package.json",
+      "sha256": "748be1c6658553a3f4bf3bd6f2c36496e01bc3944734a7648a2ca3c84cd138ec"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-OAejMy/consumer/tsconfig.json",
+      "sha256": "d0db3b215c4633a5fb3e56268e575a390f4ceb97e22fc01827ce00b0cb6beb0f"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/stele-core-0.1.0.tgz",
+      "sha256": "71fbf25625eee082aa7ce90e207cc124278b69d363cfcb3933f8f120f3a623d2"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/bun.lock",
+      "sha256": "207966c5e46ed640568e8dbe5805755f3a8e39db02c6337d6e3a1df566483d48"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/main.js",
+      "sha256": "6da14e1c70ce7fc487210db4da8c133a7a02edec0d450259fbd620533e139f21"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/main.ts",
+      "sha256": "5e7d54d1e558dae226f17ae3731975e4c2aaa19275bf6376e3529e992427bfc5"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/lifecycle.ts",
+      "sha256": "ee40e7329318b5c89032d360725ad5398964136d82294e8d09e9df13db0f68e5"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/routes.yml",
+      "sha256": "41de873fe74b1a4b0785dfeb189ed11b5eafe6df676baa63462f87e74bba0305"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/Dockerfile",
+      "sha256": "16ba3c168bb8468536ebc5a3f928c912405bf4a1651f62eb053f3ebc588eff80"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/package.json",
+      "sha256": "748be1c6658553a3f4bf3bd6f2c36496e01bc3944734a7648a2ca3c84cd138ec"
+    },
+    {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/tsconfig.json",
+      "sha256": "8c48e606ccfaed1ffcf7d9214a3c0f8007a62d359259ee33fb3031a0abd04662"
+    }
+  ]
+}

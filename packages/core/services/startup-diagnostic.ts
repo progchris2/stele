@@ -5,6 +5,7 @@ type Diagnostic = {
   phase: StartupPhase;
   code: string;
 };
+
 const phases = new WeakMap<object, StartupPhase>();
 const inherited = new WeakMap<object, Diagnostic>();
 
@@ -24,10 +25,12 @@ export function markStartupFailure(
 export function startupDiagnostic(error: unknown): Diagnostic {
   let phase: StartupPhase = "composition";
   let code = "STARTUP_FAILED";
+
   if (typeof error === "object" && error !== null) {
     const saved = inherited.get(error);
     if (saved) return { ...saved };
     phase = phases.get(error) ?? phase;
+
     try {
       const candidate = (error as { code?: unknown }).code;
       if (
@@ -46,6 +49,7 @@ export function startupDiagnostic(error: unknown): Diagnostic {
         code = candidate;
       } else if (phase === "redis") {
         const message = (error as { message?: unknown }).message;
+
         if (typeof message === "string") {
           if (/^(NOAUTH|WRONGPASS|NOPERM)(?:\s|$)/.test(message))
             code = message.split(/\s/, 1)[0]!;

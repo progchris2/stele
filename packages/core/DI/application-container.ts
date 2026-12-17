@@ -1,29 +1,25 @@
-import { HttpErrorInterceptor } from "../http/http-error.interceptor";
-import { ConfigService } from "../services/config.service";
-import { createLogger, type Logger } from "../services/logger";
-import type { KernelApp } from "../kernel";
-import { Container } from "./container";
+// Legacy composition for the source-only regression suites.
+import {
+  createHttpContainer,
+  type HttpOptions,
+  type HttpServices,
+} from "./http-container";
+export type { HttpApplication, DispatchOptions } from "./http-container";
 import type { Handler } from "../router/definitions";
 import { Router } from "../router/router";
 import { RoutesLoader } from "../router/routes-loader";
 
-export type ApplicationServices = {
+export type ApplicationServices = HttpServices & {
   routesFilePaths: string[];
   routesLoader: RoutesLoader;
-  router: Router;
-  app: KernelApp;
   routeHandlers: Record<string, Handler>;
-  configService: ConfigService;
-  logger: Logger;
-  httpErrorInterceptor: HttpErrorInterceptor;
 };
 
-export type ApplicationContainerOptions = Readonly<{
-  configService?: ConfigService;
-  logger?: Logger;
-  /** Optional application-owned admission; omitted means dependency-only readiness. */
-  isReady?: () => boolean;
-}>;
+export type ApplicationContainerOptions = HttpOptions &
+  Readonly<{
+    /** Optional application-owned admission; omitted means dependency-only readiness. */
+    isReady?: () => boolean;
+  }>;
 
 export function withApplicationAdmission(
   handlers: Record<string, Handler>,
@@ -31,9 +27,14 @@ export function withApplicationAdmission(
 ): Record<string, Handler> {
   const ready = handlers["health.ready"];
   if (!isReady || !ready) return handlers;
-  const unavailable = () => Response.json({ status: "unavailable" }, {
-    status: 503, headers: { "Cache-Control": "no-store" },
-  });
+  const unavailable = () =>
+    Response.json(
+      { status: "unavailable" },
+      {
+        status: 503,
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
   return {
     ...handlers,
     "health.ready": async (request, context) => {
@@ -49,33 +50,7 @@ export function createApplicationContainer(
   routeHandlers: Record<string, Handler> = {},
   options: ApplicationContainerOptions = {},
 ) {
-  const container = new Container();
-
-  container.register<ApplicationServices["configService"]>(
-    "configService",
-    () => options.configService ?? new ConfigService(),
-    { singleton: true },
-  );
-  container.register<ApplicationServices["logger"]>(
-    "logger",
-    async (currentContainer) => {
-      if (options.logger) return options.logger;
-
-      const configService =
-        await currentContainer.resolve<ApplicationServices["configService"]>(
-          "configService",
-        );
-      return createLogger(configService);
-    },
-  );
-  container.register<ApplicationServices["httpErrorInterceptor"]>(
-    "httpErrorInterceptor",
-    async (currentContainer) => {
-      const logger =
-        await currentContainer.resolve<ApplicationServices["logger"]>("logger");
-      return new HttpErrorInterceptor(logger);
-    },
-  );
+  const container = createHttpContainer(options);
   container.register<ApplicationServices["routesFilePaths"]>(
     "routesFilePaths",
     async (currentContainer) => {
@@ -123,24 +98,5 @@ export function createApplicationContainer(
       return new Router(routes);
     },
   );
-  container.register<ApplicationServices["app"]>(
-    "app",
-    async (currentContainer) => {
-      const router =
-        await currentContainer.resolve<ApplicationServices["router"]>("router");
-      const interceptor = await currentContainer.resolve<
-        ApplicationServices["httpErrorInterceptor"]
-      >("httpErrorInterceptor");
-
-      router.use(interceptor.middleware);
-
-      return {
-        fetch(req: Request) {
-          return router.handleRequest(req);
-        },
-      } satisfies KernelApp;
-    },
-  );
-
   return container;
 }

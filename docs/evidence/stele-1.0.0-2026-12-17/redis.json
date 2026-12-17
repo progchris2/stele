@@ -1,0 +1,114 @@
+{
+  "qualification": "LIFE-02 opt-in real Redis adapter with explicit application admission",
+  "scope": "Public Application and Probe source API and actual ioredis PING over HTTP; not internal composition, packaged lifecycle, production acceptance, or exhaustive leak absence",
+  "startedAt": "2026-12-17T18:58:22.124Z",
+  "imageRequested": "sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99",
+  "owner": "life02-a5c405e0-c6f0-4f13-b694-135987741885",
+  "clientName": "life02-a5c405e0-c6f0-4f13-b694-135987741885-app",
+  "budgets": {
+    "testMs": 90000,
+    "commandMs": 5000,
+    "httpMs": 1000,
+    "pollMs": 8000,
+    "probeMs": 150,
+    "redisCommandMs": 1000,
+    "redisConnectMs": 700,
+    "retryMs": 100,
+    "retryAttempts": 300,
+    "disconnectObservationMs": 1000,
+    "cleanupMs": 25000
+  },
+  "observations": [
+    {
+      "phase": "initial",
+      "readiness": 200,
+      "namedConnections": 1
+    },
+    {
+      "phase": "stop-start",
+      "cycle": 1,
+      "stoppedRunning": false,
+      "outageReadiness": 503,
+      "liveness": 200,
+      "recoveredReadiness": 200,
+      "namedConnections": 1,
+      "sameClient": true
+    },
+    {
+      "phase": "stop-start",
+      "cycle": 2,
+      "stoppedRunning": false,
+      "outageReadiness": 503,
+      "liveness": 200,
+      "recoveredReadiness": 200,
+      "namedConnections": 1,
+      "sameClient": true
+    },
+    {
+      "phase": "stop-start",
+      "cycle": 3,
+      "stoppedRunning": false,
+      "outageReadiness": 503,
+      "liveness": 200,
+      "recoveredReadiness": 200,
+      "namedConnections": 1,
+      "sameClient": true
+    },
+    {
+      "phase": "paused",
+      "concurrentRequests": 32,
+      "sequentialRetries": 5,
+      "rawOperations": 1,
+      "maxActiveRaw": 1,
+      "maxHttpLatencyMs": 154,
+      "readiness": 503,
+      "liveness": 200
+    },
+    {
+      "phase": "unpause-recovery",
+      "readiness": 200,
+      "namedConnections": 1,
+      "sameClient": true
+    },
+    {
+      "phase": "disconnect",
+      "namedConnections": 0,
+      "redisStoppedDuringObservation": true,
+      "status": "end",
+      "reconnectEventsBefore": 8,
+      "reconnectEventsAfter": 8,
+      "observationMs": 1000,
+      "exhaustiveLeakAbsence": false
+    }
+  ],
+  "passed": true,
+  "dockerVersion": "29.8.2",
+  "bunVersion": "1.4.2",
+  "ioredisVersion": "6.0.0",
+  "image": {
+    "id": "sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99",
+    "os": "linux",
+    "architecture": "arm64"
+  },
+  "containerID": "35b2cb1602e5b6376f104940dc877b6209ec9163c6735b5979f464671788c8db",
+  "endpoint": {
+    "host": "127.0.0.1",
+    "port": 60692,
+    "dynamic": true,
+    "dockerVolumes": 0,
+    "dataStorage": "ephemeral tmpfs",
+    "persistence": false
+  },
+  "redisServerVersion": "7.4.9",
+  "cleanup": {
+    "disconnected": true,
+    "removed": true,
+    "removalVerified": true,
+    "serverStopped": true,
+    "unpaused": true,
+    "errors": {},
+    "elapsedMs": 145
+  },
+  "elapsedMs": 3525,
+  "finishedAt": "2026-12-17T18:58:25.649Z"
+}

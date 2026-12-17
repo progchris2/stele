@@ -1,9 +1,12 @@
+import {Service} from "../application/components";
+
 export type ConfigSource = Record<string, string | undefined>;
 
-export class ConfigService {
+export class ConfigService extends Service {
   private readonly config = new Map<string, string>();
 
   constructor(private readonly source: ConfigSource = process.env) {
+    super();
     this.loadConfig();
   }
 

@@ -1,11 +1,10 @@
 import type { ApplicationModule } from "./application-module";
 import type { Handler } from "../router/definitions";
 import type { LifecycleResource } from "../resources/lifecycle";
-import { withDeadline } from "../services/deadline";
 
 export class CompositeApplicationModule implements ApplicationModule {
   readonly name = "application";
-  private readonly pendingCleanup = new Set<Promise<void>>();
+  private pendingCleanup: Promise<void> | undefined;
   private readonly lateCleanupErrors: unknown[] = [];
   private started = false;
   private startOperation: Promise<void> | undefined;
@@ -44,7 +43,12 @@ export class CompositeApplicationModule implements ApplicationModule {
   }
 
   hasPendingCleanup(): boolean {
-    return this.pendingCleanup.size > 0;
+    return this.pendingCleanup !== undefined;
+  }
+
+  /** A test host without a retry loop must retain dependencies until this settles. */
+  get cleanupCompletion(): Promise<void> | undefined {
+    return this.pendingCleanup;
   }
 
   async start(check: () => void = () => undefined): Promise<void> {
@@ -119,34 +123,52 @@ export class CompositeApplicationModule implements ApplicationModule {
     const errors: unknown[] = this.lateCleanupErrors.splice(0);
     const deadline = Date.now() + 12_000;
 
-    for (const resource of [...this.startedResources].reverse()) {
+    const remaining = [...this.startedResources];
+    this.startedResources = [];
+    while (remaining.length) {
+      const resource = remaining.pop()!;
+      const cleanup = Promise.resolve().then(() => resource.stop());
+      const budget = Math.max(1, Math.min(3_000, deadline - Date.now()));
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        const cleanup = Promise.resolve().then(() => resource.stop());
-        this.pendingCleanup.add(cleanup);
-        let timedOut = false;
-        const settled = () => { this.pendingCleanup.delete(cleanup); };
-        void cleanup.then(settled, (error: unknown) => {
-          settled();
-          if (timedOut) this.lateCleanupErrors.push(error);
-        });
-        try {
-          await withDeadline(() => cleanup, Math.max(1, Math.min(3_000, deadline - Date.now())));
-        } catch (error) {
-          timedOut = this.pendingCleanup.has(cleanup);
-          throw error;
+        const expired = await Promise.race([
+          cleanup.then(() => false),
+          new Promise<true>(resolve => { timer = setTimeout(() => resolve(true), budget); }),
+        ]);
+        if (expired) {
+          // Only the caller's wait expires. The consumer may still need every
+          // earlier resource, so hand off the entire stack to one continuation.
+          this.pendingCleanup = this.finishCleanup(cleanup, remaining).finally(() => {
+            this.pendingCleanup = undefined;
+          });
+          errors.push(new Error("Operation deadline exceeded"));
+          break;
         }
       } catch (error) {
         errors.push(error);
+      } finally {
+        clearTimeout(timer);
       }
     }
-
-    this.startedResources = [];
 
     if (errors.length > 0) {
       throw new AggregateError(
         errors,
         "Failed to stop one or more application resources",
       );
+    }
+  }
+
+  private async finishCleanup(current: Promise<void>, remaining: LifecycleResource[]): Promise<void> {
+    for (;;) {
+      try {
+        await current;
+      } catch (error) {
+        this.lateCleanupErrors.push(error);
+      }
+      const resource = remaining.pop();
+      if (!resource) return;
+      current = Promise.resolve().then(() => resource.stop());
     }
   }
 }

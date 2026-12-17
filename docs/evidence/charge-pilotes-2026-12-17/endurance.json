@@ -1,0 +1,5382 @@
+{
+  "started": "2026-12-17T19:40:50.026Z",
+  "finished": "2026-12-17T19:51:33.607Z",
+  "bun": "1.4.2",
+  "platform": "darwin",
+  "arch": "arm64",
+  "redisImage": "redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99",
+  "quota": 200000,
+  "limits": {
+    "p95Ms": 50,
+    "p99Ms": 100,
+    "rssDriftMiB": 32
+  },
+  "checksums": [
+    "910cfdce446a260c3b421bc0f3e84bba98ea6ce7eaa2a244c511a47a9e86788a  stele-core-1.0.0.tgz",
+    "329b852fadac124148fcc6debef7a2f5e22e5cc54e8a1a120f357dfb325665a4  atelier-1.0.0.tgz",
+    "a3e8ceda253c0eada023d601058a6f68b7897d5fc3ae98219d3dae49f46cf4a0  vigie-1.0.0.tgz"
+  ],
+  "series": [
+    {
+      "name": "warmup",
+      "seconds": 5,
+      "rate": 150,
+      "atelier": {
+        "offered": 750,
+        "completed": 750,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 525,
+          "201": 150,
+          "409": 75
+        },
+        "goodput": 149.86,
+        "elapsedMs": 5004.63,
+        "peakPending": 2,
+        "maxDispatchLagMs": 4.91,
+        "p50": 3.1,
+        "p95": 5.2,
+        "p99": 6.4,
+        "maxMs": 9.72,
+        "errors": []
+      },
+      "vigie": {
+        "offered": 750,
+        "completed": 750,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 600,
+          "201": 150
+        },
+        "goodput": 149.84,
+        "elapsedMs": 5005.39,
+        "peakPending": 3,
+        "maxDispatchLagMs": 5.08,
+        "p50": 3.7,
+        "p95": 5.8,
+        "p99": 7.2,
+        "maxMs": 15.38,
+        "errors": []
+      },
+      "memory": {
+        "atelier": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 64.24,
+          "finalMiB": 62.75,
+          "rssDriftMiB": -1.49,
+          "maxMiB": 67.47,
+          "cpuCores": 0.12,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 68.01,
+          "finalMiB": 73.65,
+          "rssDriftMiB": 5.64,
+          "maxMiB": 77.78,
+          "cpuCores": 0.14,
+          "peakActive": 8
+        }
+      },
+      "xrangeCalls": 83,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 61.67,
+            "cpuSec": 0.079678,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.89,
+            "cpuSec": 0.090253,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 66.81,
+            "cpuSec": 0.328809,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 73.13,
+            "cpuSec": 0.403413,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 67.47,
+            "cpuSec": 0.550118,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 77.78,
+            "cpuSec": 0.676007,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 5.01,
+          "atelier": {
+            "rssMiB": 58.03,
+            "cpuSec": 0.65987,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 69.52,
+            "cpuSec": 0.812058,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "steady",
+      "seconds": 10,
+      "rate": 400,
+      "atelier": {
+        "offered": 4000,
+        "completed": 4000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 2800,
+          "201": 800,
+          "409": 400
+        },
+        "goodput": 399.49,
+        "elapsedMs": 10012.87,
+        "peakPending": 27,
+        "maxDispatchLagMs": 66.24,
+        "p50": 3,
+        "p95": 5.4,
+        "p99": 24.6,
+        "maxMs": 67.08,
+        "errors": []
+      },
+      "vigie": {
+        "offered": 4000,
+        "completed": 4000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 3200,
+          "201": 800
+        },
+        "goodput": 399.87,
+        "elapsedMs": 10003.36,
+        "peakPending": 51,
+        "maxDispatchLagMs": 66.4,
+        "p50": 3.5,
+        "p95": 11.8,
+        "p99": 84.1,
+        "maxMs": 129.02,
+        "errors": []
+      },
+      "memory": {
+        "atelier": {
+          "samples": 6,
+          "windowSamples": 3,
+          "initialMiB": 52.67,
+          "finalMiB": 52.63,
+          "rssDriftMiB": -0.04,
+          "maxMiB": 57.39,
+          "cpuCores": 0.16,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 6,
+          "windowSamples": 3,
+          "initialMiB": 59.52,
+          "finalMiB": 64.05,
+          "rssDriftMiB": 4.53,
+          "maxMiB": 68.59,
+          "cpuCores": 0.15,
+          "peakActive": 8
+        }
+      },
+      "xrangeCalls": 169,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 57.39,
+            "cpuSec": 0.661785,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 68.59,
+            "cpuSec": 0.814313,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 52.56,
+            "cpuSec": 0.996901,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.28,
+            "cpuSec": 1.124538,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 52.67,
+            "cpuSec": 1.344776,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.52,
+            "cpuSec": 1.455067,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 6,
+          "atelier": {
+            "rssMiB": 50.73,
+            "cpuSec": 1.647833,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.78,
+            "cpuSec": 1.725807,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 8,
+          "atelier": {
+            "rssMiB": 52.63,
+            "cpuSec": 1.920672,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 65.7,
+            "cpuSec": 2.005731,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 10.01,
+          "atelier": {
+            "rssMiB": 54.58,
+            "cpuSec": 2.218902,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 64.05,
+            "cpuSec": 2.284207,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "high",
+      "seconds": 10,
+      "rate": 1200,
+      "atelier": {
+        "offered": 12000,
+        "completed": 12000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 8400,
+          "201": 2400,
+          "409": 1200
+        },
+        "goodput": 1199.59,
+        "elapsedMs": 10003.44,
+        "peakPending": 31,
+        "maxDispatchLagMs": 9.26,
+        "p50": 3.2,
+        "p95": 5.2,
+        "p99": 9,
+        "maxMs": 26.48,
+        "errors": []
+      },
+      "vigie": {
+        "offered": 12000,
+        "completed": 12000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 9600,
+          "201": 2400
+        },
+        "goodput": 1199.56,
+        "elapsedMs": 10003.67,
+        "peakPending": 22,
+        "maxDispatchLagMs": 8.66,
+        "p50": 3.5,
+        "p95": 5.7,
+        "p99": 8,
+        "maxMs": 18.44,
+        "errors": []
+      },
+      "memory": {
+        "atelier": {
+          "samples": 6,
+          "windowSamples": 3,
+          "initialMiB": 54.61,
+          "finalMiB": 55.03,
+          "rssDriftMiB": 0.42,
+          "maxMiB": 56,
+          "cpuCores": 0.29,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 6,
+          "windowSamples": 3,
+          "initialMiB": 71.56,
+          "finalMiB": 69.97,
+          "rssDriftMiB": -1.59,
+          "maxMiB": 73.95,
+          "cpuCores": 0.27,
+          "peakActive": 8
+        }
+      },
+      "xrangeCalls": 246,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 54.61,
+            "cpuSec": 2.220647,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.42,
+            "cpuSec": 2.285413,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 54.3,
+            "cpuSec": 2.765217,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 71.56,
+            "cpuSec": 2.802046,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 56,
+            "cpuSec": 3.358843,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 73.95,
+            "cpuSec": 3.393639,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 6,
+          "atelier": {
+            "rssMiB": 54.95,
+            "cpuSec": 3.930837,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 69.42,
+            "cpuSec": 3.921872,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 8,
+          "atelier": {
+            "rssMiB": 55.23,
+            "cpuSec": 4.552991,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 69.97,
+            "cpuSec": 4.454709,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 10,
+          "atelier": {
+            "rssMiB": 55.03,
+            "cpuSec": 5.148848,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 72.16,
+            "cpuSec": 4.967743,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "burst",
+      "seconds": 5,
+      "rate": 2400,
+      "atelier": {
+        "offered": 12000,
+        "completed": 12000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 8400,
+          "201": 2400,
+          "409": 1200
+        },
+        "goodput": 2398.54,
+        "elapsedMs": 5003.04,
+        "peakPending": 24,
+        "maxDispatchLagMs": 6.33,
+        "p50": 3.2,
+        "p95": 4.7,
+        "p99": 6.1,
+        "maxMs": 9.95,
+        "errors": []
+      },
+      "vigie": {
+        "offered": 12000,
+        "completed": 12000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 9600,
+          "201": 2400
+        },
+        "goodput": 2398.24,
+        "elapsedMs": 5003.66,
+        "peakPending": 21,
+        "maxDispatchLagMs": 6.4,
+        "p50": 3.7,
+        "p95": 5.7,
+        "p99": 6.5,
+        "maxMs": 11.01,
+        "errors": []
+      },
+      "memory": {
+        "atelier": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 55.59,
+          "finalMiB": 59.32,
+          "rssDriftMiB": 3.72,
+          "maxMiB": 59.63,
+          "cpuCores": 0.44,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 77.4,
+          "finalMiB": 91.64,
+          "rssDriftMiB": 14.24,
+          "maxMiB": 93.98,
+          "cpuCores": 0.41,
+          "peakActive": 8
+        }
+      },
+      "xrangeCalls": 164,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 55.09,
+            "cpuSec": 5.149542,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 72.16,
+            "cpuSec": 4.970475,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 56.09,
+            "cpuSec": 6.010038,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 82.64,
+            "cpuSec": 5.728782,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 59.63,
+            "cpuSec": 6.915667,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 93.98,
+            "cpuSec": 6.586238,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 5,
+          "atelier": {
+            "rssMiB": 59,
+            "cpuSec": 7.350568,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 89.3,
+            "cpuSec": 7.008839,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "recovery",
+      "seconds": 5,
+      "rate": 200,
+      "atelier": {
+        "offered": 1000,
+        "completed": 1000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 700,
+          "201": 200,
+          "409": 100
+        },
+        "goodput": 199.95,
+        "elapsedMs": 5001.3,
+        "peakPending": 2,
+        "maxDispatchLagMs": 4.53,
+        "p50": 2.9,
+        "p95": 5,
+        "p99": 5.8,
+        "maxMs": 7.43,
+        "errors": []
+      },
+      "vigie": {
+        "offered": 1000,
+        "completed": 1000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 800,
+          "201": 200
+        },
+        "goodput": 199.93,
+        "elapsedMs": 5001.74,
+        "peakPending": 1,
+        "maxDispatchLagMs": 4.59,
+        "p50": 3.2,
+        "p95": 5.4,
+        "p99": 6,
+        "maxMs": 6.86,
+        "errors": []
+      },
+      "memory": {
+        "atelier": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 58.82,
+          "finalMiB": 56.13,
+          "rssDriftMiB": -2.69,
+          "maxMiB": 59,
+          "cpuCores": 0.11,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 4,
+          "windowSamples": 2,
+          "initialMiB": 89.53,
+          "finalMiB": 79.21,
+          "rssDriftMiB": -10.32,
+          "maxMiB": 89.7,
+          "cpuCores": 0.1,
+          "peakActive": 9
+        }
+      },
+      "xrangeCalls": 83,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 58.63,
+            "cpuSec": 7.351216,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 89.36,
+            "cpuSec": 7.014608,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 59,
+            "cpuSec": 7.569677,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 89.7,
+            "cpuSec": 7.213051,
+            "active": 9,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 55.98,
+            "cpuSec": 7.769253,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 78.73,
+            "cpuSec": 7.40497,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 5,
+          "atelier": {
+            "rssMiB": 56.28,
+            "cpuSec": 7.877832,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 79.69,
+            "cpuSec": 7.51692,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "soak",
+      "seconds": 600,
+      "rate": 150,
+      "atelier": {
+        "offered": 90000,
+        "completed": 90000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 63000,
+          "201": 18000,
+          "409": 9000
+        },
+        "goodput": 150,
+        "elapsedMs": 600001.83,
+        "peakPending": 7,
+        "maxDispatchLagMs": 24.07,
+        "p50": 2.9,
+        "p95": 5.1,
+        "p99": 6.3,
+        "maxMs": 41.7,
+        "errors": []
+      },
+      "vigie": {
+        "offered": 90000,
+        "completed": 90000,
+        "failed": 0,
+        "dropped": 0,
+        "statuses": {
+          "200": 72000,
+          "201": 18000
+        },
+        "goodput": 150,
+        "elapsedMs": 600005.31,
+        "peakPending": 9,
+        "maxDispatchLagMs": 23.44,
+        "p50": 3.3,
+        "p95": 5.6,
+        "p99": 6.9,
+        "maxMs": 55.5,
+        "errors": []
+      },
+      "memory": {
+        "atelier": {
+          "samples": 301,
+          "windowSamples": 30,
+          "initialMiB": 51.11,
+          "finalMiB": 43.89,
+          "rssDriftMiB": -7.22,
+          "maxMiB": 58.28,
+          "cpuCores": 0.09,
+          "peakActive": 0
+        },
+        "vigie": {
+          "samples": 301,
+          "windowSamples": 30,
+          "initialMiB": 62.41,
+          "finalMiB": 50.47,
+          "rssDriftMiB": -11.94,
+          "maxMiB": 79.69,
+          "cpuCores": 0.08,
+          "peakActive": 9
+        }
+      },
+      "xrangeCalls": 9904,
+      "failures": [],
+      "points": [
+        {
+          "second": 0,
+          "atelier": {
+            "rssMiB": 54.77,
+            "cpuSec": 7.878651,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 79.69,
+            "cpuSec": 7.519201,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 2,
+          "atelier": {
+            "rssMiB": 53.91,
+            "cpuSec": 8.065039,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 75.23,
+            "cpuSec": 7.689772,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 4,
+          "atelier": {
+            "rssMiB": 53.89,
+            "cpuSec": 8.250083,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 75.58,
+            "cpuSec": 7.870396,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 6,
+          "atelier": {
+            "rssMiB": 53.23,
+            "cpuSec": 8.444269,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 74.16,
+            "cpuSec": 8.054931,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 8,
+          "atelier": {
+            "rssMiB": 52.27,
+            "cpuSec": 8.610325,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 69.88,
+            "cpuSec": 8.216757,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 10,
+          "atelier": {
+            "rssMiB": 52.34,
+            "cpuSec": 8.803057,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 70.86,
+            "cpuSec": 8.406988,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 12,
+          "atelier": {
+            "rssMiB": 53.45,
+            "cpuSec": 8.962051,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 71.06,
+            "cpuSec": 8.570715,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 14,
+          "atelier": {
+            "rssMiB": 53.52,
+            "cpuSec": 9.14799,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 70.91,
+            "cpuSec": 8.751354,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 16,
+          "atelier": {
+            "rssMiB": 53.44,
+            "cpuSec": 9.325726,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 70.28,
+            "cpuSec": 8.914983,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 18,
+          "atelier": {
+            "rssMiB": 52.86,
+            "cpuSec": 9.506857,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 69.63,
+            "cpuSec": 9.079925,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 20,
+          "atelier": {
+            "rssMiB": 52.38,
+            "cpuSec": 9.670965,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 65.56,
+            "cpuSec": 9.24103,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 22,
+          "atelier": {
+            "rssMiB": 50.66,
+            "cpuSec": 9.83922,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 65.52,
+            "cpuSec": 9.405235,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 24,
+          "atelier": {
+            "rssMiB": 51.05,
+            "cpuSec": 10.029017,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 65.44,
+            "cpuSec": 9.578594,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 26,
+          "atelier": {
+            "rssMiB": 51.16,
+            "cpuSec": 10.20974,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 65.45,
+            "cpuSec": 9.748416,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 28,
+          "atelier": {
+            "rssMiB": 51.72,
+            "cpuSec": 10.392733,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 65.17,
+            "cpuSec": 9.907303,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 30,
+          "atelier": {
+            "rssMiB": 50.61,
+            "cpuSec": 10.540054,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.64,
+            "cpuSec": 10.047831,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 32,
+          "atelier": {
+            "rssMiB": 48.13,
+            "cpuSec": 10.70637,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.09,
+            "cpuSec": 10.203702,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 34,
+          "atelier": {
+            "rssMiB": 48.64,
+            "cpuSec": 10.84711,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 50.77,
+            "cpuSec": 10.334459,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 36,
+          "atelier": {
+            "rssMiB": 47.66,
+            "cpuSec": 10.97612,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.2,
+            "cpuSec": 10.466852,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 38,
+          "atelier": {
+            "rssMiB": 49.67,
+            "cpuSec": 11.16218,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.3,
+            "cpuSec": 10.639852,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 40,
+          "atelier": {
+            "rssMiB": 50.08,
+            "cpuSec": 11.35152,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.69,
+            "cpuSec": 10.807666,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 42,
+          "atelier": {
+            "rssMiB": 49.64,
+            "cpuSec": 11.51217,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.44,
+            "cpuSec": 10.964689,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 44,
+          "atelier": {
+            "rssMiB": 49.78,
+            "cpuSec": 11.69421,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.69,
+            "cpuSec": 11.135041,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 46,
+          "atelier": {
+            "rssMiB": 48.23,
+            "cpuSec": 11.877871,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.03,
+            "cpuSec": 11.308887,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 48,
+          "atelier": {
+            "rssMiB": 49.34,
+            "cpuSec": 12.063021,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 55.63,
+            "cpuSec": 11.485797,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 50,
+          "atelier": {
+            "rssMiB": 50.22,
+            "cpuSec": 12.233364,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.41,
+            "cpuSec": 11.647242,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 52,
+          "atelier": {
+            "rssMiB": 50.16,
+            "cpuSec": 12.410802,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.42,
+            "cpuSec": 11.813441,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 54,
+          "atelier": {
+            "rssMiB": 48.66,
+            "cpuSec": 12.596663,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.27,
+            "cpuSec": 11.986362,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 56,
+          "atelier": {
+            "rssMiB": 54.33,
+            "cpuSec": 12.841373,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.23,
+            "cpuSec": 12.162272,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 58,
+          "atelier": {
+            "rssMiB": 54.06,
+            "cpuSec": 13.028364,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.28,
+            "cpuSec": 12.336322,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 60,
+          "atelier": {
+            "rssMiB": 54.28,
+            "cpuSec": 13.221935,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.78,
+            "cpuSec": 12.558132,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 62,
+          "atelier": {
+            "rssMiB": 54.16,
+            "cpuSec": 13.402059,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.17,
+            "cpuSec": 12.741687,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 64,
+          "atelier": {
+            "rssMiB": 55.13,
+            "cpuSec": 13.604667,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.7,
+            "cpuSec": 12.907219,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 66,
+          "atelier": {
+            "rssMiB": 55.09,
+            "cpuSec": 13.790724,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.94,
+            "cpuSec": 13.076203,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 68,
+          "atelier": {
+            "rssMiB": 52.58,
+            "cpuSec": 13.978248,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.72,
+            "cpuSec": 13.265359,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 70,
+          "atelier": {
+            "rssMiB": 50.89,
+            "cpuSec": 14.16413,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.88,
+            "cpuSec": 13.434552,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 72,
+          "atelier": {
+            "rssMiB": 50.02,
+            "cpuSec": 14.324276,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 52.06,
+            "cpuSec": 13.586279,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 74,
+          "atelier": {
+            "rssMiB": 47.83,
+            "cpuSec": 14.480788,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 52.83,
+            "cpuSec": 13.736552,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 76,
+          "atelier": {
+            "rssMiB": 48.8,
+            "cpuSec": 14.64844,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 52.81,
+            "cpuSec": 13.899721,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 78,
+          "atelier": {
+            "rssMiB": 49.08,
+            "cpuSec": 14.846873,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 50.38,
+            "cpuSec": 14.075157,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 80,
+          "atelier": {
+            "rssMiB": 49.11,
+            "cpuSec": 15.046251,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.97,
+            "cpuSec": 14.25383,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 82,
+          "atelier": {
+            "rssMiB": 52.19,
+            "cpuSec": 15.24144,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.75,
+            "cpuSec": 14.422404,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 84,
+          "atelier": {
+            "rssMiB": 49.52,
+            "cpuSec": 15.384945,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.78,
+            "cpuSec": 14.620083,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 86,
+          "atelier": {
+            "rssMiB": 50.28,
+            "cpuSec": 15.552604,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.73,
+            "cpuSec": 14.790526,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 88,
+          "atelier": {
+            "rssMiB": 52.19,
+            "cpuSec": 15.710922,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.08,
+            "cpuSec": 14.95603,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 90,
+          "atelier": {
+            "rssMiB": 53.14,
+            "cpuSec": 15.8966,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.33,
+            "cpuSec": 15.128432,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 92,
+          "atelier": {
+            "rssMiB": 52.27,
+            "cpuSec": 16.100008,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.39,
+            "cpuSec": 15.319792,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 94,
+          "atelier": {
+            "rssMiB": 49.77,
+            "cpuSec": 16.260292,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.94,
+            "cpuSec": 15.483665,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 96,
+          "atelier": {
+            "rssMiB": 51.86,
+            "cpuSec": 16.464457,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.09,
+            "cpuSec": 15.665815,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 98,
+          "atelier": {
+            "rssMiB": 44.78,
+            "cpuSec": 16.627815,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 46.61,
+            "cpuSec": 15.81802,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 100,
+          "atelier": {
+            "rssMiB": 46.61,
+            "cpuSec": 16.798722,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.06,
+            "cpuSec": 15.98254,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 102,
+          "atelier": {
+            "rssMiB": 48.86,
+            "cpuSec": 16.958147,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.08,
+            "cpuSec": 16.134763,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 104,
+          "atelier": {
+            "rssMiB": 50.69,
+            "cpuSec": 17.124118,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.23,
+            "cpuSec": 16.29639,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 106,
+          "atelier": {
+            "rssMiB": 50.58,
+            "cpuSec": 17.28909,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.28,
+            "cpuSec": 16.456169,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 108,
+          "atelier": {
+            "rssMiB": 50.84,
+            "cpuSec": 17.476709,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.14,
+            "cpuSec": 16.643921,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 110,
+          "atelier": {
+            "rssMiB": 48.95,
+            "cpuSec": 17.641955,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.36,
+            "cpuSec": 16.802711,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 112,
+          "atelier": {
+            "rssMiB": 48.64,
+            "cpuSec": 17.791718,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.17,
+            "cpuSec": 16.954997,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 114,
+          "atelier": {
+            "rssMiB": 49.83,
+            "cpuSec": 17.976557,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.47,
+            "cpuSec": 17.129071,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 116.01,
+          "atelier": {
+            "rssMiB": 49.73,
+            "cpuSec": 18.156636,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.72,
+            "cpuSec": 17.328928,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 118,
+          "atelier": {
+            "rssMiB": 51.55,
+            "cpuSec": 18.341752,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.91,
+            "cpuSec": 17.511135,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 120,
+          "atelier": {
+            "rssMiB": 52.08,
+            "cpuSec": 18.52453,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.91,
+            "cpuSec": 17.678846,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 122,
+          "atelier": {
+            "rssMiB": 51.89,
+            "cpuSec": 18.68257,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.83,
+            "cpuSec": 17.829304,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 124,
+          "atelier": {
+            "rssMiB": 52.06,
+            "cpuSec": 18.854057,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 55.16,
+            "cpuSec": 17.999579,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 126,
+          "atelier": {
+            "rssMiB": 50.83,
+            "cpuSec": 19.015145,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.53,
+            "cpuSec": 18.170336,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 128,
+          "atelier": {
+            "rssMiB": 50.92,
+            "cpuSec": 19.174244,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.36,
+            "cpuSec": 18.334211,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 130,
+          "atelier": {
+            "rssMiB": 51.39,
+            "cpuSec": 19.360128,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.75,
+            "cpuSec": 18.509539,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 132,
+          "atelier": {
+            "rssMiB": 52,
+            "cpuSec": 19.55161,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.77,
+            "cpuSec": 18.689114,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 134,
+          "atelier": {
+            "rssMiB": 52.31,
+            "cpuSec": 19.733679,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.98,
+            "cpuSec": 18.866539,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 136,
+          "atelier": {
+            "rssMiB": 52.03,
+            "cpuSec": 19.935435,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.83,
+            "cpuSec": 19.047514,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 138,
+          "atelier": {
+            "rssMiB": 52.33,
+            "cpuSec": 20.111878,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.56,
+            "cpuSec": 19.220572,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 140,
+          "atelier": {
+            "rssMiB": 52.89,
+            "cpuSec": 20.313515,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.2,
+            "cpuSec": 19.407721,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 142,
+          "atelier": {
+            "rssMiB": 52.55,
+            "cpuSec": 20.487461,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.39,
+            "cpuSec": 19.580205,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 144,
+          "atelier": {
+            "rssMiB": 51.73,
+            "cpuSec": 20.661563,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.22,
+            "cpuSec": 19.750595,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 146,
+          "atelier": {
+            "rssMiB": 51.75,
+            "cpuSec": 20.844387,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.38,
+            "cpuSec": 19.923334,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 148,
+          "atelier": {
+            "rssMiB": 57.42,
+            "cpuSec": 21.040639,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.09,
+            "cpuSec": 20.111645,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 150,
+          "atelier": {
+            "rssMiB": 57.95,
+            "cpuSec": 21.245885,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.17,
+            "cpuSec": 20.283499,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 152,
+          "atelier": {
+            "rssMiB": 57.25,
+            "cpuSec": 21.427251,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.41,
+            "cpuSec": 20.473062,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 154,
+          "atelier": {
+            "rssMiB": 57.92,
+            "cpuSec": 21.605308,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.08,
+            "cpuSec": 20.678715,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 156,
+          "atelier": {
+            "rssMiB": 58.28,
+            "cpuSec": 21.797259,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.19,
+            "cpuSec": 20.851388,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 158,
+          "atelier": {
+            "rssMiB": 58.16,
+            "cpuSec": 21.971962,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.19,
+            "cpuSec": 21.018066,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 160,
+          "atelier": {
+            "rssMiB": 58.05,
+            "cpuSec": 22.153617,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.06,
+            "cpuSec": 21.19368,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 162,
+          "atelier": {
+            "rssMiB": 54.05,
+            "cpuSec": 22.343991,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.55,
+            "cpuSec": 21.364824,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 164,
+          "atelier": {
+            "rssMiB": 53.95,
+            "cpuSec": 22.543901,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.94,
+            "cpuSec": 21.555033,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 166,
+          "atelier": {
+            "rssMiB": 53.06,
+            "cpuSec": 22.718983,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.27,
+            "cpuSec": 21.72476,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 168,
+          "atelier": {
+            "rssMiB": 52.58,
+            "cpuSec": 22.909486,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.13,
+            "cpuSec": 21.912723,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 170,
+          "atelier": {
+            "rssMiB": 49.67,
+            "cpuSec": 23.056946,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.38,
+            "cpuSec": 22.064795,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 172,
+          "atelier": {
+            "rssMiB": 51.23,
+            "cpuSec": 23.225274,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.98,
+            "cpuSec": 22.221361,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 174,
+          "atelier": {
+            "rssMiB": 52.7,
+            "cpuSec": 23.404669,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.31,
+            "cpuSec": 22.389442,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 176,
+          "atelier": {
+            "rssMiB": 52.75,
+            "cpuSec": 23.59265,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.89,
+            "cpuSec": 22.583552,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 178,
+          "atelier": {
+            "rssMiB": 52.77,
+            "cpuSec": 23.787009,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.09,
+            "cpuSec": 22.763456,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 180,
+          "atelier": {
+            "rssMiB": 52.89,
+            "cpuSec": 23.965883,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.06,
+            "cpuSec": 22.950109,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 182,
+          "atelier": {
+            "rssMiB": 52.77,
+            "cpuSec": 24.138432,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.22,
+            "cpuSec": 23.128301,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 184,
+          "atelier": {
+            "rssMiB": 51.89,
+            "cpuSec": 24.336003,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.58,
+            "cpuSec": 23.305331,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 186,
+          "atelier": {
+            "rssMiB": 49.2,
+            "cpuSec": 24.514173,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.28,
+            "cpuSec": 23.469763,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 188,
+          "atelier": {
+            "rssMiB": 49.48,
+            "cpuSec": 24.692156,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 55.34,
+            "cpuSec": 23.633747,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 190,
+          "atelier": {
+            "rssMiB": 47.73,
+            "cpuSec": 24.830035,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.78,
+            "cpuSec": 23.782757,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 192,
+          "atelier": {
+            "rssMiB": 48.06,
+            "cpuSec": 24.987349,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.66,
+            "cpuSec": 23.93585,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 194,
+          "atelier": {
+            "rssMiB": 47.38,
+            "cpuSec": 25.180816,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 55.11,
+            "cpuSec": 24.118097,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 196,
+          "atelier": {
+            "rssMiB": 47.7,
+            "cpuSec": 25.371455,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.97,
+            "cpuSec": 24.290969,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 198,
+          "atelier": {
+            "rssMiB": 49.97,
+            "cpuSec": 25.558202,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 55.11,
+            "cpuSec": 24.456747,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 200,
+          "atelier": {
+            "rssMiB": 46.59,
+            "cpuSec": 25.705626,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.84,
+            "cpuSec": 24.594103,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 202,
+          "atelier": {
+            "rssMiB": 50.33,
+            "cpuSec": 25.929778,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.08,
+            "cpuSec": 24.777339,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 204,
+          "atelier": {
+            "rssMiB": 51.45,
+            "cpuSec": 26.11377,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.52,
+            "cpuSec": 24.975795,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 206,
+          "atelier": {
+            "rssMiB": 50.41,
+            "cpuSec": 26.297957,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.95,
+            "cpuSec": 25.148569,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 208,
+          "atelier": {
+            "rssMiB": 51.36,
+            "cpuSec": 26.480004,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.17,
+            "cpuSec": 25.326812,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 210,
+          "atelier": {
+            "rssMiB": 52.09,
+            "cpuSec": 26.645189,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 68.5,
+            "cpuSec": 25.499389,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 212,
+          "atelier": {
+            "rssMiB": 51.75,
+            "cpuSec": 26.82335,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 68.86,
+            "cpuSec": 25.687308,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 214,
+          "atelier": {
+            "rssMiB": 52.02,
+            "cpuSec": 27.009925,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 70.36,
+            "cpuSec": 25.891387,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 216,
+          "atelier": {
+            "rssMiB": 51.86,
+            "cpuSec": 27.174686,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.23,
+            "cpuSec": 26.046755,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 218,
+          "atelier": {
+            "rssMiB": 50.23,
+            "cpuSec": 27.305107,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.84,
+            "cpuSec": 26.172904,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 220,
+          "atelier": {
+            "rssMiB": 50.91,
+            "cpuSec": 27.483243,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.94,
+            "cpuSec": 26.34632,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 222,
+          "atelier": {
+            "rssMiB": 50.83,
+            "cpuSec": 27.664051,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 68,
+            "cpuSec": 26.561802,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 224,
+          "atelier": {
+            "rssMiB": 52.06,
+            "cpuSec": 27.800653,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.23,
+            "cpuSec": 26.694032,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 226,
+          "atelier": {
+            "rssMiB": 51.83,
+            "cpuSec": 27.986882,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.16,
+            "cpuSec": 26.852779,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 228,
+          "atelier": {
+            "rssMiB": 53,
+            "cpuSec": 28.187398,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.25,
+            "cpuSec": 27.015324,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 230,
+          "atelier": {
+            "rssMiB": 57.05,
+            "cpuSec": 28.389811,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.36,
+            "cpuSec": 27.181017,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 232,
+          "atelier": {
+            "rssMiB": 56.69,
+            "cpuSec": 28.564014,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.52,
+            "cpuSec": 27.34133,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 234,
+          "atelier": {
+            "rssMiB": 55.47,
+            "cpuSec": 28.745191,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.39,
+            "cpuSec": 27.528023,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 236,
+          "atelier": {
+            "rssMiB": 53.95,
+            "cpuSec": 28.932908,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.89,
+            "cpuSec": 27.712537,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 238,
+          "atelier": {
+            "rssMiB": 54.38,
+            "cpuSec": 29.112819,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 67.42,
+            "cpuSec": 27.931603,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 240,
+          "atelier": {
+            "rssMiB": 54.39,
+            "cpuSec": 29.295067,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 68.2,
+            "cpuSec": 28.146174,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 242,
+          "atelier": {
+            "rssMiB": 54.55,
+            "cpuSec": 29.478975,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 68.28,
+            "cpuSec": 28.322452,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 244,
+          "atelier": {
+            "rssMiB": 54.3,
+            "cpuSec": 29.655028,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 68.17,
+            "cpuSec": 28.495679,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 246,
+          "atelier": {
+            "rssMiB": 53.81,
+            "cpuSec": 29.826839,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60,
+            "cpuSec": 28.650398,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 248,
+          "atelier": {
+            "rssMiB": 52.89,
+            "cpuSec": 29.97984,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.41,
+            "cpuSec": 28.801757,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 250,
+          "atelier": {
+            "rssMiB": 53.03,
+            "cpuSec": 30.153201,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.11,
+            "cpuSec": 28.974527,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 252,
+          "atelier": {
+            "rssMiB": 52.39,
+            "cpuSec": 30.326861,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.25,
+            "cpuSec": 29.14366,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 254,
+          "atelier": {
+            "rssMiB": 53.19,
+            "cpuSec": 30.525049,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.86,
+            "cpuSec": 29.322687,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 256,
+          "atelier": {
+            "rssMiB": 53.2,
+            "cpuSec": 30.710035,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.86,
+            "cpuSec": 29.49453,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 258,
+          "atelier": {
+            "rssMiB": 53.25,
+            "cpuSec": 30.889764,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.81,
+            "cpuSec": 29.661907,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 260,
+          "atelier": {
+            "rssMiB": 52.59,
+            "cpuSec": 31.06516,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.88,
+            "cpuSec": 29.845589,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 262,
+          "atelier": {
+            "rssMiB": 51.53,
+            "cpuSec": 31.244132,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.31,
+            "cpuSec": 30.021907,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 264,
+          "atelier": {
+            "rssMiB": 48.86,
+            "cpuSec": 31.372307,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.81,
+            "cpuSec": 30.150823,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 266,
+          "atelier": {
+            "rssMiB": 48.73,
+            "cpuSec": 31.542059,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.78,
+            "cpuSec": 30.314416,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 268,
+          "atelier": {
+            "rssMiB": 47.63,
+            "cpuSec": 31.695235,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.95,
+            "cpuSec": 30.450934,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 270,
+          "atelier": {
+            "rssMiB": 48.34,
+            "cpuSec": 31.826425,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.08,
+            "cpuSec": 30.596276,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 272,
+          "atelier": {
+            "rssMiB": 48.56,
+            "cpuSec": 31.999765,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.06,
+            "cpuSec": 30.770541,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 274,
+          "atelier": {
+            "rssMiB": 49.92,
+            "cpuSec": 32.185112,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.08,
+            "cpuSec": 30.946708,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 276,
+          "atelier": {
+            "rssMiB": 51.58,
+            "cpuSec": 32.352708,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.09,
+            "cpuSec": 31.108247,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 278,
+          "atelier": {
+            "rssMiB": 51.53,
+            "cpuSec": 32.513868,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.09,
+            "cpuSec": 31.267039,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 280,
+          "atelier": {
+            "rssMiB": 51.75,
+            "cpuSec": 32.707315,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.77,
+            "cpuSec": 31.452857,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 282,
+          "atelier": {
+            "rssMiB": 51.33,
+            "cpuSec": 32.881759,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.91,
+            "cpuSec": 31.640347,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 284,
+          "atelier": {
+            "rssMiB": 51.45,
+            "cpuSec": 33.059077,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.98,
+            "cpuSec": 31.815355,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 286,
+          "atelier": {
+            "rssMiB": 48.42,
+            "cpuSec": 33.247332,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.34,
+            "cpuSec": 31.983357,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 288,
+          "atelier": {
+            "rssMiB": 48.78,
+            "cpuSec": 33.413929,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.44,
+            "cpuSec": 32.139332,
+            "active": 9,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 290,
+          "atelier": {
+            "rssMiB": 49.19,
+            "cpuSec": 33.624311,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 52.48,
+            "cpuSec": 32.337042,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 292,
+          "atelier": {
+            "rssMiB": 48.69,
+            "cpuSec": 33.794556,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.83,
+            "cpuSec": 32.517964,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 294,
+          "atelier": {
+            "rssMiB": 49.66,
+            "cpuSec": 34.013757,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.42,
+            "cpuSec": 32.715973,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 296,
+          "atelier": {
+            "rssMiB": 51.73,
+            "cpuSec": 34.217794,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.86,
+            "cpuSec": 32.917924,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 298,
+          "atelier": {
+            "rssMiB": 52.06,
+            "cpuSec": 34.420905,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.92,
+            "cpuSec": 33.112024,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 300,
+          "atelier": {
+            "rssMiB": 50.17,
+            "cpuSec": 34.625634,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.81,
+            "cpuSec": 33.309963,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 302,
+          "atelier": {
+            "rssMiB": 51.17,
+            "cpuSec": 34.757812,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.55,
+            "cpuSec": 33.448476,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 304,
+          "atelier": {
+            "rssMiB": 50.42,
+            "cpuSec": 34.93849,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.66,
+            "cpuSec": 33.628503,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 306,
+          "atelier": {
+            "rssMiB": 51.23,
+            "cpuSec": 35.132715,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.84,
+            "cpuSec": 33.82667,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 308,
+          "atelier": {
+            "rssMiB": 51.8,
+            "cpuSec": 35.289111,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.02,
+            "cpuSec": 34.012709,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 310,
+          "atelier": {
+            "rssMiB": 51.09,
+            "cpuSec": 35.461864,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.31,
+            "cpuSec": 34.174969,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 312,
+          "atelier": {
+            "rssMiB": 50.95,
+            "cpuSec": 35.683344,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.13,
+            "cpuSec": 34.360164,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 314,
+          "atelier": {
+            "rssMiB": 51.33,
+            "cpuSec": 35.898017,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.56,
+            "cpuSec": 34.560421,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 316,
+          "atelier": {
+            "rssMiB": 51.25,
+            "cpuSec": 36.094671,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.56,
+            "cpuSec": 34.742421,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 318,
+          "atelier": {
+            "rssMiB": 51.11,
+            "cpuSec": 36.295197,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.91,
+            "cpuSec": 34.933688,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 320,
+          "atelier": {
+            "rssMiB": 57.95,
+            "cpuSec": 36.497158,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.94,
+            "cpuSec": 35.093102,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 322,
+          "atelier": {
+            "rssMiB": 58.08,
+            "cpuSec": 36.684005,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.72,
+            "cpuSec": 35.278608,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 324,
+          "atelier": {
+            "rssMiB": 58.2,
+            "cpuSec": 36.885588,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.81,
+            "cpuSec": 35.471229,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 326,
+          "atelier": {
+            "rssMiB": 57.86,
+            "cpuSec": 37.034144,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.73,
+            "cpuSec": 35.607798,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 328,
+          "atelier": {
+            "rssMiB": 54.09,
+            "cpuSec": 37.173674,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.25,
+            "cpuSec": 35.75247,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 330,
+          "atelier": {
+            "rssMiB": 53.7,
+            "cpuSec": 37.349642,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.09,
+            "cpuSec": 35.939642,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 332,
+          "atelier": {
+            "rssMiB": 52.52,
+            "cpuSec": 37.501363,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.09,
+            "cpuSec": 36.090491,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 334,
+          "atelier": {
+            "rssMiB": 53.41,
+            "cpuSec": 37.629325,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.44,
+            "cpuSec": 36.222291,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 336,
+          "atelier": {
+            "rssMiB": 53.41,
+            "cpuSec": 37.818928,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.78,
+            "cpuSec": 36.393582,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 338,
+          "atelier": {
+            "rssMiB": 51.61,
+            "cpuSec": 37.928313,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.52,
+            "cpuSec": 36.497924,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 340,
+          "atelier": {
+            "rssMiB": 52.48,
+            "cpuSec": 38.0711,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.64,
+            "cpuSec": 36.637996,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 342,
+          "atelier": {
+            "rssMiB": 51.75,
+            "cpuSec": 38.204692,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.47,
+            "cpuSec": 36.760095,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 344,
+          "atelier": {
+            "rssMiB": 49.89,
+            "cpuSec": 38.336263,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.47,
+            "cpuSec": 36.892128,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 346,
+          "atelier": {
+            "rssMiB": 49.67,
+            "cpuSec": 38.482463,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.34,
+            "cpuSec": 37.038938,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 348,
+          "atelier": {
+            "rssMiB": 47.14,
+            "cpuSec": 38.611373,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.03,
+            "cpuSec": 37.161785,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 350,
+          "atelier": {
+            "rssMiB": 51.34,
+            "cpuSec": 38.739243,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.31,
+            "cpuSec": 37.290033,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 352,
+          "atelier": {
+            "rssMiB": 50.08,
+            "cpuSec": 38.894026,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.44,
+            "cpuSec": 37.427537,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 354,
+          "atelier": {
+            "rssMiB": 50.64,
+            "cpuSec": 39.086955,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.16,
+            "cpuSec": 37.621066,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 356,
+          "atelier": {
+            "rssMiB": 51.28,
+            "cpuSec": 39.29307,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.77,
+            "cpuSec": 37.809387,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 358,
+          "atelier": {
+            "rssMiB": 50.22,
+            "cpuSec": 39.487384,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 52.42,
+            "cpuSec": 37.990008,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 360,
+          "atelier": {
+            "rssMiB": 50.23,
+            "cpuSec": 39.692855,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.03,
+            "cpuSec": 38.17753,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 362,
+          "atelier": {
+            "rssMiB": 50.5,
+            "cpuSec": 39.876364,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.34,
+            "cpuSec": 38.351591,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 364,
+          "atelier": {
+            "rssMiB": 50.5,
+            "cpuSec": 40.034084,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.52,
+            "cpuSec": 38.54616,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 366,
+          "atelier": {
+            "rssMiB": 49.89,
+            "cpuSec": 40.160825,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 55.77,
+            "cpuSec": 38.668856,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 368,
+          "atelier": {
+            "rssMiB": 49.98,
+            "cpuSec": 40.322081,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.08,
+            "cpuSec": 38.822388,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 370,
+          "atelier": {
+            "rssMiB": 50.41,
+            "cpuSec": 40.514117,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.13,
+            "cpuSec": 39.001876,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 372,
+          "atelier": {
+            "rssMiB": 50.34,
+            "cpuSec": 40.679269,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.25,
+            "cpuSec": 39.164454,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 374,
+          "atelier": {
+            "rssMiB": 51.33,
+            "cpuSec": 40.829992,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.86,
+            "cpuSec": 39.322753,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 376,
+          "atelier": {
+            "rssMiB": 53.14,
+            "cpuSec": 40.965382,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.97,
+            "cpuSec": 39.447335,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 378,
+          "atelier": {
+            "rssMiB": 51.2,
+            "cpuSec": 41.096131,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.78,
+            "cpuSec": 39.559182,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 380,
+          "atelier": {
+            "rssMiB": 51.31,
+            "cpuSec": 41.21682,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.31,
+            "cpuSec": 39.680794,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 382,
+          "atelier": {
+            "rssMiB": 52.89,
+            "cpuSec": 41.355567,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 55.86,
+            "cpuSec": 39.808226,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 384,
+          "atelier": {
+            "rssMiB": 50.86,
+            "cpuSec": 41.451951,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.55,
+            "cpuSec": 39.900159,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 386,
+          "atelier": {
+            "rssMiB": 49.95,
+            "cpuSec": 41.551815,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.05,
+            "cpuSec": 40.013107,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 388,
+          "atelier": {
+            "rssMiB": 47.89,
+            "cpuSec": 41.713814,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.59,
+            "cpuSec": 40.205487,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 390,
+          "atelier": {
+            "rssMiB": 51.39,
+            "cpuSec": 41.91564,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 64.97,
+            "cpuSec": 40.422053,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 392,
+          "atelier": {
+            "rssMiB": 50.61,
+            "cpuSec": 42.079196,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 63.14,
+            "cpuSec": 40.585688,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 394,
+          "atelier": {
+            "rssMiB": 50.36,
+            "cpuSec": 42.192871,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.38,
+            "cpuSec": 40.696122,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 396,
+          "atelier": {
+            "rssMiB": 50.2,
+            "cpuSec": 42.330256,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.98,
+            "cpuSec": 40.835078,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 398,
+          "atelier": {
+            "rssMiB": 51.52,
+            "cpuSec": 42.437815,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.53,
+            "cpuSec": 40.939484,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 400,
+          "atelier": {
+            "rssMiB": 49.81,
+            "cpuSec": 42.592072,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.34,
+            "cpuSec": 41.085572,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 402,
+          "atelier": {
+            "rssMiB": 49.48,
+            "cpuSec": 42.745388,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.52,
+            "cpuSec": 41.232214,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 404,
+          "atelier": {
+            "rssMiB": 49.78,
+            "cpuSec": 42.923066,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.47,
+            "cpuSec": 41.397123,
+            "active": 9,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 406,
+          "atelier": {
+            "rssMiB": 46.63,
+            "cpuSec": 43.119235,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.45,
+            "cpuSec": 41.573578,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 408,
+          "atelier": {
+            "rssMiB": 46.86,
+            "cpuSec": 43.270077,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.8,
+            "cpuSec": 41.717862,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 410,
+          "atelier": {
+            "rssMiB": 55.72,
+            "cpuSec": 43.47476,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.25,
+            "cpuSec": 41.88562,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 412,
+          "atelier": {
+            "rssMiB": 49.98,
+            "cpuSec": 43.637586,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.47,
+            "cpuSec": 42.031369,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 414,
+          "atelier": {
+            "rssMiB": 49.47,
+            "cpuSec": 43.820289,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.02,
+            "cpuSec": 42.208157,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 416,
+          "atelier": {
+            "rssMiB": 50.34,
+            "cpuSec": 44.012473,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 50.94,
+            "cpuSec": 42.376383,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 418,
+          "atelier": {
+            "rssMiB": 50.27,
+            "cpuSec": 44.18603,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 55.28,
+            "cpuSec": 42.561012,
+            "active": 9,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 420,
+          "atelier": {
+            "rssMiB": 48.31,
+            "cpuSec": 44.349761,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.56,
+            "cpuSec": 42.748779,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 422,
+          "atelier": {
+            "rssMiB": 49.45,
+            "cpuSec": 44.513828,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.7,
+            "cpuSec": 42.906855,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 424,
+          "atelier": {
+            "rssMiB": 49.47,
+            "cpuSec": 44.675417,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.67,
+            "cpuSec": 43.065395,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 426,
+          "atelier": {
+            "rssMiB": 50.52,
+            "cpuSec": 44.86161,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 64.39,
+            "cpuSec": 43.280733,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 428,
+          "atelier": {
+            "rssMiB": 50.2,
+            "cpuSec": 45.028547,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.86,
+            "cpuSec": 43.441776,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 430,
+          "atelier": {
+            "rssMiB": 49.44,
+            "cpuSec": 45.20032,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.8,
+            "cpuSec": 43.596533,
+            "active": 9,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 432,
+          "atelier": {
+            "rssMiB": 45.59,
+            "cpuSec": 45.350773,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 55,
+            "cpuSec": 43.760357,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 434,
+          "atelier": {
+            "rssMiB": 48.05,
+            "cpuSec": 45.524473,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.33,
+            "cpuSec": 43.925125,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 436,
+          "atelier": {
+            "rssMiB": 51.42,
+            "cpuSec": 45.716819,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.59,
+            "cpuSec": 44.102252,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 438,
+          "atelier": {
+            "rssMiB": 46.55,
+            "cpuSec": 45.870347,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.78,
+            "cpuSec": 44.249287,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 440,
+          "atelier": {
+            "rssMiB": 45.67,
+            "cpuSec": 46.007857,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 50.41,
+            "cpuSec": 44.383073,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 442,
+          "atelier": {
+            "rssMiB": 48.77,
+            "cpuSec": 46.152863,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.73,
+            "cpuSec": 44.529868,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 444,
+          "atelier": {
+            "rssMiB": 46.33,
+            "cpuSec": 46.289692,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.22,
+            "cpuSec": 44.662897,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 446,
+          "atelier": {
+            "rssMiB": 45.83,
+            "cpuSec": 46.430286,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.14,
+            "cpuSec": 44.799871,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 448,
+          "atelier": {
+            "rssMiB": 46.72,
+            "cpuSec": 46.594228,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 45.64,
+            "cpuSec": 44.958011,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 450,
+          "atelier": {
+            "rssMiB": 50.09,
+            "cpuSec": 46.774603,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.53,
+            "cpuSec": 45.131295,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 452,
+          "atelier": {
+            "rssMiB": 50.09,
+            "cpuSec": 46.956236,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.75,
+            "cpuSec": 45.305214,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 454,
+          "atelier": {
+            "rssMiB": 44.97,
+            "cpuSec": 47.11605,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.14,
+            "cpuSec": 45.476601,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 456,
+          "atelier": {
+            "rssMiB": 49.31,
+            "cpuSec": 47.307653,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.17,
+            "cpuSec": 45.677473,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 458,
+          "atelier": {
+            "rssMiB": 49.73,
+            "cpuSec": 47.484465,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.17,
+            "cpuSec": 45.852416,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 460,
+          "atelier": {
+            "rssMiB": 50.83,
+            "cpuSec": 47.682321,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.17,
+            "cpuSec": 46.0336,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 462,
+          "atelier": {
+            "rssMiB": 51.42,
+            "cpuSec": 47.858522,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.05,
+            "cpuSec": 46.210927,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 464,
+          "atelier": {
+            "rssMiB": 51.56,
+            "cpuSec": 47.984045,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 62.14,
+            "cpuSec": 46.337365,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 466,
+          "atelier": {
+            "rssMiB": 50.45,
+            "cpuSec": 48.170729,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.38,
+            "cpuSec": 46.503802,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 468,
+          "atelier": {
+            "rssMiB": 51.3,
+            "cpuSec": 48.365164,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 59.34,
+            "cpuSec": 46.676001,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 470,
+          "atelier": {
+            "rssMiB": 50.5,
+            "cpuSec": 48.546456,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 61.44,
+            "cpuSec": 46.865258,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 472,
+          "atelier": {
+            "rssMiB": 50.25,
+            "cpuSec": 48.704755,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.78,
+            "cpuSec": 47.011874,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 474,
+          "atelier": {
+            "rssMiB": 51.44,
+            "cpuSec": 48.89033,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.77,
+            "cpuSec": 47.180805,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 476,
+          "atelier": {
+            "rssMiB": 51.2,
+            "cpuSec": 49.082643,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 58.7,
+            "cpuSec": 47.364858,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 478,
+          "atelier": {
+            "rssMiB": 51.58,
+            "cpuSec": 49.262646,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 64.84,
+            "cpuSec": 47.575872,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 480,
+          "atelier": {
+            "rssMiB": 51.55,
+            "cpuSec": 49.442214,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 66.63,
+            "cpuSec": 47.795114,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 482,
+          "atelier": {
+            "rssMiB": 52.7,
+            "cpuSec": 49.634673,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 66.58,
+            "cpuSec": 47.962228,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 484,
+          "atelier": {
+            "rssMiB": 52.33,
+            "cpuSec": 49.808743,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 66.59,
+            "cpuSec": 48.128906,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 486,
+          "atelier": {
+            "rssMiB": 50.86,
+            "cpuSec": 49.972106,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.17,
+            "cpuSec": 48.288758,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 488,
+          "atelier": {
+            "rssMiB": 50.95,
+            "cpuSec": 50.144639,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.44,
+            "cpuSec": 48.453662,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 490,
+          "atelier": {
+            "rssMiB": 56.78,
+            "cpuSec": 50.32141,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.47,
+            "cpuSec": 48.599635,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 492,
+          "atelier": {
+            "rssMiB": 55.8,
+            "cpuSec": 50.503072,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.88,
+            "cpuSec": 48.773497,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 494,
+          "atelier": {
+            "rssMiB": 56.58,
+            "cpuSec": 50.685311,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 57.08,
+            "cpuSec": 48.950404,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 496,
+          "atelier": {
+            "rssMiB": 51.41,
+            "cpuSec": 50.83594,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 60.08,
+            "cpuSec": 49.11703,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 498,
+          "atelier": {
+            "rssMiB": 51.03,
+            "cpuSec": 50.951337,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.72,
+            "cpuSec": 49.220304,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 500,
+          "atelier": {
+            "rssMiB": 50.77,
+            "cpuSec": 51.083876,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.78,
+            "cpuSec": 49.348079,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 502,
+          "atelier": {
+            "rssMiB": 50.61,
+            "cpuSec": 51.267016,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 56.42,
+            "cpuSec": 49.512204,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 504,
+          "atelier": {
+            "rssMiB": 41.55,
+            "cpuSec": 51.431515,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.97,
+            "cpuSec": 49.68731,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 506,
+          "atelier": {
+            "rssMiB": 42.59,
+            "cpuSec": 51.624052,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.61,
+            "cpuSec": 49.874376,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 508,
+          "atelier": {
+            "rssMiB": 42.84,
+            "cpuSec": 51.787231,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 46.34,
+            "cpuSec": 50.022668,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 510,
+          "atelier": {
+            "rssMiB": 43.2,
+            "cpuSec": 51.987777,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.55,
+            "cpuSec": 50.230734,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 512,
+          "atelier": {
+            "rssMiB": 42.31,
+            "cpuSec": 52.175992,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 47.27,
+            "cpuSec": 50.406912,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 514,
+          "atelier": {
+            "rssMiB": 42.28,
+            "cpuSec": 52.373748,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.8,
+            "cpuSec": 50.614053,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 516,
+          "atelier": {
+            "rssMiB": 42.89,
+            "cpuSec": 52.571808,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.3,
+            "cpuSec": 50.809108,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 518,
+          "atelier": {
+            "rssMiB": 42.84,
+            "cpuSec": 52.76956,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.25,
+            "cpuSec": 50.993566,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 520,
+          "atelier": {
+            "rssMiB": 42.83,
+            "cpuSec": 52.954175,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.03,
+            "cpuSec": 51.170377,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 522,
+          "atelier": {
+            "rssMiB": 44.55,
+            "cpuSec": 53.143707,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 52.53,
+            "cpuSec": 51.342289,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 524,
+          "atelier": {
+            "rssMiB": 46.7,
+            "cpuSec": 53.347695,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 52.56,
+            "cpuSec": 51.519336,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 526,
+          "atelier": {
+            "rssMiB": 46.42,
+            "cpuSec": 53.541517,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 47.09,
+            "cpuSec": 51.702957,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 528,
+          "atelier": {
+            "rssMiB": 45.13,
+            "cpuSec": 53.744824,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 50.69,
+            "cpuSec": 51.907668,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 530,
+          "atelier": {
+            "rssMiB": 45.42,
+            "cpuSec": 53.959094,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.08,
+            "cpuSec": 52.117244,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 532,
+          "atelier": {
+            "rssMiB": 44.52,
+            "cpuSec": 54.121387,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.94,
+            "cpuSec": 52.295752,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 534,
+          "atelier": {
+            "rssMiB": 44.11,
+            "cpuSec": 54.304462,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.42,
+            "cpuSec": 52.473197,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 536,
+          "atelier": {
+            "rssMiB": 44.84,
+            "cpuSec": 54.505933,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.53,
+            "cpuSec": 52.651677,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 538,
+          "atelier": {
+            "rssMiB": 44.97,
+            "cpuSec": 54.681901,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 48.83,
+            "cpuSec": 52.820332,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 540,
+          "atelier": {
+            "rssMiB": 44.84,
+            "cpuSec": 54.877797,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.05,
+            "cpuSec": 53.011679,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 542,
+          "atelier": {
+            "rssMiB": 44.28,
+            "cpuSec": 55.071786,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 50.63,
+            "cpuSec": 53.218244,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 544,
+          "atelier": {
+            "rssMiB": 40.17,
+            "cpuSec": 55.205084,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 42.7,
+            "cpuSec": 53.337298,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 546,
+          "atelier": {
+            "rssMiB": 39.19,
+            "cpuSec": 55.384283,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 40.97,
+            "cpuSec": 53.506841,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 548,
+          "atelier": {
+            "rssMiB": 39.72,
+            "cpuSec": 55.561813,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 41.89,
+            "cpuSec": 53.674583,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 550,
+          "atelier": {
+            "rssMiB": 40.06,
+            "cpuSec": 55.681856,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 42.36,
+            "cpuSec": 53.796826,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 552,
+          "atelier": {
+            "rssMiB": 41.52,
+            "cpuSec": 55.850568,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 47.8,
+            "cpuSec": 53.968122,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 554,
+          "atelier": {
+            "rssMiB": 42.09,
+            "cpuSec": 56.066684,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 45.53,
+            "cpuSec": 54.177319,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 556,
+          "atelier": {
+            "rssMiB": 43.89,
+            "cpuSec": 56.276582,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 43.11,
+            "cpuSec": 54.378174,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 558,
+          "atelier": {
+            "rssMiB": 44.23,
+            "cpuSec": 56.498554,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 47.78,
+            "cpuSec": 54.602404,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 560,
+          "atelier": {
+            "rssMiB": 42,
+            "cpuSec": 56.703383,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.39,
+            "cpuSec": 54.80067,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 562,
+          "atelier": {
+            "rssMiB": 41.94,
+            "cpuSec": 56.874428,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 44.17,
+            "cpuSec": 54.954146,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 564,
+          "atelier": {
+            "rssMiB": 43.56,
+            "cpuSec": 57.05478,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.39,
+            "cpuSec": 55.149126,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 566,
+          "atelier": {
+            "rssMiB": 43.86,
+            "cpuSec": 57.250998,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.72,
+            "cpuSec": 55.366412,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 568,
+          "atelier": {
+            "rssMiB": 44.19,
+            "cpuSec": 57.412918,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.84,
+            "cpuSec": 55.540565,
+            "active": 9,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 570,
+          "atelier": {
+            "rssMiB": 43.94,
+            "cpuSec": 57.551119,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.84,
+            "cpuSec": 55.681697,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 572,
+          "atelier": {
+            "rssMiB": 44.11,
+            "cpuSec": 57.708407,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.23,
+            "cpuSec": 55.835888,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 574,
+          "atelier": {
+            "rssMiB": 44.63,
+            "cpuSec": 57.87927,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.42,
+            "cpuSec": 55.994343,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 576,
+          "atelier": {
+            "rssMiB": 44.17,
+            "cpuSec": 58.012396,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.89,
+            "cpuSec": 56.129618,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 578,
+          "atelier": {
+            "rssMiB": 44.31,
+            "cpuSec": 58.12518,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 53.16,
+            "cpuSec": 56.23322,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 580,
+          "atelier": {
+            "rssMiB": 44.5,
+            "cpuSec": 58.242136,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 54.56,
+            "cpuSec": 56.351157,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 582,
+          "atelier": {
+            "rssMiB": 49.13,
+            "cpuSec": 58.393126,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 52.44,
+            "cpuSec": 56.477258,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 584,
+          "atelier": {
+            "rssMiB": 49.25,
+            "cpuSec": 58.518769,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 52.77,
+            "cpuSec": 56.603905,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 586,
+          "atelier": {
+            "rssMiB": 43.67,
+            "cpuSec": 58.627117,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.69,
+            "cpuSec": 56.721091,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 588,
+          "atelier": {
+            "rssMiB": 44.42,
+            "cpuSec": 58.771975,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.91,
+            "cpuSec": 56.850153,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 590,
+          "atelier": {
+            "rssMiB": 44.27,
+            "cpuSec": 58.896161,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.23,
+            "cpuSec": 56.977452,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 592,
+          "atelier": {
+            "rssMiB": 41.58,
+            "cpuSec": 59.057126,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 49.78,
+            "cpuSec": 57.130478,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 594,
+          "atelier": {
+            "rssMiB": 41.22,
+            "cpuSec": 59.204216,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 50.16,
+            "cpuSec": 57.300492,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 596,
+          "atelier": {
+            "rssMiB": 44.09,
+            "cpuSec": 59.343728,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 51.23,
+            "cpuSec": 57.440411,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 598,
+          "atelier": {
+            "rssMiB": 43.78,
+            "cpuSec": 59.531278,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 50.25,
+            "cpuSec": 57.608728,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        },
+        {
+          "second": 600.01,
+          "atelier": {
+            "rssMiB": 43.88,
+            "cpuSec": 59.707922,
+            "active": 0,
+            "quotaRejected": 0
+          },
+          "vigie": {
+            "rssMiB": 50.3,
+            "cpuSec": 57.783227,
+            "active": 8,
+            "quotaRejected": 0
+          }
+        }
+      ]
+    }
+  ],
+  "idle": {
+    "second": 3,
+    "atelier": {
+      "rssMiB": 43.69,
+      "cpuSec": 59.721456,
+      "active": 0,
+      "quotaRejected": 0
+    },
+    "vigie": {
+      "rssMiB": 50.91,
+      "cpuSec": 57.824249,
+      "active": 8,
+      "quotaRejected": 0
+    }
+  },
+  "integrity": {
+    "atelier": {
+      "seedCount": 50000,
+      "count": 73951,
+      "created": 23950,
+      "overlaps": 0,
+      "consistent": true
+    },
+    "vigie": {
+      "writes": 23950,
+      "disconnects": 319,
+      "shutdownMs": 77,
+      "readers": [
+        {
+          "events": 23950,
+          "consistent": true
+        },
+        {
+          "events": 23950,
+          "consistent": true
+        },
+        {
+          "events": 23950,
+          "consistent": true
+        },
+        {
+          "events": 23950,
+          "consistent": true
+        },
+        {
+          "events": 23950,
+          "consistent": true
+        },
+        {
+          "events": 23950,
+          "consistent": true
+        },
+        {
+          "events": 23950,
+          "consistent": true
+        },
+        {
+          "events": 23950,
+          "consistent": true
+        }
+      ],
+      "consistent": true
+    }
+  },
+  "failures": [],
+  "redisRemoved": true
+}

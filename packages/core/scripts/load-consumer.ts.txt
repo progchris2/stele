@@ -1,0 +1,79 @@
+import { strict as assert } from "node:assert";
+import { Application, ConfigService, Controller, HttpContext, Probe, RouteGroup, Router, Service } from "@stele/core";
+
+class Inventory extends Service {
+  get(id: string) {return {id};}
+}
+class Items extends Controller {
+  static readonly inject = [Inventory];
+  constructor(private readonly inventory:Inventory){ super(); }
+  show(ctx: HttpContext<"/items/:id">) {return this.inventory.get(ctx.params.id);}
+}
+class Routes extends RouteGroup {
+  register(router:Router) {router.get("/items/:id", Items, "show");}
+}
+class Dependency extends Probe {
+  static available = true;
+  check(){return Dependency.available;}
+}
+class Sample extends Application {
+  override readonly groups = [Routes];
+  override readonly probes = [Dependency];
+}
+
+class Workload {
+  readonly app = new Sample({
+    config:new ConfigService({HOST:"127.0.0.1", NODE_ENV:"production", LOG_LEVEL:"error"}),
+    probeCacheMs:0,
+  });
+
+  async request(path: string, expected: number) {
+    const response = await fetch("http://127.0.0.1:" + this.app.port + path, {signal:AbortSignal.timeout(2000)});
+    assert.equal(response.status, expected);
+    return await response.json() as {id?: string};
+  }
+
+  async batch(count:number) {
+    const times:number[]=[];
+    const start=performance.now();
+    const results = await Promise.allSettled(Array.from({length:8},async(_,worker)=>{
+      for(let i=worker;i<count;i+=8){
+        const sent=performance.now();
+        const body=await this.request("/items/"+i,200);
+        assert.equal(body.id,String(i));
+        times.push(performance.now()-sent);
+      }
+    }));
+    for (const result of results) if(result.status==="rejected") throw result.reason;
+    assert.equal(times.length,count);
+    const durationMs = performance.now()-start;
+    times.sort((a,b)=>a-b);
+    const percentile = (fraction:number) => times[Math.ceil(count*fraction)-1]!;
+    return {count,durationMs,p95Ms:percentile(0.95),p99Ms:percentile(0.99),maximumMs:percentile(1),rssBytes:process.memoryUsage().rss};
+  }
+
+  async run() {
+    await this.app.listen(0);
+    const series=[];
+    try {
+      await this.batch(100);
+      for(let i=0;i<3;i++){
+        const result=await this.batch(800);
+        assert.ok(result.p95Ms<=50 && result.p99Ms<=200 && result.maximumMs<=2000,JSON.stringify(result));
+        series.push(result);
+        if(i===2) break;
+        Dependency.available=false;
+        await this.request("/health/ready",503);
+        await this.request("/health/live",200);
+        Dependency.available=true;
+        await this.request("/health/ready",200);
+      }
+      assert.match(this.app.metrics,/stele_http_duration_seconds_count\{route="\/items\/:id",status="2xx",method="GET"\} 2500\n/);
+      assert.ok(!this.app.metrics.includes("/items/799"));
+    } finally {await this.app.stop();}
+    assert.equal(this.app.hasPendingWork(),false);
+    assert.equal(this.app.port,undefined);
+    console.log(JSON.stringify({bun:Bun.version,platform:process.platform,arch:process.arch,concurrency:8,warmup:100,recoveries:2,series}));
+  }
+}
+await new Workload().run();

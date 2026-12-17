@@ -40,6 +40,47 @@ describe("HttpException", () => {
 
 describe("HttpErrorInterceptor", () => {
   it.each([
+    [400, "Bad Request"], [401, "Unauthorized"], [403, "Forbidden"],
+    [404, "Not Found"], [405, "Method Not Allowed"], [409, "Conflict"],
+    [413, "Content Too Large"], [415, "Unsupported Media Type"],
+    [429, "Too Many Requests"], [500, "Internal Server Error"], [503, "Service Unavailable"],
+  ] as const)("renders status %i with protected headers and its standard title", async (status, title) => {
+    const error = new HttpException({
+      status, code: `STATUS_${status}`, title: "ignored about:blank override",
+      headers: {
+        "CoNtEnT-TyPe": "text/plain", "CaChE-CoNtRoL": "public",
+        "X-ReQuEsT-Id": "override", "WWW-Authenticate": "Basic realm=example",
+        "Allow": "GET, HEAD", "Retry-After": "60",
+      },
+    });
+    const response = await createInterceptor().middleware(new Request("http://test/error"), async () => { throw error; });
+    expect(response.status).toBe(status);
+    expect(response.headers.get("Content-Type")).toBe("application/problem+json");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("X-Request-ID")).toBe("generated-request-id");
+    expect(response.headers.get("www-authenticate")).toBe("Basic realm=example");
+    expect(response.headers.get("allow")).toBe("GET, HEAD");
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(await response.json()).toEqual({ type: "about:blank", title, status, code: `STATUS_${status}`, instance: "/error", requestId: "generated-request-id" });
+    expect(error.headers.get("content-type")).toBe("text/plain");
+  });
+
+  it("preserves the public helpers' protocol headers", async () => {
+    const errors = [
+      [HttpException.unauthorized(), "www-authenticate", "Bearer"],
+      [HttpException.unauthorized({ headers: { "wWw-AuThEnTiCaTe": "Basic realm=custom" } }), "www-authenticate", "Basic realm=custom"],
+      [HttpException.methodNotAllowed(["GET", "HEAD"]), "allow", "GET, HEAD"],
+      [HttpException.tooManyRequests(1.2), "retry-after", "2"],
+      [HttpException.serviceUnavailable(2.1), "retry-after", "3"],
+      [HttpException.serviceUnavailable(undefined, { headers: { "rEtRy-AfTeR": "120" } }), "retry-after", "120"],
+    ] as const;
+    for (const [error, header, value] of errors) {
+      const response = await createInterceptor().middleware(new Request("http://test/"), async () => { throw error; });
+      expect(response.headers.get(header)).toBe(value);
+      expect(await response.json()).toMatchObject({ status: response.status });
+    }
+  });
+  it.each([
     "Bearer auth-fixture",
     "alice@example.test",
     "------------------------------------",

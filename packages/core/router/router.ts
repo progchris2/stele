@@ -1,5 +1,8 @@
+import { HttpException } from "../http/http.exception";
+import { withoutResponseBody } from "../http/response-work";
 import type {
   Handler,
+  RouteHandler,
   IRouter,
   MatchResult,
   Middleware,
@@ -17,7 +20,10 @@ function parseRequestUrl(url: string): URL | undefined {
 }
 
 export class Router implements IRouter {
-  private routes: RouteRecord[] = [];
+  private readonly patterns = new Map<string, RouteRecord>();
+  private readonly exact = new Map<string, Map<string, RouteRecord>>();
+  private readonly dynamic = new Map<string, RouteRecord[]>();
+  private readonly unsorted = new Set<string>();
   private middlewares: Middleware[] = [];
 
   constructor(routes: Route[] = []) {
@@ -30,57 +36,97 @@ export class Router implements IRouter {
     this.middlewares.push(middleware);
   }
 
-  addRoute(method: string, path: string, handler: Handler) {
+  addRoute<const Path extends string>(
+    method: string,
+    path: Path,
+    handler: RouteHandler<NoInfer<Path>>,
+  ) {
     const normalizedMethod = method.trim().toUpperCase();
     const segments = this.splitPath(path);
     this.validateWildcard(path, segments);
-
-    const sameMethodRoutes = this.routes.filter(
-      (route) => route.method === normalizedMethod,
-    );
-    const duplicate = sameMethodRoutes.find(
-      (route) =>
-        this.routePattern(route.segments, true) ===
-        this.routePattern(segments, true),
-    );
-    if (duplicate) {
-      throw new Error(`Duplicate route "${normalizedMethod} ${path}"`);
+    const names = new Set<string>();
+    for (const segment of segments) {
+      if (!segment.startsWith(":") && !segment.startsWith("*")) continue;
+      const name = segment.startsWith(":")
+        ? segment.slice(1).replace(/\?$/, "")
+        : segment.slice(1);
+      if (!name || names.has(name))
+        throw new Error(`Invalid or repeated route parameter in "${path}"`);
+      names.add(name);
     }
 
-    const pattern = this.routePattern(segments, false);
-    const collision = sameMethodRoutes.find(
-      (route) => this.routePattern(route.segments, false) === pattern,
-    );
+    const key = normalizedMethod + " " + this.routePattern(segments);
+    const collision = this.patterns.get(key);
+    if (collision && collision.segments.join("/") === segments.join("/")) {
+      throw new Error(`Duplicate route "${normalizedMethod} ${path}"`);
+    }
     if (collision) {
       throw new Error(
         `Route collision "${normalizedMethod} ${path}" conflicts with "${collision.method} ${collision.path}"`,
       );
     }
 
-    this.routes.push({
+    const record = {
       method: normalizedMethod,
       path,
-      handle: handler,
+      handle: handler as Handler,
       segments,
-    });
-    this.routes.sort((left, right) => this.compareSpecificity(left, right));
+    };
+    this.patterns.set(key, record);
+    if (
+      segments.some(
+        (s) => s.startsWith(":") || s.startsWith("*") || s.endsWith("?"),
+      )
+    ) {
+      const routes = this.dynamic.get(normalizedMethod) ?? [];
+      routes.push(record);
+      this.dynamic.set(normalizedMethod, routes);
+      this.unsorted.add(normalizedMethod);
+    } else {
+      const key = segments.join("/");
+      const methods = this.exact.get(key) ?? new Map<string, RouteRecord>();
+      methods.set(normalizedMethod, record);
+      this.exact.set(key, methods);
+    }
   }
 
-  async handleRequest(req: Request): Promise<Response> {
+  *routePatterns(): Iterable<string> {
+    for (const route of this.patterns.values()) yield route.path;
+  }
+
+  async handleRequest(
+    req: Request,
+    options: {
+      onMatch?: (pattern: string) => void;
+      problemDetails?: boolean;
+    } = {},
+  ): Promise<Response> {
     const composed = this.compose(this.middlewares, async (request) => {
       const url = parseRequestUrl(request.url);
       if (!url) {
         return Response.json({ error: "Bad Request" }, { status: 400 });
       }
+      const segments = this.splitPath(url.pathname);
+      const exact = this.exact.get(segments.join("/"));
       const match =
-        this.matchRoute(request.method, url.pathname) ??
+        this.matchRoute(request.method, segments, exact) ??
         (request.method.toUpperCase() === "HEAD"
-          ? this.matchRoute("GET", url.pathname)
+          ? this.matchRoute("GET", segments, exact)
           : null);
 
       if (!match) {
-        const allowedMethods = this.getAllowedMethods(url.pathname);
+        const allowedMethods = this.getAllowedMethods(segments, exact);
 
+        if (options.problemDetails) {
+          if (allowedMethods.length) {
+            throw new HttpException({
+              status: 405,
+              code: "METHOD_NOT_ALLOWED",
+              headers: { Allow: allowedMethods.join(", ") },
+            });
+          }
+          throw new HttpException({ status: 404, code: "NOT_FOUND" });
+        }
         if (allowedMethods.length > 0) {
           return Response.json(
             { error: "Method Not Allowed" },
@@ -96,6 +142,7 @@ export class Router implements IRouter {
         return Response.json({ error: "Not found" }, { status: 404 });
       }
 
+      options.onMatch?.(match.route.path);
       const context: RouteContext = {
         method: request.method,
         pathname: url.pathname,
@@ -108,59 +155,56 @@ export class Router implements IRouter {
     });
 
     const response = await composed(req);
-    if (req.method.toUpperCase() !== "HEAD") {
-      return response;
-    }
-
-    return new Response(null, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-    });
+    return req.method.toUpperCase() === "HEAD"
+      ? withoutResponseBody(response)
+      : response;
   }
 
   private splitPath(path: string) {
     return path.split("/").filter(Boolean);
   }
 
-  private routePattern(segments: string[], preserveParameterNames: boolean) {
+  private routePattern(segments: string[]) {
     return segments
       .map((segment) => {
-        if (preserveParameterNames || !segment.startsWith(":")) {
-          return segment.startsWith("*") && !preserveParameterNames
-            ? "*"
-            : segment;
-        }
-        return segment.endsWith("?") ? ":?" : ":";
+        if (segment.startsWith("*")) return "*";
+        if (segment.startsWith(":")) return segment.endsWith("?") ? ":?" : ":";
+        return segment;
       })
       .join("/");
   }
 
-  private matchRoute(method: string, pathname: string): MatchResult {
-    const requestMethod = method.toUpperCase();
-    const requestSegments = this.splitPath(pathname);
-
-    for (const route of this.routes) {
-      if (route.method !== requestMethod) {
-        continue;
-      }
-
-      const params = this.matchSegments(route.segments, requestSegments);
-      if (params) {
-        return { route, params };
-      }
+  private matchRoute(
+    method: string,
+    segments: string[],
+    exact?: Map<string, RouteRecord>,
+  ): MatchResult {
+    const name = method.toUpperCase();
+    const direct = exact?.get(name);
+    if (direct) return { route: direct, params: {} };
+    const routes = this.dynamic.get(name);
+    if (!routes) return null;
+    if (this.unsorted.delete(name)) {
+      routes.sort((left, right) => this.compareSpecificity(left, right));
     }
-
+    for (const route of routes) {
+      const params = this.matchSegments(route.segments, segments);
+      if (params) return { route, params };
+    }
     return null;
   }
 
-  private getAllowedMethods(pathname: string) {
-    const allowedMethods = new Set<string>();
-    const requestSegments = this.splitPath(pathname);
-
-    for (const route of this.routes) {
-      if (this.matchSegments(route.segments, requestSegments)) {
-        allowedMethods.add(route.method);
+  private getAllowedMethods(
+    segments: string[],
+    exact?: Map<string, RouteRecord>,
+  ) {
+    const allowedMethods = new Set(exact?.keys());
+    for (const [method, routes] of this.dynamic) {
+      if (
+        !allowedMethods.has(method) &&
+        routes.some((route) => this.matchSegments(route.segments, segments))
+      ) {
+        allowedMethods.add(method);
       }
     }
 
@@ -174,105 +218,43 @@ export class Router implements IRouter {
     });
   }
 
-  private matchSegments(routeSegments: string[], requestSegments: string[]) {
-    return this.matchSegmentsRecursive(
-      routeSegments,
-      requestSegments,
-      0,
-      0,
-      {},
-    );
-  }
+  private matchSegments(pattern: string[], input: string[]) {
+    // At most (pattern.length + 1) * (input.length + 1) states. Which earlier
+    // values were captured cannot affect whether the remaining suffix matches.
+    const first = pattern[0];
+    if (first && !first.startsWith(":") && !first.startsWith("*") &&
+        !first.endsWith("?") && first !== input[0]) return null;
 
-  private matchSegmentsRecursive(
-    routeSegments: string[],
-    requestSegments: string[],
-    routeIndex: number,
-    requestIndex: number,
-    params: Record<string, string>,
-  ): Record<string, string> | null {
-    if (routeIndex >= routeSegments.length) {
-      return requestIndex >= requestSegments.length ? params : null;
-    }
-
-    const rawRouteSegment = routeSegments[routeIndex];
-
-    if (typeof rawRouteSegment !== "string") {
-      return null;
-    }
-
-    if (rawRouteSegment.startsWith("*")) {
-      const paramName = rawRouteSegment.slice(1);
-      return {
-        ...params,
-        [paramName]: requestSegments.slice(requestIndex).join("/"),
-      };
-    }
-
-    const isOptional = rawRouteSegment.endsWith("?");
-    const routeSegment = isOptional
-      ? rawRouteSegment.slice(0, -1)
-      : rawRouteSegment;
-    const requestSegment = requestSegments[requestIndex];
-
-    if (!routeSegment) {
-      return null;
-    }
-
-    if (routeSegment.startsWith(":")) {
-      const paramName = routeSegment.slice(1);
-
-      if (typeof requestSegment === "string") {
-        const withValue = this.matchSegmentsRecursive(
-          routeSegments,
-          requestSegments,
-          routeIndex + 1,
-          requestIndex + 1,
-          {
-            ...params,
-            [paramName]: requestSegment,
-          },
-        );
-
-        if (withValue) {
-          return withValue;
-        }
+    let visited: Set<number> | undefined;
+    const params = new Map<string,string>();
+    const visit = (i: number, j: number): boolean => {
+      const segment = pattern[i];
+      if (segment === undefined) return j === input.length;
+      const optional = segment.endsWith("?");
+      if (optional) visited ??= new Set();
+      if (visited) {
+        const key = i * (input.length + 1) + j;
+        if (visited.has(key)) return false;
+        visited.add(key);
       }
-
-      if (isOptional) {
-        return this.matchSegmentsRecursive(
-          routeSegments,
-          requestSegments,
-          routeIndex + 1,
-          requestIndex,
-          params,
-        );
+      if (segment.startsWith("*")) {
+        params.set(segment.slice(1), input.slice(j).join("/"));
+        return true;
       }
-
-      return null;
-    }
-
-    if (typeof requestSegment === "string" && routeSegment === requestSegment) {
-      return this.matchSegmentsRecursive(
-        routeSegments,
-        requestSegments,
-        routeIndex + 1,
-        requestIndex + 1,
-        params,
-      );
-    }
-
-    if (isOptional) {
-      return this.matchSegmentsRecursive(
-        routeSegments,
-        requestSegments,
-        routeIndex + 1,
-        requestIndex,
-        params,
-      );
-    }
-
-    return null;
+      const token = optional ? segment.slice(0, -1) : segment;
+      if (!token) return false;
+      const value = input[j];
+      if (value !== undefined) {
+        if (token.startsWith(":")) {
+          const name = token.slice(1);
+          params.set(name, value);
+          if (visit(i + 1, j + 1)) return true;
+          params.delete(name);
+        } else if (token === value && visit(i + 1, j + 1)) return true;
+      }
+      return optional && visit(i + 1, j);
+    };
+    return visit(0, 0) ? Object.fromEntries(params) : null;
   }
 
   private validateWildcard(path: string, segments: string[]): void {
@@ -302,17 +284,22 @@ export class Router implements IRouter {
         this.segmentSpecificity(left.segments[index]);
       if (difference !== 0) return difference;
     }
-    return right.segments.length - left.segments.length;
+    // Optional literals can tie when skipped. A stable pattern order makes
+    // resolution independent of file and module registration order.
+    return left.path < right.path ? -1 : left.path === right.path ? 0 : 1;
   }
 
   private segmentSpecificity(segment?: string): number {
-    if (!segment) return 0;
+    if (!segment) return 5;
     if (segment.startsWith("*")) return 1;
-    if (segment.startsWith(":")) return 2;
-    return 3;
+    if (segment.startsWith(":")) return segment.endsWith("?") ? 2 : 3;
+    return 4;
   }
 
-  private compose(middlewares: Middleware[], handler: Handler) {
+  private compose(
+    middlewares: Middleware[],
+    handler: (req: Request) => Promise<Response>,
+  ) {
     return function run(req: Request): Promise<Response> {
       let index = -1;
 
@@ -324,21 +311,7 @@ export class Router implements IRouter {
 
         const fn = middlewares[i];
         if (!fn) {
-          const url = parseRequestUrl(req.url);
-          if (!url) {
-            return Promise.resolve(
-              Response.json({ error: "Bad Request" }, { status: 400 }),
-            );
-          }
-          return Promise.resolve(
-            handler(req, {
-              method: req.method,
-              pathname: url.pathname,
-              params: {},
-              query: url.searchParams,
-              body: undefined,
-            }),
-          );
+          return handler(req);
         }
 
         return fn(req, () => dispatch(i + 1));

@@ -1,5 +1,12 @@
 export type HealthProbe = () => unknown | Promise<unknown>;
 
+/** Raw probes signal failure by rejection. Adapt a boolean predicate explicitly. */
+export function booleanProbe(check: () => boolean | Promise<boolean>): HealthProbe {
+  return async () => {
+    if (await check() !== true) throw new Error("Health predicate failed");
+  };
+}
+
 // A timeout bounds the caller, not the underlying driver operation. Keep that
 // operation coalesced until it settles, including across timed-out requests.
 export class BoundedProbe {
@@ -12,6 +19,8 @@ export class BoundedProbe {
     private readonly budgetMs = 750,
     private readonly cacheMs = 250,
   ) {}
+
+  get work(): Promise<boolean> | undefined { return this.pending; }
 
   async check(): Promise<boolean> {
     if (this.cached && this.cached.expires > Date.now())
@@ -56,6 +65,11 @@ export class Readiness {
     this.probes = probes.map(
       (probe) => new BoundedProbe(probe, budgetMs, cacheMs),
     );
+  }
+
+  // A timed-out driver can still be using an injected service.
+  get work(): Promise<boolean>[] {
+    return this.probes.flatMap(probe => probe.work ? [probe.work] : []);
   }
 
   async check(): Promise<boolean> {

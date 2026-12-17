@@ -1,5 +1,5 @@
 import Redis from "ioredis";
-import { Readiness } from "../services/readiness";
+import {Application, ConfigService, Probe} from "../index";
 import { resolve } from "node:path";
 import { CleanupDeadline, guardedCleanup, isMissingContainer, recoverCreatedContainer, validatedOwnedID } from "./redis-qualification-cleanup";
 
@@ -20,7 +20,7 @@ const clientName = `${owner}-app`;
 const observations: Record<string, unknown>[] = [];
 const evidence: Record<string, unknown> = {
   qualification: "LIFE-02 opt-in real Redis adapter with explicit application admission",
-  scope: "Public source Readiness API and actual ioredis PING over HTTP; not internal composition, packaged lifecycle, production acceptance, or exhaustive leak absence",
+  scope: "Public Application and Probe source API and actual ioredis PING over HTTP; not internal composition, packaged lifecycle, production acceptance, or exhaustive leak absence",
   startedAt: new Date().toISOString(), imageRequested: IMAGE, owner, clientName, budgets,
   observations, passed: false,
 };
@@ -28,7 +28,7 @@ let containerID: string | undefined;
 let createAttempted = false;
 let ownershipValidated = false;
 let client: Redis | undefined;
-let server: ReturnType<typeof Bun.serve> | undefined;
+let server: Application | undefined;
 let admitted = false;
 let reconnectEvents = 0;
 let rawCalls = 0;
@@ -89,7 +89,7 @@ async function http(path: string, status: number) {
   checkDeadline();
   assert(server, "HTTP server not started");
   const before = Date.now();
-  const response = await fetch(`http://127.0.0.1:${server.port}/${path}`, {
+  const response = await fetch(`http://127.0.0.1:${server.port}/health/${path}`, {
     signal: AbortSignal.any([controller.signal, AbortSignal.timeout(budgets.httpMs)]),
   });
   const body = await response.text();
@@ -151,13 +151,24 @@ try {
   const appClient = client;
   client.on("error", () => {});
   client.on("reconnecting", () => { reconnectEvents++; });
-  const readiness = new Readiness([async () => {
-    rawCalls++; activeRaw++; maxActiveRaw = Math.max(maxActiveRaw, activeRaw);
-    try { const pong = await appClient.ping(); if (pong !== "PONG") throw new Error("Redis PING did not return PONG"); }
-    finally { activeRaw--; }
-  }], budgets.probeMs, 0, () => admitted);
-  server = Bun.serve({ hostname: "127.0.0.1", port: 0,
-    fetch: request => new URL(request.url).pathname === "/live" ? readiness.live() : readiness.ready() });
+  class RedisProbe extends Probe {
+    async check() {
+      rawCalls++;
+      activeRaw++;
+      maxActiveRaw = Math.max(maxActiveRaw, activeRaw);
+      try { return await appClient.ping() === "PONG"; }
+      finally { activeRaw--; }
+    }
+  }
+  class Pilot extends Application {
+    override readonly probes = [RedisProbe];
+    protected override acceptsTraffic() { return admitted; }
+  }
+  server = new Pilot({
+    config: new ConfigService({HOST:"127.0.0.1",NODE_ENV:"production",LOG_LEVEL:"error"}),
+    probeBudgetMs:budgets.probeMs, probeCacheMs:0, shutdownTimeoutMs:750,
+  });
+  await server.listen(0);
   await http("ready", 503);
   assert(rawCalls === 0, "Admission must prevent raw probes");
   await client.connect();
@@ -242,7 +253,7 @@ try {
         while (client && client.status !== "end") { signal.throwIfAborted(); await Bun.sleep(10); }
         cleanup.disconnected = true;
       } },
-      { name: "serverStop", capMs: 1_000, run: async () => { if (server) await server.stop(true); cleanup.serverStopped = true; } },
+      { name: "serverStop", capMs: 1_000, run: async () => { if (server) await server.stop(); cleanup.serverStopped = true; } },
       { name: "recoverCreate", capMs: 5_000, run: async signal => {
         if (!createAttempted || ownershipValidated) return;
         // The only name-based operation: inspect EXACTLY our generated name.

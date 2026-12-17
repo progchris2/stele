@@ -19,8 +19,8 @@ export function compareEnvironment(actual: Environment, expected: Environment = 
   const mismatches = fields.filter(key => JSON.stringify(actual[key]) !== JSON.stringify(expected[key]));
   return { matches: mismatches.length === 0 && unexpectedFields.length === 0, mismatches, unexpectedFields, actual, expected };
 }
-export function requireEnvironment(actual = observeEnvironment()) {
-  const comparison = compareEnvironment(actual);
+export function requireEnvironment(actual = observeEnvironment(), expected = config.environment.contract) {
+  const comparison = compareEnvironment(actual, expected);
   if (!comparison.matches) throw new Error(`Frozen environment mismatch: ${JSON.stringify(comparison)}`);
   return actual;
 }

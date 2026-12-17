@@ -34,3 +34,14 @@ export function transferResponseWork(source: Response, target: Response): Respon
   }
   return target;
 }
+
+/** HEAD suppresses the bytes, but owns both cancellation and producer work. */
+export function withoutResponseBody(response: Response): Response {
+  if (!response.body) return response;
+  const empty = transferResponseWork(response, new Response(null, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  }));
+  return trackResponseWork(empty, response.body.cancel());
+}

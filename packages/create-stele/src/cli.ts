@@ -67,7 +67,16 @@ export function parseCliArguments(args: string[]): CliArguments {
 }
 
 export async function run(): Promise<void> {
-  const cliArguments = parseCliArguments(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  if (argv.length === 1 && (argv[0] === "--version" || argv[0] === "-v")) {
+    console.log((await Bun.file(new URL("../package.json", import.meta.url)).json()).version);
+    return;
+  }
+  if (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) {
+    console.log("create-stele [project] [--template base|module] [--package-manager bun|npm|pnpm] [--install|--no-install]");
+    return;
+  }
+  const cliArguments = parseCliArguments(argv);
 
   console.log("");
   p.intro(pc.bold(pc.cyan("🗿 create-stele")));
@@ -108,9 +117,7 @@ export async function run(): Promise<void> {
       .join("\n"),
     "Prochaines étapes",
   );
-  p.outro(
-    `${pc.bold("Stele")} est prêt. ${pc.dim("https://github.com/stele-js/stele")}`,
-  );
+  p.outro(`${pc.bold("Stele")} est prêt.`);
 }
 
 async function resolveProjectName(cliValue: string | undefined): Promise<string> {

@@ -87,6 +87,10 @@ export async function createTestApplication(
         ? { configService: options.configService }
         : {}),
       ...(options.logger ? { logger: options.logger } : {}),
+      ...(options.httpSecurityPolicy ? { httpSecurityPolicy: options.httpSecurityPolicy } : {}),
+      ...(options.httpSecurityPolicyOptions ? { httpSecurityPolicyOptions: options.httpSecurityPolicyOptions } : {}),
+      problemDetails: options.problemDetails ?? false,
+      ...(options.isReady ? { isReady: options.isReady } : {}),
     },
   );
 
@@ -125,6 +129,17 @@ async function cleanUpTestApplication(
     await applicationModule.stop();
   } catch (error) {
     errors.push(error);
+  }
+  // There is no process supervisor to retry a test or failed fixture startup.
+  // Never release its DI dependencies while a resource is still using them.
+  const pending = applicationModule.cleanupCompletion;
+  if (pending) {
+    await pending;
+    try {
+      await applicationModule.stop();
+    } catch (error) {
+      errors.push(error);
+    }
   }
   try {
     await container.dispose();

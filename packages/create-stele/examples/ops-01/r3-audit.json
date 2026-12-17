@@ -1,0 +1,191 @@
+{
+  "wall": "2026-10-08T10:03:37.900Z",
+  "kind": "Read-only verification after the sole R3 campaign; no rerun",
+  "status": "passed",
+  "evidence": {
+    "path": "docs/evidence/ops-01-local-deployment-2026-10-08-r3.json",
+    "sha256": "923bc7e760065f5d340c260338d1dddafba18cbed2aae95d9c1bc860391507ff"
+  },
+  "freeze": {
+    "path": "docs/evidence/ops-01-local-deployment-2026-10-08-r3.freeze.json",
+    "sha256": "514f060dff3c02325b384bc2f9ce014a9c7fa91219eaff2e7eb2b468f6d437bc"
+  },
+  "archiveManifest": {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/manifest.json",
+    "sha256": "dcfe3101afcdf6383236833c175b23337e8fa9b1b07d9a732abb49fff7e91c5a"
+  },
+  "historicalFilesVerified": 35,
+  "retainedArtifactsVerified": 11,
+  "currentSourceMatchesFreeze": true,
+  "protectedContainers": 69,
+  "semanticHashesMatch": true,
+  "unrelatedRawConfigurationPersisted": false,
+  "inMemoryHmacKeyArchived": false,
+  "windows": [
+    {
+      "phase": "stable-A",
+      "selected": {
+        "id": "5e7cbef8384e332b8fe7044a4f0522bbf58cd6aefbbbb0947b6ff3da67081312",
+        "image": "sha256:d461dd44ba9b40e8c848c974caef2d3e65b6d2659aa53c078b7b6ea0a2f9c996",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32782",
+        "managementEndpoint": "http://127.0.0.1:32783"
+      },
+      "offerIdFromInclusive": 1,
+      "offerIdToExclusive": 20,
+      "start": 6188.669209,
+      "end": 7188.974625,
+      "membership": "[start, end) by issuance timestamp, independent of completion time",
+      "offerIds": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19"
+      ],
+      "offered": 19,
+      "completedForOffered": 19,
+      "dropsForOffered": 0,
+      "failuresForOffered": 0,
+      "unsettledForOffered": 0,
+      "carriedInCompletionIds": [
+        "0"
+      ],
+      "completedAfterWindowIds": [],
+      "nominalOfferedPerSecond": 20,
+      "calibratedFixedRate": false,
+      "actualOfferedPerSecond": 18.994198867758602
+    },
+    {
+      "phase": "stable-B",
+      "selected": {
+        "id": "a893171296ab900c9ea0f40957a75175f3e1e782533f156d890535f68a6f94d6",
+        "image": "sha256:0068ed1e0ac8bb9f862ad1f4eee53e07318dd00f051257a83dbcfbdbbdc42cfd",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32786",
+        "managementEndpoint": "http://127.0.0.1:32787"
+      },
+      "offerIdFromInclusive": 45,
+      "offerIdToExclusive": 65,
+      "start": 8490.843209,
+      "end": 9492.886084,
+      "membership": "[start, end) by issuance timestamp, independent of completion time",
+      "offerIds": [
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64"
+      ],
+      "offered": 20,
+      "completedForOffered": 20,
+      "dropsForOffered": 0,
+      "failuresForOffered": 0,
+      "unsettledForOffered": 0,
+      "carriedInCompletionIds": [],
+      "completedAfterWindowIds": [],
+      "nominalOfferedPerSecond": 20,
+      "calibratedFixedRate": false,
+      "actualOfferedPerSecond": 19.959225796600787
+    },
+    {
+      "phase": "restored-A",
+      "selected": {
+        "id": "79156beab21eda78063790600d4f070a2c4246f5db6538161913e5aefe68c4b3",
+        "image": "sha256:d461dd44ba9b40e8c848c974caef2d3e65b6d2659aa53c078b7b6ea0a2f9c996",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32788",
+        "managementEndpoint": "http://127.0.0.1:32789"
+      },
+      "offerIdFromInclusive": 81,
+      "offerIdToExclusive": 100,
+      "start": 10314.604625,
+      "end": 11316.628459,
+      "membership": "[start, end) by issuance timestamp, independent of completion time",
+      "offerIds": [
+        "81",
+        "82",
+        "83",
+        "84",
+        "85",
+        "86",
+        "87",
+        "88",
+        "89",
+        "90",
+        "91",
+        "92",
+        "93",
+        "94",
+        "95",
+        "96",
+        "97",
+        "98",
+        "99"
+      ],
+      "offered": 19,
+      "completedForOffered": 19,
+      "dropsForOffered": 0,
+      "failuresForOffered": 0,
+      "unsettledForOffered": 0,
+      "carriedInCompletionIds": [],
+      "completedAfterWindowIds": [],
+      "nominalOfferedPerSecond": 20,
+      "calibratedFixedRate": false,
+      "actualOfferedPerSecond": 18.96162481899608
+    }
+  ],
+  "traffic": {
+    "offered": 100,
+    "outcomes": 100,
+    "completed": 100,
+    "errors": 0,
+    "dropped": 0,
+    "wrongIdentity": 0
+  },
+  "pacing": {
+    "nominalOfferedPerSecond": 20,
+    "calibratedFixedRate": false,
+    "targetIntervalMs": 50,
+    "measuredIssuanceGaps": {
+      "count": 99,
+      "minimumMs": 50.05570799999987,
+      "maximumMs": 52.812708000000384,
+      "meanMs": 51.4267095959596
+    }
+  },
+  "cleanupMs": 3178.855791,
+  "basePreserved": true,
+  "remainingOwned": "",
+  "remainingOwnedImages": "",
+  "limits": "Keyed hashes compare within this campaign; their secret in-memory key is intentionally not persisted, so raw unrelated configuration cannot be reconstructed or independently rehashed. Sampled nominal-paced traffic is not continuous availability or general production acceptance proof."
+}

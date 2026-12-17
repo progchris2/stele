@@ -1,7 +1,7 @@
 import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { withDeadline } from "../services/deadline";
-import { metrics, routeLabel } from "../services/metrics";
+import { Metrics, metrics, routeLabel } from "../services/metrics";
 import { ConfigService } from "../services/config.service";
 import { createLogger } from "../services/logger";
 import { CompositeApplicationModule } from "../modules/composite-application-module";
@@ -19,7 +19,7 @@ describe("operational budgets", () => {
     ).rejects.toBe(original);
   });
 
-  it("continues reverse cleanup after a hung dependency", async () => {
+  it("retains earlier dependencies while a consumer remains hung", async () => {
     const calls: string[] = [];
     const composite = new CompositeApplicationModule([{
       name: "test", getRouteHandlers: async () => ({}),
@@ -30,7 +30,8 @@ describe("operational budgets", () => {
     }]);
     await composite.start();
     await expect(composite.stop()).rejects.toBeInstanceOf(AggregateError);
-    expect(calls).toEqual(["hung", "first"]);
+    expect(calls).toEqual(["hung"]);
+    expect(composite.hasPendingCleanup()).toBe(true);
   });
 
   it("production logs discard secrets in message, error, SQL bindings and nested headers", () => {
@@ -46,6 +47,20 @@ describe("operational budgets", () => {
     expect(chunks.join("")).not.toContain(secret);
     expect(JSON.parse(chunks[0]!)).toMatchObject({ msg: "application_event", code: "INTERNAL_ERROR" });
     expect(JSON.parse(chunks[1]!)).toMatchObject({ msg: "http_request", requestId: "00000000-0000-4000-8000-000000000000" });
+  });
+
+  it("bounds and escapes pattern and method labels across registrations", () => {
+    const registry = new Metrics();
+    const pattern = '/items/"quoted"';
+    registry.registerRoute(pattern);
+    registry.observe(pattern, 200, 0.1, "private-method");
+    for (let i = 0; i < 1100; i++) registry.registerRoute("/route/" + i);
+    registry.observe("/route/1099", 404, 0.1, "GET");
+    const output = registry.render();
+    expect(output).toContain('route="/items/\\"quoted\\""');
+    expect(output).not.toContain("private-method");
+    expect(output).not.toContain("/route/1099");
+    expect(output).toContain('route="other",status="4xx"');
   });
 
   it("exports bounded labels, no URL, identifiers, credentials or query values", () => {

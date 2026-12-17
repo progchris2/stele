@@ -1,0 +1,13 @@
+routes:
+  - method: GET
+    path: /hello
+    handlerKey: hello
+  - method: GET
+    path: /health/live
+    handlerKey: health.live
+  - method: GET
+    path: /health/ready
+    handlerKey: health.ready
+  - method: GET
+    path: /fixture/slow
+    handlerKey: slow

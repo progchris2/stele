@@ -1,5 +1,7 @@
 # Contribution et maintenance communautaire
 
+> **Référence 1.0.0** — Consulter le [guide du cœur](../packages/core/README.md), le [suivi actuel](suivi.md) et le [rapport du 17 décembre](qualification-1.0.md). Les propositions et campagnes historiques ci-dessous restent attachées à leur révision.
+
 > Politique proposée pour préparer l'ouverture du projet. Les rôles, canaux de sécurité et automatisations doivent être activés par les mainteneurs avant toute release publique qualifiée.
 
 ## Parcours contributeur actuel

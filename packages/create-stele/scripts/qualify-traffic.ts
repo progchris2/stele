@@ -34,32 +34,23 @@ async function reuse(port: number): Promise<void> {
 
 export async function qualifyTraffic(appRoot: string, archives: string[], evidencePath?: string): Promise<void> {
   const original = await readFile(join(appRoot, "main.ts"), "utf8");
-  assert(original.includes("export function shutdown()"), "Generated entrypoint must export shutdown");
-  assert(original.includes("routeHandlers: await app.getRouteHandlers(),"), "Cannot inject Kernel budget");
+  assert(original.includes("export const application = new Application();"), "Expected the generated application");
   await writeFile(join(appRoot, "src/modules/hello/hello.module.ts"), await readFile(join(import.meta.dir, "traffic-module.fixture.txt")));
   await writeFile(join(appRoot, "qualification.ts"), await readFile(join(import.meta.dir, "traffic-entry.fixture.ts")));
-  const routesPath = join(appRoot, "src/conf/routes/routes.yml");
-  await writeFile(routesPath, `${await readFile(routesPath, "utf8")}\n  - method: GET\n    path: /qualification/slow\n    handlerKey: qualificationSlow\n\n  - method: GET\n    path: /qualification/stream\n    handlerKey: qualificationStream\n`);
-  const signalCallback = "function handleSignal(): void {\n  void shutdown().catch((error: unknown) => {";
-  assert(original.includes(signalCallback), "Cannot observe generated signal callback");
-  for (const signal of ["SIGTERM", "SIGINT"]) {
-    assert(original.includes(`process.once("${signal}", handleSignal);`), `Cannot observe ${signal} registration`);
-  }
-  // Observe the actual owner callback and its returned promise without replacing
-  // shutdown logic or changing the owner's rejection/exitCode handling.
-  const observedMain = original.replace(signalCallback, `let qualificationOperation: Promise<void> | undefined;
+  const entry = join(appRoot, "src/Application.ts");
+  const owner = await readFile(entry, "utf8");
+  const anchor = "const operation = this.stop();";
+  assert(owner.includes(anchor), "Cannot observe shutdown");
+  // Observe the actual operation without replacing the generated shutdown policy.
+  await writeFile(entry, `let qualificationOperation: Promise<void> | undefined;
 let qualificationPending = false;
-function handleSignal(signal: string): void {
-  const operation = shutdown();
-  if (!qualificationOperation) {
-    qualificationOperation = operation;
-    qualificationPending = true;
-    void operation.then(() => { qualificationPending = false; }, () => { qualificationPending = false; });
-  }
-  process.send?.({ event: "signal:callback", signal, sameOperation: operation === qualificationOperation, pending: qualificationPending, at: Date.now() });
-  void operation.catch((error: unknown) => {`)
-    .replace('process.once("SIGTERM", handleSignal);', 'process.once("SIGTERM", () => handleSignal("SIGTERM"));')
-    .replace('process.once("SIGINT", handleSignal);', 'process.once("SIGINT", () => handleSignal("SIGINT"));');
+` + owner.replace(anchor, `${anchor}
+    if (!qualificationOperation) {
+      qualificationOperation = operation;
+      qualificationPending = true;
+      void operation.then(() => { qualificationPending = false; }, () => { qualificationPending = false; });
+    }
+    process.send?.({ event: "signal:callback", signal, sameOperation: operation === qualificationOperation, pending: qualificationPending, at: Date.now() });`));
   const evidence = {
     bun: Bun.version, platform: process.platform, arch: process.arch, budgets,
     artifacts: await Promise.all(archives.map(async (path) => ({ name: path.split("/").pop(), sha256: createHash("sha256").update(await readFile(path)).digest("hex") }))),
@@ -71,7 +62,7 @@ function handleSignal(signal: string): void {
     for (const mode of ["graceful", "late-settlement-timeout", "noncooperative"] as const) {
       const httpPort = await port();
       const drainMs = mode === "graceful" ? budgets.gracefulDrainMs : budgets.timeoutDrainMs;
-      await writeFile(join(appRoot, "main.ts"), observedMain.replace("routeHandlers: await app.getRouteHandlers(),", `routeHandlers: await app.getRouteHandlers(),\n  shutdownTimeoutMs: ${drainMs},`));
+      await writeFile(join(appRoot, "main.ts"), original.replace("new Application()", `new Application({shutdownTimeoutMs: ${drainMs}})`));
       await writeFile(join(appRoot, ".env"), `HOST=127.0.0.1\nPORT=${httpPort}\nMETRICS_PORT=0\nNO_COLOR=1\n`);
       const events: Event[] = [];
       const child = Bun.spawn(["bun", "run", "qualification.ts"], {
@@ -82,7 +73,7 @@ function handleSignal(signal: string): void {
       const record: Record<string, unknown> = {
               mode, drainMs, events, emergencyCleanup: false,
               workPolicy: "IPC-gated work observes abort but settles only on explicit release",
-              exercisedSources: await sourceHashes(appRoot, ["main.ts", "qualification.ts", "src/modules/hello/hello.module.ts", "src/conf/routes/routes.yml", ".env", "tsconfig.json"]),
+              exercisedSources: await sourceHashes(appRoot, ["main.ts", "qualification.ts", "src/modules/hello/hello.module.ts", "src/Application.ts", ".env", "tsconfig.json"]),
             };
       evidence.scenarios.push(record);
       const wait = async (name: string) => {

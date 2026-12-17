@@ -97,8 +97,8 @@ describe("scaffold", () => {
       const target = join(cwd, "my-app");
       const manifest = await Bun.file(join(target, "package.json")).json();
       const tsconfig = await Bun.file(join(target, "tsconfig.json")).json();
-      const routes = await readFile(
-        join(target, "src/conf/routes/routes.yml"),
+      const application = await readFile(
+        join(target, "src/Application.ts"),
         "utf8",
       );
 
@@ -106,8 +106,14 @@ describe("scaffold", () => {
         "file:/tmp/stele-core.tgz",
       );
       expect(tsconfig.compilerOptions.types).toEqual(["bun"]);
-      expect(routes).toContain("handlerKey: health.live");
-      expect(routes).toContain("handlerKey: health.ready");
+      expect(application).toContain("extends SteleApplication");
+      expect(await Bun.file(join(target,"src/conf/routes/routes.yml")).exists()).toBe(false);
+      if (template === "module") {
+        for (const [file,base] of [["module","Module"],["controller","Controller"],["service","Service"],["routes","RouteGroup"]]) {
+          const content = await readFile(join(target, "src/modules/hello/hello." + file + ".ts"), "utf8");
+          expect(content).toContain("extends " + base);
+        }
+      }
     },
   );
 });

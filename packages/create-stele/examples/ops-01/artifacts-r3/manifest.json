@@ -1,0 +1,57 @@
+[
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/stele-core-0.1.0.tgz",
+    "sha256": "71fbf25625eee082aa7ce90e207cc124278b69d363cfcb3933f8f120f3a623d2",
+    "bytes": 46775
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/bun.lock",
+    "sha256": "207966c5e46ed640568e8dbe5805755f3a8e39db02c6337d6e3a1df566483d48",
+    "bytes": 8524
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/main.js",
+    "sha256": "fd01f1d13f5e0a66277e28801b6c9f75a7eca7d66f40940b2e82e0719fb5c865",
+    "bytes": 543356
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/consumer.package.json",
+    "sha256": "748be1c6658553a3f4bf3bd6f2c36496e01bc3944734a7648a2ca3c84cd138ec",
+    "bytes": 158
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/consumer.tsconfig.json",
+    "sha256": "8c48e606ccfaed1ffcf7d9214a3c0f8007a62d359259ee33fb3031a0abd04662",
+    "bytes": 187
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/main.ts.txt",
+    "sha256": "5e7d54d1e558dae226f17ae3731975e4c2aaa19275bf6376e3529e992427bfc5",
+    "bytes": 4501
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/lifecycle.ts.txt",
+    "sha256": "ee40e7329318b5c89032d360725ad5398964136d82294e8d09e9df13db0f68e5",
+    "bytes": 2403
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/routes.yml",
+    "sha256": "41de873fe74b1a4b0785dfeb189ed11b5eafe6df676baa63462f87e74bba0305",
+    "bytes": 260
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/Dockerfile",
+    "sha256": "16ba3c168bb8468536ebc5a3f928c912405bf4a1651f62eb053f3ebc588eff80",
+    "bytes": 346
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/qualify-deployment.ts.txt",
+    "sha256": "ec97035db020c9231b052c2f4307f5417cb9f395f13f6164220b9d171e20a004",
+    "bytes": 33395
+  },
+  {
+    "path": "packages/create-stele/examples/ops-01/artifacts-r3/qualify-deployment.helpers.ts.txt",
+    "sha256": "89454f1116b8d6846cfe7c50fc1d0bec5ccaa19b93b72a592140ed90f6554c01",
+    "bytes": 7774
+  }
+]

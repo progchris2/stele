@@ -1,0 +1,20 @@
+# Contributing to Stele
+
+Use Bun 1.4.2 for the reference run. From the repository root, install with `bun install --frozen-lockfile`. Use `bun run test:app` for application work and `bun run test:tooling` for qualification scripts. Run `bun run verify` and `git diff --check` before proposing a change. Archive verification needs local ports and registry access.
+
+## Code and review
+
+- Application extensions inherit from the public classes in `@stele/core`. Register methods by name, never by passing a handler callback. Use constructor injection and keep mutable request state on the context.
+- Include a failing regression test for bug fixes. Changes to exported types need positive and negative consumer checks in `packages/core/scripts/verify-package.ts`. Check the installed archive independently of workspace aliases.
+- For a public API change, update the package README, migration notes, changelog and relevant templates. Keep historical evidence immutable and give new measurements their own report.
+- Use minimal reproductions. Remove private data, credentials and environment files. Use the [security policy](SECURITY.md) for private findings.
+
+## Maintenance and releases
+
+The contributor provides the reproduction and change. A reviewer checks the public contract and failure cases. The release maintainer verifies the candidate checksums, rollback and compatibility. The repository owner designates these people before opening public support.
+
+The two packages share a version. Within 1.x, patch releases fix compatible behavior and minor releases add compatible APIs. Breaking changes require a major version and migration instructions. The public contract consists of the root exports, documented CLI and documented behavior. Internal paths and historical qualification scripts can change.
+
+Use `bun run release:local` for a local candidate. It checks dependency advisories, runs the test pipeline, verifies consumers and measures an installed application. Use `bun run qualify:deployment` with the pinned Docker image for the loopback rollback test. See the [qualification protocol](docs/qualification-1.0.md). The CI candidate job runs on manual dispatch or a matching version tag. It uploads build artifacts to the workflow and has no publishing credentials.
+
+Before public release, confirm maintainer coverage, a private reporting channel, external pilot feedback and a successful remote workflow. The repository owner separately authorizes public distribution.

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { config } from "./performance-confirmation-metrics";
 import { FrozenEpochClock, type SignalIssuance } from "./performance-confirmation-clock";
-import { requireEnvironment } from "./performance-confirmation-environment";
+import { requireEnvironment, type Environment } from "./performance-confirmation-environment";
 import { OwnedChildren, type ChildReport } from "./performance-confirmation-supervision";
 
 export class ServerSession {
@@ -13,16 +13,19 @@ export class ServerSession {
   private finishing: Promise<any[]> | null = null;
   private closing = false;
   private signalIssuance: SignalIssuance | null = null;
-  private readonly clockTimer = setInterval(() => this.clock.capture(), config.clock.samplingMs);
-  readonly environmentBefore = requireEnvironment();
-  constructor(readonly trial: number, readonly port: number, cwd: string, scriptsDir: string) {
+  private readonly clockTimer;
+  readonly environmentBefore: Environment;
+  constructor(readonly trial: number, readonly port: number, cwd: string, scriptsDir: string, expected?: Environment) {
+    this.environmentBefore = requireEnvironment(undefined, expected);
+    const contract = expected ? [JSON.stringify(expected)] : [];
     const generation = `trial-${trial}-old`;
-    this.old = this.owner.spawn(generation, [process.execPath, join(scriptsDir,"performance-confirmation-server.ts"), String(port), generation], cwd);
+    this.old = this.owner.spawn(generation, [process.execPath, join(scriptsDir,"performance-confirmation-server.ts"), String(port), generation, ...contract], cwd);
+    this.clockTimer = setInterval(() => this.clock.capture(), config.clock.samplingMs);
     this.servers.push({ generation, pid: this.old.pid });
     this.spawnReplacement = () => {
       const replacement = `trial-${trial}-replacement`;
       this.clock.capture(true);
-      const child = this.owner.spawn(replacement, [process.execPath, join(scriptsDir,"performance-confirmation-server.ts"), String(port), replacement], cwd);
+      const child = this.owner.spawn(replacement, [process.execPath, join(scriptsDir,"performance-confirmation-server.ts"), String(port), replacement, ...contract], cwd);
       this.servers.push({ generation: replacement, pid: child.pid });
     };
   }

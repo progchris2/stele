@@ -14,6 +14,14 @@ export type RequestContext = {
   pathname?: string;
 };
 
+const ids = new WeakMap<Request, string>();
+
+export function requestIdFor(request: Request): string {
+  const id = ids.get(request);
+  if (!id) throw new Error("Missing HTTP boundary");
+  return id;
+}
+
 export class HttpErrorInterceptor {
   constructor(
     private readonly logger: Logger,
@@ -22,6 +30,7 @@ export class HttpErrorInterceptor {
 
   readonly middleware: Middleware = async (request, next) => {
     const context = this.toRequestContext(request);
+    ids.set(request, context.requestId);
 
     this.logger.info("HTTP request", this.logContext(context));
 

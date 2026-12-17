@@ -1,65 +1,65 @@
 {
   "name": "@stele/core",
-  "version": "0.1.0",
-  "description": "Stele — a minimal, modular HTTP framework for Bun",
+  "version": "1.0.0",
+  "description": "Class-based HTTP framework for Bun with constructor injection and typed route groups",
   "type": "module",
   "main": "./index.ts",
   "files": [
-    "DI/*.ts",
-    "http/*.ts",
-    "modules/*.ts",
-    "resources",
-    "router",
-    "services",
-    "testing",
+    "application/*.ts",
+    "DI/container.ts",
+    "DI/http-container.ts",
+    "http/http-error.interceptor.ts",
+    "http/http.exception.ts",
+    "http/rate-limit.ts",
+    "http/response-work.ts",
+    "http/security-policy.ts",
+    "http/validation.ts",
+    "modules/application-module.ts",
+    "modules/composite-application-module.ts",
+    "resources/lifecycle.ts",
+    "router/definitions.ts",
+    "router/router.ts",
+    "services/config.service.ts",
+    "services/deadline.ts",
+    "services/logger/*.ts",
+    "services/metrics-registry.ts",
+    "services/readiness.ts",
     "index.ts",
-    "kernel.ts",
+    "transport.ts",
     "README.md",
     "LICENSE"
   ],
   "exports": {
-    ".": "./index.ts",
-    "./kernel": "./kernel.ts",
-    "./server": "./kernel.ts",
-    "./router": "./router/definitions.ts",
-    "./modules": "./modules/application-module.ts",
-    "./resources": "./resources/lifecycle.ts",
-    "./services/config": "./services/config.service.ts",
-    "./services/logger": "./services/logger/index.ts",
-    "./services/metrics": "./services/metrics.ts",
-    "./services/deadline": "./services/deadline.ts",
-    "./services/readiness": "./services/readiness.ts",
-    "./DI": "./DI/container.ts",
-    "./testing": "./testing/test-application.ts"
+    ".": "./index.ts"
   },
   "scripts": {
     "test:unit": "bun test --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "bun run scripts/lint.ts"
   },
   "dependencies": {
-    "ioredis": "^6.0.0",
     "pino": "^10.4.0",
-    "pino-pretty": "^13.2.0",
-    "yaml": "^2.9.1"
+    "pino-pretty": "^13.2.0"
   },
   "engines": {
-    "bun": ">=1.0.0"
+    "bun": ">=1.4.2"
   },
   "publishConfig": {
     "access": "public"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@types/bun": "latest",
     "@typescript-eslint/eslint-plugin": "^8.69.0",
     "@typescript-eslint/parser": "^8.69.0",
     "eslint": "^10.10.0",
     "eslint-config-prettier": "^10.1.8",
+    "ioredis": "^6.0.0",
     "globals": "^17.12.0",
     "prettier": "^3.9.6",
     "prettier-plugin-organize-imports": "^4.3.0",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "yaml": "^2.9.1"
   },
   "keywords": [
     "bun",

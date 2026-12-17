@@ -1,9 +1,14 @@
 {
   "name": "create-stele",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Scaffold a new Stele application",
   "type": "module",
-  "files": ["bin/*.ts", "src/*.ts", "README.md", "LICENSE"],
+  "files": [
+    "bin/*.ts",
+    "src/*.ts",
+    "README.md",
+    "LICENSE"
+  ],
   "bin": {
     "create-stele": "./bin/create-stele.ts"
   },
@@ -16,9 +21,18 @@
     "picocolors": "^1.1.1"
   },
   "devDependencies": {
-    "@types/bun": "latest",
+    "@types/bun": "1.4.4",
     "typescript": "^5.0.0"
   },
   "license": "MIT",
-  "keywords": ["stele", "bun", "framework", "scaffold", "create"]
+  "keywords": [
+    "stele",
+    "bun",
+    "framework",
+    "scaffold",
+    "create"
+  ],
+  "engines": {
+    "bun": ">=1.4.2"
+  }
 }

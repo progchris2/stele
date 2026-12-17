@@ -1,0 +1,4184 @@
+{
+  "criterion": "OPS01 local stateless Docker pilot ONLY; not G2 production acceptance",
+  "owner": "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4",
+  "wallStarted": "2026-10-08T09:25:04.796Z",
+  "phases": [
+    {
+      "phase": "launch",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "image": "sha256:51f274f043cc1aaa2dc4a0e789a1d87f175bd81943be906581c2e81047bcabe1",
+      "labels": {
+        "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+        "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+        "org.opencontainers.image.licenses": "NOASSERTION",
+        "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+        "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+        "org.opencontainers.image.title": "bun",
+        "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+        "org.opencontainers.image.version": "1.4.2",
+        "stele.ops01.owner": "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4"
+      }
+    },
+    {
+      "phase": "qualified",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "elapsedMs": 435.8758749999997,
+      "samples": [
+        {
+          "at": 3853.578458,
+          "error": "TypeError: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()"
+        },
+        {
+          "at": 3961.579542,
+          "error": "TypeError: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()"
+        },
+        {
+          "at": 4065.130625,
+          "status": 200,
+          "body": {
+            "status": "ok"
+          }
+        },
+        {
+          "at": 4166.643958,
+          "status": 200,
+          "body": {
+            "status": "ok"
+          }
+        },
+        {
+          "at": 4269.361708,
+          "status": 200,
+          "body": {
+            "status": "ok"
+          }
+        }
+      ],
+      "smoke": {
+        "status": 200,
+        "body": {
+          "release": "A"
+        }
+      },
+      "live": {
+        "status": 200,
+        "body": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "phase": "stable-A",
+      "start": 4287.283583,
+      "end": 5287.636333,
+      "minimumWindowMs": 1000,
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "offeredFrom": 0,
+      "offeredTo": 20
+    },
+    {
+      "phase": "launch",
+      "target": {
+        "id": "40f90d445ee2dcf57bac4236b44bdb755a679ca62fa51006c9e7b47015d83715",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32776",
+        "managementEndpoint": "http://127.0.0.1:32777"
+      },
+      "image": "sha256:2b0dfc5c2850350a2ed831ea4bb2e05d80b22e8b70eaa7a0faeeb7127038234e",
+      "labels": {
+        "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+        "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+        "org.opencontainers.image.licenses": "NOASSERTION",
+        "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+        "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+        "org.opencontainers.image.title": "bun",
+        "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+        "org.opencontainers.image.version": "1.4.2",
+        "stele.ops01.owner": "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4"
+      }
+    },
+    {
+      "phase": "bad-refused",
+      "live": {
+        "status": 200,
+        "body": {
+          "status": "ok"
+        }
+      },
+      "ready": {
+        "status": 503,
+        "body": {
+          "status": "unavailable"
+        }
+      },
+      "preserved": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "image": "sha256:2b0dfc5c2850350a2ed831ea4bb2e05d80b22e8b70eaa7a0faeeb7127038234e"
+    },
+    {
+      "phase": "launch",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "image": "sha256:2b0dfc5c2850350a2ed831ea4bb2e05d80b22e8b70eaa7a0faeeb7127038234e",
+      "labels": {
+        "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+        "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+        "org.opencontainers.image.licenses": "NOASSERTION",
+        "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+        "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+        "org.opencontainers.image.title": "bun",
+        "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+        "org.opencontainers.image.version": "1.4.2",
+        "stele.ops01.owner": "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4"
+      }
+    },
+    {
+      "phase": "qualified",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "elapsedMs": 308.90045800000007,
+      "samples": [
+        {
+          "at": 6103.420667,
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "at": 6205.328417,
+          "status": 200,
+          "body": {
+            "status": "ok"
+          }
+        },
+        {
+          "at": 6306.950708,
+          "status": 200,
+          "body": {
+            "status": "ok"
+          }
+        },
+        {
+          "at": 6408.481292,
+          "status": 200,
+          "body": {
+            "status": "ok"
+          }
+        }
+      ],
+      "smoke": {
+        "status": 200,
+        "body": {
+          "release": "B"
+        }
+      },
+      "live": {
+        "status": 200,
+        "body": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "phase": "held-admitted",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "at": 6412.5535,
+      "state": {
+        "status": 200,
+        "body": {
+          "release": "A",
+          "ready": true,
+          "resourceAlive": true,
+          "entered": true,
+          "completed": false,
+          "pending": true,
+          "events": [
+            "resource-started",
+            "slow-entered"
+          ]
+        }
+      }
+    },
+    {
+      "phase": "switch-B",
+      "at": 6412.557958,
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      }
+    },
+    {
+      "phase": "drain",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "signal": "SIGTERM",
+      "exit": 0,
+      "natural": true,
+      "elapsedMs": 254.54008299999987,
+      "signalCompleted": 6500.680625,
+      "withdrawalObserved": 6501.077833,
+      "withdrawalMs": 0.39720800000031886,
+      "bodyCompleted": 6502.227458,
+      "closed": {
+        "status": 503,
+        "body": {
+          "status": "unavailable"
+        }
+      },
+      "heldState": {
+        "status": 200,
+        "body": {
+          "release": "A",
+          "ready": false,
+          "resourceAlive": true,
+          "entered": true,
+          "completed": false,
+          "pending": true,
+          "events": [
+            "resource-started",
+            "slow-entered",
+            "withdrawn"
+          ]
+        }
+      },
+      "held": {
+        "status": 200,
+        "body": {
+          "release": "A",
+          "resourceAlive": true
+        }
+      },
+      "events": [
+        {
+          "event": "resource-started",
+          "release": "A"
+        },
+        {
+          "event": "started",
+          "release": "A",
+          "bun": "1.4.2",
+          "platform": "linux",
+          "arch": "arm64",
+          "businessPort": 8080,
+          "managementPort": 8081
+        },
+        {
+          "event": "slow-entered",
+          "release": "A"
+        },
+        {
+          "event": "withdrawn",
+          "release": "A"
+        },
+        {
+          "event": "slow-handler-settled",
+          "release": "A"
+        },
+        {
+          "event": "resource-stopped",
+          "release": "A"
+        },
+        {
+          "event": "management-stopping",
+          "release": "A"
+        },
+        {
+          "event": "management-stopped",
+          "release": "A"
+        }
+      ],
+      "logs": "{\"event\":\"resource-started\",\"release\":\"A\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:08.779Z\",\"port\":8080,\"msg\":\"server_started\"}\n{\"event\":\"started\",\"release\":\"A\",\"bun\":\"1.4.2\",\"platform\":\"linux\",\"arch\":\"arm64\",\"businessPort\":8080,\"managementPort\":8081}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.061Z\",\"requestId\":\"be808c41-a6ee-443e-9e0f-5b76a59ac824\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.074Z\",\"requestId\":\"b0cc325c-2553-461e-97df-e554c236715b\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.125Z\",\"requestId\":\"a7477aff-a89f-4ade-8cda-2fa93f8c76d9\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.175Z\",\"requestId\":\"694512be-21f1-42d2-8b87-2d022ee6bda6\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.226Z\",\"requestId\":\"41913636-2a5d-4854-b3e5-d1f4acc97acb\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.279Z\",\"requestId\":\"e8c17da9-649c-47ca-8765-61af95cd015d\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.330Z\",\"requestId\":\"dcb4e5d3-710e-4a93-bd4e-34cc0e5fabc2\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.380Z\",\"requestId\":\"37400a47-f6ce-49b8-930e-da72d56bfc3e\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.431Z\",\"requestId\":\"b9480fe6-adea-4980-81d6-b25dc33fedcb\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.482Z\",\"requestId\":\"9a9b54c9-5a3e-4c86-932b-c71623c2cbb7\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.533Z\",\"requestId\":\"7473512c-e046-4930-b866-d083e9c3a412\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.584Z\",\"requestId\":\"c1c4c602-6b8a-4edc-86eb-0aa800526e90\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.635Z\",\"requestId\":\"df02e87a-e2fd-4d0e-9b4a-0f57775bacba\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.686Z\",\"requestId\":\"74cf9ab8-f66b-47c8-9f25-fa893c9c0cec\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.737Z\",\"requestId\":\"db6a34c9-6ca6-43d3-99a0-74981fef6f34\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.788Z\",\"requestId\":\"8b3f574e-ea79-4dcb-9291-bf50339a1f48\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.840Z\",\"requestId\":\"f42040ef-fc01-4e81-bd0e-9e6af53b6064\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.891Z\",\"requestId\":\"8d463461-59ef-442e-871a-d43c109758ab\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.941Z\",\"requestId\":\"01ff5fe6-36a2-404a-9901-71f7369c48c9\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:09.993Z\",\"requestId\":\"d3fca588-40ac-4894-8b5b-30f25b7bfcb1\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.043Z\",\"requestId\":\"f077b8ea-7bfe-4f17-a483-830278d7b50d\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.094Z\",\"requestId\":\"771d92a1-6b43-4e40-8ff6-d01936affac1\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.144Z\",\"requestId\":\"885ecb22-02b5-4767-8d07-9f1cc40cfd30\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.195Z\",\"requestId\":\"91f26e4c-568c-4e6a-b67b-36b3183460f6\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.246Z\",\"requestId\":\"6fbd53dc-ea4d-4c7a-af11-92ad6a37c36d\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.297Z\",\"requestId\":\"91c5485d-a40e-429e-83e4-a0887cd25780\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.348Z\",\"requestId\":\"3d847cdc-9ee3-4a52-9631-6095e1b9f5c5\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.399Z\",\"requestId\":\"65449fae-6323-460f-bfb2-80c92514412d\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.450Z\",\"requestId\":\"761d873c-24b6-4516-ab04-c99668de97ed\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.500Z\",\"requestId\":\"fe7f5f49-4f50-4bbe-9036-e2725ca42898\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.551Z\",\"requestId\":\"578d3c5d-b076-42c3-99d8-ce65e5a4ce69\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.602Z\",\"requestId\":\"5d116107-52ed-4c04-830a-fa975241420b\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.653Z\",\"requestId\":\"49ff4813-7c4c-4621-8584-78790a8f80be\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.703Z\",\"requestId\":\"93bc9fb1-25ce-435a-859d-36251d23412b\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.754Z\",\"requestId\":\"b555ff7f-ac8d-4ed6-a632-e451692ed8fa\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.804Z\",\"requestId\":\"79969bff-0591-4199-9148-95d7dd62d1a9\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.855Z\",\"requestId\":\"af01b6e5-cc22-48b5-acff-5d0cdff8e8d1\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.906Z\",\"requestId\":\"8468de12-5923-4bf3-a514-605db74cb4d5\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.957Z\",\"requestId\":\"db24f744-d493-4150-9956-d9ff9b1d936f\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.007Z\",\"requestId\":\"4c9a80fd-3205-4044-81d2-349d51abf0be\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.058Z\",\"requestId\":\"dd42eba9-cc11-4087-866d-79e38edd1b21\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.109Z\",\"requestId\":\"f527d5ee-81b6-4e90-9001-eb096ede80aa\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.160Z\",\"requestId\":\"3e969712-343c-4008-9504-bcd8e11e8a21\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.198Z\",\"requestId\":\"70f75930-2bf7-4ef9-889f-7eb2aaccd5c4\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"event\":\"slow-entered\",\"release\":\"A\"}\n{\"event\":\"withdrawn\",\"release\":\"A\"}\n{\"event\":\"slow-handler-settled\",\"release\":\"A\"}\n{\"event\":\"resource-stopped\",\"release\":\"A\"}\n{\"event\":\"management-stopping\",\"release\":\"A\"}\n{\"event\":\"management-stopped\",\"release\":\"A\"}",
+      "managementClosed": true
+    },
+    {
+      "phase": "destroyed-before-rollback",
+      "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+      "image": "sha256:51f274f043cc1aaa2dc4a0e789a1d87f175bd81943be906581c2e81047bcabe1"
+    },
+    {
+      "phase": "stable-B",
+      "start": 6755.177583,
+      "end": 7755.718583,
+      "minimumWindowMs": 1000,
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "offeredFrom": 49,
+      "offeredTo": 69
+    },
+    {
+      "phase": "launch",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "image": "sha256:51f274f043cc1aaa2dc4a0e789a1d87f175bd81943be906581c2e81047bcabe1",
+      "labels": {
+        "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+        "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+        "org.opencontainers.image.licenses": "NOASSERTION",
+        "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+        "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+        "org.opencontainers.image.title": "bun",
+        "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+        "org.opencontainers.image.version": "1.4.2",
+        "stele.ops01.owner": "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4"
+      }
+    },
+    {
+      "phase": "qualified",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "elapsedMs": 311.47249999999894,
+      "samples": [
+        {
+          "at": 8133.7425,
+          "status": 503,
+          "body": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "at": 8235.599625,
+          "status": 200,
+          "body": {
+            "status": "ok"
+          }
+        },
+        {
+          "at": 8337.2255,
+          "status": 200,
+          "body": {
+            "status": "ok"
+          }
+        },
+        {
+          "at": 8437.912917,
+          "status": 200,
+          "body": {
+            "status": "ok"
+          }
+        }
+      ],
+      "smoke": {
+        "status": 200,
+        "body": {
+          "release": "A"
+        }
+      },
+      "live": {
+        "status": 200,
+        "body": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "phase": "held-admitted",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "at": 8443.504333,
+      "state": {
+        "status": 200,
+        "body": {
+          "release": "B",
+          "ready": true,
+          "resourceAlive": true,
+          "entered": true,
+          "completed": false,
+          "pending": true,
+          "events": [
+            "resource-started",
+            "slow-entered"
+          ]
+        }
+      }
+    },
+    {
+      "phase": "rollback-switch-A",
+      "at": 8443.507417,
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "originalImage": "sha256:51f274f043cc1aaa2dc4a0e789a1d87f175bd81943be906581c2e81047bcabe1",
+      "originalContainerDestroyed": true
+    },
+    {
+      "phase": "drain",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "signal": "SIGTERM",
+      "exit": 0,
+      "natural": true,
+      "elapsedMs": 210.0834159999995,
+      "signalCompleted": 8520.740792,
+      "withdrawalObserved": 8521.1535,
+      "withdrawalMs": 0.41270799999983865,
+      "bodyCompleted": 8522.194792,
+      "closed": {
+        "status": 503,
+        "body": {
+          "status": "unavailable"
+        }
+      },
+      "heldState": {
+        "status": 200,
+        "body": {
+          "release": "B",
+          "ready": false,
+          "resourceAlive": true,
+          "entered": true,
+          "completed": false,
+          "pending": true,
+          "events": [
+            "resource-started",
+            "slow-entered",
+            "withdrawn"
+          ]
+        }
+      },
+      "held": {
+        "status": 200,
+        "body": {
+          "release": "B",
+          "resourceAlive": true
+        }
+      },
+      "events": [
+        {
+          "event": "resource-started",
+          "release": "B"
+        },
+        {
+          "event": "started",
+          "release": "B",
+          "bun": "1.4.2",
+          "platform": "linux",
+          "arch": "arm64",
+          "businessPort": 8080,
+          "managementPort": 8081
+        },
+        {
+          "event": "slow-entered",
+          "release": "B"
+        },
+        {
+          "event": "withdrawn",
+          "release": "B"
+        },
+        {
+          "event": "slow-handler-settled",
+          "release": "B"
+        },
+        {
+          "event": "resource-stopped",
+          "release": "B"
+        },
+        {
+          "event": "management-stopping",
+          "release": "B"
+        },
+        {
+          "event": "management-stopped",
+          "release": "B"
+        }
+      ],
+      "logs": "{\"event\":\"resource-started\",\"release\":\"B\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:10.895Z\",\"port\":8080,\"msg\":\"server_started\"}\n{\"event\":\"started\",\"release\":\"B\",\"bun\":\"1.4.2\",\"platform\":\"linux\",\"arch\":\"arm64\",\"businessPort\":8080,\"managementPort\":8081}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.196Z\",\"requestId\":\"2abb36a1-5d04-495c-8a15-24a3dade739b\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.211Z\",\"requestId\":\"c51833cb-af8f-43d6-b2da-8d2fca8b7bb5\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.263Z\",\"requestId\":\"2a6e28f0-8179-4ec3-95d4-08c973909136\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.313Z\",\"requestId\":\"0c57c610-1edf-486b-b907-fabaf29bdcb9\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.364Z\",\"requestId\":\"9906789c-33cd-4e4b-b3b3-db7fc2dfe005\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.415Z\",\"requestId\":\"b3292b06-d30d-48a1-a6db-22443de8f5bf\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.465Z\",\"requestId\":\"2e93e2cb-2991-4e79-a808-9958bf50d396\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.515Z\",\"requestId\":\"729dea7d-43b1-47bb-8ef9-3ca4aa8651e2\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.567Z\",\"requestId\":\"289f847a-81ca-462a-baf3-768072cfaea4\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.618Z\",\"requestId\":\"547545ea-c00f-4187-80d7-3d90f7730ca1\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.669Z\",\"requestId\":\"9ebc968e-1542-439a-9581-f590b3758484\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.720Z\",\"requestId\":\"f6d686e6-b661-4e6e-93ab-a03ff1aec2a5\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.771Z\",\"requestId\":\"f57539e3-943c-417f-9611-8fc41eac409d\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.822Z\",\"requestId\":\"661c359f-65e8-41d8-b6e3-29c25ad7c6f3\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.873Z\",\"requestId\":\"8f3b6845-7093-464c-819d-7cccc1dcefc9\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.924Z\",\"requestId\":\"03b9b3a4-007b-496b-88c4-a5a8131eaa0c\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:11.975Z\",\"requestId\":\"90672d81-b215-4c1e-9a7c-ab41af4e22d4\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.026Z\",\"requestId\":\"c69ab546-7963-49ab-bd41-fe371bea5a7b\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.076Z\",\"requestId\":\"0a087f8d-7292-4fe1-bf27-269061f5ca90\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.127Z\",\"requestId\":\"ce9a3f25-882a-40ed-bcca-f8e8c6afe044\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.178Z\",\"requestId\":\"bf8b5178-04a2-421f-9dcb-a5c4748d2ffe\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.230Z\",\"requestId\":\"d895d738-08f1-4b7e-9613-5331c60ba666\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.281Z\",\"requestId\":\"a0ed12de-308c-4463-bb6e-0b662522ebe8\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.332Z\",\"requestId\":\"f4c8cc27-d4e9-4557-984f-3cf8822744f6\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.383Z\",\"requestId\":\"be9efdd9-cc8d-4c25-8b04-bbc594ef0997\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.434Z\",\"requestId\":\"267e6966-a04f-493e-b293-594c85461a95\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.485Z\",\"requestId\":\"5889c1eb-d962-487e-af2a-90fbbfa556c5\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.536Z\",\"requestId\":\"1b13c652-5841-4749-a20b-1bcf768e889b\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.587Z\",\"requestId\":\"f7f2d867-0610-4b4b-866c-33bad0f8022e\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.638Z\",\"requestId\":\"1645f34e-8304-4138-8496-0fc52c1813ce\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.688Z\",\"requestId\":\"330099a6-c8f4-4e87-b658-21ac85ea2236\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.739Z\",\"requestId\":\"9df2db61-b706-4950-bfa2-168cf7ba4de8\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.791Z\",\"requestId\":\"a7dd75bf-cb1e-494e-a7a9-f4ecd580b2a4\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.841Z\",\"requestId\":\"bf7dde0c-5f12-4b9f-ad7a-3ddba53a5874\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.891Z\",\"requestId\":\"eab63710-e407-4269-b3ea-b36077e3f887\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.942Z\",\"requestId\":\"d96b8cb6-929f-4445-9bde-14e8c88c45aa\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:12.992Z\",\"requestId\":\"aa166180-dc57-4616-b4ba-9d98c6c86ae0\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:13.043Z\",\"requestId\":\"43440934-3bd4-4b72-9f65-f4c102d6125a\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:13.094Z\",\"requestId\":\"3b57f4bf-cc1f-4d69-b21a-80d6822470d0\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:13.145Z\",\"requestId\":\"e931a595-4425-4489-b130-3662179f494a\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:13.196Z\",\"requestId\":\"3386cbd3-1085-4ae4-bf8a-adf5e1d6dfb9\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"level\":30,\"time\":\"2026-10-08T09:25:13.229Z\",\"requestId\":\"b7b1d4cc-7055-48aa-b14b-2b9187606609\",\"method\":\"GET\",\"msg\":\"http_request\"}\n{\"event\":\"slow-entered\",\"release\":\"B\"}\n{\"event\":\"withdrawn\",\"release\":\"B\"}\n{\"event\":\"slow-handler-settled\",\"release\":\"B\"}\n{\"event\":\"resource-stopped\",\"release\":\"B\"}\n{\"event\":\"management-stopping\",\"release\":\"B\"}\n{\"event\":\"management-stopped\",\"release\":\"B\"}",
+      "managementClosed": true
+    },
+    {
+      "phase": "restored-A",
+      "start": 8653.691208,
+      "end": 9654.284667,
+      "minimumWindowMs": 1000,
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "offeredFrom": 86,
+      "offeredTo": 106
+    },
+    {
+      "phase": "restored-smoke",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "smoke": {
+        "status": 200,
+        "body": {
+          "release": "A"
+        }
+      }
+    }
+  ],
+  "traffic": [
+    {
+      "id": "0",
+      "offered": 4286.863667,
+      "phase": "preparation",
+      "completed": 4289.860458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "1",
+      "offered": 4337.84875,
+      "phase": "stable-A",
+      "completed": 4340.839292,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "2",
+      "offered": 4387.996708,
+      "phase": "stable-A",
+      "completed": 4390.627708,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "3",
+      "offered": 4438.820208,
+      "phase": "stable-A",
+      "completed": 4440.871125,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "4",
+      "offered": 4490.55,
+      "phase": "stable-A",
+      "completed": 4493.820792,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "5",
+      "offered": 4542.525,
+      "phase": "stable-A",
+      "completed": 4544.925917,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "6",
+      "offered": 4592.855583,
+      "phase": "stable-A",
+      "completed": 4595.156875,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "7",
+      "offered": 4643.964833,
+      "phase": "stable-A",
+      "completed": 4645.753833,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "8",
+      "offered": 4695.113042,
+      "phase": "stable-A",
+      "completed": 4696.632042,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "9",
+      "offered": 4745.681833,
+      "phase": "stable-A",
+      "completed": 4748.447625,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "10",
+      "offered": 4796.819083,
+      "phase": "stable-A",
+      "completed": 4799.40575,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "11",
+      "offered": 4847.400333,
+      "phase": "stable-A",
+      "completed": 4850.211125,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "12",
+      "offered": 4898.514708,
+      "phase": "stable-A",
+      "completed": 4902.315792,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "13",
+      "offered": 4949.63275,
+      "phase": "stable-A",
+      "completed": 4952.267,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "14",
+      "offered": 5000.749042,
+      "phase": "stable-A",
+      "completed": 5003.3595,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "15",
+      "offered": 5052.527833,
+      "phase": "stable-A",
+      "completed": 5055.874625,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "16",
+      "offered": 5103.70475,
+      "phase": "stable-A",
+      "completed": 5106.717458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "17",
+      "offered": 5154.014417,
+      "phase": "stable-A",
+      "completed": 5156.799417,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "18",
+      "offered": 5205.141125,
+      "phase": "stable-A",
+      "completed": 5208.117208,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "19",
+      "offered": 5256.242292,
+      "phase": "stable-A",
+      "completed": 5257.991458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "20",
+      "offered": 5306.499208,
+      "phase": "bad-B",
+      "completed": 5308.452958,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "21",
+      "offered": 5357.60475,
+      "phase": "bad-B",
+      "completed": 5359.257292,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "22",
+      "offered": 5408.700875,
+      "phase": "bad-B",
+      "completed": 5410.164458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "23",
+      "offered": 5459.200292,
+      "phase": "bad-B",
+      "completed": 5460.461083,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "24",
+      "offered": 5510.180875,
+      "phase": "bad-B",
+      "completed": 5511.00275,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "25",
+      "offered": 5561.250042,
+      "phase": "bad-B",
+      "completed": 5562.411542,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "26",
+      "offered": 5612.290875,
+      "phase": "bad-B",
+      "completed": 5613.228583,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "27",
+      "offered": 5663.338042,
+      "phase": "bad-B",
+      "completed": 5664.718,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "28",
+      "offered": 5713.611125,
+      "phase": "bad-B",
+      "completed": 5714.631458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "29",
+      "offered": 5764.092458,
+      "phase": "bad-B",
+      "completed": 5764.986458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "30",
+      "offered": 5815.128125,
+      "phase": "bad-B",
+      "completed": 5815.866042,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "31",
+      "offered": 5866.073667,
+      "phase": "bad-B",
+      "completed": 5867.17925,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "32",
+      "offered": 5916.204042,
+      "phase": "bad-B",
+      "completed": 5917.483542,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "33",
+      "offered": 5967.269583,
+      "phase": "bad-B",
+      "completed": 5968.217042,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "34",
+      "offered": 6017.370917,
+      "phase": "bad-B",
+      "completed": 6018.372875,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "35",
+      "offered": 6068.149792,
+      "phase": "bad-B",
+      "completed": 6068.980458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "36",
+      "offered": 6119.201417,
+      "phase": "bad-B",
+      "completed": 6119.980333,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "37",
+      "offered": 6170.242625,
+      "phase": "bad-B",
+      "completed": 6171.114083,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "38",
+      "offered": 6220.609583,
+      "phase": "bad-B",
+      "completed": 6221.431833,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "39",
+      "offered": 6271.672292,
+      "phase": "bad-B",
+      "completed": 6272.482,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "40",
+      "offered": 6322.193,
+      "phase": "bad-B",
+      "completed": 6322.978542,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "41",
+      "offered": 6373.096375,
+      "phase": "bad-B",
+      "completed": 6374.106208,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "ok": true
+    },
+    {
+      "id": "42",
+      "offered": 6424.121125,
+      "phase": "switch-B",
+      "completed": 6425.0475,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "43",
+      "offered": 6475.767583,
+      "phase": "switch-B",
+      "completed": 6478.28475,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "44",
+      "offered": 6526.191708,
+      "phase": "switch-B",
+      "completed": 6527.250375,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "45",
+      "offered": 6577.232333,
+      "phase": "switch-B",
+      "completed": 6578.368667,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "46",
+      "offered": 6628.242542,
+      "phase": "switch-B",
+      "completed": 6629.627042,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "47",
+      "offered": 6678.75625,
+      "phase": "switch-B",
+      "completed": 6679.734167,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "48",
+      "offered": 6729.03,
+      "phase": "switch-B",
+      "completed": 6729.942583,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "49",
+      "offered": 6780.071917,
+      "phase": "stable-B",
+      "completed": 6781.103958,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "50",
+      "offered": 6831.112583,
+      "phase": "stable-B",
+      "completed": 6831.922167,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "51",
+      "offered": 6882.152292,
+      "phase": "stable-B",
+      "completed": 6883.227083,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "52",
+      "offered": 6933.190167,
+      "phase": "stable-B",
+      "completed": 6934.02275,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "53",
+      "offered": 6984.229875,
+      "phase": "stable-B",
+      "completed": 6985.11325,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "54",
+      "offered": 7035.280042,
+      "phase": "stable-B",
+      "completed": 7036.190417,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "55",
+      "offered": 7086.35725,
+      "phase": "stable-B",
+      "completed": 7087.450875,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "56",
+      "offered": 7137.41175,
+      "phase": "stable-B",
+      "completed": 7138.539208,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "57",
+      "offered": 7188.5015,
+      "phase": "stable-B",
+      "completed": 7189.750708,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "58",
+      "offered": 7238.764833,
+      "phase": "stable-B",
+      "completed": 7241.382708,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "59",
+      "offered": 7289.6415,
+      "phase": "stable-B",
+      "completed": 7291.173125,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "60",
+      "offered": 7340.289417,
+      "phase": "stable-B",
+      "completed": 7342.595583,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "61",
+      "offered": 7391.376792,
+      "phase": "stable-B",
+      "completed": 7393.730417,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "62",
+      "offered": 7442.453042,
+      "phase": "stable-B",
+      "completed": 7444.420875,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "63",
+      "offered": 7493.539458,
+      "phase": "stable-B",
+      "completed": 7496.230208,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "64",
+      "offered": 7544.629458,
+      "phase": "stable-B",
+      "completed": 7547.524792,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "65",
+      "offered": 7595.729292,
+      "phase": "stable-B",
+      "completed": 7598.284458,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "66",
+      "offered": 7646.839167,
+      "phase": "stable-B",
+      "completed": 7649.567667,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "67",
+      "offered": 7697.954042,
+      "phase": "stable-B",
+      "completed": 7700.022667,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "68",
+      "offered": 7748.620625,
+      "phase": "stable-B",
+      "completed": 7750.799292,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "69",
+      "offered": 7799.699875,
+      "phase": "rollback-preparation",
+      "completed": 7803.315417,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "70",
+      "offered": 7850.784958,
+      "phase": "rollback-preparation",
+      "completed": 7852.821333,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "71",
+      "offered": 7901.245833,
+      "phase": "rollback-preparation",
+      "completed": 7902.635958,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "72",
+      "offered": 7952.304333,
+      "phase": "rollback-preparation",
+      "completed": 7953.220833,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "73",
+      "offered": 8003.34525,
+      "phase": "rollback-preparation",
+      "completed": 8005.710333,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "74",
+      "offered": 8054.285833,
+      "phase": "rollback-preparation",
+      "completed": 8055.313583,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "75",
+      "offered": 8104.347708,
+      "phase": "rollback-preparation",
+      "completed": 8105.289,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "76",
+      "offered": 8155.376292,
+      "phase": "rollback-preparation",
+      "completed": 8156.246417,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "77",
+      "offered": 8205.446583,
+      "phase": "rollback-preparation",
+      "completed": 8206.276292,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "78",
+      "offered": 8256.489083,
+      "phase": "rollback-preparation",
+      "completed": 8257.250542,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "79",
+      "offered": 8307.535625,
+      "phase": "rollback-preparation",
+      "completed": 8308.453708,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "80",
+      "offered": 8358.585125,
+      "phase": "rollback-preparation",
+      "completed": 8359.486292,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "81",
+      "offered": 8409.060083,
+      "phase": "rollback-preparation",
+      "completed": 8409.842833,
+      "status": 200,
+      "release": "B",
+      "selected": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "ok": true
+    },
+    {
+      "id": "82",
+      "offered": 8460.126625,
+      "phase": "rollback-switch-A",
+      "completed": 8460.987417,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "83",
+      "offered": 8511.1745,
+      "phase": "rollback-switch-A",
+      "completed": 8512.15675,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "84",
+      "offered": 8562.213458,
+      "phase": "rollback-switch-A",
+      "completed": 8563.27775,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "85",
+      "offered": 8613.261708,
+      "phase": "rollback-switch-A",
+      "completed": 8614.32125,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "86",
+      "offered": 8664.002625,
+      "phase": "restored-A",
+      "completed": 8664.831333,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "87",
+      "offered": 8714.150292,
+      "phase": "restored-A",
+      "completed": 8715.26075,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "88",
+      "offered": 8764.761333,
+      "phase": "restored-A",
+      "completed": 8765.604458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "89",
+      "offered": 8815.809292,
+      "phase": "restored-A",
+      "completed": 8816.713,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "90",
+      "offered": 8866.618458,
+      "phase": "restored-A",
+      "completed": 8867.61375,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "91",
+      "offered": 8917.4055,
+      "phase": "restored-A",
+      "completed": 8918.240333,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "92",
+      "offered": 8968.157417,
+      "phase": "restored-A",
+      "completed": 8969.2435,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "93",
+      "offered": 9019.43275,
+      "phase": "restored-A",
+      "completed": 9020.868458,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "94",
+      "offered": 9070.029458,
+      "phase": "restored-A",
+      "completed": 9072.25575,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "95",
+      "offered": 9120.676417,
+      "phase": "restored-A",
+      "completed": 9123.558125,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "96",
+      "offered": 9171.123333,
+      "phase": "restored-A",
+      "completed": 9174.199125,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "97",
+      "offered": 9222.20375,
+      "phase": "restored-A",
+      "completed": 9225.44075,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "98",
+      "offered": 9272.608833,
+      "phase": "restored-A",
+      "completed": 9275.5645,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "99",
+      "offered": 9323.716625,
+      "phase": "restored-A",
+      "completed": 9326.11075,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "100",
+      "offered": 9374.798667,
+      "phase": "restored-A",
+      "completed": 9377.08,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "101",
+      "offered": 9425.910208,
+      "phase": "restored-A",
+      "completed": 9428.376542,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "102",
+      "offered": 9476.996542,
+      "phase": "restored-A",
+      "completed": 9479.490125,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "103",
+      "offered": 9527.773667,
+      "phase": "restored-A",
+      "completed": 9530.47875,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "104",
+      "offered": 9578.8955,
+      "phase": "restored-A",
+      "completed": 9581.166875,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    },
+    {
+      "id": "105",
+      "offered": 9629.976083,
+      "phase": "restored-A",
+      "completed": 9632.341792,
+      "status": 200,
+      "release": "A",
+      "selected": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "ok": true
+    }
+  ],
+  "admissions": [
+    {
+      "id": "0",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4287.899083,
+      "phase": "stable-A"
+    },
+    {
+      "id": "1",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4338.19775,
+      "phase": "stable-A"
+    },
+    {
+      "id": "2",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4388.416583,
+      "phase": "stable-A"
+    },
+    {
+      "id": "3",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4439.164833,
+      "phase": "stable-A"
+    },
+    {
+      "id": "4",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4492.237708,
+      "phase": "stable-A"
+    },
+    {
+      "id": "5",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4542.942417,
+      "phase": "stable-A"
+    },
+    {
+      "id": "6",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4593.179375,
+      "phase": "stable-A"
+    },
+    {
+      "id": "7",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4644.376625,
+      "phase": "stable-A"
+    },
+    {
+      "id": "8",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4695.640083,
+      "phase": "stable-A"
+    },
+    {
+      "id": "9",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4746.080667,
+      "phase": "stable-A"
+    },
+    {
+      "id": "10",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4797.204667,
+      "phase": "stable-A"
+    },
+    {
+      "id": "11",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4847.7585,
+      "phase": "stable-A"
+    },
+    {
+      "id": "12",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4898.858,
+      "phase": "stable-A"
+    },
+    {
+      "id": "13",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 4950.046417,
+      "phase": "stable-A"
+    },
+    {
+      "id": "14",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5001.159375,
+      "phase": "stable-A"
+    },
+    {
+      "id": "15",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5052.971375,
+      "phase": "stable-A"
+    },
+    {
+      "id": "16",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5104.096583,
+      "phase": "stable-A"
+    },
+    {
+      "id": "17",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5154.427792,
+      "phase": "stable-A"
+    },
+    {
+      "id": "18",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5205.510167,
+      "phase": "stable-A"
+    },
+    {
+      "id": "19",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5256.666292,
+      "phase": "stable-A"
+    },
+    {
+      "id": "20",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5306.827,
+      "phase": "bad-B"
+    },
+    {
+      "id": "21",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5357.888708,
+      "phase": "bad-B"
+    },
+    {
+      "id": "22",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5408.901167,
+      "phase": "bad-B"
+    },
+    {
+      "id": "23",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5459.33225,
+      "phase": "bad-B"
+    },
+    {
+      "id": "24",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5510.384458,
+      "phase": "bad-B"
+    },
+    {
+      "id": "25",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5561.425833,
+      "phase": "bad-B"
+    },
+    {
+      "id": "26",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5612.455625,
+      "phase": "bad-B"
+    },
+    {
+      "id": "27",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5663.752042,
+      "phase": "bad-B"
+    },
+    {
+      "id": "28",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5713.764792,
+      "phase": "bad-B"
+    },
+    {
+      "id": "29",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5764.273958,
+      "phase": "bad-B"
+    },
+    {
+      "id": "30",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5815.269167,
+      "phase": "bad-B"
+    },
+    {
+      "id": "31",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5866.223667,
+      "phase": "bad-B"
+    },
+    {
+      "id": "32",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5916.383208,
+      "phase": "bad-B"
+    },
+    {
+      "id": "33",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 5967.456792,
+      "phase": "bad-B"
+    },
+    {
+      "id": "34",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 6017.55925,
+      "phase": "bad-B"
+    },
+    {
+      "id": "35",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 6068.33575,
+      "phase": "bad-B"
+    },
+    {
+      "id": "36",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 6119.342875,
+      "phase": "bad-B"
+    },
+    {
+      "id": "37",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 6170.408958,
+      "phase": "bad-B"
+    },
+    {
+      "id": "38",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 6220.759,
+      "phase": "bad-B"
+    },
+    {
+      "id": "39",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 6271.829417,
+      "phase": "bad-B"
+    },
+    {
+      "id": "40",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 6322.392333,
+      "phase": "bad-B"
+    },
+    {
+      "id": "41",
+      "target": {
+        "id": "13d2796a642354e3f4e80503b1a5aca3912e28cdebb177ef83218b6fae2e8894",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32774",
+        "managementEndpoint": "http://127.0.0.1:32775"
+      },
+      "admitted": 6373.476208,
+      "phase": "bad-B"
+    },
+    {
+      "id": "42",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6424.365917,
+      "phase": "switch-B"
+    },
+    {
+      "id": "43",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6476.161125,
+      "phase": "switch-B"
+    },
+    {
+      "id": "44",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6526.343917,
+      "phase": "switch-B"
+    },
+    {
+      "id": "45",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6577.420125,
+      "phase": "switch-B"
+    },
+    {
+      "id": "46",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6628.457167,
+      "phase": "switch-B"
+    },
+    {
+      "id": "47",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6679.021833,
+      "phase": "switch-B"
+    },
+    {
+      "id": "48",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6729.181042,
+      "phase": "switch-B"
+    },
+    {
+      "id": "49",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6780.241333,
+      "phase": "stable-B"
+    },
+    {
+      "id": "50",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6831.270458,
+      "phase": "stable-B"
+    },
+    {
+      "id": "51",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6882.302417,
+      "phase": "stable-B"
+    },
+    {
+      "id": "52",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6933.33725,
+      "phase": "stable-B"
+    },
+    {
+      "id": "53",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 6984.38075,
+      "phase": "stable-B"
+    },
+    {
+      "id": "54",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7035.497875,
+      "phase": "stable-B"
+    },
+    {
+      "id": "55",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7086.506208,
+      "phase": "stable-B"
+    },
+    {
+      "id": "56",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7137.735458,
+      "phase": "stable-B"
+    },
+    {
+      "id": "57",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7188.826208,
+      "phase": "stable-B"
+    },
+    {
+      "id": "58",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7239.06125,
+      "phase": "stable-B"
+    },
+    {
+      "id": "59",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7289.834208,
+      "phase": "stable-B"
+    },
+    {
+      "id": "60",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7340.609458,
+      "phase": "stable-B"
+    },
+    {
+      "id": "61",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7391.622708,
+      "phase": "stable-B"
+    },
+    {
+      "id": "62",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7442.776708,
+      "phase": "stable-B"
+    },
+    {
+      "id": "63",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7493.834625,
+      "phase": "stable-B"
+    },
+    {
+      "id": "64",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7545.31325,
+      "phase": "stable-B"
+    },
+    {
+      "id": "65",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7596.057458,
+      "phase": "stable-B"
+    },
+    {
+      "id": "66",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7647.258375,
+      "phase": "stable-B"
+    },
+    {
+      "id": "67",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7698.436125,
+      "phase": "stable-B"
+    },
+    {
+      "id": "68",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7748.89925,
+      "phase": "stable-B"
+    },
+    {
+      "id": "69",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7800.061083,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "70",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7851.044167,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "71",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7901.478458,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "72",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 7952.480667,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "73",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 8003.547875,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "74",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 8054.527542,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "75",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 8104.475083,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "76",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 8155.506708,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "77",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 8205.620667,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "78",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 8256.627792,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "79",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 8307.687708,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "80",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 8358.815625,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "81",
+      "target": {
+        "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+        "release": "B",
+        "endpoint": "http://127.0.0.1:32778",
+        "managementEndpoint": "http://127.0.0.1:32779"
+      },
+      "admitted": 8409.288375,
+      "phase": "rollback-preparation"
+    },
+    {
+      "id": "82",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8460.384542,
+      "phase": "rollback-switch-A"
+    },
+    {
+      "id": "83",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8511.36,
+      "phase": "rollback-switch-A"
+    },
+    {
+      "id": "84",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8562.445167,
+      "phase": "rollback-switch-A"
+    },
+    {
+      "id": "85",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8613.495375,
+      "phase": "rollback-switch-A"
+    },
+    {
+      "id": "86",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8664.149583,
+      "phase": "restored-A"
+    },
+    {
+      "id": "87",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8714.29375,
+      "phase": "restored-A"
+    },
+    {
+      "id": "88",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8764.922833,
+      "phase": "restored-A"
+    },
+    {
+      "id": "89",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8815.953,
+      "phase": "restored-A"
+    },
+    {
+      "id": "90",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8866.865083,
+      "phase": "restored-A"
+    },
+    {
+      "id": "91",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8917.631333,
+      "phase": "restored-A"
+    },
+    {
+      "id": "92",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 8968.486667,
+      "phase": "restored-A"
+    },
+    {
+      "id": "93",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9019.942958,
+      "phase": "restored-A"
+    },
+    {
+      "id": "94",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9070.335125,
+      "phase": "restored-A"
+    },
+    {
+      "id": "95",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9121.109417,
+      "phase": "restored-A"
+    },
+    {
+      "id": "96",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9171.38875,
+      "phase": "restored-A"
+    },
+    {
+      "id": "97",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9222.531083,
+      "phase": "restored-A"
+    },
+    {
+      "id": "98",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9272.93925,
+      "phase": "restored-A"
+    },
+    {
+      "id": "99",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9324.017042,
+      "phase": "restored-A"
+    },
+    {
+      "id": "100",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9375.170833,
+      "phase": "restored-A"
+    },
+    {
+      "id": "101",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9426.240833,
+      "phase": "restored-A"
+    },
+    {
+      "id": "102",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9477.366875,
+      "phase": "restored-A"
+    },
+    {
+      "id": "103",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9528.143292,
+      "phase": "restored-A"
+    },
+    {
+      "id": "104",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9579.2205,
+      "phase": "restored-A"
+    },
+    {
+      "id": "105",
+      "target": {
+        "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+        "release": "A",
+        "endpoint": "http://127.0.0.1:32780",
+        "managementEndpoint": "http://127.0.0.1:32781"
+      },
+      "admitted": 9630.273167,
+      "phase": "restored-A"
+    }
+  ],
+  "cleanup": [
+    {
+      "id": "915d85c2329e4130b811b057b57c2890b84656632c3bde098bc61275a41a79a1",
+      "exit": 0,
+      "forced": false,
+      "running": false
+    },
+    {
+      "id": "40f90d445ee2dcf57bac4236b44bdb755a679ca62fa51006c9e7b47015d83715",
+      "exit": 0,
+      "forced": false,
+      "running": false
+    },
+    {
+      "id": "b4fca0f38c0a8736129a151bb4fcbc4dfeab849538c67a4b03a5b77ed1174d66",
+      "exit": 0,
+      "forced": false,
+      "running": false
+    },
+    {
+      "operation": "absence-and-other-containers",
+      "error": "Error: Base or existing running containers changed"
+    }
+  ],
+  "status": "failed",
+  "work": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX",
+  "environment": {
+    "hostBun": "1.4.2",
+    "hostPlatform": "darwin",
+    "hostArch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "cpuCount": 15,
+    "docker": "Client:\n Version:           29.4.0\n API version:       1.54\n Go version:        go1.26.4\n Git commit:        9d7ad9f\n Built:             Fri Aug  7 04:38:56 2026\n OS/Arch:           darwin/arm64\n Context:           orbstack\n\nServer: Docker Engine - Community\n Engine:\n  Version:          29.4.0\n  API version:      1.54 (minimum version 1.40)\n  Go version:       go1.26.1\n  Git commit:       daa0cb7f\n  Built:            Tue Apr  7 08:35:43 2026\n  OS/Arch:          linux/arm64\n  Experimental:     true\n containerd:\n  Version:          v2.2.2\n  GitCommit:        301b2dac98f15c27117da5c8af12118a041a31d9\n runc:\n  Version:          1.5.1\n  GitCommit:        bb14dabeb7185bb72c8c86735d090dcb20f36587\n docker-init:\n  Version:          0.19.0\n  GitCommit:        de40ad0",
+    "dockerInfo": {
+      "ID": "a129b018-9f4a-4f91-89cc-f6b550012f19",
+      "Containers": 69,
+      "ContainersRunning": 3,
+      "ContainersPaused": 0,
+      "ContainersStopped": 66,
+      "Images": 94,
+      "Driver": "overlayfs",
+      "DriverStatus": [
+        [
+          "driver-type",
+          "io.containerd.snapshotter.v1"
+        ]
+      ],
+      "Plugins": {
+        "Volume": [
+          "local"
+        ],
+        "Network": [
+          "bridge",
+          "host",
+          "ipvlan",
+          "macvlan",
+          "null",
+          "overlay"
+        ],
+        "Authorization": null,
+        "Log": [
+          "awslogs",
+          "fluentd",
+          "gcplogs",
+          "gelf",
+          "journald",
+          "json-file",
+          "local",
+          "splunk",
+          "syslog"
+        ]
+      },
+      "MemoryLimit": true,
+      "SwapLimit": true,
+      "CpuCfsPeriod": true,
+      "CpuCfsQuota": true,
+      "CPUShares": true,
+      "CPUSet": true,
+      "PidsLimit": true,
+      "IPv4Forwarding": true,
+      "Debug": false,
+      "NFd": 57,
+      "OomKillDisable": false,
+      "NGoroutines": 150,
+      "SystemTime": "2026-10-08T11:25:05.043226297+02:00",
+      "LoggingDriver": "json-file",
+      "CgroupDriver": "cgroupfs",
+      "CgroupVersion": "2",
+      "NEventsListener": 1,
+      "KernelVersion": "7.0.14-orbstack-00380-ga7e0a2dc9535",
+      "OperatingSystem": "OrbStack",
+      "OSVersion": "",
+      "OSType": "linux",
+      "Architecture": "aarch64",
+      "IndexServerAddress": "https://index.docker.io/v1/",
+      "RegistryConfig": {
+        "InsecureRegistryCIDRs": [
+          "::1/128",
+          "127.0.0.0/8"
+        ],
+        "IndexConfigs": {
+          "docker.io": {
+            "Name": "docker.io",
+            "Mirrors": [],
+            "Secure": true,
+            "Official": true
+          }
+        },
+        "Mirrors": []
+      },
+      "NCPU": 15,
+      "MemTotal": 12599369728,
+      "GenericResources": null,
+      "DockerRootDir": "/var/lib/docker",
+      "HttpProxy": "http://proxy.orb.internal:8305",
+      "HttpsProxy": "http://proxy.orb.internal:8305",
+      "NoProxy": "localhost,127.0.0.1,127.0.0.0/8,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,0.250.250.0/24,*.orb.internal,*.local,gateway.docker.internal,host.internal,host.docker.internal,host.lima.internal,docker.for.mac.localhost,docker.for.mac.host.internal",
+      "Name": "orbstack",
+      "Labels": [],
+      "ExperimentalBuild": true,
+      "ServerVersion": "29.4.0",
+      "Runtimes": {
+        "io.containerd.runc.v2": {
+          "path": "runc",
+          "status": {
+            "org.opencontainers.runtime-spec.features": "{\"ociVersionMin\":\"1.0.0\",\"ociVersionMax\":\"1.3.0\",\"hooks\":[\"prestart\",\"createRuntime\",\"createContainer\",\"startContainer\",\"poststart\",\"poststop\"],\"mountOptions\":[\"async\",\"atime\",\"bind\",\"defaults\",\"dev\",\"diratime\",\"dirsync\",\"exec\",\"iversion\",\"lazytime\",\"loud\",\"mand\",\"noatime\",\"nodev\",\"nodiratime\",\"noexec\",\"noiversion\",\"nolazytime\",\"nomand\",\"norelatime\",\"nostrictatime\",\"nosuid\",\"nosymfollow\",\"private\",\"ratime\",\"rbind\",\"rdev\",\"rdiratime\",\"relatime\",\"remount\",\"rexec\",\"rnoatime\",\"rnodev\",\"rnodiratime\",\"rnoexec\",\"rnorelatime\",\"rnostrictatime\",\"rnosuid\",\"rnosymfollow\",\"ro\",\"rprivate\",\"rrelatime\",\"rro\",\"rrw\",\"rshared\",\"rslave\",\"rstrictatime\",\"rsuid\",\"rsymfollow\",\"runbindable\",\"rw\",\"shared\",\"silent\",\"slave\",\"strictatime\",\"suid\",\"symfollow\",\"sync\",\"tmpcopyup\",\"unbindable\"],\"linux\":{\"namespaces\":[\"cgroup\",\"ipc\",\"mount\",\"network\",\"pid\",\"time\",\"user\",\"uts\"],\"capabilities\":[\"CAP_CHOWN\",\"CAP_DAC_OVERRIDE\",\"CAP_DAC_READ_SEARCH\",\"CAP_FOWNER\",\"CAP_FSETID\",\"CAP_KILL\",\"CAP_SETGID\",\"CAP_SETUID\",\"CAP_SETPCAP\",\"CAP_LINUX_IMMUTABLE\",\"CAP_NET_BIND_SERVICE\",\"CAP_NET_BROADCAST\",\"CAP_NET_ADMIN\",\"CAP_NET_RAW\",\"CAP_IPC_LOCK\",\"CAP_IPC_OWNER\",\"CAP_SYS_MODULE\",\"CAP_SYS_RAWIO\",\"CAP_SYS_CHROOT\",\"CAP_SYS_PTRACE\",\"CAP_SYS_PACCT\",\"CAP_SYS_ADMIN\",\"CAP_SYS_BOOT\",\"CAP_SYS_NICE\",\"CAP_SYS_RESOURCE\",\"CAP_SYS_TIME\",\"CAP_SYS_TTY_CONFIG\",\"CAP_MKNOD\",\"CAP_LEASE\",\"CAP_AUDIT_WRITE\",\"CAP_AUDIT_CONTROL\",\"CAP_SETFCAP\",\"CAP_MAC_OVERRIDE\",\"CAP_MAC_ADMIN\",\"CAP_SYSLOG\",\"CAP_WAKE_ALARM\",\"CAP_BLOCK_SUSPEND\",\"CAP_AUDIT_READ\",\"CAP_PERFMON\",\"CAP_BPF\",\"CAP_CHECKPOINT_RESTORE\"],\"cgroup\":{\"v1\":true,\"v2\":true,\"systemd\":true,\"systemdUser\":true,\"rdma\":true},\"seccomp\":{\"enabled\":true,\"actions\":[\"SCMP_ACT_ALLOW\",\"SCMP_ACT_ERRNO\",\"SCMP_ACT_KILL\",\"SCMP_ACT_KILL_PROCESS\",\"SCMP_ACT_KILL_THREAD\",\"SCMP_ACT_LOG\",\"SCMP_ACT_NOTIFY\",\"SCMP_ACT_TRACE\",\"SCMP_ACT_TRAP\"],\"operators\":[\"SCMP_CMP_EQ\",\"SCMP_CMP_GE\",\"SCMP_CMP_GT\",\"SCMP_CMP_LE\",\"SCMP_CMP_LT\",\"SCMP_CMP_MASKED_EQ\",\"SCMP_CMP_NE\"],\"archs\":[\"SCMP_ARCH_AARCH64\",\"SCMP_ARCH_ARM\",\"SCMP_ARCH_LOONGARCH64\",\"SCMP_ARCH_MIPS\",\"SCMP_ARCH_MIPS64\",\"SCMP_ARCH_MIPS64N32\",\"SCMP_ARCH_MIPSEL\",\"SCMP_ARCH_MIPSEL64\",\"SCMP_ARCH_MIPSEL64N32\",\"SCMP_ARCH_PPC\",\"SCMP_ARCH_PPC64\",\"SCMP_ARCH_PPC64LE\",\"SCMP_ARCH_RISCV64\",\"SCMP_ARCH_S390\",\"SCMP_ARCH_S390X\",\"SCMP_ARCH_X32\",\"SCMP_ARCH_X86\",\"SCMP_ARCH_X86_64\"],\"knownFlags\":[\"SECCOMP_FILTER_FLAG_TSYNC\",\"SECCOMP_FILTER_FLAG_SPEC_ALLOW\",\"SECCOMP_FILTER_FLAG_LOG\",\"SECCOMP_FILTER_FLAG_WAIT_KILLABLE_RECV\"],\"supportedFlags\":[\"SECCOMP_FILTER_FLAG_TSYNC\",\"SECCOMP_FILTER_FLAG_SPEC_ALLOW\",\"SECCOMP_FILTER_FLAG_LOG\",\"SECCOMP_FILTER_FLAG_WAIT_KILLABLE_RECV\"]},\"apparmor\":{\"enabled\":true},\"selinux\":{\"enabled\":true},\"intelRdt\":{\"enabled\":true,\"schemata\":true,\"monitoring\":true},\"memoryPolicy\":{\"modes\":[\"MPOL_BIND\",\"MPOL_DEFAULT\",\"MPOL_INTERLEAVE\",\"MPOL_LOCAL\",\"MPOL_PREFERRED\",\"MPOL_PREFERRED_MANY\",\"MPOL_WEIGHTED_INTERLEAVE\"],\"flags\":[\"MPOL_F_NUMA_BALANCING\",\"MPOL_F_RELATIVE_NODES\",\"MPOL_F_STATIC_NODES\"]},\"mountExtensions\":{\"idmap\":{\"enabled\":true}},\"netDevices\":{\"enabled\":true}},\"annotations\":{\"io.github.seccomp.libseccomp.version\":\"2.6.0\",\"org.opencontainers.runc.checkpoint.enabled\":\"true\",\"org.opencontainers.runc.commit\":\"bb14dabeb7185bb72c8c86735d090dcb20f36587\",\"org.opencontainers.runc.version\":\"1.5.1\"},\"potentiallyUnsafeConfigAnnotations\":[\"bundle\",\"org.systemd.property.\",\"org.criu.config\"]}"
+          }
+        },
+        "runc": {
+          "path": "runc",
+          "status": {
+            "org.opencontainers.runtime-spec.features": "{\"ociVersionMin\":\"1.0.0\",\"ociVersionMax\":\"1.3.0\",\"hooks\":[\"prestart\",\"createRuntime\",\"createContainer\",\"startContainer\",\"poststart\",\"poststop\"],\"mountOptions\":[\"async\",\"atime\",\"bind\",\"defaults\",\"dev\",\"diratime\",\"dirsync\",\"exec\",\"iversion\",\"lazytime\",\"loud\",\"mand\",\"noatime\",\"nodev\",\"nodiratime\",\"noexec\",\"noiversion\",\"nolazytime\",\"nomand\",\"norelatime\",\"nostrictatime\",\"nosuid\",\"nosymfollow\",\"private\",\"ratime\",\"rbind\",\"rdev\",\"rdiratime\",\"relatime\",\"remount\",\"rexec\",\"rnoatime\",\"rnodev\",\"rnodiratime\",\"rnoexec\",\"rnorelatime\",\"rnostrictatime\",\"rnosuid\",\"rnosymfollow\",\"ro\",\"rprivate\",\"rrelatime\",\"rro\",\"rrw\",\"rshared\",\"rslave\",\"rstrictatime\",\"rsuid\",\"rsymfollow\",\"runbindable\",\"rw\",\"shared\",\"silent\",\"slave\",\"strictatime\",\"suid\",\"symfollow\",\"sync\",\"tmpcopyup\",\"unbindable\"],\"linux\":{\"namespaces\":[\"cgroup\",\"ipc\",\"mount\",\"network\",\"pid\",\"time\",\"user\",\"uts\"],\"capabilities\":[\"CAP_CHOWN\",\"CAP_DAC_OVERRIDE\",\"CAP_DAC_READ_SEARCH\",\"CAP_FOWNER\",\"CAP_FSETID\",\"CAP_KILL\",\"CAP_SETGID\",\"CAP_SETUID\",\"CAP_SETPCAP\",\"CAP_LINUX_IMMUTABLE\",\"CAP_NET_BIND_SERVICE\",\"CAP_NET_BROADCAST\",\"CAP_NET_ADMIN\",\"CAP_NET_RAW\",\"CAP_IPC_LOCK\",\"CAP_IPC_OWNER\",\"CAP_SYS_MODULE\",\"CAP_SYS_RAWIO\",\"CAP_SYS_CHROOT\",\"CAP_SYS_PTRACE\",\"CAP_SYS_PACCT\",\"CAP_SYS_ADMIN\",\"CAP_SYS_BOOT\",\"CAP_SYS_NICE\",\"CAP_SYS_RESOURCE\",\"CAP_SYS_TIME\",\"CAP_SYS_TTY_CONFIG\",\"CAP_MKNOD\",\"CAP_LEASE\",\"CAP_AUDIT_WRITE\",\"CAP_AUDIT_CONTROL\",\"CAP_SETFCAP\",\"CAP_MAC_OVERRIDE\",\"CAP_MAC_ADMIN\",\"CAP_SYSLOG\",\"CAP_WAKE_ALARM\",\"CAP_BLOCK_SUSPEND\",\"CAP_AUDIT_READ\",\"CAP_PERFMON\",\"CAP_BPF\",\"CAP_CHECKPOINT_RESTORE\"],\"cgroup\":{\"v1\":true,\"v2\":true,\"systemd\":true,\"systemdUser\":true,\"rdma\":true},\"seccomp\":{\"enabled\":true,\"actions\":[\"SCMP_ACT_ALLOW\",\"SCMP_ACT_ERRNO\",\"SCMP_ACT_KILL\",\"SCMP_ACT_KILL_PROCESS\",\"SCMP_ACT_KILL_THREAD\",\"SCMP_ACT_LOG\",\"SCMP_ACT_NOTIFY\",\"SCMP_ACT_TRACE\",\"SCMP_ACT_TRAP\"],\"operators\":[\"SCMP_CMP_EQ\",\"SCMP_CMP_GE\",\"SCMP_CMP_GT\",\"SCMP_CMP_LE\",\"SCMP_CMP_LT\",\"SCMP_CMP_MASKED_EQ\",\"SCMP_CMP_NE\"],\"archs\":[\"SCMP_ARCH_AARCH64\",\"SCMP_ARCH_ARM\",\"SCMP_ARCH_LOONGARCH64\",\"SCMP_ARCH_MIPS\",\"SCMP_ARCH_MIPS64\",\"SCMP_ARCH_MIPS64N32\",\"SCMP_ARCH_MIPSEL\",\"SCMP_ARCH_MIPSEL64\",\"SCMP_ARCH_MIPSEL64N32\",\"SCMP_ARCH_PPC\",\"SCMP_ARCH_PPC64\",\"SCMP_ARCH_PPC64LE\",\"SCMP_ARCH_RISCV64\",\"SCMP_ARCH_S390\",\"SCMP_ARCH_S390X\",\"SCMP_ARCH_X32\",\"SCMP_ARCH_X86\",\"SCMP_ARCH_X86_64\"],\"knownFlags\":[\"SECCOMP_FILTER_FLAG_TSYNC\",\"SECCOMP_FILTER_FLAG_SPEC_ALLOW\",\"SECCOMP_FILTER_FLAG_LOG\",\"SECCOMP_FILTER_FLAG_WAIT_KILLABLE_RECV\"],\"supportedFlags\":[\"SECCOMP_FILTER_FLAG_TSYNC\",\"SECCOMP_FILTER_FLAG_SPEC_ALLOW\",\"SECCOMP_FILTER_FLAG_LOG\",\"SECCOMP_FILTER_FLAG_WAIT_KILLABLE_RECV\"]},\"apparmor\":{\"enabled\":true},\"selinux\":{\"enabled\":true},\"intelRdt\":{\"enabled\":true,\"schemata\":true,\"monitoring\":true},\"memoryPolicy\":{\"modes\":[\"MPOL_BIND\",\"MPOL_DEFAULT\",\"MPOL_INTERLEAVE\",\"MPOL_LOCAL\",\"MPOL_PREFERRED\",\"MPOL_PREFERRED_MANY\",\"MPOL_WEIGHTED_INTERLEAVE\"],\"flags\":[\"MPOL_F_NUMA_BALANCING\",\"MPOL_F_RELATIVE_NODES\",\"MPOL_F_STATIC_NODES\"]},\"mountExtensions\":{\"idmap\":{\"enabled\":true}},\"netDevices\":{\"enabled\":true}},\"annotations\":{\"io.github.seccomp.libseccomp.version\":\"2.6.0\",\"org.opencontainers.runc.checkpoint.enabled\":\"true\",\"org.opencontainers.runc.commit\":\"bb14dabeb7185bb72c8c86735d090dcb20f36587\",\"org.opencontainers.runc.version\":\"1.5.1\"},\"potentiallyUnsafeConfigAnnotations\":[\"bundle\",\"org.systemd.property.\",\"org.criu.config\"]}"
+          }
+        }
+      },
+      "DefaultRuntime": "runc",
+      "Swarm": {
+        "NodeID": "",
+        "NodeAddr": "",
+        "LocalNodeState": "inactive",
+        "ControlAvailable": false,
+        "Error": "",
+        "RemoteManagers": null
+      },
+      "LiveRestoreEnabled": false,
+      "Isolation": "",
+      "InitBinary": "docker-init",
+      "ContainerdCommit": {
+        "ID": "301b2dac98f15c27117da5c8af12118a041a31d9"
+      },
+      "RuncCommit": {
+        "ID": "bb14dabeb7185bb72c8c86735d090dcb20f36587"
+      },
+      "InitCommit": {
+        "ID": "de40ad0"
+      },
+      "SecurityOptions": [
+        "name=seccomp,profile=builtin",
+        "name=cgroupns"
+      ],
+      "ProductLicense": "Community Engine",
+      "DefaultAddressPools": [
+        {
+          "Base": "192.168.97.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.107.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.117.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.147.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.148.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.155.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.156.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.158.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.163.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.164.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.165.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.166.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.167.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.171.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.172.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.181.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.183.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.186.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.207.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.214.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.215.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.216.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.223.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.227.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.228.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.229.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.237.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.239.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.242.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "192.168.247.0/24",
+          "Size": 24
+        },
+        {
+          "Base": "fd07:b51a:cc66:d000::/56",
+          "Size": 64
+        }
+      ],
+      "FirewallBackend": {
+        "Driver": "iptables"
+      },
+      "CDISpecDirs": [
+        "/etc/cdi",
+        "/var/run/cdi"
+      ],
+      "Containerd": {
+        "Address": "/var/run/docker/containerd/containerd.sock",
+        "Namespaces": {
+          "Containers": "moby",
+          "Plugins": "plugins.moby"
+        }
+      },
+      "Warnings": [
+        "WARNING: DOCKER_INSECURE_NO_IPTABLES_RAW is set"
+      ],
+      "ClientInfo": {
+        "Debug": false,
+        "Version": "29.4.0",
+        "DefaultAPIVersion": "1.54",
+        "GitCommit": "9d7ad9f",
+        "GoVersion": "go1.26.4",
+        "Os": "darwin",
+        "Arch": "arm64",
+        "BuildTime": "Fri Aug  7 04:38:56 2026",
+        "Context": "orbstack",
+        "Plugins": [
+          {
+            "SchemaVersion": "0.1.0",
+            "Vendor": "Docker Inc.",
+            "Version": "v0.33.0",
+            "ShortDescription": "Docker Buildx",
+            "Name": "buildx",
+            "Path": "/Users/chris/.docker/cli-plugins/docker-buildx"
+          },
+          {
+            "SchemaVersion": "0.1.0",
+            "Vendor": "Docker Inc.",
+            "Version": "v5.1.2",
+            "ShortDescription": "Docker Compose",
+            "Name": "compose",
+            "Path": "/Users/chris/.docker/cli-plugins/docker-compose"
+          }
+        ],
+        "Warnings": null
+      }
+    },
+    "base": {
+      "Id": "sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895",
+      "RepoTags": [
+        "oven/bun@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895"
+      ],
+      "RepoDigests": [
+        "oven/bun@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895"
+      ],
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-09-05T06:01:13.615694305Z",
+      "Config": {
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin",
+          "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0",
+          "BUN_INSTALL_BIN=/usr/local/bin"
+        ],
+        "Entrypoint": [
+          "/usr/local/bin/docker-entrypoint.sh"
+        ],
+        "Cmd": [
+          "/usr/local/bin/bun"
+        ],
+        "WorkingDir": "/home/bun/app",
+        "Labels": {
+          "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+          "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+          "org.opencontainers.image.licenses": "NOASSERTION",
+          "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+          "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.title": "bun",
+          "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.version": "1.4.2"
+        },
+        "ArgsEscaped": true
+      },
+      "Architecture": "arm64",
+      "Os": "linux",
+      "Size": 94032534,
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:c2caaa72c4a963c1553b18956384946fa6ee330b44b6e2b53da36f8817151642",
+          "sha256:3804768a2738bab6687407f60d36534296e301bf6c5389739b662a90debc4cb6",
+          "sha256:7e233db2dc4e2d7f95af90fc1aad4d7f62918981e4c1e6c66db562229e22b6fd",
+          "sha256:7bbb17cf261c4f4e7b3c16d410f115575922195b691fbb329078b52db2031c8f",
+          "sha256:bccee48e49250da4b7c729912bb94b96e334e6438629be0b9a7edb39805979f9",
+          "sha256:b01391909e2ad3a0c2c1e8e51f81875625b0b9c8a9c7141ed92f2432ab666017",
+          "sha256:734066262fcc07a49e9a4db864f78ce86c5325f2910716595e218266da785a1a"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-10-06T08:52:08.625837196Z"
+      },
+      "Descriptor": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "digest": "sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895",
+        "size": 1609
+      },
+      "Identity": {
+        "Pull": [
+          {
+            "Repository": "docker.io/oven/bun"
+          }
+        ]
+      }
+    },
+    "head": "eea72e749ebe10c1d87797d2e1dbf1b6e6f824a4",
+    "otherContainersBefore": "{\"Command\":\"\\\"/usr/local/bin/dock…\\\"\",\"CreatedAt\":\"2026-10-06 12:37:40 +0200 CEST\",\"ID\":\"6088911d539e\",\"Image\":\"auth-server-auth-server\",\"Labels\":\"com.docker.compose.config-hash=ebfe5256f646432777691f8078a1b2e88a66297ee64a360b43982d9f861eef1d,com.docker.compose.container-number=1,com.docker.compose.depends_on=redis:service_healthy:false,postgres:service_healthy:false,com.docker.compose.image=sha256:b103e4e7235405d71a0cf44f7899b598f7e20df154b20c7dea4363cd3f72b1fb,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/Users/chris/perso/oidc/auth-server/compose.yml,com.docker.compose.project.working_dir=/Users/chris/perso/oidc/auth-server,com.docker.compose.project=auth-server,com.docker.compose.service=auth-server,com.docker.compose.version=5.1.2,org.opencontainers.image.created=2026-09-05T05:58:20.106Z,org.opencontainers.image.description=Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one,org.opencontainers.image.licenses=NOASSERTION,org.opencontainers.image.revision=744846f844374847c902b5e7fd59b4342a51ef99,org.opencontainers.image.source=https://github.com/oven-sh/bun,org.opencontainers.image.title=bun,org.opencontainers.image.url=https://github.com/oven-sh/bun,org.opencontainers.image.version=1.4.2\",\"LocalVolumes\":\"1\",\"Mounts\":\"/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,auth-server_si…\",\"Names\":\"auth-server-auth-server-1\",\"Networks\":\"auth-server_auth-server-network\",\"Platform\":{\"architecture\":\"arm64\",\"os\":\"linux\"},\"Ports\":\"127.0.0.1:4444-\\u003e4444/tcp\",\"RunningFor\":\"47 hours ago\",\"Size\":\"246kB (virtual 1.49GB)\",\"State\":\"running\",\"Status\":\"Up 47 hours\"}\n{\"Command\":\"\\\"docker-entrypoint.s…\\\"\",\"CreatedAt\":\"2026-10-06 12:37:40 +0200 CEST\",\"ID\":\"adbe66dd652f\",\"Image\":\"postgres:17-alpine\",\"Labels\":\"com.docker.compose.config-hash=52cbe45946aee036b95169924e66ff53e62fe6aa4c5949aaea34ac6018f59fe3,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/Users/chris/perso/oidc/auth-server/compose.yml,com.docker.compose.project.working_dir=/Users/chris/perso/oidc/auth-server,com.docker.compose.project=auth-server,com.docker.compose.service=postgres,com.docker.compose.version=5.1.2\",\"LocalVolumes\":\"1\",\"Mounts\":\"auth-server_po…\",\"Names\":\"auth-server-postgres-1\",\"Networks\":\"auth-server_auth-server-network\",\"Platform\":{\"architecture\":\"arm64\",\"os\":\"linux\",\"variant\":\"v8\"},\"Ports\":\"127.0.0.1:5454-\\u003e5432/tcp\",\"RunningFor\":\"47 hours ago\",\"Size\":\"197kB (virtual 300MB)\",\"State\":\"running\",\"Status\":\"Up 47 hours (healthy)\"}\n{\"Command\":\"\\\"docker-entrypoint.s…\\\"\",\"CreatedAt\":\"2026-10-06 12:37:40 +0200 CEST\",\"ID\":\"a7a57f18c0e8\",\"Image\":\"redis:7-alpine\",\"Labels\":\"com.docker.compose.config-hash=27419759524ffa783f94adf52ae66ebdc8e7561c9ddffdebd68d70f231b6d4b2,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/Users/chris/perso/oidc/auth-server/compose.yml,com.docker.compose.project.working_dir=/Users/chris/perso/oidc/auth-server,com.docker.compose.project=auth-server,com.docker.compose.service=redis,com.docker.compose.version=5.1.2\",\"LocalVolumes\":\"1\",\"Mounts\":\"auth-server_re…\",\"Names\":\"auth-server-redis-1\",\"Networks\":\"auth-server_auth-server-network\",\"Platform\":{\"architecture\":\"arm64\",\"os\":\"linux\",\"variant\":\"v8\"},\"Ports\":\"127.0.0.1:6379-\\u003e6379/tcp\",\"RunningFor\":\"47 hours ago\",\"Size\":\"229kB (virtual 42.8MB)\",\"State\":\"running\",\"Status\":\"Up 47 hours (healthy)\"}"
+  },
+  "resolution": "Normal public consumer bun install may resolve npm dependencies; Docker builds network=none pull=false, creates pull=never. No host node_modules copied.",
+  "consumerTypecheck": "passed",
+  "compilerVersion": "Version 5.9.3",
+  "artifacts": {
+    "archive": {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/stele-core-0.1.0.tgz",
+      "sha256": "71fbf25625eee082aa7ce90e207cc124278b69d363cfcb3933f8f120f3a623d2"
+    },
+    "lock": {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/bun.lock",
+      "sha256": "207966c5e46ed640568e8dbe5805755f3a8e39db02c6337d6e3a1df566483d48"
+    },
+    "lockContents": "{\n  \"lockfileVersion\": 2,\n  \"configVersion\": 1,\n  \"workspaces\": {\n    \"\": {\n      \"dependencies\": {\n        \"@stele/core\": \"file:../stele-core-0.1.0.tgz\",\n      },\n      \"devDependencies\": {\n        \"@types/bun\": \"latest\",\n        \"typescript\": \"^5.0.0\",\n      },\n    },\n  },\n  \"packages\": {\n    \"@ioredis/commands\": [\"@ioredis/commands@2.0.0\", \"\", {}, \"sha512-vrx0AE/T0h7cRZwfo1M39Cr+ZhZrkf0V8mQN75wucKCxCLD9l/VX6no3gFvrLqD1IlG/1LtzWovqEw3t0Vr9zg==\"],\n\n    \"@pinojs/redact\": [\"@pinojs/redact@0.4.0\", \"\", {}, \"sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==\"],\n\n    \"@stele/core\": [\"@stele/core@../stele-core-0.1.0.tgz\", { \"dependencies\": { \"ioredis\": \"^6.0.0\", \"pino\": \"^10.4.0\", \"pino-pretty\": \"^13.2.0\", \"yaml\": \"^2.9.1\" } }, \"sha512-S++7mwfXF6oCkfMYbgfNLknHOLFG+9pJ5KU2J/iZ44M6wrbujGa1mcoE1HZw7l/Ds/MZLE2tY/BPn0ukmo0yVg==\"],\n\n    \"@types/bun\": [\"@types/bun@1.4.2\", \"\", { \"dependencies\": { \"bun-types\": \"1.4.2\" } }, \"sha512-GimotNn7+ZV0uVArItBbriZsR1oNf0+WTzPkdcFrzShI7k2norL0uzEaJT8T33dWr7O/c9ZDuAFQrctKCi72oQ==\"],\n\n    \"@types/node\": [\"@types/node@26.6.4\", \"\", { \"dependencies\": { \"undici-types\": \"~8.9.0\" } }, \"sha512-ldVPDCzj7fsaGZrLB0NuHuTvJcsNasysBAqMolr/cgxrLd1xbqxIr3XJiPnHHJUCxj5sNF1vnRj9aWnrVh5Jcg==\"],\n\n    \"atomic-sleep\": [\"atomic-sleep@1.0.0\", \"\", {}, \"sha512-kNOjDqAh7px0XWNI+4QbzoiR/nTkHAWNud2uvnJquD1/x5a7EQZMJT0AczqK0Qn67oY/TTQ1LbUKajZpp3I9tQ==\"],\n\n    \"bun-types\": [\"bun-types@1.4.2\", \"\", { \"dependencies\": { \"@types/node\": \"*\" } }, \"sha512-bxV1FgK7yBIzjRe5zBozIM4Bem11ZJcCXSrjWRG3YWLt8yFDePu4cLjpebO8OvPeIE9trbyPF4fuj3Cia4Fj3w==\"],\n\n    \"cluster-key-slot\": [\"cluster-key-slot@1.1.1\", \"\", {}, \"sha512-rwHwUfXL40Chm1r08yrhU3qpUvdVlgkKNeyeGPOxnW8/SyVDvgRaed/Uz54AqWNaTCAThlj6QAs3TZcKI0xDEw==\"],\n\n    \"colorette\": [\"colorette@2.0.20\", \"\", {}, \"sha512-IfEDxwoWIjkeXL1eXcDiow4UbKjhLdq6/EuSVR9GMN7KVH3r9gQ83e73hsz1Nd1T3ijd5xv1wcWRYO+D6kCI2w==\"],\n\n    \"dateformat\": [\"dateformat@4.6.3\", \"\", {}, \"sha512-2P0p0pFGzHS5EMnhdxQi7aJN+iMheud0UhG4dlE1DLAlvL8JHjJJTX/CSm4JXwV0Ka5nGk3zC5mcb5bUQUxxMA==\"],\n\n    \"debug\": [\"debug@4.4.3\", \"\", { \"dependencies\": { \"ms\": \"^2.1.3\" }, \"peerDependencies\": { \"supports-color\": \"*\" }, \"optionalPeers\": [\"supports-color\"] }, \"sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==\"],\n\n    \"denque\": [\"denque@2.1.0\", \"\", {}, \"sha512-HVQE3AAb/pxF8fQAoiqpvg9i3evqug3hoiwakOyZAwJm+6vZehbkYXZ0l4JxS+I3QxM97v5aaRNhj8v5oBhekw==\"],\n\n    \"end-of-stream\": [\"end-of-stream@1.4.5\", \"\", { \"dependencies\": { \"once\": \"^1.4.0\" } }, \"sha512-ooEGc6HP26xXq/N+GCGOT0JKCLDGrq2bQUZrQ7gyrJiZANJ/8YDTxTpQBXGMn+WbIQXNVpyWymm7KYVICQnyOg==\"],\n\n    \"fast-copy\": [\"fast-copy@4.1.2\", \"\", {}, \"sha512-DUHggaYcouhy5I1LacDJ+JDSqGlumVJP2EAi5Nwt1pWPeLpSvIjkrY+x4fsoI1/+GlTyq+DM9zdgWCFSfqNODA==\"],\n\n    \"fast-safe-stringify\": [\"fast-safe-stringify@2.1.1\", \"\", {}, \"sha512-W+KJc2dmILlPplD/H4K9l9LcAHAfPtP6BY84uVLXQ6Evcz9Lcg33Y2z1IVblT6xdY54PXYVHEv+0Wpq8Io6zkA==\"],\n\n    \"help-me\": [\"help-me@5.0.0\", \"\", {}, \"sha512-7xgomUX6ADmcYzFik0HzAxh/73YlKR9bmFzf51CZwR+b6YtzU2m0u49hQCqV6SvlqIqsaxovfwdvbnsw3b/zpg==\"],\n\n    \"ioredis\": [\"ioredis@6.0.0\", \"\", { \"dependencies\": { \"@ioredis/commands\": \"2.0.0\", \"cluster-key-slot\": \"1.1.1\", \"debug\": \"4.4.3\", \"denque\": \"2.1.0\", \"redis-errors\": \"1.2.0\", \"standard-as-callback\": \"2.1.0\" } }, \"sha512-f+Dtubxfpf6KYFq7WVXJoOLn0bk4TJrMrN9SzeE+jrWrCWj7XX3fA6vkryafhADX+GMymRxgDJDOI33COkJc0w==\"],\n\n    \"joycon\": [\"joycon@3.1.1\", \"\", {}, \"sha512-34wB/Y7MW7bzjKRjUKTa46I2Z7eV62Rkhva+KkopW7Qvv/OSWBqvkSY7vusOPrNuZcUG3tApvdVgNB8POj3SPw==\"],\n\n    \"minimist\": [\"minimist@1.2.8\", \"\", {}, \"sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==\"],\n\n    \"ms\": [\"ms@2.1.3\", \"\", {}, \"sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==\"],\n\n    \"on-exit-leak-free\": [\"on-exit-leak-free@2.1.2\", \"\", {}, \"sha512-0eJJY6hXLGf1udHwfNftBqH+g73EU4B504nZeKpz1sYRKafAghwxEJunB2O7rDZkL4PGfsMVnTXZ2EjibbqcsA==\"],\n\n    \"once\": [\"once@1.4.0\", \"\", { \"dependencies\": { \"wrappy\": \"1\" } }, \"sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==\"],\n\n    \"pino\": [\"pino@10.4.0\", \"\", { \"dependencies\": { \"@pinojs/redact\": \"^0.4.0\", \"atomic-sleep\": \"^1.0.0\", \"on-exit-leak-free\": \"^2.1.0\", \"pino-abstract-transport\": \"^3.0.0\", \"pino-std-serializers\": \"^7.0.0\", \"process-warning\": \"^5.0.0\", \"quick-format-unescaped\": \"^4.0.3\", \"real-require\": \"^1.0.0\", \"safe-stable-stringify\": \"^2.3.1\", \"sonic-boom\": \"^4.0.1\", \"thread-stream\": \"^4.0.0\" }, \"bin\": { \"pino\": \"bin.js\" } }, \"sha512-bk1ZMTwG/Vymx+zPoa28MhNzucFvXJWp3csrSuxuHPSMeUettaCoQ5Jvg07mtC4JGNpcfTwz41oVCnNgBK9+vA==\"],\n\n    \"pino-abstract-transport\": [\"pino-abstract-transport@3.0.0\", \"\", { \"dependencies\": { \"split2\": \"^4.0.0\" } }, \"sha512-wlfUczU+n7Hy/Ha5j9a/gZNy7We5+cXp8YL+X+PG8S0KXxw7n/JXA3c46Y0zQznIJ83URJiwy7Lh56WLokNuxg==\"],\n\n    \"pino-pretty\": [\"pino-pretty@13.2.0\", \"\", { \"dependencies\": { \"colorette\": \"^2.0.7\", \"dateformat\": \"^4.6.3\", \"fast-copy\": \"^4.0.0\", \"fast-safe-stringify\": \"^2.1.1\", \"help-me\": \"^5.0.0\", \"joycon\": \"^3.1.1\", \"minimist\": \"^1.2.6\", \"on-exit-leak-free\": \"^2.1.2\", \"pino-abstract-transport\": \"^3.0.0\", \"pump\": \"^3.0.3\", \"secure-json-parse\": \"^4.1.0\", \"sonic-boom\": \"^5.0.0\", \"strip-json-comments\": \"^5.0.3\" }, \"bin\": { \"pino-pretty\": \"bin.js\" } }, \"sha512-jjghD1ML+Di/WxjJDz6j6Y4FT7hIXOlb8h27AyJ+ohtAXJXH4PS/xkv7si+RCCIW59HMgZsMKTDgzdr0RhuRrg==\"],\n\n    \"pino-std-serializers\": [\"pino-std-serializers@7.1.0\", \"\", {}, \"sha512-BndPH67/JxGExRgiX1dX0w1FvZck5Wa4aal9198SrRhZjH3GxKQUKIBnYJTdj2HDN3UQAS06HlfcSbQj2OHmaw==\"],\n\n    \"process-warning\": [\"process-warning@5.1.0\", \"\", {}, \"sha512-jQSaVHsPgtyw60e1rQ/A+/ArPEj/S8pS/vFnyGa/gYFXrKk/6RuDkoqVDQ5NI5MmS01698ltlAk0NoDBNLujRw==\"],\n\n    \"pump\": [\"pump@3.0.4\", \"\", { \"dependencies\": { \"end-of-stream\": \"^1.1.0\", \"once\": \"^1.3.1\" } }, \"sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==\"],\n\n    \"quick-format-unescaped\": [\"quick-format-unescaped@4.0.4\", \"\", {}, \"sha512-tYC1Q1hgyRuHgloV/YXs2w15unPVh8qfu/qCTfhTYamaw7fyhumKa2yGpdSo87vY32rIclj+4fWYQXUMs9EHvg==\"],\n\n    \"real-require\": [\"real-require@1.0.0\", \"\", {}, \"sha512-P4nbQYQfePJxRSmY+v/KINxVucm4NF3p3s7pJveMTtom52FR4YGltUQLB8idDXwDDWW+eYrWDFbuzUnjoWHF7g==\"],\n\n    \"redis-errors\": [\"redis-errors@1.2.0\", \"\", {}, \"sha512-1qny3OExCf0UvUV/5wpYKf2YwPcOqXzkwKKSmKHiE6ZMQs5heeE/c8eXK+PNllPvmjgAbfnsbpkGZWy8cBpn9w==\"],\n\n    \"safe-stable-stringify\": [\"safe-stable-stringify@2.5.0\", \"\", {}, \"sha512-b3rppTKm9T+PsVCBEOUR46GWI7fdOs00VKZ1+9c1EWDaDMvjQc6tUwuFyIprgGgTcWoVHSKrU8H31ZHA2e0RHA==\"],\n\n    \"secure-json-parse\": [\"secure-json-parse@4.1.0\", \"\", {}, \"sha512-l4KnYfEyqYJxDwlNVyRfO2E4NTHfMKAWdUuA8J0yve2Dz/E/PdBepY03RvyJpssIpRFwJoCD55wA+mEDs6ByWA==\"],\n\n    \"sonic-boom\": [\"sonic-boom@4.2.1\", \"\", { \"dependencies\": { \"atomic-sleep\": \"^1.0.0\" } }, \"sha512-w6AxtubXa2wTXAUsZMMWERrsIRAdrK0Sc+FUytWvYAhBJLyuI4llrMIC1DtlNSdI99EI86KZum2MMq3EAZlF9Q==\"],\n\n    \"split2\": [\"split2@4.2.0\", \"\", {}, \"sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==\"],\n\n    \"standard-as-callback\": [\"standard-as-callback@2.1.0\", \"\", {}, \"sha512-qoRRSyROncaz1z0mvYqIE4lCd9p2R90i6GxW3uZv5ucSu8tU7B5HXUP1gG8pVZsYNVaXjk8ClXHPttLyxAL48A==\"],\n\n    \"strip-json-comments\": [\"strip-json-comments@5.0.3\", \"\", {}, \"sha512-1tB5mhVo7U+ETBKNf92xT4hrQa3pm0MZ0PQvuDnWgAAGHDsfp4lPSpiS6psrSiet87wyGPh9ft6wmhOMQ0hDiw==\"],\n\n    \"thread-stream\": [\"thread-stream@4.2.0\", \"\", { \"dependencies\": { \"real-require\": \"^1.0.0\" } }, \"sha512-e2zZ96wSChazBsbENf/Pcm/4swHt2cEKQ92rhUjkL9GCKiTDJIaTBenjE/m9DXi0QBmTMDkFDdOomUy20A1tDQ==\"],\n\n    \"typescript\": [\"typescript@5.9.3\", \"\", { \"bin\": { \"tsc\": \"bin/tsc\", \"tsserver\": \"bin/tsserver\" } }, \"sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==\"],\n\n    \"undici-types\": [\"undici-types@8.9.0\", \"\", {}, \"sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==\"],\n\n    \"wrappy\": [\"wrappy@1.0.2\", \"\", {}, \"sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==\"],\n\n    \"yaml\": [\"yaml@2.9.1\", \"\", { \"bin\": { \"yaml\": \"bin.mjs\" } }, \"sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==\"],\n\n    \"pino-pretty/sonic-boom\": [\"sonic-boom@5.0.2\", \"\", { \"dependencies\": { \"atomic-sleep\": \"^1.0.0\" } }, \"sha512-/JEruzo6yhNVhsLblTRchgTQHIt7SsdJP0YyrfWaNKjIOQDfrdZv9gwYraYCAsmKV39/LAdV31FLL5NCDpoL/A==\"],\n  }\n}\n",
+    "bundle": {
+      "path": "/private/var/folders/_n/_27n88mj16sfn37fbzl1q9380000gn/T/zed-agent-terminal-Q3fMEV/stele-ops01-r2-IamHVX/consumer/main.js",
+      "sha256": "6da14e1c70ce7fc487210db4da8c133a7a02edec0d450259fbd620533e139f21"
+    },
+    "dependencies": [
+      {
+        "name": "@ioredis/commands",
+        "version": "2.0.0",
+        "manifestSha256": "c0c5c47cb21cdfd23d2ba770c0072de604e71482db5755b33f8deb8ad479fad4"
+      },
+      {
+        "name": "@pinojs/redact",
+        "version": "0.4.0",
+        "manifestSha256": "65c7d0c0ccc98f05bfe3be4a220463ceaf718467d348133db07d04ec80ab093c"
+      },
+      {
+        "name": "@stele/core",
+        "version": "0.1.0",
+        "manifestSha256": "c9f8c6d3211271db0dc1b59aac7e3a37eabdb3949bd29bcd94b04ef9282ff4f6"
+      },
+      {
+        "name": "@types/bun",
+        "version": "1.4.2",
+        "manifestSha256": "427ffc9a78e324fdf9c8c44d659de97f0dd38503170730d25ddc0a673c703380"
+      },
+      {
+        "name": "@types/node",
+        "version": "26.6.4",
+        "manifestSha256": "c0bfc803197d095b73cfdf344d2f23a9c92e096f2e1b141e9aaddc309421192d"
+      },
+      {
+        "name": "atomic-sleep",
+        "version": "1.0.0",
+        "manifestSha256": "a9cf82d72a5f240fe051ad0db112bed603df981074928291680d221b96a92d5e"
+      },
+      {
+        "name": "bun-types",
+        "version": "1.4.2",
+        "manifestSha256": "3a84571e93b9af8e5503ea535a5deec9b7800513250a16eab43151988f10ba74"
+      },
+      {
+        "name": "cluster-key-slot",
+        "version": "1.1.1",
+        "manifestSha256": "a6801b1fe6f853ddd30b93ea273ba3ef2a34943cd855ff4ef266395895907674"
+      },
+      {
+        "name": "colorette",
+        "version": "2.0.20",
+        "manifestSha256": "cbf90c104dc2b1273b63341c98869d414d7f926d76e3cccbfb25fce517edad9e"
+      },
+      {
+        "name": "dateformat",
+        "version": "4.6.3",
+        "manifestSha256": "9d72ce65bcf960ea44a19840e86c0476ae56034cca2181ecd6bced70559c97ff"
+      },
+      {
+        "name": "debug",
+        "version": "4.4.3",
+        "manifestSha256": "ea8e33d63fe5f3a4c36609b6c3df8e2ef1f8b8ba2fc3a2e1e53cb27291f384af"
+      },
+      {
+        "name": "denque",
+        "version": "2.1.0",
+        "manifestSha256": "b84d3e7e26500d9a9ebbe103b627bda007049fa7f0672ceae96533992cc2fc9c"
+      },
+      {
+        "name": "end-of-stream",
+        "version": "1.4.5",
+        "manifestSha256": "da504d0bef5a5974590b62f58df0003b448eccde6b5fbeb044506b7e43368eb5"
+      },
+      {
+        "name": "fast-copy",
+        "version": "4.1.2",
+        "manifestSha256": "652b993eb67b1d5ca1dd4d9b0a3692c5a5b8aa7b24a5bcc914e103feca7077f0"
+      },
+      {
+        "name": "fast-safe-stringify",
+        "version": "2.1.1",
+        "manifestSha256": "7b85852566b84d312a5b11dfcb4ed3892ea2e4af01d904d344d97efb72181c09"
+      },
+      {
+        "name": "help-me",
+        "version": "5.0.0",
+        "manifestSha256": "43266b6908f8be7ce85d3ecc18ac0f4ec51d3ef94146ed5805adb04595ceffa0"
+      },
+      {
+        "name": "ioredis",
+        "version": "6.0.0",
+        "manifestSha256": "04d967c4482349a81349c6daa81e536691009d235f1dd2570623d4fe53ca64a0"
+      },
+      {
+        "name": "joycon",
+        "version": "3.1.1",
+        "manifestSha256": "0857174391d535c89696c60ae396f2e9426224c1f1d6d9225be8e81f8463fd5f"
+      },
+      {
+        "name": "minimist",
+        "version": "1.2.8",
+        "manifestSha256": "252881f6a068a3e70386706d88a694b5e8e9e053b6d9f309fd9a329e651bbf81"
+      },
+      {
+        "name": "ms",
+        "version": "2.1.3",
+        "manifestSha256": "1a6b4d9739790c0b94ab96c8cc0507e281c164c311ff4fbf5e57fb8d26290b40"
+      },
+      {
+        "name": "on-exit-leak-free",
+        "version": "2.1.2",
+        "manifestSha256": "6c6b59245a8a357ba616afd6e1b9bee4caf9c0ed01a21d8f81108ee120d76eb5"
+      },
+      {
+        "name": "once",
+        "version": "1.4.0",
+        "manifestSha256": "33840d74c14c94bfb75c76374765b635531b1eacb88d7f1f2f380c94d0ea1328"
+      },
+      {
+        "name": "pino",
+        "version": "10.4.0",
+        "manifestSha256": "882af7236d74b02e48c0963ef69bf2d549568bcf0b076a7dbec8174082943b72"
+      },
+      {
+        "name": "pino-abstract-transport",
+        "version": "3.0.0",
+        "manifestSha256": "e62251a7110b225c1a4a7690846b2e82593c2345fb11c5b926700ffd3daf7db3"
+      },
+      {
+        "name": "pino-pretty",
+        "version": "13.2.0",
+        "manifestSha256": "3c2bd5de8de60a1f699a0331705806c567367a448564f6e7c5fef1fc933b7e5f"
+      },
+      {
+        "name": "pino-std-serializers",
+        "version": "7.1.0",
+        "manifestSha256": "14d9f107bb3666f82cd90d3b21a2f8d71fd05feb986439b6fb8df16afe908a3a"
+      },
+      {
+        "name": "process-warning",
+        "version": "5.1.0",
+        "manifestSha256": "e728ec4dc6a636f83354688d96721845327263b0729381630ef1796964834391"
+      },
+      {
+        "name": "pump",
+        "version": "3.0.4",
+        "manifestSha256": "d369a9c97d4aaca4a637af77b6ead9169146809ff3c27268e62151b613cae016"
+      },
+      {
+        "name": "quick-format-unescaped",
+        "version": "4.0.4",
+        "manifestSha256": "e25559231cba29186a6c278ac945ef19c65b9dca221394892d6682d6a22c046a"
+      },
+      {
+        "name": "real-require",
+        "version": "1.0.0",
+        "manifestSha256": "363c0f322273e0ea290e610886baf05db5174ea09c83f11fb585b43627d3d5dc"
+      },
+      {
+        "name": "redis-errors",
+        "version": "1.2.0",
+        "manifestSha256": "0d1efebc88f54540a2e08779a388bf1ac08ca2144faa7cf90774cebfbf4be14e"
+      },
+      {
+        "name": "safe-stable-stringify",
+        "version": "2.5.0",
+        "manifestSha256": "797e552ecb0f8ffe8ffb714e6c4888b28a8ca39eb9c0040836b2b6f640037798"
+      },
+      {
+        "name": "secure-json-parse",
+        "version": "4.1.0",
+        "manifestSha256": "7d94f1bd83764dd08e8b7f4863cad4859383ecb757dbf8172627de02a71df031"
+      },
+      {
+        "name": "sonic-boom",
+        "version": "4.2.1",
+        "manifestSha256": "bf4b79130506871f2b715121491400f0796a282a5560028d27ffaae5492d5305"
+      },
+      {
+        "name": "split2",
+        "version": "4.2.0",
+        "manifestSha256": "87b734c3087c8d9ed5d76d1bff00db30f960831ba8705dd18d73b180d08d2140"
+      },
+      {
+        "name": "standard-as-callback",
+        "version": "2.1.0",
+        "manifestSha256": "37825a4ad24525bdd09e5dbd949266c75b369b266065ac153ae4a802f265c39d"
+      },
+      {
+        "name": "strip-json-comments",
+        "version": "5.0.3",
+        "manifestSha256": "106d2f3348a7a53ca3d88b0297bdfcef7b9c337094005ec6b1ba6afa8446ff2a"
+      },
+      {
+        "name": "thread-stream",
+        "version": "4.2.0",
+        "manifestSha256": "0f289b7da1bdf19b3e96566714090e06e1103f011cc6f09bde377387332b5938"
+      },
+      {
+        "name": "typescript",
+        "version": "5.9.3",
+        "manifestSha256": "822ef7ca6452205657b6288b066481ecf508bfbf43455d715cf7d3ec457561e6"
+      },
+      {
+        "name": "undici-types",
+        "version": "8.9.0",
+        "manifestSha256": "7f3c1a0498b1b7f74402f76d2958bf5a35fc89403036188dc5f8ede1b4e0638b"
+      },
+      {
+        "name": "wrappy",
+        "version": "1.0.2",
+        "manifestSha256": "712ac9c4c3cef8bc79f42cf6075ff18551f4cb768f35158214fd643853ad7abc"
+      },
+      {
+        "name": "yaml",
+        "version": "2.9.1",
+        "manifestSha256": "1c6441703d8204a23ded0d37ddf57c3b69d821dc392f20852d1f605bb9b8861c"
+      }
+    ],
+    "source": [
+      {
+        "path": "/Users/chris/perso/framework/packages/create-stele/examples/ops-01/main.ts",
+        "sha256": "5e7d54d1e558dae226f17ae3731975e4c2aaa19275bf6376e3529e992427bfc5"
+      },
+      {
+        "path": "/Users/chris/perso/framework/packages/create-stele/examples/ops-01/lifecycle.ts",
+        "sha256": "ee40e7329318b5c89032d360725ad5398964136d82294e8d09e9df13db0f68e5"
+      },
+      {
+        "path": "/Users/chris/perso/framework/packages/create-stele/examples/ops-01/routes.yml",
+        "sha256": "41de873fe74b1a4b0785dfeb189ed11b5eafe6df676baa63462f87e74bba0305"
+      },
+      {
+        "path": "/Users/chris/perso/framework/packages/create-stele/examples/ops-01/Dockerfile",
+        "sha256": "16ba3c168bb8468536ebc5a3f928c912405bf4a1651f62eb053f3ebc588eff80"
+      }
+    ],
+    "driver": {
+      "path": "/Users/chris/perso/framework/packages/create-stele/scripts/qualify-deployment.ts",
+      "sha256": "daa4f959a0f9c6edfa5d4ef238a70c1b873604b02ec3d959529466a4d9389ab2"
+    },
+    "helpers": {
+      "path": "/Users/chris/perso/framework/packages/create-stele/scripts/qualify-deployment.helpers.ts",
+      "sha256": "a5a76a1866cfcc47c56e5caf838f4dfef365e65a258244b47582b6e69d3cd614"
+    }
+  },
+  "images": [
+    {
+      "Id": "sha256:51f274f043cc1aaa2dc4a0e789a1d87f175bd81943be906581c2e81047bcabe1",
+      "RepoTags": [
+        "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4:a"
+      ],
+      "RepoDigests": [
+        "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4@sha256:51f274f043cc1aaa2dc4a0e789a1d87f175bd81943be906581c2e81047bcabe1"
+      ],
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-10-08T11:25:06.424605954+02:00",
+      "Config": {
+        "User": "1000:1000",
+        "ExposedPorts": {
+          "8080/tcp": {},
+          "8081/tcp": {}
+        },
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin",
+          "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0",
+          "BUN_INSTALL_BIN=/usr/local/bin",
+          "RELEASE=A",
+          "HOST=0.0.0.0",
+          "PORT=8080",
+          "MANAGEMENT_PORT=8081",
+          "NODE_ENV=production"
+        ],
+        "Entrypoint": [
+          "/usr/local/bin/bun",
+          "/app/main.js"
+        ],
+        "WorkingDir": "/app",
+        "Labels": {
+          "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+          "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+          "org.opencontainers.image.licenses": "NOASSERTION",
+          "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+          "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.title": "bun",
+          "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.version": "1.4.2",
+          "stele.ops01.owner": "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4"
+        },
+        "ArgsEscaped": true
+      },
+      "Architecture": "arm64",
+      "Os": "linux",
+      "Size": 94145900,
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:c2caaa72c4a963c1553b18956384946fa6ee330b44b6e2b53da36f8817151642",
+          "sha256:3804768a2738bab6687407f60d36534296e301bf6c5389739b662a90debc4cb6",
+          "sha256:7e233db2dc4e2d7f95af90fc1aad4d7f62918981e4c1e6c66db562229e22b6fd",
+          "sha256:7bbb17cf261c4f4e7b3c16d410f115575922195b691fbb329078b52db2031c8f",
+          "sha256:bccee48e49250da4b7c729912bb94b96e334e6438629be0b9a7edb39805979f9",
+          "sha256:b01391909e2ad3a0c2c1e8e51f81875625b0b9c8a9c7141ed92f2432ab666017",
+          "sha256:734066262fcc07a49e9a4db864f78ce86c5325f2910716595e218266da785a1a",
+          "sha256:51d57b90352e77338daf42b5c0c4890f77479c1fa87dd1bdf14b8ae94d3275d5",
+          "sha256:001ddc4822ccdab9f4ccb7f2d2a9c4acdbcdfe7f0f1a321bcec1e085b51eadc4"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-10-08T09:25:06.708504644Z"
+      },
+      "Descriptor": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "digest": "sha256:51f274f043cc1aaa2dc4a0e789a1d87f175bd81943be906581c2e81047bcabe1",
+        "size": 856
+      },
+      "Identity": {
+        "Build": [
+          {
+            "Ref": "ouimu15iwyxsoyo2at4a3r76z",
+            "CreatedAt": "2026-10-08T11:25:06.759910545+02:00"
+          }
+        ]
+      }
+    },
+    {
+      "Id": "sha256:2b0dfc5c2850350a2ed831ea4bb2e05d80b22e8b70eaa7a0faeeb7127038234e",
+      "RepoTags": [
+        "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4:b"
+      ],
+      "RepoDigests": [
+        "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4@sha256:2b0dfc5c2850350a2ed831ea4bb2e05d80b22e8b70eaa7a0faeeb7127038234e"
+      ],
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-10-08T11:25:06.424605954+02:00",
+      "Config": {
+        "User": "1000:1000",
+        "ExposedPorts": {
+          "8080/tcp": {},
+          "8081/tcp": {}
+        },
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin",
+          "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0",
+          "BUN_INSTALL_BIN=/usr/local/bin",
+          "RELEASE=B",
+          "HOST=0.0.0.0",
+          "PORT=8080",
+          "MANAGEMENT_PORT=8081",
+          "NODE_ENV=production"
+        ],
+        "Entrypoint": [
+          "/usr/local/bin/bun",
+          "/app/main.js"
+        ],
+        "WorkingDir": "/app",
+        "Labels": {
+          "org.opencontainers.image.created": "2026-09-05T05:58:20.106Z",
+          "org.opencontainers.image.description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one",
+          "org.opencontainers.image.licenses": "NOASSERTION",
+          "org.opencontainers.image.revision": "744846f844374847c902b5e7fd59b4342a51ef99",
+          "org.opencontainers.image.source": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.title": "bun",
+          "org.opencontainers.image.url": "https://github.com/oven-sh/bun",
+          "org.opencontainers.image.version": "1.4.2",
+          "stele.ops01.owner": "ops01-r2-75f97d72-668c-4ad3-bdb7-6614d80594d4"
+        },
+        "ArgsEscaped": true
+      },
+      "Architecture": "arm64",
+      "Os": "linux",
+      "Size": 94145900,
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:c2caaa72c4a963c1553b18956384946fa6ee330b44b6e2b53da36f8817151642",
+          "sha256:3804768a2738bab6687407f60d36534296e301bf6c5389739b662a90debc4cb6",
+          "sha256:7e233db2dc4e2d7f95af90fc1aad4d7f62918981e4c1e6c66db562229e22b6fd",
+          "sha256:7bbb17cf261c4f4e7b3c16d410f115575922195b691fbb329078b52db2031c8f",
+          "sha256:bccee48e49250da4b7c729912bb94b96e334e6438629be0b9a7edb39805979f9",
+          "sha256:b01391909e2ad3a0c2c1e8e51f81875625b0b9c8a9c7141ed92f2432ab666017",
+          "sha256:734066262fcc07a49e9a4db864f78ce86c5325f2910716595e218266da785a1a",
+          "sha256:51d57b90352e77338daf42b5c0c4890f77479c1fa87dd1bdf14b8ae94d3275d5",
+          "sha256:001ddc4822ccdab9f4ccb7f2d2a9c4acdbcdfe7f0f1a321bcec1e085b51eadc4"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-10-08T09:25:07.694359415Z"
+      },
+      "Descriptor": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "digest": "sha256:2b0dfc5c2850350a2ed831ea4bb2e05d80b22e8b70eaa7a0faeeb7127038234e",
+        "size": 856
+      },
+      "Identity": {
+        "Build": [
+          {
+            "Ref": "klza6zc2809my2ilh83zm7zs3",
+            "CreatedAt": "2026-10-08T11:25:07.714656083+02:00"
+          }
+        ]
+      }
+    }
+  ],
+  "switches": [
+    {
+      "switchAt": 6412.557958,
+      "firstSuccessCompleted": 6425.0475,
+      "sampledRecoveryMs": 12.489541999999346,
+      "failedOfferedAfterSwitch": 0
+    },
+    {
+      "switchAt": 8443.507417,
+      "firstSuccessCompleted": 8460.987417,
+      "sampledRecoveryMs": 17.479999999999563,
+      "failedOfferedAfterSwitch": 0
+    }
+  ],
+  "remainingOwned": "",
+  "remainingOwnedImages": "",
+  "otherContainersAfter": "{\"Command\":\"\\\"/usr/local/bin/dock…\\\"\",\"CreatedAt\":\"2026-10-06 12:37:40 +0200 CEST\",\"ID\":\"6088911d539e\",\"Image\":\"auth-server-auth-server\",\"Labels\":\"com.docker.compose.config-hash=ebfe5256f646432777691f8078a1b2e88a66297ee64a360b43982d9f861eef1d,com.docker.compose.container-number=1,com.docker.compose.depends_on=redis:service_healthy:false,postgres:service_healthy:false,com.docker.compose.image=sha256:b103e4e7235405d71a0cf44f7899b598f7e20df154b20c7dea4363cd3f72b1fb,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/Users/chris/perso/oidc/auth-server/compose.yml,com.docker.compose.project.working_dir=/Users/chris/perso/oidc/auth-server,com.docker.compose.project=auth-server,com.docker.compose.service=auth-server,com.docker.compose.version=5.1.2,org.opencontainers.image.created=2026-09-05T05:58:20.106Z,org.opencontainers.image.description=Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one,org.opencontainers.image.licenses=NOASSERTION,org.opencontainers.image.revision=744846f844374847c902b5e7fd59b4342a51ef99,org.opencontainers.image.source=https://github.com/oven-sh/bun,org.opencontainers.image.title=bun,org.opencontainers.image.url=https://github.com/oven-sh/bun,org.opencontainers.image.version=1.4.2\",\"LocalVolumes\":\"1\",\"Mounts\":\"/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,auth-server_si…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…,/Users/chris/p…\",\"Names\":\"auth-server-auth-server-1\",\"Networks\":\"auth-server_auth-server-network\",\"Platform\":{\"architecture\":\"arm64\",\"os\":\"linux\"},\"Ports\":\"127.0.0.1:4444-\\u003e4444/tcp\",\"RunningFor\":\"47 hours ago\",\"Size\":\"246kB (virtual 1.49GB)\",\"State\":\"running\",\"Status\":\"Up 47 hours\"}\n{\"Command\":\"\\\"docker-entrypoint.s…\\\"\",\"CreatedAt\":\"2026-10-06 12:37:40 +0200 CEST\",\"ID\":\"adbe66dd652f\",\"Image\":\"postgres:17-alpine\",\"Labels\":\"com.docker.compose.config-hash=52cbe45946aee036b95169924e66ff53e62fe6aa4c5949aaea34ac6018f59fe3,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/Users/chris/perso/oidc/auth-server/compose.yml,com.docker.compose.project.working_dir=/Users/chris/perso/oidc/auth-server,com.docker.compose.project=auth-server,com.docker.compose.service=postgres,com.docker.compose.version=5.1.2\",\"LocalVolumes\":\"1\",\"Mounts\":\"auth-server_po…\",\"Names\":\"auth-server-postgres-1\",\"Networks\":\"auth-server_auth-server-network\",\"Platform\":{\"architecture\":\"arm64\",\"os\":\"linux\",\"variant\":\"v8\"},\"Ports\":\"127.0.0.1:5454-\\u003e5432/tcp\",\"RunningFor\":\"47 hours ago\",\"Size\":\"197kB (virtual 300MB)\",\"State\":\"running\",\"Status\":\"Up 47 hours (healthy)\"}\n{\"Command\":\"\\\"docker-entrypoint.s…\\\"\",\"CreatedAt\":\"2026-10-06 12:37:40 +0200 CEST\",\"ID\":\"a7a57f18c0e8\",\"Image\":\"redis:7-alpine\",\"Labels\":\"com.docker.compose.config-hash=27419759524ffa783f94adf52ae66ebdc8e7561c9ddffdebd68d70f231b6d4b2,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/Users/chris/perso/oidc/auth-server/compose.yml,com.docker.compose.project.working_dir=/Users/chris/perso/oidc/auth-server,com.docker.compose.project=auth-server,com.docker.compose.service=redis,com.docker.compose.version=5.1.2\",\"LocalVolumes\":\"1\",\"Mounts\":\"auth-server_re…\",\"Names\":\"auth-server-redis-1\",\"Networks\":\"auth-server_auth-server-network\",\"Platform\":{\"architecture\":\"arm64\",\"os\":\"linux\",\"variant\":\"v8\"},\"Ports\":\"127.0.0.1:6379-\\u003e6379/tcp\",\"RunningFor\":\"47 hours ago\",\"Size\":\"229kB (virtual 42.8MB)\",\"State\":\"running\",\"Status\":\"Up 47 hours (healthy)\"}",
+  "baseAfter": "sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895",
+  "cleanupMs": 1447.0164170000007,
+  "wallFinished": "2026-10-08T09:25:15.915Z",
+  "trafficSummary": {
+    "offered": 106,
+    "completed": 106,
+    "errors": 0,
+    "dropped": 0,
+    "wrongIdentity": 0
+  },
+  "timing": "Elapsed timing uses only host driver performance.now; wall times diagnostic. Nominal 50ms offered sampling, not continuous availability proof. No observed failure means unavailable interval is unresolved below sampling gaps, not mathematically zero."
+}

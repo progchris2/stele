@@ -1,0 +1,105 @@
+const methods = new Set([
+  "GET",
+  "HEAD",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "OPTIONS",
+  "TRACE",
+  "CONNECT",
+]);
+
+function escapeLabel(label: string): string {
+  return label
+    .replaceAll("\\", "\\\\")
+    .replaceAll('"', '\\"')
+    .replaceAll("\n", "\\n");
+}
+
+const fallbackLabels = ["other", "unmatched", "rejected", "preflight"];
+const maxPatterns = 1024;
+
+export class Metrics {
+  readonly databasePools = new Set<
+    () => { total: number; idle: number; waiting: number }
+  >();
+  private readonly patterns = new Set(fallbackLabels);
+  active = 0;
+  quotaRejected = 0;
+  private readonly requests = new Map<
+    string,
+    { count: number; seconds: number; buckets: number[] }
+  >();
+  readonly bounds = [0.01, 0.05, 0.1, 0.5, 1, 3, 10];
+
+  /** Only register configuration patterns, never request paths. */
+  registerRoute(pattern: string): void {
+    if (
+      this.patterns.size < maxPatterns + fallbackLabels.length &&
+      pattern.length <= 256 &&
+      !pattern.includes("\r")
+    ) {
+      this.patterns.add(pattern);
+    }
+  }
+
+  observe(route: string, status: number, seconds: number, method = "other") {
+    if (!this.patterns.has(route)) route = "other";
+    if (!methods.has(method)) method = "other";
+    const category =
+      status >= 500
+        ? "5xx"
+        : status >= 400
+          ? "4xx"
+          : status >= 300
+            ? "3xx"
+            : "2xx";
+    const key = `route="${escapeLabel(route)}",status="${category}",method="${method}"`;
+    const value = this.requests.get(key) ?? {
+      count: 0,
+      seconds: 0,
+      buckets: this.bounds.map(() => 0),
+    };
+    value.count++;
+    value.seconds += seconds;
+    this.bounds.forEach((bound, i) => {
+      if (seconds <= bound) value.buckets[i]!++;
+    });
+    this.requests.set(key, value);
+  }
+
+  render(): string {
+    const lines = [
+      "# TYPE stele_http_duration_seconds histogram",
+      "# TYPE stele_http_active gauge",
+      `stele_http_active ${this.active}`,
+      "# TYPE stele_quota_rejected_total counter",
+      `stele_quota_rejected_total ${this.quotaRejected}`,
+      "# TYPE stele_process_resident_bytes gauge",
+      `stele_process_resident_bytes ${process.memoryUsage().rss}`,
+      "# TYPE stele_process_cpu_seconds_total counter",
+      `stele_process_cpu_seconds_total ${(process.cpuUsage().user + process.cpuUsage().system) / 1_000_000}`,
+    ];
+    const pools = [...this.databasePools].map((snapshot) => snapshot());
+    for (const field of ["total", "idle", "waiting"] as const) {
+      lines.push(`# TYPE stele_database_pool_${field} gauge`);
+      lines.push(
+        `stele_database_pool_${field} ${pools.reduce((sum, pool) => sum + pool[field], 0)}`,
+      );
+    }
+    for (const [labels, value] of this.requests) {
+      this.bounds.forEach((bound, i) =>
+        lines.push(
+          `stele_http_duration_seconds_bucket{${labels},le="${bound}"} ${value.buckets[i]}`,
+        ),
+      );
+      lines.push(
+        `stele_http_duration_seconds_bucket{${labels},le="+Inf"} ${value.count}`,
+      );
+      lines.push(`stele_http_duration_seconds_count{${labels}} ${value.count}`);
+      lines.push(`stele_http_duration_seconds_sum{${labels}} ${value.seconds}`);
+    }
+    return lines.join("\n") + "\n";
+  }
+}

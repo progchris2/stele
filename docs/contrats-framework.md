@@ -1,6 +1,46 @@
 # Contrats cibles du framework
 
+> **Référence 1.0.0** — Consulter le [guide du cœur](../packages/core/README.md), le [suivi actuel](suivi.md) et le [rapport du 17 décembre](qualification-1.0.md). Les propositions et campagnes historiques ci-dessous restent attachées à leur révision.
+
+> **17 décembre 2026** — [Correctifs et contrôles](verification.md) · [Guide actuel](../packages/core/README.md) · [Statut des tickets](suivi.md). Les campagnes précédentes décrivent leur révision respective.
+
 > Spécification proposée, pas référence d'API disponible. Chaque contrat doit avoir ses tests avant d'être annoncé comme livré. Voir [audit](./audit.md) et [suivi](./suivi.md).
+
+## HTTP-01, HTTP-02 et TEST-02 — décision courante du 2026-10-25
+
+L'audit indépendant ne relève aucun blocker sur les périmètres exacts, désormais **acceptés étroitement**. HTTP-01 borne l'exception boundary avant/après middleware, exactement une fois par défaut : headers contractuels conservés, headers inconnus non propagés pour confidentialité ; remplacement du service supporté, duplication manuelle de l'intercepteur non supportée. HTTP-02 clôt sa checklist exacte, pas l'espace plus large des percent-encodings malformés, permutations de chevauchement, provenances de réponse ou bodies 204. TEST-02 clôt le pipeline applicatif partagé, les overrides DI, le cleanup et les snippets littéraux du README empaqueté, pas la parité transport.
+
+Depuis, VAL-01 est accepté étroitement. **Validation parent finale observée le 2026-10-25 : 507 tests / 53 fichiers réussis à 23:08:22 en 3,25 s** ; les deux typechecks, `verify-package` avec exemples littéraux README HTTP + VAL et consommateur empaqueté, `verify-scaffold --packed-cli` et `git diff --check` ont tous réussi. **502/53 avant les corrections finales reste historique.** Aucun code, preuve ou commit ajouté par cette clôture documentaire. **SEC-01, SEC-02, OBS-01 et TYPE-01 du [suivi](./suivi.md) maintiennent G1 bloqué** ; G2 et production restent non acceptés.
+
+## OPS-01 — R3 accepté sur périmètre étroit, 2026-10-08
+
+**Décision courante — 2026-10-08 : OPS-01 accepté sur le seul pilote local stateless R3 gelé.** L’audit indépendant de clôture communiqué ne relève aucun bug restant invalidant sur les critères exacts : image/exemple effectivement exécuté, probes, arrêt, smoke et rollback. Cette décision adopte l’acceptation étroite ; **OBS-02, LIFE-02/LIFE-03 et PERF-01 R6 conservent leurs acceptations et limites propres**. **G1 reste en revue ; G2 exige G1 et n’est pas accepté automatiquement, pas plus que la production.**
+
+**Cible et provenance :** une exécution R3, consommateur indépendant de l’archive publique core, installé et typechecké puis bundlé ; Linux ARM64, **Bun 1.4.2**, base Docker épinglée, builds sans réseau. **11 artefacts retenus** (archive core, lock, bundle, manifests/configuration et snapshots exécutés), avec manifest ; images A/B retirées après campagne, **aucun tar d’image conservé**. Le bundle core retenu n’est ni une publication ni une qualification générale registry. Les freezes/hashes décrivent la campagne historique : les sept documents actualisés ne revendiquent plus une correspondance courante avec leurs hashes gelés. Aucun code, exemple, preuve, hash ou freeze édité ; aucun commit créé.
+
+| Critère exécuté R3 | Observation et portée |
+|---|---|
+| Probes et smoke | A, bon B et A recréé : trois readiness management 200 consécutives, liveness et identité métier vérifiées |
+| Refus de promotion | Mauvais B : live 200 / ready 503 ; refus préservant le **container A exact**. Bon B promu depuis la **même image B immuable** |
+| Rollback réel | Ancien A détruit ; nouveau CID A recréé depuis la **même image A**, sans rebuild ni ancien A gardé en service ; smoke et fenêtre restored complets |
+| Drain et ownership | Listener management séparé : ready 503 pendant drain métier ; fixtures held gardant les ressources vivantes et complétant avec l’ancienne identité et `resourceAlive`, puis cleanup ressources et fermeture management en dernier ; sorties naturelles **0 pour les deux drains**, sans SIGKILL |
+| Trafic conservé | **100 offres / 100 outcomes / 100 completions**, **0 erreur / drop / mauvaise cible** ; fenêtres A/B/restored : **19/20/19** offres et completions |
+| Récupération échantillonnée | Première completion réussie après switch : **36,52 / 10,09 ms**, pas mesure continue ni preuve de zéro outage |
+| Cleanup exact | **3 178,86 ms < 25 s** ; containers/images possédés retirés par ownership exact (CID complet, nom exact, label structuré et image attendue), base conservée ; snapshots sémantiques des **69 containers préexistants** concordants |
+
+**Limites de concurrence et mesure :** pacing nominal 20 offres/s, pas fixed-rate calibré ni test de charge. Trafic ordinaire : **`inflightBefore = 0` aux switches**, donc aucune requête ordinaire effectivement traversant le switch. Les fixtures held contrôlées démontrent ce franchissement et la rétention des ressources, **pas une concurrence générale du trafic**. Les observations de récupération ne prouvent ni disponibilité continue ni absence mathématique d’interruption entre samples. Temps issus du driver local ; completion de la commande signal Docker ≠ livraison du signal dans l’application.
+
+**Guard indépendant des autres containers :** inspection sémantique de Config/HostConfig/Mounts/Ports/Networks et état stable, hashes **HMAC-SHA256**, clé aléatoire uniquement en mémoire et abandonnée après campagne. Cela soutient l’égalité **au sein de l’exécution**, pas une attestation de configuration recomputable indépendamment après coup. Aucun secret/configuration brut des containers étrangers archivé ni log étranger demandé.
+
+**Historique OPS-01 immuable : R1 FAIL, R2 FAIL.** R1 n’a pas atteint rollback et a nécessité SIGKILL/137 ; R2 a terminé le scénario mais son comparator display était invalide comme guard de configuration. Les corrections et R3 ne rétroacceptent pas R2 ; aucune réécriture de ses counts ou de ses preuves. Ne pas confondre ces révisions OPS avec les campagnes PERF homonymes.
+
+**Sécurité et données :** exemple/fixture local contrôlé, ports publiés sur loopback ; administration fixture **sans authentification**, pas une garantie de sécurité production. Stateless uniquement : ni migrations, ni restauration de données/DB, ni rollback de secrets. Un Dockerfile local exécuté est désormais présent ; **aucun manifeste Kubernetes ni CI de qualification production livré**.
+
+**Validation logicielle finale observée par le parent, fournie pour le 2026-10-08 : 464 tests / 50 fichiers à 12:07:33, durée 3,24 s**, tous réussis ; typechecks core/CLI, `verify-package` sur archive empaquetée, `verify-scaffold --packed-cli` et `git diff --check` réussis. **428/48 à 10:57:53 (3,28 s) reste la référence historique PERF R6**, pas la validation globale finale courante. Aucun test ou campagne rejoué par cette mise à jour docs-only.
+
+**Prochaine tâche : audit/clôture G1 existant**, notamment **HTTP-01, HTTP-02 et TEST-02 en revue**, puis **VAL-01 existant** pour le parcours validé ; aucun nouveau ticket, aucune implémentation ou acceptation G2/production automatique.
+
+**Références OPS R3 :** [preuve JSON](evidence/ops-01-local-deployment-2026-10-08-r3.json), [freeze préalable](evidence/ops-01-local-deployment-2026-10-08-r3.freeze.json), [exemple exécuté et limites](../packages/create-stele/examples/ops-01/README.md), [artefacts retenus](../packages/create-stele/examples/ops-01/artifacts-r3), [audit documentaire post-run](../packages/create-stele/examples/ops-01/r3-audit.json).
 
 ## PERF-01 — R6 accepté sur périmètre étroit, 2026-10-08
 
@@ -29,11 +69,11 @@ Le pire p95 sain est **4,304 ms**, le pire p99 sain **12,584 ms** ; warmup/nomin
 
 **Provenance de campagne :** freeze de **142 sources et 31 fichiers historiques protégés**, hashes au moment de la campagne. Ces hashes sont des références historiques ; les documents protégés modifiés par cette mise à jour ne correspondent plus à leurs hashes de campagne. Aucune assertion de correspondance courante de tous les documents protégés, de release propre ou d’équivalence source → packed.
 
-**Validation logicielle finale observée par le parent — 2026-10-08 : 428 tests/48 fichiers réussis à 10:57:53, durée 3,28 s.** Typechecks core/CLI, vérifications des archives (`verify-package`), scaffold CLI empaqueté (`verify-scaffold --packed-cli`) et `git diff --check` réussis, selon la validation parent fournie. Les validations antérieures, notamment 423/47 à 10:44:28, restent historiques. Aucun test ni campagne rejoué par cette mise à jour **docs-only** ; aucun code, preuve ou commit modifié/créé.
+**Validation logicielle historique PERF R6 observée par le parent — 2026-10-08 : 428 tests/48 fichiers réussis à 10:57:53, durée 3,28 s.** Typechecks core/CLI, vérifications des archives (`verify-package`), scaffold CLI empaqueté (`verify-scaffold --packed-cli`) et `git diff --check` réussis, selon la validation parent fournie. Les validations antérieures, notamment 423/47 à 10:44:28, restent historiques. Aucun test ni campagne rejoué par cette mise à jour **docs-only** ; aucun code, preuve ou commit modifié/créé.
 
 **Historique inchangé : R5 FAIL (227 pass/2 fail), R3 et R4 inconclusive.** R6 ne rétroclasse aucun outcome ni métrique R5 et n’efface aucun drop ; les décisions et prochaines tâches ci-dessous sont celles de leurs étapes historiques, remplacées pour l’état courant par R6.
 
-**Prochaine tâche au 2026-10-08 : OPS-01 existant**, préparer les preuves de déploiement/rollback prévues au suivi ; aucune implémentation démarrée automatiquement. G2/production restent non acceptés et G1 en revue.
+**Suite historique après PERF R6 : OPS-01**, depuis accepté étroitement en R3 ; **suite courante : audit G1 (HTTP-01/HTTP-02/TEST-02), puis VAL-01 existant**. G2/production non acceptés ; aucune implémentation automatique.
 
 **Références R6 :** [résumé JSON](evidence/perf-01-local-confirmation-2026-10-08-r6.json), [preuve gzip](evidence/perf-01-local-confirmation-2026-10-08-r6.json.gz), [configuration](../packages/core/scripts/performance-confirmation-config-r6.json), [freeze de campagne](../packages/core/scripts/performance-confirmation-config-r6.freeze.json).
 
@@ -135,9 +175,13 @@ Limiter la lecture effective du body, pas seulement `Content-Length`. Tester abs
 
 ## Erreurs publiques
 
-Adopter Problem Details, **RFC 9457**, qui remplace RFC 7807. Les exemples de classes `HttpError` de l'audit initial sont des propositions, pas des exports existants.
+Livré pour la frontière d'exception : `HttpException`, exporté par `@stele/core` depuis `packages/core/http/http.exception.ts`, et `HttpErrorInterceptor` pour Problem Details **RFC 9457** (remplace RFC 7807). Les classes `HttpError` de l'audit initial étaient des propositions ; aucun export ou alias `HttpError` n'est livré.
 
-Contrat cible : `application/problem+json`, `type`, `title`, `status` et extensions documentées `code`/`requestId`. `detail` et les erreurs de champs sont filtrés ; `instance` ne doit pas exposer une URL contenant des secrets.
+Le fetch externe de `createApplicationContainer` enveloppe `router.handleRequest` sans muter le router partagé : exceptions typées/inconnues des handlers et middlewares enregistrés avant/après résolution, double `next()` intercepté, réponses anticipées corrélées par `x-request-id`. La finalisation `HEAD` supprime le body tout en conservant statut, headers et métadonnées de travail de réponse. La matrice couvre statuts et headers (`WWW-Authenticate`, `Allow`, `Retry-After`). Ce contrat n'uniformise pas toutes les erreurs : les réponses retournées JSON 400/404/405 du router et les refus body 408/413 vides du Kernel ne deviennent pas Problem Details.
+
+HTTP-01/HTTP-02/TEST-02/VAL-01 sont acceptés sur périmètre étroit depuis le 2026-10-25, suivant leurs décisions et limites. La validation parent finale 507/53 et les vérifications associées ont réussi. G1 reste bloqué par SEC-01, SEC-02, OBS-01 et TYPE-01.
+
+Contrat livré pour les exceptions : `application/problem+json`, `type`, `title`, `status` et extensions documentées `code`/`requestId`. `detail` et les erreurs de champs sont filtrés ; `instance` ne doit pas exposer une URL contenant des secrets.
 
 Une erreur connue n'autorise pas automatiquement la publication de son message ou de ses `details`. Les erreurs inattendues retournent un message générique et gardent la cause dans un log expurgé.
 
@@ -189,7 +233,7 @@ L'[adaptateur Redis réel](./evidence/life-02-redis-qualification-2026-10-07-r2.
 
 **Validation globale finale rapportée par le parent — 7 octobre 2026 :** `CI=1 bun run test`, **295 tests réussis/35 fichiers réussis**, à **22:46:47**, durée **3,37 s** ; typechecks core/CLI, `verify-package.ts`, `verify-scaffold.ts --packed-cli` et `git diff --check` réussis. Référence historique de validation finale LIFE-02 (295/35). Les **288 tests/34 fichiers** à **22:14:51** (**3,31 s**), types et smokes réussis sont une baseline historique avant cette qualification et les **7 tests réussis du nouveau helper de cleanup**, preuve ciblée distincte. Aucune exécution nouvelle par cette mise à jour documentaire. **Décision de clôture — 2026-10-07 : LIFE-02 accepté sur périmètre étroit**, suivant la recommandation de l'audit communiqué, sans écart requis sur les critères exacts (startup/drain fermés, 503 en panne, récupération, probes bornées). DB réelles et déploiement restent non qualifiés ; LIFE-03 conserve son acceptation étroite, sans acceptation G2/production.
 
-Vérification documentaire en lecture seule : **54 assertions** dans la preuve packed r2 et hash du consommateur courant identique au hash archivé. Aucun rejeu. Les archives/locks temporaires ne sont pas conservés ; leurs hashes ne prouvent pas une reproduction identique. La preuve Redis n'inventorie pas les hashes des sources : pas de revendication de provenance source exacte. Le caveat historique du volume anonyme reste conservé dans [Production](./production.md#life-02--preuves-r2-et-reproduction). Suite courante : **OPS-01**, après acceptation étroite PERF-01 R6 le 2026-10-08 ; OBS-02 accepté sur périmètre étroit. **G2 dépend de G1, encore en revue pour ses travaux engagés ; aucune acceptation production.**
+Vérification documentaire en lecture seule : **54 assertions** dans la preuve packed r2 et hash du consommateur courant identique au hash archivé. Aucun rejeu. Les archives/locks temporaires ne sont pas conservés ; leurs hashes ne prouvent pas une reproduction identique. La preuve Redis n'inventorie pas les hashes des sources : pas de revendication de provenance source exacte. Le caveat historique du volume anonyme reste conservé dans [Production](./production.md#life-02--preuves-r2-et-reproduction). Suite courante : **audit G1** ; OPS-01 accepté étroitement R3, après acceptation étroite PERF-01 R6 le 2026-10-08 ; OBS-02 accepté sur périmètre étroit. **G2 dépend de G1, encore en revue pour ses travaux engagés ; aucune acceptation production.**
 
 ## Deadlines et annulation
 
@@ -225,7 +269,7 @@ Tester rejet tardif, timer nettoyé, interruption client, startup et shutdown bl
 
 ### OBS-02 — contrat accepté sur périmètre étroit, 2026-10-07
 
-**Décision de clôture — 2026-10-07 : OBS-02 accepté sur périmètre étroit après audit indépendant.** Les critères exacts (fixtures tokens/cookies/PII et corrélation erreur/request ID sans body sensible) sont couverts par les preuves source et empaquetée. Le bug de lookup hérité de `normalizeMessage` relevé par l'audit a été corrigé par une vérification des propriétés propres ; la régression logger finale rapportée compte **49 tests tous réussis**. Cette acceptation de scope ne vaut ni G2 ni production ; LIFE-02/LIFE-03 conservent leurs acceptations étroites. G2 dépend toujours de G1, dont les travaux engagés restent en revue. **Suite courante : OPS-01, après acceptation étroite PERF-01 R6 le 2026-10-08.**
+**Décision de clôture — 2026-10-07 : OBS-02 accepté sur périmètre étroit après audit indépendant.** Les critères exacts (fixtures tokens/cookies/PII et corrélation erreur/request ID sans body sensible) sont couverts par les preuves source et empaquetée. Le bug de lookup hérité de `normalizeMessage` relevé par l'audit a été corrigé par une vérification des propriétés propres ; la régression logger finale rapportée compte **49 tests tous réussis**. Cette acceptation de scope ne vaut ni G2 ni production ; LIFE-02/LIFE-03 conservent leurs acceptations étroites. G2 dépend toujours de G1, dont les travaux engagés restent en revue. **Suite courante : audit G1 ; OPS-01 accepté étroitement R3, après acceptation étroite PERF-01 R6 le 2026-10-08.**
 
 **Preuve r2 archivée :** [obs-02-packed-logs-2026-10-07-r2.json](./evidence/obs-02-packed-logs-2026-10-07-r2.json), consommateur public installé hors workspace, Bun 1.4.2/macOS arm64 : **442 assertions logs exécutées**, avec paires `actual`/`expected` explicitement encodées, toutes réussies ; **54 requêtes HTTP**, et **54 assertions readiness distinctes**, à ne pas additionner au compte logs. **33 records JSON structurés production et 33 développement** ; le nombre de records pretty n'est **pas mesuré**. La corrélation est assertée par record JSON ; une recherche de sous-chaîne pretty n'est pas une preuve équivalente de corrélation par record.
 
@@ -245,7 +289,7 @@ Migration de sortie : retirer `pathname` des requêtes/dashboards de logs, utili
 
 ## Harnais de test
 
-Cible : application en mémoire avec le même pipeline HTTP et lifecycle que la production, overrides DI explicites et fermeture garantie. `createTestApp` et `inject` restent à concevoir ; leurs signatures ne sont pas stabilisées.
+Livré : `createTestApplication` et `withTestApplication` via `@stele/core/testing`, overrides DI explicites et nettoyage en succès/échec. Le harnais partage le pipeline applicatif container/router/intercepteur, pas le transport Bun. `createTestApp` et `inject` étaient des noms proposés, pas des exports livrés. `verify-package.ts` extrait les fences littérales « Erreurs HTTP » et « Tests en mémoire » du README archivé, les compare aux fixtures revues, compile les imports publics et exerce leurs consommateurs runtime. TEST-02 reste en revue jusqu'à la preuve finale parent et l'audit.
 
 Conserver des tests réseau séparés pour body limit Bun, streaming, HEAD, SIGTERM, drain et connexions interrompues. Un test en mémoire ne prouve pas ces propriétés.
 
@@ -286,4 +330,4 @@ Preuve historique ciblée de l’intégration DI : 18/18 tests composition (4 sc
 
 **Limites conservées :** Bun **1.4.2**, macOS **arm64** uniquement ; trafic contrôlé sur scaffold **module instrumenté**, pas sur template inchangé ni sur le template base. Le nettoyage du timer de `withDeadline` est directement asserté par les tests helper existants ; l’arrêt du polling Kernel est établi par inspection seulement, pas par une assertion directe équivalente. Le startup reste interne à la composition ; les budgets DI restent opt-in et ne sont pas câblés par `createApplicationContainer`. Le template ne programme aucun retry automatique. Le travail non coopératif relève d’un superviseur externe : SIGKILL/137 n’est pas un cleanup gracieux, et un timer JS ne préempte pas l’event loop. Cette acceptation ne vaut ni G2, ni qualification production, ni nouvelle campagne depuis clone propre, ni matrice Bun/plateformes.
 
-**Suite courante : OPS-01 ; PERF-01 accepté sur le périmètre étroit R6 le 2026-10-08. OBS-02 accepté sur périmètre étroit le 2026-10-07.** Logs sûrs, charge/fault injection et déploiement/rollback restent des critères G2 distincts.
+**Suite courante : audit G1 ; OPS-01 accepté étroitement R3 ; PERF-01 accepté sur le périmètre étroit R6 le 2026-10-08. OBS-02 accepté sur périmètre étroit le 2026-10-07.** Logs sûrs, charge/fault injection et déploiement/rollback restent des critères G2 distincts.

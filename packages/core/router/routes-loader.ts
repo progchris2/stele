@@ -61,16 +61,17 @@ export class RoutesLoader {
   }
 
   private toRoute(route: RouteConfig, index: number, filePath: string): Route {
-    if (!route?.method || !route?.path) {
+    if (!isString(route?.method) || !route.method.trim() || !isString(route.path) || !route.path.startsWith("/")) {
       throw new Error(
         `Invalid route at index ${index} in ${filePath}: "method" and "path" are required`,
       );
     }
 
-    if (route.handlerKey) {
-      const handler = this.handlers[route.handlerKey];
+    if (route.handlerKey !== undefined) {
+      const handler = isString(route.handlerKey) && Object.hasOwn(this.handlers, route.handlerKey)
+        ? this.handlers[route.handlerKey] : undefined;
 
-      if (!handler) {
+      if (typeof handler !== "function") {
         throw new Error(
           `No handler registered for route handlerKey "${route.handlerKey}" in ${filePath}`,
         );

@@ -1,9 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 
 const mock = vi.fn;
-import { BoundedProbe, Readiness } from "../services/readiness";
+import { booleanProbe, BoundedProbe, Readiness } from "../services/readiness";
 
 describe("health probes", () => {
+  it("preserves rejection-based probes and supports explicit boolean predicates", async () => {
+    expect(await new Readiness([() => false]).check()).toBe(true);
+    expect(await new Readiness([booleanProbe(async () => false)]).check()).toBe(false);
+    expect(await new Readiness([booleanProbe(() => true)]).check()).toBe(true);
+    expect(await new Readiness([booleanProbe(() => { throw new Error("unavailable"); })]).check()).toBe(false);
+  });
+
   it.each(["resolve", "reject"] as const)(
     "bounds raw-operation subscriptions across 100 timed-out retries and recovers after late %s",
     async (settlement) => {

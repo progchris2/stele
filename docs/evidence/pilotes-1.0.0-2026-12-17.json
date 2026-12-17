@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-17T19:31:03.180Z",
+  "bun": "1.4.2",
+  "platform": "darwin",
+  "arch": "arm64",
+  "redisImage": "redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99",
+  "checksums": [
+    "910cfdce446a260c3b421bc0f3e84bba98ea6ce7eaa2a244c511a47a9e86788a  stele-core-1.0.0.tgz",
+    "1cb0c2b12bd24ce966011837e69afcffc4246bb709b465188ff26668c0ae051f  atelier-1.0.0.tgz",
+    "e2f8654cd6aa9f39d94f75966f9432ed9437a467cb0f6ef82695fbf45818298d  vigie-1.0.0.tgz"
+  ],
+  "isolatedProjects": [
+    "atelier",
+    "vigie"
+  ],
+  "checks": [
+    "frozen install",
+    "audit",
+    "installed sources",
+    "tsc",
+    "bun test",
+    "openapi"
+  ],
+  "atelier": {
+    "processes": 2,
+    "competing": {
+      "created": 1,
+      "conflict": 31,
+      "replayed": 0
+    },
+    "sameKey": {
+      "created": 1,
+      "conflict": 0,
+      "replayed": 31
+    },
+    "persistedAfterRestart": 2
+  },
+  "vigie": {
+    "distinctReadings": 40,
+    "duringPause": {
+      "live": 200,
+      "ready": 503,
+      "history": 503,
+      "atelier": 200,
+      "stream": "unavailable"
+    },
+    "recoveredReady": 200,
+    "retainedAfterRestart": 40,
+    "sseResumed": true,
+    "sigtermToExitMs": [
+      15,
+      14
+    ],
+    "exitCodes": [
+      0,
+      0
+    ]
+  },
+  "redisRemoved": true
+}

@@ -107,6 +107,31 @@ describe("Late lifecycle operations (LIFE-03)", () => {
       }
     },
   );
+  it.each([false, true])("serializes late cleanup through settlement (rollback=%s)", async rollback => {
+    vi.useFakeTimers();
+    const release = deferred();
+    const calls: string[] = [];
+    const failure = new Error("late rejection");
+    const app = new CompositeApplicationModule([{
+      name: "test", getRouteHandlers: async () => ({}), getResources: () => [
+        { name: "dependency", start: async () => {}, stop: async () => { calls.push("dependency"); } },
+        { name: "consumer", start: async () => { if (rollback) throw new Error("startup"); },
+          stop: async () => { await release.promise; calls.push("consumer"); throw failure; } },
+      ],
+    }]);
+    if (!rollback) await app.start();
+    const failed = expect(rollback ? app.start() : app.stop()).rejects.toBeInstanceOf(AggregateError);
+    await vi.advanceTimersByTimeAsync(3000);
+    await failed;
+    expect(calls).toEqual([]);
+    await expect(app.stop()).rejects.toThrow("previous resource cleanup");
+    release.resolve();
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(app.stop()).rejects.toMatchObject({ errors: [failure] });
+    await app.stop();
+    expect(calls).toEqual(["consumer", "dependency"]);
+  });
+
   it("clears the deadline timer on success and failure", async () => {
     vi.useFakeTimers();
     expect(await withDeadline(async () => "ok", 100)).toBe("ok");

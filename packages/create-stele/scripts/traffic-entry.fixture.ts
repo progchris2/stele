@@ -1,6 +1,6 @@
 export {};
 const entry = "./main.ts";
-const { shutdown } = await import(entry);
+const { application } = await import(entry);
 const emit = (event: string) => process.send?.({ event, at: Date.now() });
 let reported = false;
 const observer = setInterval(() => {
@@ -14,7 +14,7 @@ process.on("message", (message: unknown) => {
       // through the generated public shutdown API, with a bounded deadline.
       const deadline = Date.now() + 2_000;
       while (true) {
-        try { await shutdown(); return; } catch (error) {
+        try { await application.stop(); return; } catch (error) {
           if (Date.now() >= deadline) throw error;
           emit("shutdown:retry-deferred");
           await Bun.sleep(10);
