@@ -1,4 +1,4 @@
-import { Database } from "bun:sqlite";
+import { Database, SQLiteError } from "bun:sqlite";
 import { ConfigService, HttpException, Probe, Service } from "@stele/core";
 
 export type Booking = {
@@ -36,8 +36,8 @@ export class Calendar extends Service {
     this.db.run(
       "CREATE INDEX IF NOT EXISTS calendar ON bookings(room,startsAt,endsAt) WHERE cancelledAt IS NULL",
     );
-    // Keep synchronous lock waits short once this process serves HTTP.
-    this.db.run("PRAGMA busy_timeout=100");
+    // Let other HTTP requests run while another process owns the write lock.
+    this.db.run("PRAGMA busy_timeout=0");
   }
   override async stop() {
     this.connection?.close();
@@ -76,9 +76,31 @@ export class Calendar extends Service {
     );
   }
 
+  private async write<T>(operation: () => T): Promise<T> {
+    const deadline = performance.now() + 750;
+    let delay = 5;
+    for (;;) {
+      try {
+        return operation();
+      } catch (error) {
+        const remaining = deadline - performance.now();
+        if (
+          !(error instanceof SQLiteError) ||
+          error.code !== "SQLITE_BUSY" ||
+          remaining <= 0
+        )
+          throw error;
+        // The transaction has exited. Never sleep while holding a write lock.
+        await Bun.sleep(Math.min(delay, remaining));
+        delay = Math.min(delay * 2, 50);
+      }
+    }
+  }
+
   reserve(key: string, period: Period) {
-    // Take the SQLite write lock before checking both the key and the interval.
-    return this.db.transaction(this.insert.bind(this)).immediate(key, period);
+    // Recheck the key and interval under the same immediate write transaction.
+    const transaction = this.db.transaction(this.insert.bind(this));
+    return this.write(() => transaction.immediate(key, period));
   }
 
   private insert(key: string, period: Period) {
@@ -117,10 +139,12 @@ export class Calendar extends Service {
 
   cancel(id: string) {
     this.find(id);
-    this.db.run(
-      "UPDATE bookings SET cancelledAt=? WHERE id=? AND cancelledAt IS NULL",
-      [Date.now(), id],
-    );
+    return this.write(() => {
+      this.db.run(
+        "UPDATE bookings SET cancelledAt=? WHERE id=? AND cancelledAt IS NULL",
+        [Date.now(), id],
+      );
+    });
   }
 }
 

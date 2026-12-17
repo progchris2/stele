@@ -44,10 +44,10 @@ class Bookings extends Controller {
   constructor(private readonly calendar: Calendar) {
     super();
   }
-  reserve(ctx: HttpContext<"/", Reserve>) {
+  async reserve(ctx: HttpContext<"/", Reserve>) {
     const { headers, body } = ctx.validated;
     const startsAt = Date.parse(body.startsAt);
-    const { booking, created } = this.calendar.reserve(
+    const { booking, created } = await this.calendar.reserve(
       headers["idempotency-key"],
       {
         room: body.room,
@@ -65,7 +65,7 @@ class Bookings extends Controller {
     return this.calendar.find(ctx.validated.params.id);
   }
   cancel(ctx: HttpContext<"/:id", ById>) {
-    this.calendar.cancel(ctx.validated.params.id);
+    return this.calendar.cancel(ctx.validated.params.id);
   }
   agenda(ctx: HttpContext<"/", Agenda>) {
     const { room, day } = ctx.validated.query;

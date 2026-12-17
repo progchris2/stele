@@ -134,7 +134,7 @@ class CalendarScenario {
       const bookings = [];
       for (let i = -21; i <= 48; i += 2) {
         const startsAt = midnight + i * halfHour;
-        const { booking } = store.reserve("example-" + i, {
+        const { booking } = await store.reserve("example-" + i, {
           room: "studio",
           subject: "Nuit",
           startsAt,
@@ -146,15 +146,15 @@ class CalendarScenario {
       const agenda = store.list("studio", "2028-04-04");
       expect(agenda).toEqual(bookings.slice(10));
       expect(store.list("loft", "2028-04-04")).toEqual([]);
-      expect(() =>
+      await expect(
         store.reserve("nested-slot", {
           room: "studio",
           subject: "Nuit",
           startsAt: midnight,
           endsAt: midnight + halfHour,
         }),
-      ).toThrow();
-      store.cancel(first.id);
+      ).rejects.toThrow();
+      await store.cancel(first.id);
       expect(store.list("studio", "2028-04-04")).toEqual(bookings.slice(11));
     } finally {
       await store.stop();
@@ -181,6 +181,15 @@ class CalendarScenario {
         const response = await this.post("lock-test");
         expect(response.status).toBe(503);
         expect(response.headers.get("retry-after")).toBe("1");
+        // A short-lived writer must not make an otherwise valid booking fail.
+        const pending = this.post("released-lock", { room: "loft" });
+        await Bun.sleep(150);
+        writer.run("ROLLBACK");
+        const accepted = await pending;
+        expect(accepted.status).toBe(201);
+        const replay = await this.post("released-lock", { room: "loft" });
+        expect(replay.status).toBe(200);
+        expect(await replay.json()).toEqual(await accepted.json());
       } finally {
         writer.close();
       }
@@ -268,15 +277,16 @@ class CalendarModel {
         );
         const period = { subject: "Model", room, startsAt, endsAt };
         if (overlap) {
-          assert.throws(() => calendar.reserve("test-case-" + i, period), {
+          await assert.rejects(calendar.reserve("test-case-" + i, period), {
             status: 409,
             code: "ROOM_BUSY",
           });
           conflicts++;
-        } else rows.push(calendar.reserve("test-case-" + i, period).booking);
+        } else
+          rows.push((await calendar.reserve("test-case-" + i, period)).booking);
         if (i % 11 === 5 && rows.length) {
           const removed = rows.splice(this.draw(rows.length), 1)[0]!;
-          calendar.cancel(removed.id);
+          await calendar.cancel(removed.id);
           cancelled++;
         }
         if (i % 10 === 0) {
