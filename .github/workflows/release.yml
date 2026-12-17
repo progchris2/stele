@@ -91,7 +91,7 @@ jobs:
           artifact-ids: ${{ needs.qualify.outputs.artifact }}
           merge-multiple: true
           path: candidate
-      - name: Create the private GitHub release
+      - name: Create the public GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

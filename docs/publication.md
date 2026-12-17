@@ -13,7 +13,7 @@ Chaque paquet suit sa propre version stable `X.Y.Z`. Une livraison GitHub et une
 | --- | --- | --- |
 | [CI](../.github/workflows/ci.yml) | Pull request, push sur `main`, lancement manuel | Audit, types, lint, tests et installation des archives sous Linux et macOS. Linux teste aussi Atelier et Vigie avec Redis. |
 | [Performance](../.github/workflows/performance.yml) | Lundi à 03 h 17 UTC ou lancement manuel | Charge sur les deux pilotes avec file bornée. Le mode `soak` ajoute 600 s par défaut, de 60 à 3 600 s sur demande. Les rapports restent disponibles 30 jours. |
-| [Release](../.github/workflows/release.yml) | Tag sur un commit de `main` ou simulation depuis `main` | Vérification des deux consommateurs, de Docker, du retour arrière, des pilotes et des empreintes. Seul un push de tag crée une release privée avec un paquet et son fichier `SHA256SUMS`. |
+| [Release](../.github/workflows/release.yml) | Tag sur un commit de `main` ou simulation depuis `main` | Vérification des deux consommateurs, de Docker, du retour arrière, des pilotes et des empreintes. Seul un push de tag crée une release publique sur GitHub avec un paquet et son fichier `SHA256SUMS`. |
 | [Prepare npm approval](../.github/workflows/publish.yml) | Lancement manuel depuis `main` | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Un mainteneur décide de sa publication. |
 
 Le workflow de performance s’exécute sous Linux ARM64 et utilise le disque temporaire monté sur `/mnt` quand le runner le fournit, sinon le répertoire temporaire standard. L’artefact `storage.txt` identifie le système de fichiers de la campagne. Les mesures d’Atelier incluent les écritures synchrones SQLite en mode WAL. Comparer les résultats sur des stockages similaires.
@@ -34,7 +34,7 @@ Le tag doit correspondre exactement au manifeste du paquet. Ne pas déplacer un 
 
 ## Première mise en place sur npm
 
-Les deux environnements du dépôt privé acceptent uniquement la branche `main`. Les [règles GitHub pour les approbateurs](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) dépendent de l’offre. Ici, l’approbation finale est assurée par la [publication différée de npm](https://docs.npmjs.com/staged-publishing/), avec double authentification. Aucun jeton npm permanent n’est requis dans GitHub.
+Le [dépôt GitHub](https://github.com/progchris2/stele) est public. Les environnements `npm-core` et `npm-create-stele` acceptent uniquement la branche `main`. Les [règles GitHub pour les approbateurs](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) dépendent de l’offre. Ici, l’approbation finale est assurée par la [publication différée de npm](https://docs.npmjs.com/staged-publishing/), avec double authentification. Aucun jeton npm permanent n’est requis dans GitHub.
 
 Pour chaque paquet, vérifier les droits du compte npm et activer la 2FA. Le cœur nécessite des droits de publication dans le scope `@stele`. Pour le premier lancement du CLI, vérifier qu’une version du cœur compatible avec `stele.coreRange` est déjà installable depuis npm.
 
@@ -45,7 +45,7 @@ shasum -a 256 -c SHA256SUMS &&
   npm stage publish "./${ARCHIVE:?Indiquer le fichier tgz vérifié}" --access public --ignore-scripts --provenance=false
 ```
 
-Inspecter le contenu de cette version sur npm et l’approuver individuellement avec la 2FA ou la rejeter. Avant le prochain dépôt automatisé, configurer dans les paramètres de chaque paquet un [Trusted Publisher GitHub Actions](https://docs.npmjs.com/trusted-publishers/) avec le propriétaire `progchris2`, le dépôt `stele`, le fichier `publish.yml` et l’environnement correspondant au tableau. Autoriser uniquement `npm stage publish`. Désactiver la publication directe et la gestion des dist-tags. Valider la nouvelle configuration dans les deux jours en l’utilisant pour une version autorisée. La provenance automatique npm est désactivée pour ce dépôt privé.
+Inspecter le contenu de cette version sur npm et l’approuver individuellement avec la 2FA ou la rejeter. Avant le prochain dépôt automatisé, configurer dans les paramètres de chaque paquet un [Trusted Publisher GitHub Actions](https://docs.npmjs.com/trusted-publishers/) avec le propriétaire `progchris2`, le dépôt `stele`, le fichier `publish.yml` et l’environnement correspondant au tableau. Autoriser uniquement `npm stage publish`. Désactiver la publication directe et la gestion des dist-tags. Valider la nouvelle configuration dans les deux jours en l’utilisant pour une version autorisée. Le workflow désactive explicitement la provenance automatique npm avec `--provenance=false`.
 
 ## Déposer puis approuver une version
 
