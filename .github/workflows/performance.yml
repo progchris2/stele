@@ -1,5 +1,7 @@
 name: Performance
 on:
+  pull_request:
+    branches: [main]
   schedule:
     - cron: '17 3 * * 1'
   workflow_dispatch:
@@ -25,6 +27,12 @@ concurrency:
 
 jobs:
   pilots:
+    name: Pilot load
+    if: >-
+      (github.event_name == 'pull_request' && github.head_ref == 'develop' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name != 'pull_request' &&
+       (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 80
     steps:
@@ -35,7 +43,7 @@ jobs:
       - run: docker pull redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
       - name: Run both pilots
         env:
-          CAMPAIGN: ${{ inputs.campaign || 'soak' }}
+          CAMPAIGN: ${{ github.event_name == 'pull_request' && 'load' || inputs.campaign || 'soak' }}
           DURATION: ${{ github.event.inputs.seconds || '600' }}
         run: |
           # Keep SQLite WAL and fsync on disk, away from the runner OS when possible.

@@ -2,6 +2,12 @@
 
 Use Bun 1.4.2 for the reference run. From the repository root, install with `bun install --frozen-lockfile`. Use `bun run test:app` for application work and `bun run test:tooling` for qualification scripts. Run `bun run verify` and `git diff --check` before proposing a change. Archive verification needs local ports and registry access.
 
+## Branches
+
+Start work from `origin/develop` and open a pull request against `develop`. Leave the release checkboxes empty. Writers can merge after Linux and macOS quality checks pass. Both permanent branches require pull requests and disallow force pushes and deletion.
+
+Only `progchris2` can merge the repository’s own `develop` into `main`. Select one or both packages in the release pull request description. The release plan and pilot load checks must also pass. Use a merge commit and keep `develop` after merging.
+
 ## Code and review
 
 - Application extensions inherit from the public classes in `@stele/core`. Register methods by name, never by passing a handler callback. Use constructor injection and keep mutable request state on the context.
@@ -15,6 +21,6 @@ The contributor provides the reproduction and change. A reviewer checks the publ
 
 The packages have independent versions and tags (`core-vX.Y.Z` and `create-stele-vX.Y.Z`). Within 1.x, patch releases fix compatible behavior and minor releases add compatible APIs. Breaking changes require a major version and migration instructions. The public contract consists of the root exports, documented CLI and documented behavior. Internal paths and historical qualification scripts can change.
 
-Use `bun run release:local` for a local candidate. It checks dependency advisories, runs the test pipeline, verifies consumers and measures an installed application. Use `bun run qualify:deployment` with the pinned Docker image for the loopback rollback test. See the [qualification protocol](docs/qualification-1.0.md). The [release workflow](docs/publication.md) supports manual rehearsals. A valid tag creates a public GitHub release for one package. Each npm submission requires a separate manual workflow run and human approval on npm with 2FA.
+Use `bun run release:local` for a local candidate. It checks dependency advisories, runs the test pipeline, verifies consumers and measures an installed application. Use `bun run qualify:deployment` with the pinned Docker image for the loopback rollback test. See the [qualification protocol](docs/qualification-1.0.md). The [release workflow](docs/publication.md) supports manual rehearsals. After a release pull request merges, a successful qualification creates a new tag and GitHub release for each selected package. Each npm submission requires a separate manual workflow run and human approval on npm with 2FA.
 
 Before publishing a package to npm, confirm maintainer coverage, a private reporting channel, external pilot feedback and a successful remote workflow. The repository owner separately authorizes public distribution.

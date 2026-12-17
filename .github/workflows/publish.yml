@@ -26,6 +26,10 @@ concurrency:
 
 jobs:
   verify:
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -45,14 +49,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$PACKAGE" == core || "$PACKAGE" == create-stele ]]
-          [[ "$TAG" =~ ^${PACKAGE}-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          set -euo pipefail
+          [[ "$PACKAGE" == core || "$PACKAGE" == create-stele ]] || exit 1
+          [[ "$TAG" =~ ^${PACKAGE}-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]] || exit 1
           commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
           git merge-base --is-ancestor "$commit" HEAD
-          gh release view "$TAG" --json isDraft,isPrerelease,tagName,body |
-            jq -e --arg tag "$TAG" --arg commit "$commit" \
-              '.tagName == $tag and (.isDraft or .isPrerelease | not) and (.body | startswith("Qualified commit " + $commit + "."))'
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+          jq -e --arg tag "$TAG" '
+            .tag_name == $tag and (.draft or .prerelease | not)
+            and .author.login == "github-actions[bot]"
+          ' <<< "$release"
+          notes=$(jq -er .body <<< "$release")
+          proof="^Qualified commit $commit\\. PR #([0-9]+)\\. Run ([0-9]+)\\. SHA-256 $DIGEST "
+          if ! [[ "$notes" =~ $proof ]]; then
+            echo "Release metadata does not match the reviewed commit and checksum" >&2
+            exit 1
+          fi
+          pr=${BASH_REMATCH[1]}
+          run=${BASH_REMATCH[2]}
+          head=$(git rev-parse "$commit^2")
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" |
+            jq -e --arg repo "$GITHUB_REPOSITORY" --arg commit "$commit" --arg head "$head" '
+              .merged and .merged_by.id == 27453440 and .merge_commit_sha == $commit
+              and .base.ref == "main" and .head.ref == "develop"
+              and .head.repo.full_name == $repo and .head.sha == $head'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" |
+            jq -e --arg commit "$commit" --arg head "$head" '
+              .path == ".github/workflows/release.yml" and .event == "pull_request"
+              and (.head_sha == $commit or .head_sha == $head)'
           gh release download "$TAG" --pattern '*.tgz' --pattern SHA256SUMS --dir dist/release
           git checkout --detach "$commit"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0

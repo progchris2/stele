@@ -1,36 +1,49 @@
-# Versions et publication de Stele
+# Branches, releases et publication de Stele
 
-Chaque paquet suit sa propre version stable `X.Y.Z`. Une livraison GitHub et une demande de validation npm ne concernent qu’un seul paquet.
+Les contributions partent de `develop`, la branche par défaut. Les deux branches permanentes exigent une pull request (PR), y compris pour le propriétaire. Les pushes directs, les pushes forcés et la suppression sont bloqués sur `develop` et `main`.
+
+| Cible | Source | Qui peut fusionner | Contrôles obligatoires |
+| --- | --- | --- | --- |
+| `develop` | Branche de travail ou fork | Collaborateurs disposant de l’écriture | Qualité Linux et macOS, pilotes sur Linux, branche à jour |
+| `main` | `progchris2/stele:develop` | `progchris2` uniquement | Même qualité, sélection des paquets et charge sur les deux pilotes |
+
+Une branche de fork nommée `develop` est refusée pour `main`. Seule la fusion avec un commit de merge est autorisée sur `main` pour conserver les deux parents et l’historique de `develop`. Ne pas supprimer `develop` après la fusion.
+
+## Contrôles sur GitHub
+
+| Workflow | Déclenchement | Résultat |
+| --- | --- | --- |
+| [CI](../.github/workflows/ci.yml) | Push de branche, PR vers `develop` ou `main`, lancement manuel | Audit, types, lint, tests et installation des archives sous Linux et macOS. Les PR incluent aussi Atelier et Vigie avec Redis sur Linux. |
+| [Performance](../.github/workflows/performance.yml) | PR de livraison, lundi à 03 h 17 UTC sur `develop`, lancement manuel sur `develop` ou `main` | Charge avec file bornée avant la fusion de livraison. L’endurance planifiée ajoute 600 s, réglables de 60 à 3 600 s en manuel. Rapports conservés 30 jours. |
+| [Release](../.github/workflows/release.yml) | PR vers `main`, fusion de la PR ou simulation depuis `main` | Validation de la sélection, puis qualification du commit fusionné et création d’un tag et d’une release publique par paquet retenu. |
+| [Prepare npm approval](../.github/workflows/publish.yml) | Lancement manuel depuis `main` | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Un mainteneur décide de sa publication. |
+
+La charge s’exécute sous Linux ARM64. Le rapport `storage.txt` donne l’architecture, le nombre de processeurs et le système de fichiers de la campagne. Les mesures d’Atelier incluent les écritures synchrones SQLite en mode WAL.
+
+## Préparer une release
+
+Chaque paquet suit sa propre version stable `X.Y.Z`.
 
 | Paquet | Manifeste | Exemple de tag | Environnement GitHub |
 | --- | --- | --- | --- |
 | `@stele/core` | [core](../packages/core/package.json) | `core-v1.0.1` | `npm-core` |
 | `create-stele` | [create-stele](../packages/create-stele/package.json) | `create-stele-v1.0.0` | `npm-create-stele` |
 
-## Contrôles sur GitHub
+1. Créer une branche à partir de `origin/develop`. Pour une version déjà livrée, augmenter la version du paquet concerné et actualiser le journal des changements. Lancer `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI indique la compatibilité des applications générées, indépendamment de la version du CLI.
+2. Exécuter `bun install --frozen-lockfile` puis `bun run verify`. Pour une qualification complète, `bun run release:local` dépose les archives dans `dist/<version-du-cœur>/`. Chaque nom d’archive contient la version de son propre paquet. Consulter le [guide des pilotes](../pilots/README.md).
+3. Ouvrir la PR de travail vers `develop`. Laisser les cases de livraison décochées. Après la CI, un collaborateur en écriture peut fusionner.
+4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Cet exemple sélectionne uniquement le cœur.
 
-| Workflow | Déclenchement | Résultat |
-| --- | --- | --- |
-| [CI](../.github/workflows/ci.yml) | Pull request, push sur `main`, lancement manuel | Audit, types, lint, tests et installation des archives sous Linux et macOS. Linux teste aussi Atelier et Vigie avec Redis. |
-| [Performance](../.github/workflows/performance.yml) | Lundi à 03 h 17 UTC ou lancement manuel | Charge sur les deux pilotes avec file bornée. Le mode `soak` ajoute 600 s par défaut, de 60 à 3 600 s sur demande. Les rapports restent disponibles 30 jours. |
-| [Release](../.github/workflows/release.yml) | Tag sur un commit de `main` ou simulation depuis `main` | Vérification des deux consommateurs, de Docker, du retour arrière, des pilotes et des empreintes. Seul un push de tag crée une release publique sur GitHub avec un paquet et son fichier `SHA256SUMS`. |
-| [Prepare npm approval](../.github/workflows/publish.yml) | Lancement manuel depuis `main` | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Un mainteneur décide de sa publication. |
-
-Le workflow de performance s’exécute sous Linux ARM64 et utilise le disque temporaire monté sur `/mnt` quand le runner le fournit, sinon le répertoire temporaire standard. L’artefact `storage.txt` identifie le système de fichiers de la campagne. Les mesures d’Atelier incluent les écritures synchrones SQLite en mode WAL. Comparer les résultats sur des stockages similaires.
-
-## Préparer une release
-
-1. Modifier la version du seul paquet concerné et le journal des changements. Exécuter `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI désigne les versions du cœur compatibles avec les applications générées. La modifier uniquement si cette compatibilité évolue.
-2. Exécuter `bun install --frozen-lockfile` puis `bun run release:local`. Le dossier de travail `dist/<version-du-cœur>/` regroupe les deux archives, chacune nommée selon son manifeste. Utiliser uniquement les fichiers énumérés dans `SHA256SUMS`. Pour les pilotes, voir [leur guide](../pilots/README.md).
-3. Après intégration et succès de la CI, lancer **Release → Run workflow** sur `main` avec le tag envisagé pour une répétition sans création de tag ni de release. Vérifier les artefacts et le SHA-256 du paquet.
-4. Pour une livraison autorisée, créer un tag sur le commit testé et pousser uniquement ce tag. Exemple pour le cœur en 1.0.1.
-
-```sh
-git tag -a core-v1.0.1 "${COMMIT:?Indiquer le commit vérifié}" -m '@stele/core 1.0.1'
-git push origin refs/tags/core-v1.0.1
+```markdown
+- [x] Release @stele/core
+- [ ] Release create-stele
 ```
 
-Le tag doit correspondre exactement au manifeste du paquet. Ne pas déplacer un tag publié. Corriger le paquet dans une nouvelle version. La release GitHub ne contacte pas npm pour publier.
+Le contrôle **Release plan** relit la sélection à chaque modification de la description. Il exige au moins une sélection et refuse toute ligne de livraison cochée inconnue ou dupliquée, toute version invalide ou tout tag sélectionné déjà présent. Lors de la première livraison, un paquet en `1.0.0` est éligible si son tag est absent. Une PR qui coche les deux paquets exige deux tags disponibles.
+
+Après réussite des contrôles, `progchris2` peut fusionner. Le workflow qualifie à nouveau le commit fusionné, vérifie le déploiement Docker et les pilotes puis crée les tags et les releases avec une archive et un fichier `SHA256SUMS` par paquet. Un échec de qualification ne crée aucun tag. En cas d’interruption ultérieure, relancer les jobs en échec de la même exécution. Le workflow vérifie que tout tag repris pointe sur le même commit.
+
+Les règles GitHub interdisent de déplacer et de supprimer les tags `core-v*` et `create-stele-v*`. Ne pas créer ces tags manuellement. Un tag seul ne lance aucun workflow et ne permet pas de soumettre un paquet à npm. Pour répéter la qualification sans livraison, choisir **Release → Run workflow**, sélectionner **main** et fournir un tag candidat correspondant à son manifeste.
 
 ## Première mise en place sur npm
 
@@ -50,7 +63,7 @@ Inspecter le contenu de cette version sur npm et l’approuver individuellement 
 ## Déposer puis approuver une version
 
 1. Contrôler le commit, le contenu de l’archive et son SHA-256 dans le résumé de **Release**. Ouvrir **Prepare npm approval → Run workflow** depuis `main`. Sélectionner `core` ou `create-stele`, renseigner le tag exact et les 64 caractères hexadécimaux du SHA-256.
-2. Le workflow vérifie le tag et son appartenance à `main`, exclut les brouillons et préversions, puis reconstruit l’archive depuis le commit du tag. Il compare les octets, le manifeste de sommes et l’empreinte saisie. Seule l’archive vérifiée arrive dans le job disposant de la permission OIDC. Celui-ci vérifie à nouveau le SHA-256 et soumet la version à npm, sans exécuter les scripts du paquet.
+2. Le workflow vérifie le tag et son appartenance à `main`, la release créée par GitHub Actions, sa PR de livraison, le compte qui l’a fusionnée et l’exécution du workflow `release.yml`. Il exclut les brouillons et préversions puis reconstruit l’archive depuis le commit du tag. Il compare les octets, le manifeste de sommes et l’empreinte saisie. Seule l’archive vérifiée arrive dans le job disposant de la permission OIDC. Celui-ci vérifie à nouveau le SHA-256 et soumet la version à npm, sans exécuter les scripts du paquet.
 3. Dans npm, examiner **une seule version** et confirmer avec la 2FA ou rejeter la demande. Vérifier ensuite `npm view <paquet>@<version> version`. Pour l’autre paquet, reprendre depuis sa propre release et faire une nouvelle demande.
 
 En cas d’échec, consulter l’étape concernée. Une erreur 403 ou 404 nécessite de vérifier le compte, le scope, l’existence du paquet et la configuration OIDC. Ne pas remplacer cette vérification par un secret de publication directe.

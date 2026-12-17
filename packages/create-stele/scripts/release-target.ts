@@ -9,6 +9,7 @@ import cli from "../package.json";
 type Manifest = { name: string; version: string };
 
 export class ReleaseTarget {
+  readonly tag: string;
   readonly archive: string;
   readonly name: string;
 
@@ -22,6 +23,7 @@ export class ReleaseTarget {
       manifest.version,
       /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
     );
+    this.tag = key + "-v" + manifest.version;
     this.archive =
       (key === "core" ? "stele-core" : key) + "-" + manifest.version + ".tgz";
   }

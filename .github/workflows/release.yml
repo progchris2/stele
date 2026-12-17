@@ -1,8 +1,8 @@
 name: Release
 on:
-  push:
-    tags: ['core-v*', 'create-stele-v*']
-
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review, closed]
   workflow_dispatch:
     inputs:
       candidate:
@@ -14,35 +14,57 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  group: release-${{ github.event.pull_request.number || github.run_id }}-${{ github.event.action == 'closed' }}
+  cancel-in-progress: ${{ github.event.action != 'closed' }}
 
 jobs:
+  plan:
+    name: Release plan
+    if: >-
+      (github.event_name == 'pull_request' &&
+       (github.event.action != 'closed' || github.event.pull_request.merged)) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+    steps:
+      - name: Require this repository's develop branch
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          test "$HEAD_BRANCH" = develop
+          test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - id: plan
+        run: bun packages/create-stele/scripts/release-plan.ts
+
   qualify:
-    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    needs: plan
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.action == 'closed' && github.event.pull_request.merged &&
+        github.event.pull_request.merged_by.id == 27453440))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      archive: ${{ steps.target.outputs.archive }}
-      commit: ${{ steps.target.outputs.commit }}
       artifact: ${{ steps.bundle.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - name: Require a tag on main
-        if: github.event_name == 'push'
-        run: |
-          git merge-base --is-ancestor HEAD origin/main
-          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{commit}")"
+          ref: ${{ github.sha }}
       - uses: ./.github/actions/setup
-      - id: target
-        env:
-          TAG: ${{ inputs.candidate || github.ref_name }}
-        run: |
-          bun packages/create-stele/scripts/release-target.ts "$TAG"
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - run: bun run release:local
       - name: Verify deployment and both pilots
         run: |
@@ -50,22 +72,25 @@ jobs:
           bun run qualify:deployment
           docker pull redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
           bun run pilots:verify
-      - name: Isolate the qualified package
+      - name: Isolate the qualified packages
         env:
-          ARCHIVE: ${{ steps.target.outputs.archive }}
+          TARGETS: ${{ needs.plan.outputs.targets }}
         run: |
+          set -euo pipefail
           version=$(bun -p 'require("./packages/core/package.json").version')
           (cd "dist/$version" && sha256sum --check SHA256SUMS)
           (cd dist/pilots && sha256sum --check SHA256SUMS)
           cmp "dist/pilots/stele-core-$version.tgz" "dist/$version/stele-core-$version.tgz"
-          mkdir dist/release
-          cp "dist/$version/$ARCHIVE" dist/release/
-          cd dist/release
-          sha256sum "$ARCHIVE" | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          jq -er '.[] | [.key, .archive] | @tsv' <<< "$TARGETS" |
+          while read -r key archive; do
+            mkdir -p "dist/release/$key"
+            cp "dist/$version/$archive" "dist/release/$key/"
+            (cd "dist/release/$key" && sha256sum "$archive" | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY")
+          done
       - id: bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: package-${{ github.run_attempt }}
+          name: packages-${{ github.run_attempt }}
           path: dist/release/
           if-no-files-found: error
           retention-days: 14
@@ -79,8 +104,17 @@ jobs:
           retention-days: 14
 
   release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: qualify
+    needs: [plan, qualify]
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.merged && github.ref == 'refs/heads/main' &&
+      github.event.pull_request.head.ref == 'develop' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.merged_by.id == 27453440
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -91,16 +125,21 @@ jobs:
           artifact-ids: ${{ needs.qualify.outputs.artifact }}
           merge-multiple: true
           path: candidate
-      - name: Create the public GitHub release
+      - name: Tag the qualified merge and publish its GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          ARCHIVE: ${{ needs.qualify.outputs.archive }}
-          COMMIT: ${{ needs.qualify.outputs.commit }}
-        working-directory: candidate
+          TAG: ${{ matrix.target.tag }}
+          ARCHIVE: ${{ matrix.target.archive }}
+          PR: ${{ github.event.pull_request.number }}
+        working-directory: candidate/${{ matrix.target.key }}
         run: |
+          set -euo pipefail
           sha256sum --check SHA256SUMS
-          test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$COMMIT"
-          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" SHA256SUMS \
-            --verify-tag --latest=false --title "$GITHUB_REF_NAME" \
-            --notes "Qualified commit $COMMIT. SHA-256 $(sha256sum "$ARCHIVE")"
+          if [[ "$GITHUB_RUN_ATTEMPT" == 1 ]] || ! gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+          fi
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release create "$TAG" "$ARCHIVE" SHA256SUMS \
+            --verify-tag --latest=false --title "$TAG" \
+            --notes "Qualified commit $GITHUB_SHA. PR #$PR. Run $GITHUB_RUN_ID. SHA-256 $(sha256sum "$ARCHIVE")"

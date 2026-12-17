@@ -87,6 +87,8 @@ Depuis la racine, `bun run release:local` contrôle les dépendances, les tests 
 
 ## Développement
 
+Créer les branches de travail depuis `develop` et envoyer les pull requests vers `develop`. La [procédure de livraison](docs/publication.md) réserve la fusion vers `main` au propriétaire et sépare les releases GitHub de la publication npm.
+
 | Commande depuis la racine | Ce qu'elle vérifie |
 |---|---|
 | `bun run test:app` | Tests applicatifs sans les suites des scripts du cœur |

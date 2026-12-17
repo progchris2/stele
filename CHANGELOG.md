@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Require pull requests into `develop` and owner-only promotions from `develop` to `main`. Release only the selected packages after qualification.
+
 - Split CI, performance, GitHub releases and manual npm staging into separate workflows. Each package has its own version, tag and approval.
 - Read package versions from their manifests and identify each pilot’s local core archive by its SHA-256 to prevent stale installs.
 
