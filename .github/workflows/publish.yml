@@ -6,7 +6,7 @@ on:
       package:
         description: Single package to stage for npm review
         type: choice
-        options: [stele-core, create-stele]
+        options: [stele-core, create-stele, stele-view]
         required: true
       tag:
         description: Exact qualifying release tag
@@ -55,6 +55,7 @@ jobs:
           case "$PACKAGE" in
             stele-core) key=core ;;
             create-stele) key=create-stele ;;
+            stele-view) key=stele-view ;;
             *) exit 1 ;;
           esac
           echo "key=$key" >> "$GITHUB_OUTPUT"
@@ -65,7 +66,7 @@ jobs:
           # Reject both pre-migration packages before running any code from the tag.
           git show "$commit:packages/core/package.json" | jq -e '.name == "stele-core"'
           git show "$commit:packages/$key/package.json" |
-            jq -e --arg name "$PACKAGE" --arg version "${TAG#*-v}" '.name == $name and .version == $version'
+            jq -e --arg name "$PACKAGE" --arg version "${TAG##*-v}" '.name == $name and .version == $version'
           release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
           jq -e --arg tag "$TAG" '
             .tag_name == $tag and (.draft or .prerelease | not)
@@ -94,6 +95,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.2
+      - name: Install locked Twig build dependencies without lifecycle scripts
+        if: inputs.package == 'stele-view'
+        run: bun install --frozen-lockfile --ignore-scripts
       - id: target
         name: Repack and compare the selected package byte for byte
         env:

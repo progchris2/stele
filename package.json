@@ -6,6 +6,10 @@
     "packages/*"
   ],
   "scripts": {
+    "view:prepare": "bun packages/stele-view/scripts/prepare.ts",
+    "view:verify": "bun packages/stele-view/scripts/qualify.ts",
+    "view:browser": "bun run view:verify --browser",
+    "view:bench": "LOG_LEVEL=error bun run view:verify --bench",
     "site:install": "bun install --cwd apps/playground --frozen-lockfile --ignore-scripts && npm --prefix apps/website ci --ignore-scripts --no-fund --no-audit",
     "site:build": "npm --prefix apps/website run build",
     "site:preview": "npm --prefix apps/website run preview",
@@ -25,16 +29,16 @@
     "pilots:verify": "bun run packages/core/scripts/qualify-pilots.ts",
     "release:local": "bun run packages/create-stele/scripts/release.ts",
     "qualify:deployment": "bun run packages/create-stele/scripts/qualify-release.ts",
-    "build": "bun run packages/core/scripts/verify-package.ts && bun run packages/create-stele/scripts/verify-scaffold.ts --packed-cli",
+    "build": "bun run view:verify && bun run packages/core/scripts/verify-package.ts && bun run packages/create-stele/scripts/verify-scaffold.ts --packed-cli",
     "qualify:perf:r3": "STELE_STRICT_R3=1 bun --bun vitest run packages/core/scripts/performance-confirmation-supervision.test.ts",
     "verify": "bun run typecheck && bun run lint && bun run test && bun run build",
-    "test": "bun --bun vitest run",
-    "test:app": "bun --bun vitest run --exclude='**/scripts/**'",
+    "test": "bun run view:prepare && bun --bun vitest run",
+    "test:app": "bun run view:prepare && bun --bun vitest run --exclude='**/scripts/**'",
     "test:tooling": "bun --bun vitest run packages/core/scripts",
     "bench:router": "bun run packages/core/scripts/bench-router.ts",
-    "test:watch": "bun --bun vitest",
+    "test:watch": "bun run view:prepare && bun --bun vitest",
     "typecheck": "tsc --noEmit && bun run --filter='*' typecheck",
-    "lint": "bun run --cwd packages/core lint"
+    "lint": "bun run --cwd packages/core lint && bun run --cwd packages/stele-view lint"
   },
   "devDependencies": {
     "@types/node": "26.6.4",
@@ -42,6 +46,7 @@
     "vitest": "^5.0.3"
   },
   "overrides": {
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.10",
+    "locutus": "3.0.36"
   }
 }

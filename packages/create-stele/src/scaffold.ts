@@ -1,5 +1,6 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { WebProject, type Template } from "./web";
+import { dirname, join, resolve, sep } from "node:path";
 import { renderTemplate } from "./template";
 import type { ProjectTemplate } from "./template";
 import { validateProjectName } from "./validate";
@@ -8,7 +9,7 @@ export type PackageManager = "bun" | "npm" | "pnpm";
 
 export type ScaffoldOptions = {
   projectName: string;
-  template: "base" | "module";
+  template: Template;
   pkgManager: PackageManager;
   install: boolean;
   coreDependency?: string;
@@ -27,6 +28,7 @@ export async function scaffold(
   options: ScaffoldOptions,
   runtime: ScaffoldRuntime = {},
 ): Promise<void> {
+  if (!WebProject.isTemplate(options.template)) throw new Error("Invalid template");
   const validationError = validateProjectName(options.projectName);
   if (validationError) {
     throw new Error(validationError);
@@ -83,7 +85,7 @@ async function createTargetDirectory(targetDir: string): Promise<void> {
 
 async function createDirectories(
   root: string,
-  template: "base" | "module",
+  template: Template,
 ): Promise<void> {
   const dirs = [
     join(root, "src"),
@@ -103,7 +105,7 @@ async function createDirectories(
 
 async function writeFiles(
   root: string,
-  template: "base" | "module",
+  template: Template,
   context: ProjectTemplate,
 ): Promise<void> {
   const files: Record<string, string> = {
@@ -115,7 +117,7 @@ async function writeFiles(
     "main.ts": renderTemplate("main.ts", context),
     "inspect.ts": renderTemplate("inspect.ts", context),
     "application.test.ts": renderTemplate("application.test.ts", context),
-    "src/Application.ts": renderTemplate(`app-${template}.ts`, context),
+    "src/Application.ts": renderTemplate(template === "module" ? "app-module.ts" : "app-base.ts", context),
     "README.md": renderTemplate("README.md", context),
   };
 
@@ -126,11 +128,14 @@ async function writeFiles(
     }
   }
 
+  if (template !== "base" && template !== "module") await new WebProject(template).addTo(files);
+
   for (const [filePath, content] of Object.entries(files)) {
     const destination = join(root, filePath);
     if (!destination.startsWith(`${root}${sep}`)) {
       throw new Error(`Le fichier généré sort du répertoire cible: ${filePath}`);
     }
+    await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, content, { encoding: "utf8", flag: "wx" });
   }
 }

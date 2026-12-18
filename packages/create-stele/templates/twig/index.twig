@@ -1,0 +1,16 @@
+{% extends "layout.twig" %}
+{% block title %}Field notes{% endblock %}
+{% block content %}
+  <small>Stele / Twig</small>
+  <h1>Field notes</h1>
+  <p>Your last 20 notes stay in this browser session.</p>
+  <form method="post" action="/">
+    <input type="hidden" name="_token" value="{{ csrf }}">
+    <label for="note">New note</label>
+    <input id="note" name="note" maxlength="120" required>
+    <note-count for="note" limit="120"></note-count>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <button>Save note</button>
+  </form>
+  {% for note in notes %}<article>{{ note }}</article>{% endfor %}
+{% endblock %}

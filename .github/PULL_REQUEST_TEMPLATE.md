@@ -1,9 +1,10 @@
 ## Release selection for develop → main only
 
-Check one or both packages for a release. Leave both unchecked for contributions to develop.
+Check each package to release. Leave all unchecked for contributions to develop.
 
 - [ ] Release stele-core
 - [ ] Release create-stele
+- [ ] Release stele-view
 
 ## Change and rationale
 

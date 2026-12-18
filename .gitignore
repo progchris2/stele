@@ -5,6 +5,7 @@ node_modules/
 build/
 dist/
 dist-local/
+/packages/stele-view/runtime/twing.cjs
 out/
 *.tsbuildinfo
 
