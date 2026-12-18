@@ -5,6 +5,7 @@ import { appendFile, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import core from "../../core/package.json";
 import cli from "../package.json";
+import view from "../../stele-view/package.json";
 
 type Manifest = { name: string; version: string };
 
@@ -14,10 +15,10 @@ export class ReleaseTarget {
   readonly name: string;
 
   constructor(
-    readonly key: "core" | "create-stele",
+    readonly key: "core" | "create-stele" | "stele-view",
     manifest: Manifest,
   ) {
-    this.name = key === "core" ? "stele-core" : "create-stele";
+    this.name = key === "core" ? "stele-core" : key;
     assert.equal(manifest.name, this.name);
     assert.match(
       manifest.version,
@@ -32,9 +33,15 @@ export class ReleaseTarget {
     framework: Manifest,
     generator: Manifest,
     selection?: string,
+    renderer: Manifest = view,
   ) {
-    const key = tag.startsWith("core-v") ? "core" : "create-stele";
-    const manifest = key === "core" ? framework : generator;
+    const key = tag.startsWith("core-v")
+      ? "core"
+      : tag.startsWith("stele-view-v")
+        ? "stele-view"
+        : "create-stele";
+    const manifest =
+      key === "core" ? framework : key === "stele-view" ? renderer : generator;
     assert.equal(
       tag,
       key + "-v" + manifest.version,
@@ -62,6 +69,10 @@ export class ReleaseTarget {
   async verifyDownload(approved: string) {
     const root = resolve(import.meta.dir, "../../..");
     const directory = resolve(root, "dist/rebuilt");
+    if (this.key === "stele-view") {
+      const { TwigRuntime } = await import("../../stele-view/scripts/prepare");
+      await TwigRuntime.prepare();
+    }
     execFileSync(
       process.execPath,
       ["pm", "pack", "--ignore-scripts", "--destination", directory, "--quiet"],

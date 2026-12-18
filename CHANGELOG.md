@@ -1,5 +1,12 @@
 # Stele changelog
 
+## Unreleased · stele-view 1.0.0 and create-stele 1.1.0
+
+- Install a single optional `stele-view` package for Twig, Inertia 3, Vite assets, session-backed forms and browser Web Components. The core stays at 1.0.1.
+- Generate a Twig notebook or an Inertia agenda for Vue, React or Svelte. Existing `base` and `module` applications keep their original dependencies. No migration is required.
+- The [view guide](packages/stele-view/README.md) covers supported features, client boundaries and migration from an API-only project.
+- Release Stele View before the CLI. Each package retains independent tags, checksums and manual npm approval.
+
 ## 1.0.1
 
 | Package | Git tag | Release archive |

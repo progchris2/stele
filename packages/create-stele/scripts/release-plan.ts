@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { appendFile, readFile } from "node:fs/promises";
 import { ReleaseTarget } from "./release-target";
+import view from "../../stele-view/package.json";
 
 type Manifest = { name: string; version: string };
 type PullRequest = {
@@ -17,6 +18,7 @@ export class ReleasePlan {
     private readonly core: Manifest,
     private readonly cli: Manifest,
     private readonly existing: string[],
+    private readonly renderer: Manifest = view,
   ) {}
 
   fromPullRequest(pr: PullRequest) {
@@ -49,13 +51,17 @@ export class ReleasePlan {
     );
     return names.map((name) => {
       assert.ok(
-        name === "stele-core" || name === "create-stele",
+        name === "stele-core" ||
+          name === "create-stele" ||
+          name === "stele-view",
         "Unknown release package",
       );
       const target =
         name === "stele-core"
           ? new ReleaseTarget("core", this.core)
-          : new ReleaseTarget("create-stele", this.cli);
+          : name === "stele-view"
+            ? new ReleaseTarget("stele-view", this.renderer)
+            : new ReleaseTarget("create-stele", this.cli);
       assert.ok(
         !this.existing.includes(target.tag),
         "Tag already exists: " + target.tag,
@@ -82,6 +88,7 @@ export class ReleasePlan {
       JSON.parse(git("show", commit + ":packages/" + key + "/package.json"));
     const core = manifest("core");
     const cli = manifest("create-stele");
+    const renderer = manifest("stele-view");
     const tags = git("tag", "--list").split("\n").filter(Boolean);
     // A rerun may finish a partially uploaded release, never move an existing tag.
     const retry = !rehearsal && pr.merged && Number(env.GITHUB_RUN_ATTEMPT) > 1;
@@ -93,9 +100,18 @@ export class ReleasePlan {
             (tag) => git("rev-parse", "refs/tags/" + tag + "^{}") !== commit,
           )
         : tags,
+      renderer,
     );
     const targets = rehearsal
-      ? [ReleaseTarget.select(event.inputs.candidate, core, cli)]
+      ? [
+          ReleaseTarget.select(
+            event.inputs.candidate,
+            core,
+            cli,
+            undefined,
+            renderer,
+          ),
+        ]
       : plan.fromPullRequest(pr);
 
     await appendFile(
