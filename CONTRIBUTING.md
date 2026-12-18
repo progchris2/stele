@@ -8,6 +8,8 @@ Start work from `origin/develop` and open a pull request against `develop`. Leav
 
 Only `progchris2` can merge the repository’s own `develop` into `main`. Select one or both packages in the release pull request description. The release plan and pilot load checks must also pass. Use a merge commit and keep `develop` after merging.
 
+The required `Pilot load` check exercises both pilots up to 400 requests per second each. Use `bun run pilots:load --queue --smoke` to reproduce it. Run the [local OrbStack benchmarks](pilots/README.md#benchmarks-locaux-avec-orbstack) for stress and endurance. Keep the same machine and settings for comparisons.
+
 ## Code and review
 
 - Application extensions inherit from the public classes in `@stele/core`. Register methods by name, never by passing a handler callback. Use constructor injection and keep mutable request state on the context.

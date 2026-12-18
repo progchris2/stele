@@ -6,6 +6,11 @@
     "packages/*"
   ],
   "scripts": {
+    "benchmark:load": "bun run packages/core/scripts/benchmark.ts load",
+    "benchmark:stress": "bun run packages/core/scripts/benchmark.ts stress",
+    "benchmark:soak": "bun run packages/core/scripts/benchmark.ts soak",
+    "benchmark:report": "bun run packages/core/scripts/benchmark.ts report",
+    "benchmark:compare": "bun run packages/core/scripts/benchmark.ts compare",
     "pilots:load": "bun run packages/core/scripts/pilot-load.ts",
     "pilots:soak": "bun run packages/core/scripts/pilot-load.ts --soak",
     "pilots:prepare": "bun run packages/core/scripts/qualify-pilots.ts --prepare",

@@ -28,6 +28,11 @@ The workflow creates a separate GitHub release for each package. Each npm public
 - Added `--help`, `--version`, `bun run routes` and `bun run openapi`.
 - Verified scaffolds by installing the actual CLI and core archives in temporary external projects.
 
+### Pilots and qualification
+
+- Group concurrent Atelier reservations in bounded SQLite transactions. Preserve durability, idempotency and individual conflict responses.
+- Keep the 400 requests/s per pilot check on release pull requests. Add local Docker stress, endurance and comparison commands for OrbStack.
+
 ### Release process
 
 - Require pull requests into `develop` and owner-only promotions from `develop` to `main`. Release only the selected packages after qualification.

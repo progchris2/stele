@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  LoadProfile,
   Measurements,
   stability,
   tickMs,
@@ -9,6 +10,29 @@ import {
 import { EventTrace } from "./pilot-scenarios";
 
 describe("pilot load accounting", () => {
+  it("only omits high load and burst for the release check", () => {
+    const full = new LoadProfile([]).phases;
+    const smoke = new LoadProfile(["--queue", "--smoke"]);
+    expect(smoke.name).toBe("smoke");
+    expect(smoke.phases).toEqual([full[0], full[1], full[4]]);
+    expect(
+      smoke.phases.reduce(
+        (count, phase) => count + phase.seconds * phase.rate,
+        0,
+      ),
+    ).toBe(5750);
+    expect(full.map((p) => p.rate)).toEqual([150, 400, 1200, 2400, 200]);
+    expect(new LoadProfile(["--soak"]).phases).toEqual([
+      ...full,
+      { name: "soak", seconds: 600, rate: 150 },
+    ]);
+    expect(
+      new LoadProfile(["--soak", "--seconds=60"]).phases.at(-1)?.seconds,
+    ).toBe(60);
+    expect(() => new LoadProfile(["--smoke", "--soak"])).toThrow();
+    expect(() => new LoadProfile(["--seconds=60"])).toThrow();
+    expect(() => new LoadProfile(["--soak", "--seconds=59"])).toThrow();
+  });
   it("preserves FIFO deadlines and counts immediate drops, expiry and overflow", () => {
     const sample = new Measurements();
     const direct = new Backlog(false, sample);

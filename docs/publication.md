@@ -14,11 +14,13 @@ Une branche de fork nommée `develop` est refusée pour `main`. Seule la fusion 
 | Workflow | Déclenchement | Résultat |
 | --- | --- | --- |
 | [CI](../.github/workflows/ci.yml) | Push de branche, PR vers `develop` ou `main`, lancement manuel | Audit, types, lint, tests et installation des archives sous Linux et macOS. Les PR incluent aussi Atelier et Vigie avec Redis sur Linux. |
-| [Performance](../.github/workflows/performance.yml) | PR de livraison, lundi à 03 h 17 UTC sur `develop`, lancement manuel sur `develop` ou `main` | Charge avec file bornée avant la fusion de livraison. L’endurance planifiée ajoute 600 s, réglables de 60 à 3 600 s en manuel. Rapports conservés 30 jours. |
+| [Performance](../.github/workflows/performance.yml) | PR de livraison, lundi à 03 h 17 UTC sur `develop`, lancement manuel sur `develop` ou `main` | Le contrôle obligatoire `Pilot load` teste les deux pilotes jusqu’à 400 req/s chacun avec une file bornée. Rapports conservés 30 jours. |
 | [Release](../.github/workflows/release.yml) | PR vers `main`, fusion de la PR ou simulation depuis `main` | Validation de la sélection, puis qualification du commit fusionné et création d’un tag et d’une release publique par paquet retenu. |
 | [Prepare npm approval](../.github/workflows/publish.yml) | Lancement manuel depuis `main` | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Un mainteneur décide de sa publication. |
 
-La charge s’exécute sous Linux ARM64. Le rapport `storage.txt` donne l’architecture, le nombre de processeurs et le système de fichiers de la campagne. Les mesures d’Atelier incluent les écritures synchrones SQLite en mode WAL.
+La charge s’exécute sous Linux ARM64 avec `bun run pilots:load --queue --smoke`. Chaque pilote reçoit 5 750 demandes en 20 secondes. Une perte, une erreur inattendue, un p95 supérieur à 50 ms, un p99 supérieur à 100 ms ou une incohérence des données bloque la livraison. Les [benchmarks OrbStack](../pilots/README.md#benchmarks-locaux-avec-orbstack) de stress et d’endurance restent locaux et facultatifs. Ils n’ont aucun accès aux secrets de publication.
+
+Le rapport `storage.txt` donne l’architecture, le nombre de processeurs et le système de fichiers de la campagne. Les mesures d’Atelier incluent les écritures synchrones SQLite en mode WAL.
 
 ## Préparer une release
 
