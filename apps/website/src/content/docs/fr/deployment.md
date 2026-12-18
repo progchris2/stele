@@ -27,7 +27,7 @@ curl --fail http://127.0.0.1:4444/health/ready
 docker stop --time 45 stele-demo
 ```
 
-Le service écoute sur toutes les interfaces du conteneur. Docker expose uniquement le port local dans cet exemple. Pour le trafic public, prévoyez un frontal TLS et configurez les [origines](/fr/configuration/) des clients web.
+Le service écoute sur toutes les interfaces du conteneur. Docker expose uniquement le port local dans cet exemple. Pour le trafic public, prévoyez un frontal TLS et configurez les [origines](../configuration/) des clients web.
 
 ## Santé et disponibilité
 

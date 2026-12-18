@@ -44,4 +44,4 @@ console.log(JSON.stringify(catalog.openApi({ title: "Library", version: "1.0.0" 
 
 ## Servir le document
 
-Chaque application décide comment publier son contrat. Le [contrat du playground](/api/openapi.json) décrit les trois démonstrations. Le [service dédié](https://github.com/progchris2/stele/blob/develop/apps/playground/src/application.ts) le construit une seule fois au démarrage.
+Téléchargez le [contrat des exemples](../../api/openapi.json). Ce fichier JSON est produit à partir des trois groupes de routes lors de la construction du site. Les chemins décrivent les opérations à exécuter en local.

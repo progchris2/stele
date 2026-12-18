@@ -1,0 +1,65 @@
+---
+title: Code examples
+description: Run three standalone Stele 1.0.1 TypeScript examples, compare verified outputs and explore the Atelier and Vigie pilots.
+---
+
+import VerifiedExample from '../../components/VerifiedExample.astro';
+
+Each program uses Stele 1.0.1 classes and sends one request in memory. CI compiles the code shown in both languages, runs it and compares the output to the expected result.
+
+## Set up the project
+
+In an empty directory, install the dependencies with Bun 1.4.2 or newer. The third example uses Zod.
+
+```bash
+bun add --exact stele-core@1.0.1 zod@4.6.7
+```
+
+Copy each program into the named file. No network port or external server is required.
+
+## Greet a visitor
+
+Run `bun hello.ts`. The controller decodes a name in the URL. Try replacing the name with `Ada!` to get status 400 and the code `INVALID_NAME`.
+
+<VerifiedExample id="hello" />
+
+## Look up a user
+
+Run `bun users.ts`. Stele injects the service into the controller. Change `2` to `42` in the path to get status 404 and the code `USER_NOT_FOUND`.
+
+<VerifiedExample id="users" />
+
+## Validate a JSON message
+
+Run `bun validation.ts`. The validator trims leading and trailing spaces. Change the text to `Hi` to see the validation failure with status 400.
+
+<VerifiedExample id="validation" />
+
+## Try the forms locally
+
+To edit inputs in your browser, clone the [Stele repository](https://github.com/progchris2/stele) and run these commands at the root with Bun and Node.js 26.
+
+```bash
+bun run site:install
+bun run playground
+```
+
+Open `http://127.0.0.1:4545/playground/`. Requests go to your local Stele instance. Stop the process with Ctrl+C.
+
+## Atelier · SQLite reservations
+
+[Atelier](https://github.com/progchris2/stele/tree/core-v1.0.1/pilots/atelier) coordinates room bookings. Follow a booking through the controller into the calendar service. Compare the response to a retry with the same idempotency key and a second booking for an occupied slot. A conflict is a business outcome. The pilot groups concurrent writes into bounded transactions.
+
+## Vigie · Redis event stream
+
+[Vigie](https://github.com/progchris2/stele/tree/core-v1.0.1/pilots/vigie) stores readings and serves a stream of server-sent events. Read the history and feed services together. Observe how the consumer resumes with `Last-Event-ID`, how the retention window limits replay and how the stream ends on shutdown.
+
+## Reproduce the pilot checks
+
+From the repository root with Bun and Docker running, follow the [pilot prerequisites](https://github.com/progchris2/stele/blob/core-v1.0.1/pilots/README.md) to cache the pinned Redis image. Then run the commands below. Each pilot installs the local framework archive in isolation.
+
+```bash
+bun install --frozen-lockfile
+bun run pilots:prepare
+bun run pilots:verify
+```

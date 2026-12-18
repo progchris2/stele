@@ -18,13 +18,11 @@ COPY apps/website/astro.config.mjs apps/website/tsconfig.json ./
 COPY apps/website/public ./public
 COPY apps/website/src ./src
 COPY apps/website/scripts ./scripts
-ARG SITE_URL
-RUN npm run build && npm test
+RUN npm run build:local && npm run test:local
 
 FROM api AS production
-COPY --from=docs /app/apps/website/dist ../website/dist
-ARG SITE_URL
-ENV SITE_URL=$SITE_URL NODE_ENV=production HOST=0.0.0.0 PORT=4545
+COPY --from=docs /app/apps/website/dist-local ../website/dist-local
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4545
 USER bun
 EXPOSE 4545
 HEALTHCHECK --interval=30s --start-period=5s --timeout=3s CMD ["bun", "-e", "const r = await fetch('http://127.0.0.1:' + process.env.PORT + '/health/ready'); process.exit(r.ok ? 0 : 1)"]

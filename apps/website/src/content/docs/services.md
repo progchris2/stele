@@ -3,7 +3,7 @@ title: "Services and injection"
 description: "Share a service across components and close its resources safely."
 ---
 
-A service is a class extending `Service`. To inject it, list its constructor in `static readonly inject` on the receiving class. Match that list to the constructor parameters in the same order. This example is the actual user lookup in the [playground](/playground/).
+A service is a class extending `Service`. To inject it, list its constructor in `static readonly inject` on the receiving class. Match that list to the constructor parameters in the same order. See the [complete user lookup](../examples/).
 
 ```ts
 import { Controller, HttpContext, HttpException, RouteGroup, Router, Service } from "stele-core";
@@ -51,4 +51,4 @@ Open sockets and pools in `override async start()`. Release them in `override as
 
 ## Replace a dependency in tests
 
-Extend the original service, override the method and pass `new ServiceOverride(Users, FakeUsers)` in `overrides`. Both classes resolve to the replacement. Only one override per target is allowed. See [testing](/testing/) for a complete example.
+Extend the original service, override the method and pass `new ServiceOverride(Users, FakeUsers)` in `overrides`. Both classes resolve to the replacement. Only one override per target is allowed. See [testing](../testing/) for a complete example.

@@ -8,7 +8,7 @@ description: "Choose a Stele release and understand changes to the framework and
 - [stele-core 1.0.1](https://github.com/progchris2/stele/releases/tag/core-v1.0.1) uses the unscoped npm name. Update the dependency and imports. The class API stays the same.
 - [create-stele 1.0.1](https://github.com/progchris2/stele/releases/tag/create-stele-v1.0.1) generates both templates with `stele-core@^1.0.1`. Projects already generated retain their existing files.
 
-The two packages have independent versions. This documentation covers the pair above. Read the [migration guide](/migration/) before upgrading.
+The two packages have independent versions. This documentation covers the pair above. Read the [migration guide](../migration/) before upgrading.
 
 ## 1.0.0 · First stable API
 

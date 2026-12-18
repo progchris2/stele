@@ -3,7 +3,7 @@ title: "Getting started"
 description: "Create a Stele 1.0.1 app, run your first request and verify your installation."
 ---
 
-Stele is an HTTP framework for **Bun and TypeScript**. You wire a route to a controller method, declare dependencies on classes and let the application manage their lifetime. Start with the [playground](/playground/) if you want to send a request before installing anything.
+Stele is an HTTP framework for **Bun and TypeScript**. You wire a route to a controller method, declare dependencies on classes and let the application manage their lifetime. Browse the [examples and expected outputs](../examples/) before you install anything.
 
 ## Create a project
 
@@ -31,7 +31,7 @@ The response is `{"message":"Hello, Stele!"}`. Change the name in the path, then
 
 ## Already have a Bun project?
 
-Run `bun add --exact stele-core@1.0.1` and follow [Your first API](/first-api/). All public classes come from the package root.
+Run `bun add --exact stele-core@1.0.1` and follow [Your first API](../first-api/). All public classes come from the package root.
 
 ## Troubleshooting
 

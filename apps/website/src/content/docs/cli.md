@@ -37,4 +37,4 @@ bun run openapi > openapi.json
 bun run dev
 ```
 
-The application and CLI have independent versions. Updating the generator leaves existing apps untouched. To upgrade one, review the [migration guide](/migration/).
+The application and CLI have independent versions. Updating the generator leaves existing apps untouched. To upgrade one, review the [migration guide](../migration/).

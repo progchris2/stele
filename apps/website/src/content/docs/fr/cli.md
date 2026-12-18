@@ -37,4 +37,4 @@ bun run openapi > openapi.json
 bun run dev
 ```
 
-Le générateur et le cœur ont des versions indépendantes. La mise à jour du générateur laisse les applications existantes intactes. Pour les faire évoluer, suivez le [guide de migration](/fr/migration/).
+Le générateur et le cœur ont des versions indépendantes. La mise à jour du générateur laisse les applications existantes intactes. Pour les faire évoluer, suivez le [guide de migration](../migration/).

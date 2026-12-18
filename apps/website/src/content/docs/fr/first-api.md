@@ -54,4 +54,4 @@ Le premier appel renvoie `{"id":"7","title":"The Odyssey"}`. Le second produit u
 
 ## Pour aller plus loin
 
-Ajoutez une action qui liste les livres sur `/` dans le même groupe. Déplacez ensuite la recherche dans un [service](/fr/services/) et couvrez les deux réponses par un [test en mémoire](/fr/testing/). Pour un serveur permanent, conservez la gestion des signaux du point d’entrée généré par le CLI.
+Ajoutez une action qui liste les livres sur `/` dans le même groupe. Déplacez ensuite la recherche dans un [service](../services/) et couvrez les deux réponses par un [test en mémoire](../testing/). Pour un serveur permanent, conservez la gestion des signaux du point d’entrée généré par le CLI.

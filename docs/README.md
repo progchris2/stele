@@ -2,7 +2,7 @@
 
 > **17 décembre 2026** — [Correctifs et contrôles](verification.md) · [Guide actuel](../packages/core/README.md) · [Statut des tickets](suivi.md). Les campagnes précédentes décrivent leur révision respective.
 
-**Stele 1.0.1** est disponible sur npm. Le [site développeur](../apps/README.md) contient les guides bilingues et le playground. Le [rapport de qualification](qualification-1.0.md) distingue les vérifications reproductibles et les décisions externes encore nécessaires.
+**Stele 1.0.1** est disponible sur npm. Le [site développeur](../apps/README.md) contient les guides bilingues, les exemples vérifiés en CI et les instructions pour lancer le playground en local. Le [rapport de qualification](qualification-1.0.md) distingue les vérifications reproductibles et les décisions externes encore nécessaires.
 
 | Sujet | Guide |
 |---|---|

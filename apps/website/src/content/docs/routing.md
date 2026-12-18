@@ -42,7 +42,7 @@ Parameters stay URL-encoded. Decode once, catch malformed escapes and validate b
 ## Read and write
 
 - `ctx.query` is a `URLSearchParams`. Use `getAll` for repeated keys.
-- `ctx.request` is the Web request. Read `ctx.headers`, `ctx.method`, `ctx.pathname` and `ctx.requestId` directly. A body [validator](/validation/) already consumes the JSON stream.
+- `ctx.request` is the Web request. Read `ctx.headers`, `ctx.method`, `ctx.pathname` and `ctx.requestId` directly. A body [validator](../validation/) already consumes the JSON stream.
 - `ctx.signal` tracks client cancellation. `ctx.draining` signals shutdown. For a streamed response, register the producer with `ctx.track(response, producer)` and stop work on either signal.
 
 ## Choose a response

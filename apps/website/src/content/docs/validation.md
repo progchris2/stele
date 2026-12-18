@@ -40,7 +40,7 @@ export class MessageRoutes extends RouteGroup {
 
 ## Try a success and a failure
 
-Open [Playground](/playground/), choose **Validation**, send `Hello` with surrounding spaces, then try `Hi`. The first call returns `{"text":"Hello","length":5}` after trimming. The second fails before the controller runs. No messages are saved.
+In the [complete example](../examples/), compare `"  Hello  "` with `"Hi"`. The first call returns `{"text":"Hello","length":5}` after trimming. The second fails before the controller runs.
 
 ## Where to validate
 
@@ -55,4 +55,4 @@ Declare at least one of `body`, `params`, `query` and `headers` in `schemas`. Ea
 | Request larger than the configured maximum | 413 |
 | Non-empty body with unsupported media type | 415 |
 
-Without `bodyRequired` the schema decides how to handle absence. JSON `null` always reaches the schema. The required flag is also reflected in the [OpenAPI document](/openapi/).
+Without `bodyRequired` the schema decides how to handle absence. JSON `null` always reaches the schema. The required flag is also reflected in the [OpenAPI document](../openapi/).

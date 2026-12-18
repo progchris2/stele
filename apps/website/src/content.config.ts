@@ -1,8 +1,15 @@
 import { defineCollection } from 'astro:content';
-import { docsLoader, i18nLoader } from '@astrojs/starlight/loaders';
+import { glob } from 'astro/loaders';
+import { i18nLoader } from '@astrojs/starlight/loaders';
 import { docsSchema, i18nSchema } from '@astrojs/starlight/schema';
 
 export const collections = {
   i18n: defineCollection({ loader: i18nLoader(), schema: i18nSchema() }),
-  docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
+  docs: defineCollection({
+    loader: glob({
+      base: './src/content/docs',
+      pattern: ['**/[^_]*.{md,mdx}', ...(process.env.STELE_LOCAL === '1' ? [] : ['!**/playground.mdx'])],
+    }),
+    schema: docsSchema(),
+  }),
 };

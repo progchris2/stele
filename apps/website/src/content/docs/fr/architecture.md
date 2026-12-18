@@ -46,7 +46,7 @@ console.log((await new Bookshop().inspect()).routes);
 
 ## Durée de vie d’une requête
 
-Les middlewares entrent dans l’ordre application, module, groupe puis route. Les gardes, la validation et le contrôleur suivent. La réponse remonte les middlewares en attente. Le [contexte HTTP](/fr/routing/) transporte les paramètres et l’état de la requête.
+Les middlewares entrent dans l’ordre application, module, groupe puis route. Les gardes, la validation et le contrôleur suivent. La réponse remonte les middlewares en attente. Le [contexte HTTP](../routing/) transporte les paramètres et l’état de la requête.
 
 Une même instance de contrôleur ou de service peut traiter plusieurs appels simultanés. Gardez l’utilisateur courant dans une variable locale ou dans `ctx.state`. Ouvrez les ressources dans `Service.start()` car l’inspection instancie aussi les composants.
 

@@ -15,7 +15,7 @@ export class Examples extends Application {
   override readonly modules = [Demos];
 
   async contract() {
-    return (await this.inspect()).openApi({ title: "Stele Playground", version: "1.0.1" });
+    return (await this.inspect()).openApi({ title: "Stele examples", version: "1.0.1" });
   }
 }
 

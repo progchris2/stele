@@ -54,4 +54,4 @@ The first call returns `{"id":"7","title":"The Odyssey"}`. The second produces a
 
 ## Next exercise
 
-Add a list action at `/` in the same group. Then move the lookup into a [service](/services/) and cover both responses with an [in-memory test](/testing/). For a long-running process, keep the generated CLI entry point to handle shutdown signals.
+Add a list action at `/` in the same group. Then move the lookup into a [service](../services/) and cover both responses with an [in-memory test](../testing/). For a long-running process, keep the generated CLI entry point to handle shutdown signals.

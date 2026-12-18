@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Controller, HttpContext, HttpException, RouteGroup, Router, Service } from "stele-core";
 import { Playground, SpecRoutes } from "./application";
 
-const directory = fileURLToPath(new URL("../../website/dist/", import.meta.url));
+const directory = fileURLToPath(new URL("../../website/dist-local/", import.meta.url));
 
 // Build a fixed URL allowlist. No part of a request is used to construct a filesystem path.
 class StaticFiles extends Service {

@@ -3,7 +3,8 @@ import { Icon, Code } from '@astrojs/starlight/components';
 import { renderTemplate } from '../../../../packages/create-stele/src/template';
 
 const fr = Astro.locals.starlightRoute.lang === 'fr';
-const base = fr ? '/fr/' : '/';
+const root = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const base = root + (fr ? 'fr/' : '');
 const steps = [
   {
     key: 'routes',

@@ -35,4 +35,4 @@ Le serveur renvoie `application/problem+json`. Lisez le statut HTTP puis utilise
 
 ## Reproduire une erreur
 
-Dans le [playground](/fr/playground/), choisissez **Utilisateur**, saisissez `42` et observez `USER_NOT_FOUND`. Passez à `1` pour réussir. Une exception inattendue produit un 500 générique. Écartez les traces de pile, secrets et erreurs brutes de base de données des messages publics et des journaux.
+Dans l’[exemple de recherche](../examples/), remplacez `/api/users/2` par `/api/users/42` pour obtenir le code `USER_NOT_FOUND`. Une exception inattendue produit un 500 générique. Écartez les traces de pile, secrets et erreurs brutes de base de données des messages publics et des journaux.

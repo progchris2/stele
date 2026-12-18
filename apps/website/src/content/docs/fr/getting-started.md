@@ -3,7 +3,7 @@ title: "Bien démarrer"
 description: "Créez un projet Stele 1.0.1, envoyez une requête et vérifiez votre installation."
 ---
 
-Stele est un framework HTTP pour **Bun et TypeScript**. Chaque route désigne une méthode de contrôleur. Les classes déclarent leurs dépendances et l’application en gère le cycle de vie. Pour essayer une requête sans installation, ouvrez le [playground](/fr/playground/).
+Stele est un framework HTTP pour **Bun et TypeScript**. Chaque route désigne une méthode de contrôleur. Les classes déclarent leurs dépendances et l’application en gère le cycle de vie. Parcourez les [exemples avec leurs résultats](../examples/) pour découvrir le framework avant de l’installer.
 
 ## Créer un projet
 
@@ -31,7 +31,7 @@ Vous devez recevoir `{"message":"Hello, Stele!"}`. Modifiez le nom dans l’URL 
 
 ## Partir d’un projet Bun existant
 
-Exécutez `bun add --exact stele-core@1.0.1` et passez à [Votre première API](/fr/first-api/). Toutes les classes publiques sont exportées à la racine du paquet.
+Exécutez `bun add --exact stele-core@1.0.1` et passez à [Votre première API](../first-api/). Toutes les classes publiques sont exportées à la racine du paquet.
 
 ## Résoudre les problèmes courants
 

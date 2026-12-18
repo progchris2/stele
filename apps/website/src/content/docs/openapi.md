@@ -44,4 +44,4 @@ console.log(JSON.stringify(catalog.openApi({ title: "Library", version: "1.0.0" 
 
 ## Serve a document
 
-Stele leaves publication to the application. The [playground contract](/api/openapi.json) describes the three live examples. The [implementation](https://github.com/progchris2/stele/blob/develop/apps/playground/src/application.ts) builds that document once when the service starts.
+Download the [example contract](../api/openapi.json). This JSON file is generated from all three route groups at build time. Its paths describe the operations you can run locally.

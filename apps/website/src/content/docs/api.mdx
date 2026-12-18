@@ -11,14 +11,14 @@ Import components from `stele-core`. This page reads the installed **1.0.1** pac
 
 | Task | Entry point |
 | --- | --- |
-| Compose an application | [Application and Module](/architecture/) |
-| Accept a request | [RouteGroup, Controller, Router and HttpContext](/routing/) |
-| Share data and replace dependencies | [Service and ServiceOverride](/services/) |
-| Filter requests | [Middleware, Next and Guard](/middleware/) |
-| Validate incoming data | [Validator](/validation/) |
-| Report a failure | [HttpException](/errors/) |
-| Manage configuration and quotas | [ConfigService and QuotaStore](/configuration/) |
-| Check dependency readiness | [Probe](/deployment/) |
+| Compose an application | [Application and Module](../architecture/) |
+| Accept a request | [RouteGroup, Controller, Router and HttpContext](../routing/) |
+| Share data and replace dependencies | [Service and ServiceOverride](../services/) |
+| Filter requests | [Middleware, Next and Guard](../middleware/) |
+| Validate incoming data | [Validator](../validation/) |
+| Report a failure | [HttpException](../errors/) |
+| Manage configuration and quotas | [ConfigService and QuotaStore](../configuration/) |
+| Check dependency readiness | [Probe](../deployment/) |
 | Collect logs | Pass `InMemoryLoggerAdapter` in tests or `PinoLoggerAdapter` for structured logging in the `logger` option |
 
 ## Classes
@@ -29,6 +29,6 @@ Components are registered as classes. `Router`, `HttpContext` and `Next` are sup
 
 ## Type exports
 
-Use `import type` for these names. For example, `RouteCatalog` is the type of the object returned by `await app.inspect()`. See [OpenAPI](/openapi/) for a running example.
+Use `import type` for these names. For example, `RouteCatalog` is the type of the object returned by `await app.inspect()`. See [OpenAPI](../openapi/) for a running example.
 
 <Reference types />

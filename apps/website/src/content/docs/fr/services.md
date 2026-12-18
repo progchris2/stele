@@ -3,7 +3,7 @@ title: "Services et injection"
 description: "Partagez un service entre composants et libérez ses ressources proprement."
 ---
 
-Un service hérite de `Service`. Dans la classe qui le consomme, déclarez son constructeur dans `static readonly inject`. Respectez le même ordre dans les paramètres du constructeur. Ce code réalise la recherche d’utilisateur du [playground](/fr/playground/).
+Un service hérite de `Service`. Dans la classe qui le consomme, déclarez son constructeur dans `static readonly inject`. Respectez le même ordre dans les paramètres du constructeur. Retrouvez la [recherche d’utilisateur complète](../examples/).
 
 ```ts
 import { Controller, HttpContext, HttpException, RouteGroup, Router, Service } from "stele-core";
@@ -51,4 +51,4 @@ Ouvrez les connexions dans `override async start()`. Fermez-les dans `override a
 
 ## Remplacer une dépendance dans un test
 
-Héritez du service initial, redéfinissez sa méthode et transmettez `new ServiceOverride(Users, FakeUsers)` dans `overrides`. Les deux classes désignent alors le même remplacement. Une cible accepte une seule substitution. Voir les [tests](/fr/testing/) pour un exemple complet.
+Héritez du service initial, redéfinissez sa méthode et transmettez `new ServiceOverride(Users, FakeUsers)` dans `overrides`. Les deux classes désignent alors le même remplacement. Une cible accepte une seule substitution. Voir les [tests](../testing/) pour un exemple complet.

@@ -42,7 +42,7 @@ Les paramètres restent encodés dans l’URL. Décodez-les une fois, traitez le
 ## Lire la requête
 
 - `ctx.query` est un `URLSearchParams`. Utilisez `getAll` pour une clé répétée.
-- `ctx.request` est la requête Web. Accédez directement à `ctx.headers`, `ctx.method`, `ctx.pathname` et `ctx.requestId`. Un [validateur](/fr/validation/) de corps consomme déjà le flux JSON.
+- `ctx.request` est la requête Web. Accédez directement à `ctx.headers`, `ctx.method`, `ctx.pathname` et `ctx.requestId`. Un [validateur](../validation/) de corps consomme déjà le flux JSON.
 - `ctx.signal` signale l’annulation du client et `ctx.draining` le début de l’arrêt. Pour une réponse en flux, déclarez le producteur avec `ctx.track(response, producer)` et arrêtez-le au premier signal.
 
 ## Choisir une réponse

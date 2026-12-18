@@ -8,7 +8,7 @@ description: "Choisissez une version de Stele et suivez les évolutions du cœur
 - [stele-core 1.0.1](https://github.com/progchris2/stele/releases/tag/core-v1.0.1) adopte le nom npm sans scope. Actualisez la dépendance et les imports. Le contrat des classes reste identique.
 - [create-stele 1.0.1](https://github.com/progchris2/stele/releases/tag/create-stele-v1.0.1) génère les deux modèles avec `stele-core@^1.0.1`. Les projets déjà générés conservent leurs fichiers.
 
-Les paquets suivent des versions indépendantes. Cette documentation couvre la paire indiquée ci-dessus. Consultez la [migration](/fr/migration/) avant de mettre à jour un projet.
+Les paquets suivent des versions indépendantes. Cette documentation couvre la paire indiquée ci-dessus. Consultez la [migration](../migration/) avant de mettre à jour un projet.
 
 ## 1.0.0 · Première API stable
 

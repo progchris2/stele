@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   website:
-    name: Documentation and playground
+    name: Static documentation and local playground
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -24,45 +24,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.2
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: '26.0.0'
-          package-manager-cache: false
-      - run: bun run site:install
-      - run: bun audit
-        working-directory: apps/playground
-      - run: npm audit --audit-level=high
-        working-directory: apps/website
-      - run: bun run site:verify
-      - run: npm exec -- playwright install --with-deps chromium --only-shell
-        working-directory: apps/website
-      - run: bun run site:e2e
-      - name: Build and verify the deployable site
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          SITE_URL: ${{ vars.SITE_URL }}
-        run: |
-          set -euo pipefail
-          docker build --build-arg SITE_URL -f apps/Dockerfile -t stele-site:"$GITHUB_SHA" .
-          id=$(docker run -d --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges -p 127.0.0.1:4545:4545 stele-site:"$GITHUB_SHA")
-          trap 'docker stop "$id"' EXIT
-          curl --retry 8 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:4545/health/ready
-          curl -fsS http://127.0.0.1:4545/fr/ > /dev/null
-          curl -fsS http://127.0.0.1:4545/api/openapi.json | jq -e '.openapi == "3.1.1"'
-          docker save stele-site:"$GITHUB_SHA" | gzip > stele-site.tar.gz
-          sha256sum stele-site.tar.gz > stele-site.sha256
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'workflow_dispatch'
-        with:
-          name: stele-site-${{ github.sha }}
-          path: |
-            stele-site.tar.gz
-            stele-site.sha256
-          retention-days: 7
-          if-no-files-found: error
+      - uses: ./.github/actions/verify-site
 
   verify:
     name: ${{ github.event_name == 'pull_request' && 'PR quality' || 'Quality' }} (${{ matrix.os }})

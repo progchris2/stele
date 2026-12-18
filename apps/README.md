@@ -1,10 +1,10 @@
 # Stele 1.0.1 developer site
 
-[English guide](website/src/content/docs/getting-started.md) · [Guide en français](website/src/content/docs/fr/getting-started.md) · [API](playground/src/application.ts) · [Playground](website/src/components/Playground.astro)
+[English guide](website/src/content/docs/getting-started.md) · [Guide en français](website/src/content/docs/fr/getting-started.md) · [Examples](website/src/content/docs/examples.mdx) · [Local HTTP application](playground/src/application.ts)
 
-Astro and Starlight build the English site at `/` and French at `/fr/`. Pagefind indexes the two languages independently. One Bun process serves the resulting files and the playground over the same origin. The playground installs the published `stele-core@1.0.1` from its own lockfile. Neither application is an npm release target.
+Astro and Starlight generate two independent builds. The static documentation uses the GitHub Pages project path `/stele/`. The local version adds the interactive playground and serves requests with the published `stele-core@1.0.1`. Pagefind indexes English and French separately in each build.
 
-## Run locally
+## Preview GitHub Pages
 
 Use Bun 1.4.2 and Node.js 26 with npm. From the repository root, run
 
@@ -14,40 +14,44 @@ bun run site:build
 bun run site:preview
 ```
 
-Open [the English site](http://127.0.0.1:4545/), [le site français](http://127.0.0.1:4545/fr/) or [the playground](http://127.0.0.1:4545/playground/). Port 4444 stays available for the applications in the guides. After rebuilding, restart the preview to refresh the asset list and content security policy.
+Open [the English site](http://127.0.0.1:4321/stele/) or [le site français](http://127.0.0.1:4321/stele/fr/). The output in `apps/website/dist/` contains the guides, search index, copyable TypeScript examples, expected JSON responses and a generated [OpenAPI document](http://127.0.0.1:4321/stele/api/openapi.json). There is no API server on GitHub Pages.
 
-For live editing, stop the preview. In one terminal run `bun run --cwd apps/playground dev` and in a second run `npm --prefix apps/website run dev`. Astro listens on port 4321 and forwards demo calls to port 4545. Search requires a built preview. Rebuild and restart after changing the reference package.
+## Run the playground locally
+
+After `bun run site:install`, run `bun run playground`. This builds `apps/website/dist-local/` and starts a Bun process on port 4545. Visit the [English](http://127.0.0.1:4545/playground/) or [French](http://127.0.0.1:4545/fr/playground/) playground. Use Ctrl+C to stop it. To reuse an existing local build, run `bun run playground:start`.
+
+For live editing, stop both previews. Run `bun run --cwd apps/playground dev` in one terminal and `npm --prefix apps/website run dev` in another. Astro uses port 4321 at the domain root and forwards demo calls to port 4545. Search requires a built preview.
+
+To run the same local site in Docker, stop any process using port 4545 and run
+
+```sh
+docker build -f apps/Dockerfile -t stele-docs:1.0.1 .
+docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges -p 127.0.0.1:4545:4545 stele-docs:1.0.1
+```
+
+The playground accepts a name, a user ID or a JSON message. Each route points to a controller method. The browser cannot supply executable code or a target host.
 
 ## Maintain the guides
 
-- Pair each article in `website/src/content/docs/` with the same slug under `fr/`. Update the sidebar in `website/astro.config.mjs`. Localized links use the same path with an explicit French prefix.
-- Keep runnable TypeScript fences identical across languages. The verifier extracts them, checks their types against the published package and executes them locally. Review changes to examples as executable code.
-- The API reference reads the installed package's exports with TypeScript at build time. Update the version pin, source tag links, public symbol count, examples and release notes together when moving to another version. The home walkthrough uses the repository CLI templates.
-- The playground displays its actual TypeScript source. It accepts a name, an ID or a JSON message. There is no code evaluation, database or selectable target host. Use fictional input. Rate limits use process-local counters. Behind a reverse proxy, account for shared client IPs and configure traffic limits at the edge.
-- `GET /api/openapi.json` describes the three live examples. `GET /health/live` and `GET /health/ready` serve the orchestrator. `/api/` itself is the static class reference.
+- Pair each article in `website/src/content/docs/` with the same slug under `fr/`. Keep links relative to the article and update the sidebar in `website/astro.config.mjs`.
+- Keep runnable TypeScript fences identical across languages. CI checks their types against the published package and executes them with Bun.
+- The [examples component](website/src/components/VerifiedExample.astro) imports the actual route groups from `playground/src/`. CI compares visible code with the copy buttons in both languages, type-checks each program, executes it and checks the resulting status and response body. Review example changes as executable code.
+- The reference reads the installed package's exports with TypeScript at build time. Update the version pin, source tag links, public symbol count, examples and release notes together when moving to another version. The home walkthrough uses the repository CLI templates.
 
-## Verify
+## Verify both builds
 
 ```sh
 bun run site:verify
-cd apps/website
-npm exec -- playwright install chromium --only-shell
-cd ../..
+(cd apps/website && npm exec -- playwright install chromium --only-shell)
 bun run site:e2e
 ```
 
-Alternatively use `BROWSER_CHANNEL=chrome bun run site:e2e` with an installed Chrome. Playwright starts and stops its own server on loopback port 4646. The CI workflow checks the API, both translations, executable examples, search, mobile navigation, copy controls and HTTP success and failure cases. It has read-only repository permissions.
+With Chrome installed, use `BROWSER_CHANNEL=chrome bun run site:e2e` to skip the Chromium download. Playwright starts and stops its own servers on loopback ports 4646 and 4647. Tests cover live requests, error recovery, static routes, search, language switching, copy controls and mobile navigation.
 
-## Deploy as one container
+## Deploy the static site
 
-Use a dedicated origin at the domain root. Give the build and runtime the same `SITE_URL`, including the scheme and nonstandard port. Astro uses it for canonical URLs and the sitemap. The API uses the origin to validate browser requests. Keep the public TLS endpoint and certificate management at the reverse proxy. Serving only the static files requires a separate upstream for the three demo endpoints, OpenAPI and health checks.
+1. Merge the reviewed documentation into `develop`. In the repository settings, choose **Pages → Build and deployment → Source → GitHub Actions**.
+2. Open **Actions → Deploy GitHub Pages → Run workflow** and select `develop`. This manual workflow runs the same checks as CI and uploads only `apps/website/dist/`. Only the deployment job receives Pages write permissions.
+3. Check the [English home](https://progchris2.github.io/stele/), [French examples](https://progchris2.github.io/stele/fr/examples/) and search after deployment.
 
-```sh
-docker build -f apps/Dockerfile --build-arg SITE_URL=http://127.0.0.1:4545 -t stele-site:1.0.1 .
-docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
-  -p 127.0.0.1:4545:4545 stele-site:1.0.1
-```
-
-For a release candidate, set the repository variable `SITE_URL` to the intended public origin, then dispatch **CI** on the reviewed branch. The manual run additionally builds and tests the Docker image and retains a compressed image with a SHA-256 checksum for seven days. It does not publish an image or change a public host. After downloading and extracting the artifact, verify it with `shasum -a 256 -c stele-site.sha256`, then use `docker load -i stele-site.tar.gz`. The GitHub runner builds a Linux amd64 image. For ARM64 build locally on the target architecture.
-
-Route traffic only after the readiness probe succeeds. Verify the French home, search and a message POST through the intended public origin. Keep the previous image until those checks pass. To roll back, restore the previous image and its matching origin settings.
+Pushes and pull requests run checks without deploying. Site deployment is independent of npm tags, approvals and releases.

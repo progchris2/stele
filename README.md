@@ -12,9 +12,9 @@ Pour deux applications complètes en POO stricte, voir [Atelier et Vigie](pilots
 
 Utiliser `bunx create-stele@1.0.1 demo --template module --package-manager bun` pour créer un projet ou `bun add stele-core@^1.0.1` pour installer le cœur seul.
 
-## Documentation et playground
+## Documentation et playground local
 
-Le [site bilingue](apps/README.md) réunit les guides de Stele 1.0.1, la référence générée depuis le paquet publié et trois démonstrations HTTP en POO stricte. Depuis la racine, avec Bun 1.4.2 et Node.js 26, exécuter les commandes suivantes.
+Le [site bilingue](apps/README.md) réunit les guides de Stele 1.0.1, la référence générée depuis le paquet publié et trois exemples en POO stricte. La CI compile et exécute le code proposé à la copie, puis compare les réponses aux résultats affichés. Depuis la racine, avec Bun 1.4.2 et Node.js 26, exécuter les commandes suivantes.
 
 ```bash
 bun run site:install
@@ -22,7 +22,9 @@ bun run site:build
 bun run site:preview
 ```
 
-Ouvrir [le site français](http://127.0.0.1:4545/fr/), [la documentation anglaise](http://127.0.0.1:4545/getting-started/) ou [le playground](http://127.0.0.1:4545/fr/playground/).
+Ouvrir [le site français](http://127.0.0.1:4321/stele/fr/) ou [la documentation anglaise](http://127.0.0.1:4321/stele/). Cet aperçu reproduit le chemin de GitHub Pages.
+
+Pour tester les requêtes HTTP en local, lancer `bun run playground` après `bun run site:install`, puis ouvrir [le playground](http://127.0.0.1:4545/fr/playground/).
 
 ## Essayer depuis ce dépôt
 

@@ -18,12 +18,12 @@ Review the dependency and lockfile diff. Verify a business request and both heal
 
 ## From 0.2
 
-- Set `HOST` explicitly for services reached outside loopback. Review the [deployment guide](/deployment/).
+- Set `HOST` explicitly for services reached outside loopback. Review the [deployment guide](../deployment/).
 - Move arrow properties on components to prototype methods. Remove resource acquisition from constructors.
 - Check route names, repeated parameters, navigation segments and the 128-segment limit.
 - Each validator needs at least one Standard Schema. Remove a redundant validator or declare its schema and decide whether the body is required.
-- Add `inspect.ts` and its scripts from a fresh CLI project if you want [OpenAPI](/openapi/) support. Compare the exported paths before rolling out.
+- Add `inspect.ts` and its scripts from a fresh CLI project if you want [OpenAPI](../openapi/) support. Compare the exported paths before rolling out.
 
 ## From 0.1
 
-First replace YAML declarations and free handlers with `Application`, `Module`, `RouteGroup` and `Controller` classes. Replace direct container lookups with constructor injection. Migrate private subpath imports and use `app.fetch` in tests. Follow [Your first API](/first-api/) for a small working target.
+First replace YAML declarations and free handlers with `Application`, `Module`, `RouteGroup` and `Controller` classes. Replace direct container lookups with constructor injection. Migrate private subpath imports and use `app.fetch` in tests. Follow [Your first API](../first-api/) for a small working target.

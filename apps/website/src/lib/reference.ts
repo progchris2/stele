@@ -16,6 +16,7 @@ const source = program.getSourceFile(entry);
 const moduleSymbol = source && checker.getSymbolAtLocation(source);
 if (!moduleSymbol) throw new Error("Install apps/playground before building the API reference");
 
+// Format without an enclosing source file so inferred types have no absolute import paths.
 function signature(member: ts.ClassElement) {
   const flags = ts.getCombinedModifierFlags(member);
   if (flags & ts.ModifierFlags.Private || member.name && ts.isPrivateIdentifier(member.name)) return [];
@@ -25,11 +26,11 @@ function signature(member: ts.ClassElement) {
     const sig = checker.getSignatureFromDeclaration(member);
     if (!sig) throw new Error("Cannot describe " + member.getText());
     const name = ts.isConstructorDeclaration(member) ? "constructor" : member.name.getText();
-    return [prefix + name + checker.signatureToString(sig, member, ts.TypeFormatFlags.NoTruncation)];
+    return [prefix + name + checker.signatureToString(sig, undefined, ts.TypeFormatFlags.NoTruncation)];
   }
   if (!member.name) return [];
   const type = checker.getTypeAtLocation(member);
-  return [prefix + member.name.getText() + ": " + checker.typeToString(type, member, ts.TypeFormatFlags.NoTruncation)];
+  return [prefix + member.name.getText() + ": " + checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)];
 }
 
 export const symbols = checker.getExportsOfModule(moduleSymbol).map((exported) => {

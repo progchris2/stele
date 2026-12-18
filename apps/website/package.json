@@ -4,10 +4,12 @@
   "version": "1.0.1",
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "STELE_LOCAL=1 astro dev",
+    "build": "astro build && bun ../playground/inspect.ts > dist/api/openapi.json",
+    "build:local": "STELE_LOCAL=1 astro build",
+    "test:local": "node scripts/verify.mjs --local",
     "check": "astro check",
-    "preview": "bun ../playground/main.ts --site",
+    "preview": "node scripts/preview.mjs",
     "test": "node scripts/verify.mjs",
     "test:e2e": "playwright test"
   },

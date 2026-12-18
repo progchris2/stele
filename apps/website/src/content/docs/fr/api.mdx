@@ -11,14 +11,14 @@ Importez les composants depuis `stele-core`. Cette référence est extraite du p
 
 | Besoin | Point d’entrée |
 | --- | --- |
-| Composer une application | [Application et Module](/fr/architecture/) |
-| Recevoir une requête | [RouteGroup, Controller, Router et HttpContext](/fr/routing/) |
-| Partager les données et remplacer les dépendances | [Service et ServiceOverride](/fr/services/) |
-| Filtrer les requêtes | [Middleware, Next et Guard](/fr/middleware/) |
-| Valider les données | [Validator](/fr/validation/) |
-| Signaler une erreur | [HttpException](/fr/errors/) |
-| Gérer la configuration et les quotas | [ConfigService et QuotaStore](/fr/configuration/) |
-| Sonder les dépendances | [Probe](/fr/deployment/) |
+| Composer une application | [Application et Module](../architecture/) |
+| Recevoir une requête | [RouteGroup, Controller, Router et HttpContext](../routing/) |
+| Partager les données et remplacer les dépendances | [Service et ServiceOverride](../services/) |
+| Filtrer les requêtes | [Middleware, Next et Guard](../middleware/) |
+| Valider les données | [Validator](../validation/) |
+| Signaler une erreur | [HttpException](../errors/) |
+| Gérer la configuration et les quotas | [ConfigService et QuotaStore](../configuration/) |
+| Sonder les dépendances | [Probe](../deployment/) |
 | Collecter les journaux | Passez `InMemoryLoggerAdapter` en test ou `PinoLoggerAdapter` pour les journaux structurés dans l’option `logger` |
 
 ## Classes
@@ -29,6 +29,6 @@ Enregistrez les composants sous forme de classes. Stele fournit les instances de
 
 ## Types exportés
 
-Utilisez `import type` pour ces noms. Par exemple, `RouteCatalog` décrit l’objet renvoyé par `await app.inspect()`. Le [guide OpenAPI](/fr/openapi/) montre son utilisation.
+Utilisez `import type` pour ces noms. Par exemple, `RouteCatalog` décrit l’objet renvoyé par `await app.inspect()`. Le [guide OpenAPI](../openapi/) montre son utilisation.
 
 <Reference types />

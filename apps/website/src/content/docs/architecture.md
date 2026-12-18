@@ -46,7 +46,7 @@ console.log((await new Bookshop().inspect()).routes);
 
 ## Request lifetime
 
-Middleware enters from application to module, group and route. Guards, validation and the controller follow. A response travels back through the waiting middleware. The [request context](/routing/) carries parameters and per-request state.
+Middleware enters from application to module, group and route. Guards, validation and the controller follow. A response travels back through the waiting middleware. The [request context](../routing/) carries parameters and per-request state.
 
 Controllers and services may handle concurrent calls. Never store a current user on `this`. Keep request data in local variables or `ctx.state`. Put resource acquisition in `Service.start()` because even inspection constructs components.
 

@@ -27,7 +27,7 @@ curl --fail http://127.0.0.1:4444/health/ready
 docker stop --time 45 stele-demo
 ```
 
-The service listens on every interface inside the container. Docker exposes only the local port in this example. Put a TLS endpoint in front of public traffic and configure the allowed browser [origins](/configuration/).
+The service listens on every interface inside the container. Docker exposes only the local port in this example. Put a TLS endpoint in front of public traffic and configure the allowed browser [origins](../configuration/).
 
 ## Readiness and liveness
 

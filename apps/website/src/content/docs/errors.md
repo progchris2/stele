@@ -35,4 +35,4 @@ A client receives `application/problem+json`. Check the HTTP status first, then 
 
 ## Trace a real failure
 
-In the [playground](/playground/) select **User**, enter `42` and inspect `USER_NOT_FOUND`. Switch to `1` to recover. Unexpected exceptions become a generic 500. Keep stack traces, secrets and raw database errors out of public details and logs.
+In the [user lookup example](../examples/), replace `/api/users/2` with `/api/users/42` to see `USER_NOT_FOUND`. Unexpected exceptions become a generic 500. Keep stack traces, secrets and raw database errors out of public details and logs.

@@ -8,8 +8,11 @@
   "scripts": {
     "site:install": "bun install --cwd apps/playground --frozen-lockfile --ignore-scripts && npm --prefix apps/website ci --ignore-scripts --no-fund --no-audit",
     "site:build": "npm --prefix apps/website run build",
-    "site:preview": "bun apps/playground/main.ts --site",
-    "site:verify": "bun run --cwd apps/playground verify && npm --prefix apps/website run check && bun run site:build && npm --prefix apps/website test",
+    "site:preview": "npm --prefix apps/website run preview",
+    "playground:build": "npm --prefix apps/website run build:local",
+    "playground:start": "bun apps/playground/main.ts --site",
+    "playground": "bun run playground:build && bun run playground:start",
+    "site:verify": "bun run --cwd apps/playground verify && npm --prefix apps/website run check && bun run site:build && npm --prefix apps/website test && bun run playground:build && npm --prefix apps/website run test:local",
     "site:e2e": "npm --prefix apps/website run test:e2e",
     "benchmark:load": "bun run packages/core/scripts/benchmark.ts load",
     "benchmark:stress": "bun run packages/core/scripts/benchmark.ts stress",

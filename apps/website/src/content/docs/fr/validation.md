@@ -40,7 +40,7 @@ export class MessageRoutes extends RouteGroup {
 
 ## Essayer les deux cas
 
-Dans le [playground](/fr/playground/), choisissez **Validation**, saisissez `Hello` entouré d’espaces puis `Hi`. Le premier appel renvoie `{"text":"Hello","length":5}` après suppression des espaces. Le second échoue avant l’exécution du contrôleur. Aucun message n’est conservé.
+Dans l’[exemple complet](../examples/), comparez `"  Hello  "` et `"Hi"`. Le premier appel renvoie `{"text":"Hello","length":5}` après suppression des espaces. Le second échoue avant l’exécution du contrôleur.
 
 ## Choisir les données à valider
 
@@ -55,4 +55,4 @@ Déclarez au moins une des entrées `body`, `params`, `query` ou `headers` dans 
 | Requête au-delà de la taille autorisée | 413 |
 | Corps non vide avec un type de contenu non pris en charge | 415 |
 
-Sans `bodyRequired`, le schéma décide du traitement de l’absence de corps. La valeur JSON `null` est toujours soumise au schéma. L’obligation du corps apparaît aussi dans le [contrat OpenAPI](/fr/openapi/).
+Sans `bodyRequired`, le schéma décide du traitement de l’absence de corps. La valeur JSON `null` est toujours soumise au schéma. L’obligation du corps apparaît aussi dans le [contrat OpenAPI](../openapi/).
