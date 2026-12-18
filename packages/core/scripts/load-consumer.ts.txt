@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { Application, ConfigService, Controller, HttpContext, Probe, RouteGroup, Router, Service } from "@stele/core";
+import { Application, ConfigService, Controller, HttpContext, Probe, RouteGroup, Router, Service } from "stele-core";
 
 class Inventory extends Service {
   get(id: string) {return {id};}

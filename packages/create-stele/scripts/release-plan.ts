@@ -49,11 +49,11 @@ export class ReleasePlan {
     );
     return names.map((name) => {
       assert.ok(
-        name === "@stele/core" || name === "create-stele",
+        name === "stele-core" || name === "create-stele",
         "Unknown release package",
       );
       const target =
-        name === "@stele/core"
+        name === "stele-core"
           ? new ReleaseTarget("core", this.core)
           : new ReleaseTarget("create-stele", this.cli);
       assert.ok(

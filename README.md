@@ -1,12 +1,16 @@
-# Stele 1.0.0
+# Stele 1.0.1
 
 Stele est un framework HTTP TypeScript pour Bun. Une application regroupe des classes. Une route désigne la méthode d’un contrôleur et Stele injecte les services par constructeur. Aucun décorateur à activer.
 
-**Version locale 1.0.0** · [Getting started in English](docs/getting-started.md) · [Migration depuis la 0.2](docs/migration-1.0.md) · [Changements](CHANGELOG.md)
+**Version locale 1.0.1** · [Getting started in English](docs/getting-started.md) · [Migration depuis la 0.2](docs/migration-1.0.md) · [Changements](CHANGELOG.md)
 
 Le serveur écoute sur `127.0.0.1` par défaut. Les projets générés permettent de consulter leurs routes et d’exporter OpenAPI sans démarrer le serveur. Les archives locales et le pilote Docker sont vérifiés séparément de la publication et de l’adoption externe.
 
 Pour deux applications complètes en POO stricte, voir [Atelier et Vigie](pilots/README.md) et le [rapport des essais](docs/pilotes-1.0.0.md). La commande `bun run pilots:prepare` produit leurs archives indépendantes. La commande `bun run pilots:verify` vérifie les installations, les scénarios HTTP et la reprise après incident avec Redis dans Docker. Pour mesurer les deux pilotes sous Docker, suivre le [guide OrbStack](pilots/README.md#benchmarks-locaux-avec-orbstack) et lancer `bun run benchmark:stress`. Les [essais de charge et d’endurance](docs/charge-pilotes-1.0.0.md) se rejouent avec `bun run pilots:load` et `bun run pilots:soak`.
+
+## Installer depuis npm
+
+Une fois les deux versions 1.0.1 approuvées sur npm, utiliser `bunx create-stele@1.0.1 demo --template module --package-manager bun` pour créer un projet ou `bun add stele-core@^1.0.1` pour installer le cœur seul.
 
 ## Essayer depuis ce dépôt
 
@@ -16,7 +20,7 @@ Utiliser Bun 1.4.2 ou supérieur. Ces commandes installent le cœur local, sans 
 bun install --frozen-lockfile
 bun run packages/create-stele/bin/create-stele.ts demo --template module --package-manager bun --no-install
 cd demo
-bun pm pkg set "dependencies.@stele/core=file:../packages/core"
+bun pm pkg set "dependencies.stele-core=file:../packages/core"
 bun install
 bun run typecheck
 bun test
@@ -29,12 +33,12 @@ Dans un autre terminal, `curl http://127.0.0.1:4444/hello/Stele` renvoie `{"mess
 
 ## Exemple complet
 
-Dans un projet qui dépend de `@stele/core`, placer ce code dans un fichier TypeScript et le lancer avec Bun. Un appel à `GET /users/42` renvoie `{"id":"42"}`.
+Dans un projet qui dépend de `stele-core`, placer ce code dans un fichier TypeScript et le lancer avec Bun. Un appel à `GET /users/42` renvoie `{"id":"42"}`.
 
 ```ts
 import {
   Application, Controller, HttpContext, Module, RouteGroup, Router, Service,
-} from "@stele/core";
+} from "stele-core";
 
 class UserService extends Service {
   find(id: string) {
@@ -83,7 +87,7 @@ Pour le cycle de vie complet avec SIGINT et SIGTERM, reprendre le point d’entr
 
 ## Préparer les artefacts
 
-Depuis la racine, `bun run release:local` contrôle les dépendances, les tests et les archives, puis dépose le cœur, le CLI, un exemple Docker, la mesure de charge et `SHA256SUMS` dans `dist/<version-du-cœur>/`. Les [workflows GitHub Actions](docs/publication.md) gèrent séparément les tags et les validations npm de `@stele/core` et de `create-stele`. Pour l’essai de déploiement, consulter le [protocole](docs/qualification-1.0.md). Le [guide de contribution](CONTRIBUTING.md) et la [politique de sécurité](SECURITY.md) précisent les contrôles avant diffusion.
+Depuis la racine, `bun run release:local` contrôle les dépendances, les tests et les archives, puis dépose le cœur, le CLI, un exemple Docker, la mesure de charge et `SHA256SUMS` dans `dist/<version-du-cœur>/`. Les [workflows GitHub Actions](docs/publication.md) gèrent séparément les tags et les validations npm de `stele-core` et de `create-stele`. Pour l’essai de déploiement, consulter le [protocole](docs/qualification-1.0.md). Le [guide de contribution](CONTRIBUTING.md) et la [politique de sécurité](SECURITY.md) précisent les contrôles avant diffusion.
 
 ## Développement
 

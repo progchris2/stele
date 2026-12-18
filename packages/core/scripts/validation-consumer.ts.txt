@@ -1,4 +1,4 @@
-import {Application, Controller, HttpContext, RouteGroup, Router, Validator, type StandardSchemaV1} from "@stele/core";
+import {Application, Controller, HttpContext, RouteGroup, Router, Validator, type StandardSchemaV1} from "stele-core";
 
 type OfficialResult<Output> = Readonly<{
   value?: Output | undefined;

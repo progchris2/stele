@@ -156,7 +156,7 @@ const consumerPackage = {
     typecheck: "tsc --noEmit",
   },
   dependencies: {
-    "@stele/core": "file:../stele-core.tgz",
+    "stele-core": "file:../stele-core.tgz",
   },
   devDependencies: {
     "@types/bun": "latest",
@@ -179,11 +179,11 @@ const consumerTsconfig = {
 };
 
 const consumerSource = `
-import * as stele from "@stele/core";
+import * as stele from "stele-core";
 import {
   Application, Controller, HttpContext, RouteGroup, Router, Service, Module,
   type RouteParams, type Component, type Middleware, type Guard,
-} from "@stele/core";
+} from "stele-core";
 const exported = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Middleware","Module","Next","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","Validator"];
 if (Object.keys(stele).sort().join() !== exported.sort().join() ||
     !Object.values(stele).every(value => Function.prototype.toString.call(value).startsWith("class "))) {
@@ -247,7 +247,7 @@ class Routes extends RouteGroup {
       // @ts-expect-error The raw kernel is no longer public
       stele.Kernel;
       // @ts-expect-error Retired subpath
-      awaitImport(import("@stele/core/testing"));
+      awaitImport(import("stele-core/testing"));
     }
   }
 }
@@ -267,7 +267,7 @@ for (const name of ["Kernel","Server","defineRoute","withValidation","createKern
   if (name in stele) throw new Error("Unexpected public API " + name);
 }
 for (const subpath of ["kernel", "server", "testing", "router", "http", "DI/application-container"]) {
-  const exposed = await import("@stele/core/" + subpath).then(() => true, () => false);
+  const exposed = await import("stele-core/" + subpath).then(() => true, () => false);
   if (exposed) throw new Error("Unexpected public subpath " + subpath);
 }
 console.log("class-only package smoke passed");

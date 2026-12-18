@@ -1,4 +1,4 @@
-import type { HttpContext } from "@stele/core";
+import type { HttpContext } from "stele-core";
 import type { History } from "./history";
 
 // One bounded Redis read per pull. Backpressure from the HTTP consumer stops polling.

@@ -1,4 +1,4 @@
-import { ConfigService, HttpException, Probe, Service } from "@stele/core";
+import { ConfigService, HttpException, Probe, Service } from "stele-core";
 import Redis from "ioredis";
 
 export type Reading = { temperature: number; humidity: number };

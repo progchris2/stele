@@ -6,7 +6,7 @@ Use Bun 1.4.2 or newer. These steps start from the repository root and use local
 bun install --frozen-lockfile
 bun run packages/create-stele/bin/create-stele.ts demo --template module --package-manager bun --no-install
 cd demo
-bun pm pkg set "dependencies.@stele/core=file:../packages/core"
+bun pm pkg set "dependencies.stele-core=file:../packages/core"
 bun install
 bun run typecheck
 bun test

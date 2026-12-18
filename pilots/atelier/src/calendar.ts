@@ -1,5 +1,5 @@
 import { Database, SQLiteError } from "bun:sqlite";
-import { ConfigService, HttpException, Probe, Service } from "@stele/core";
+import { ConfigService, HttpException, Probe, Service } from "stele-core";
 
 export type Booking = {
   id: string;

@@ -3,7 +3,7 @@ import { test, expect } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ConfigService } from "@stele/core";
+import { ConfigService } from "stele-core";
 import { strict as assert } from "node:assert";
 import { Calendar, type Booking } from "../src/calendar";
 import { Atelier } from "../src/application";

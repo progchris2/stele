@@ -1,8 +1,3 @@
-[bundle]
-# Résolution de l'alias @stele/* → racine du framework
-# Bun utilise "paths" du tsconfig.json pour la résolution — ce fichier
-# complète la configuration runtime (test runner, install, etc.)
-
 [test]
 # Répertoires de tests découverts automatiquement
 root = "."
@@ -10,9 +5,5 @@ preload = []
 
 [install]
 # Lien automatique du package local dans les projets consommateurs
-# Utiliser `bun link` depuis ce dossier, puis `bun link @stele/core` côté app
+# Utiliser `bun link` depuis ce dossier, puis `bun link stele-core` côté app
 exact = false
-
-[install.scopes]
-# Optionnel : forcer la résolution locale de @stele/* pendant le dev
-# "@stele" = { token = "" }

@@ -12,7 +12,7 @@ The required `Pilot load` check exercises both pilots up to 400 requests per sec
 
 ## Code and review
 
-- Application extensions inherit from the public classes in `@stele/core`. Register methods by name, never by passing a handler callback. Use constructor injection and keep mutable request state on the context.
+- Application extensions inherit from the public classes in `stele-core`. Register methods by name, never by passing a handler callback. Use constructor injection and keep mutable request state on the context.
 - Include a failing regression test for bug fixes. Changes to exported types need positive and negative consumer checks in `packages/core/scripts/verify-package.ts`. Check the installed archive independently of workspace aliases.
 - For a public API change, update the package README, migration notes, changelog and relevant templates. Keep historical evidence immutable and give new measurements their own report.
 - Use minimal reproductions. Remove private data, credentials and environment files. Use the [security policy](SECURITY.md) for private findings.

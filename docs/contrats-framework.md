@@ -1,5 +1,7 @@
 # Contrats cibles du framework
 
+> Le nom du cœur a été actualisé en `stele-core` pour la 1.0.1. Les anciennes versions et les sous-chemins cités ici décrivent le projet à la date des essais.
+
 > **Référence 1.0.0** — Consulter le [guide du cœur](../packages/core/README.md), le [suivi actuel](suivi.md) et le [rapport du 17 décembre](qualification-1.0.md). Les propositions et campagnes historiques ci-dessous restent attachées à leur révision.
 
 > **17 décembre 2026** — [Correctifs et contrôles](verification.md) · [Guide actuel](../packages/core/README.md) · [Statut des tickets](suivi.md). Les campagnes précédentes décrivent leur révision respective.
@@ -175,7 +177,7 @@ Limiter la lecture effective du body, pas seulement `Content-Length`. Tester abs
 
 ## Erreurs publiques
 
-Livré pour la frontière d'exception : `HttpException`, exporté par `@stele/core` depuis `packages/core/http/http.exception.ts`, et `HttpErrorInterceptor` pour Problem Details **RFC 9457** (remplace RFC 7807). Les classes `HttpError` de l'audit initial étaient des propositions ; aucun export ou alias `HttpError` n'est livré.
+Livré pour la frontière d'exception : `HttpException`, exporté par `stele-core` depuis `packages/core/http/http.exception.ts`, et `HttpErrorInterceptor` pour Problem Details **RFC 9457** (remplace RFC 7807). Les classes `HttpError` de l'audit initial étaient des propositions ; aucun export ou alias `HttpError` n'est livré.
 
 Le fetch externe de `createApplicationContainer` enveloppe `router.handleRequest` sans muter le router partagé : exceptions typées/inconnues des handlers et middlewares enregistrés avant/après résolution, double `next()` intercepté, réponses anticipées corrélées par `x-request-id`. La finalisation `HEAD` supprime le body tout en conservant statut, headers et métadonnées de travail de réponse. La matrice couvre statuts et headers (`WWW-Authenticate`, `Allow`, `Retry-After`). Ce contrat n'uniformise pas toutes les erreurs : les réponses retournées JSON 400/404/405 du router et les refus body 408/413 vides du Kernel ne deviennent pas Problem Details.
 
@@ -289,7 +291,7 @@ Migration de sortie : retirer `pathname` des requêtes/dashboards de logs, utili
 
 ## Harnais de test
 
-Livré : `createTestApplication` et `withTestApplication` via `@stele/core/testing`, overrides DI explicites et nettoyage en succès/échec. Le harnais partage le pipeline applicatif container/router/intercepteur, pas le transport Bun. `createTestApp` et `inject` étaient des noms proposés, pas des exports livrés. `verify-package.ts` extrait les fences littérales « Erreurs HTTP » et « Tests en mémoire » du README archivé, les compare aux fixtures revues, compile les imports publics et exerce leurs consommateurs runtime. TEST-02 reste en revue jusqu'à la preuve finale parent et l'audit.
+Livré : `createTestApplication` et `withTestApplication` via `stele-core/testing`, overrides DI explicites et nettoyage en succès/échec. Le harnais partage le pipeline applicatif container/router/intercepteur, pas le transport Bun. `createTestApp` et `inject` étaient des noms proposés, pas des exports livrés. `verify-package.ts` extrait les fences littérales « Erreurs HTTP » et « Tests en mémoire » du README archivé, les compare aux fixtures revues, compile les imports publics et exerce leurs consommateurs runtime. TEST-02 reste en revue jusqu'à la preuve finale parent et l'audit.
 
 Conserver des tests réseau séparés pour body limit Bun, streaming, HEAD, SIGTERM, drain et connexions interrompues. Un test en mémoire ne prouve pas ces propriétés.
 
@@ -299,7 +301,7 @@ Avant livraison d'un contrat : test positif, test de panne, test de types si per
 
 ## LIFE-03 — budgets DI opt-in et startup interne (accepté sur périmètre, 2026-10-07)
 
-Cette tranche implémente `ContainerOptions` et `ContainerTimeoutError`, exportés depuis `@stele/core` et `@stele/core/DI`. `new Container({ acquisitionTimeoutMs, disposeTimeoutMs })` active des budgets distincts ; sans options, aucune deadline DI nouvelle. Les valeurs doivent être des entiers strictement positifs, au plus 2 147 483 647 ms.
+Cette tranche implémente `ContainerOptions` et `ContainerTimeoutError`, exportés depuis `stele-core` et `stele-core/DI`. `new Container({ acquisitionTimeoutMs, disposeTimeoutMs })` active des budgets distincts ; sans options, aucune deadline DI nouvelle. Les valeurs doivent être des entiers strictement positifs, au plus 2 147 483 647 ms.
 
 - Acquisition : budget total par résolution racine publique, incluant ses dépendances, et non un budget renouvelé par dépendance. Le timeout ne tue pas la factory : travail brut, acquisitions tardives, ownership et rejets tardifs restent suivis.
 - Disposal : budget total de l’attente publique, incluant acquisitions déjà engagées puis tous les disposers, et non un budget par disposer. `pendingDisposal` expose le résultat réel sans deadline, retenu après timeout même une fois réglé. Les nouvelles résolutions et inscriptions restent refusées jusqu’à finalisation par un retry explicite de `dispose()`, qui rapporte aussi les erreurs réelles de cleanup sans réinvoquer les disposers.
@@ -318,7 +320,7 @@ Preuve historique ciblée de l’intégration DI : 18/18 tests composition (4 sc
 - L'expiration rejette avec `StartupTimeoutError`, mais **n'annule pas le travail brut**. Acquisition, démarrage serveur ou rollback déjà engagé restent suivis ; ressources et DI ne sont pas libérées sous ce travail. Le rollback réel ferme serveur, ressources puis DI selon les gardes de quiescence existantes, sans double cleanup.
 - Les gardes vérifient la deadline aux frontières des étapes : aucune ressource suivante, aucun module de handlers suivant ni démarrage serveur suivant n'est admis après expiration dans cette opération. Si l'application rejoint un `modules.start()` déjà engagé ailleurs, sa garde contraint aussi cette acquisition partagée ; elle est retirée à la fin de l'opération, sans contaminer les retries futurs. Les constructions concurrentes de handlers restent indépendantes, chacune avec sa propre garde. Ce n'est pas une interdiction générale des résolutions DI nécessaires au travail déjà actif.
 - Après timeout, `application.stop()` (y compris demandé pendant start) et ses retries rejettent promptement si le startup/rollback réel reste actif, plutôt que d'attendre indéfiniment ou de disposer prématurément la DI. Une fermeture de module ou DI encore pending conserve également son ownership. Les erreurs tardives de startup/rollback et cleanup restent observables lors des retries de stop ; un retry qui les rapporte échoue. Le règlement réel seul ne lève pas la quarantaine : **une finalisation explicite et réussie de `application.stop()` est requise avant restart**.
-- **Périmètre interne uniquement** : `createApplicationComposition`, `ApplicationCompositionOptions` et `StartupTimeoutError` ne sont pas exportés par `packages/core/index.ts` ni par les sous-chemins du manifest ; `composition/` est absent de la liste `files` de l'archive. Ce n'est donc ni une option racine publique de `@stele/core`, ni une option de `KernelOptions`, de `createApplicationContainer` ou des templates empaquetés.
+- **Périmètre interne uniquement** : `createApplicationComposition`, `ApplicationCompositionOptions` et `StartupTimeoutError` ne sont pas exportés par `packages/core/index.ts` ni par les sous-chemins du manifest ; `composition/` est absent de la liste `files` de l'archive. Ce n'est donc ni une option racine publique de `stele-core`, ni une option de `KernelOptions`, de `createApplicationContainer` ou des templates empaquetés.
 
 **Preuve ciblée startup — 7 octobre 2026 :** `bun --bun vitest run packages/core/composition/__tests__/startup-budget.test.ts` : **22/22 tests, 1 fichier réussi** (20:51:51). Validation des valeurs, budget cumulé, trois phases gated, succès/rejets tardifs, rollback serveur/composite, startup partagé externe, gardes handlers, timers et retries sont couverts. Cette preuve ciblée est distincte de la validation complète rapportée par le parent ci-dessous.
 

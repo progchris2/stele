@@ -1,7 +1,7 @@
 import {
   Application, Controller, HttpException, HttpContext, InMemoryLoggerAdapter, Middleware,
   Next, RouteGroup, Router, type HttpSecurityPolicyOptions,
-} from "@stele/core";
+} from "stele-core";
 
 const adapter = new InMemoryLoggerAdapter();
 const cause = new Error("private cause");

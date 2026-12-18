@@ -1,6 +1,6 @@
-# @stele/core 1.0.0
+# stele-core 1.0.1
 
-Stele est un framework HTTP TypeScript pour Bun 1.4.2 ou supérieur. Toutes les classes publiques s’importent depuis `@stele/core`. Pour installer une archive locale, exécuter `bun add ./stele-core-1.0.0.tgz` dans le projet consommateur.
+Stele est un framework HTTP TypeScript pour Bun 1.4.2 ou supérieur. Toutes les classes publiques s’importent depuis `stele-core`. Pour installer une archive locale, exécuter `bun add ./stele-core-1.0.1.tgz` dans le projet consommateur.
 
 ## Démarrer
 
@@ -9,7 +9,7 @@ Stele est un framework HTTP TypeScript pour Bun 1.4.2 ou supérieur. Toutes les 
 ```ts
 import {
   Application, Controller, HttpContext, Module, RouteGroup, Router, Service,
-} from "@stele/core";
+} from "stele-core";
 
 class UserService extends Service {
   find(id: string) {
@@ -84,7 +84,7 @@ Une méthode peut renvoyer une `Response`, une chaîne de texte, une valeur JSON
 ### Middlewares et gardes
 
 ```ts
-import { Guard, HttpContext, Middleware, Next } from "@stele/core";
+import { Guard, HttpContext, Middleware, Next } from "stele-core";
 
 class RequireJson extends Guard {
   allows(ctx: HttpContext) {
@@ -116,7 +116,7 @@ Pour exiger un corps, déclarer aussi `override readonly bodyRequired = true` da
 Lever une `HttpException` dans une méthode pour produire une réponse `application/problem+json`. Utiliser des messages publiables. Les exceptions inattendues donnent une erreur 500 générique.
 
 ```ts
-import { HttpException } from "@stele/core";
+import { HttpException } from "stele-core";
 
 throw new HttpException({
   status: 404,
@@ -130,7 +130,7 @@ throw new HttpException({
 ### Tests en mémoire
 
 ```ts
-import { Application, Controller, HttpContext, RouteGroup, Router } from "@stele/core";
+import { Application, Controller, HttpContext, RouteGroup, Router } from "stele-core";
 
 class HelloController extends Controller {
   greet(ctx: HttpContext<"/:name">) {
