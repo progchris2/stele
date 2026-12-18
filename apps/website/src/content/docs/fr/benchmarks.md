@@ -9,7 +9,7 @@ Le 18 décembre 2026, nous avons mesuré la même route `GET /users/:id` avant e
 
 | Serveur | Requêtes/s avant → après | p95 avant → après |
 | --- | ---: | ---: |
-| Stele Core 1.1.0 candidate | 41 691 → 108 137 | 0,650 → 0,229 ms |
+| Stele Core 1.1.0 | 41 691 → 108 137 | 0,650 → 0,229 ms |
 | Hono 5.0.3 | 128 103 → 129 538 | 0,173 → 0,157 ms |
 | NestJS 12.7.3 avec Express | 89 057 → 88 193 | 0,288 → 0,291 ms |
 
@@ -19,9 +19,9 @@ Stele confie directement à Bun le JSON qu’il sérialise quand aucun middlewar
 
 Les valeurs sont les médianes de trois essais par serveur et par campagne, avec rotation de l’ordre de passage. Chaque serveur tournait seul sur Bun 1.4.2, avec un processus client séparé sur le même Apple M5 Pro sous macOS ARM64. Les 16 clients ont envoyé 8 000 requêtes d’échauffement puis 192 000 requêtes mesurées par essai. Les 3 456 000 réponses mesurées ont satisfait les contrôles du statut, du type de contenu et du corps.
 
-Hono et NestJS ont été remesurés sans modification. Les piles HTTP et les traitements par défaut diffèrent. Cette route n’utilise ni base de données, ni TLS, ni validation métier. Lors d’un essai séparé avec cette même version candidate, Atelier (SQLite) et Vigie (Redis) ont chacun traité 29 750 requêtes sans échec ni abandon, dont une pointe de cinq secondes à 2 400 requêtes/s. Ce pic ne garantit pas un débit soutenu.
+Hono et NestJS ont été remesurés sans modification. Les piles HTTP et les traitements par défaut diffèrent. Cette route n’utilise ni base de données, ni TLS, ni validation métier. Lors d’un essai séparé avec cette même version, Atelier (SQLite) et Vigie (Redis) ont chacun traité 29 750 requêtes sans échec ni abandon, dont une pointe de cinq secondes à 2 400 requêtes/s. Ce pic ne garantit pas un débit soutenu.
 
-Le comparatif utilise le code source. L’archive correspondante du cœur pesait 45 294 octets. Après mise à jour du README, la candidate pèse **44 366 octets compressés**. Cette taille exclut les dépendances et ne mesure pas la mémoire utilisée. Le [rapport et les mesures brutes](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) indiquent les deux révisions testées. Pour chaque révision, partez de la racine du dépôt sur une machine au repos.
+Le comparatif utilise le code source. L’archive correspondante du cœur pesait 45 294 octets. L’archive publiée de **stele-core 1.1.1** pèse **44 365 octets compressés**. Les tailles des archives excluent les dépendances et ne mesurent pas la mémoire utilisée. Les débits du tableau ont été mesurés sur la version 1.1.0. Le [rapport et les mesures brutes](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) indiquent les deux révisions testées. Pour chaque révision, partez de la racine du dépôt sur une machine au repos.
 
 ```bash
 bun install --frozen-lockfile
@@ -47,7 +47,7 @@ Un tableau de bord a-t-il besoin des 5 000 résumés d’un hôtel ? Avec [Atlas
 
 La pagination profite davantage aux requêtes courantes qu’aux plus lentes. En trafic mixte, le p95 baisse de 48 % et le p99 de 4 %. Pour afficher 50 lignes à l’écran, demandez une page. Pour télécharger toutes les lignes, comparez un export unique à 100 demandes de pages consécutives avant de choisir. Cet essai mesure une seule page à la fois.
 
-Le 18 décembre 2026, la version candidate de Core 1.1.0 a tourné avec Bun 1.4.2 sous OrbStack sur Linux ARM64. Le serveur, le client et le cache disque partageaient 1 vCPU et 240 Mio. Le tableau présente les médianes de quatre passages de 4,5 secondes par profil sur 10 000 rapports fictifs. Les 852 240 réponses mesurées ont satisfait les contrôles du statut et de l’empreinte SHA-256. Un essai mixte séparé de 60 secondes a validé 121 520 réponses supplémentaires. Il faudra des essais plus longs pour évaluer la stabilité mémoire.
+Le 18 décembre 2026, Core 1.1.0 a tourné avec Bun 1.4.2 sous OrbStack sur Linux ARM64. Le serveur, le client et le cache disque partageaient 1 vCPU et 240 Mio. Le tableau présente les médianes de quatre passages de 4,5 secondes par profil sur 10 000 rapports fictifs. Les 852 240 réponses mesurées ont satisfait les contrôles du statut et de l’empreinte SHA-256. Un essai mixte séparé de 60 secondes a validé 121 520 réponses supplémentaires. Il faudra des essais plus longs pour évaluer la stabilité mémoire.
 
 Sur un Mac Apple Silicon avec OrbStack démarré, lancez ces commandes à la racine de `develop` pour reproduire les deux essais locaux. Consultez le [rapport et les données brutes](https://github.com/progchris2/stele/blob/develop/docs/atlas-1.1.0.md) pour connaître les limites du protocole.
 

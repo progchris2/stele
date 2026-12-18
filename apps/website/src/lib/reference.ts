@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";
 
 // Read the very same published package used by the demos, only at build time.
 const root = resolve("../playground/node_modules/stele-core");
+const { version } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const entry = resolve(root, "index.ts");
 const program = ts.createProgram([entry], {
   target: ts.ScriptTarget.ESNext,
@@ -47,5 +49,5 @@ export const symbols = checker.getExportsOfModule(moduleSymbol).map((exported) =
     ? decl.members.flatMap(signature).join("\n")
     : ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Unspecified, decl, file);
   return { name: exported.name, code, typeOnly,
-    url: "https://github.com/progchris2/stele/blob/core-v1.0.1/packages/core/" + path + "#L" + line };
+    url: "https://github.com/progchris2/stele/blob/core-v" + version + "/packages/core/" + path + "#L" + line };
 }).sort((a, b) => a.name.localeCompare(b.name));

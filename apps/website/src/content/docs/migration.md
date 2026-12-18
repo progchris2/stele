@@ -1,21 +1,23 @@
 ---
 title: "Migrating Stele applications"
-description: "Upgrade an application from a local 1.0.0 build or an earlier class-based release."
+description: "Upgrade to Stele Core 1.1.1 and Stele View 1.0.1 and check constructor injection."
 ---
 
-## From 1.0.1 to the 1.1.0 candidate
+## Upgrade from Core 1.0.1 or 1.1.0 to 1.1.1
 
-Keep the CLI at its installed version. In a checkout of the candidate, run `bun install --frozen-lockfile` and `bun run release:local`. Install the resulting `dist/1.1.0/stele-core-1.1.0.tgz` in a test copy of your application. This upgrade can be tested before publication on npm.
+Commit `package.json` and `bun.lock`, then run `bun add --exact stele-core@1.1.1`. If the project already uses View, also run `bun add --exact stele-view@1.0.1`. Use `bunx create-stele@1.1.1` for new projects.
+
+Core 1.1.0 introduced stricter injection checks. When upgrading from 1.0.1, follow these steps.
 
 1. Preserve every multi-service list as a tuple, for example `static readonly inject = [Clock, Directory] as const;`.
 2. Run `bun run typecheck`. If a route fails, compare each constructor parameter with the service at the same position, including nested dependencies. Use [Inject](../services/) to check declarations outside the route.
-3. Exercise the routes with `bun test`. Verify scoped guards, service replacements and classes with identical shapes. Keep the previous manifest and lockfile for rollback.
+3. Exercise the routes with `bun test` for an API or `bun run test` for a web template. Verify scoped guards, service replacements and classes with identical shapes. Keep the previous manifest and lockfile for rollback.
 
-For the candidate, compare client latency separately from internal metrics. Private JSON and empty results finish their internal timing when Stele hands them to Bun. Stream producers still need explicit tracking.
+Compare client latency separately from internal metrics. Private JSON and empty results finish their internal timing when Stele hands them to Bun. Stream producers still need explicit tracking.
 
 ## From 1.0.0
 
-Commit your working lockfile first. Replace the old scoped or file dependency in `package.json` with `"stele-core": "1.0.1"`. Change imports, re-exports, test aliases and mocks to `stele-core`. All public classes are imported from this root. Update the CLI separately for future projects.
+Commit your working lockfile first. Replace the old scoped or file dependency in `package.json` with `"stele-core": "1.1.1"`. Change imports, re-exports, test aliases and mocks to `stele-core`. All public classes are imported from this root. Update the CLI separately for future projects.
 
 ```bash
 bun install

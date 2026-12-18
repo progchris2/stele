@@ -88,18 +88,19 @@ for (const fr of [false, true]) {
     await expect(page.locator(".requirements")).toContainText("Bun ≥ 1.4.2");
     await expect(page.locator(".requirements")).toContainText("127.0.0.1:4444");
     await expect(page.locator(".verified a")).toHaveAttribute("href", "/stele" + base + "examples/");
+    await expect(page.locator("[data-stele-view] a")).toHaveAttribute("href", "/stele" + base + "view/");
     for (const token of await page.locator("stele-install bdi").all()) {
       expect(await token.evaluate(el => el.getClientRects().length)).toBe(1);
     }
     await page.locator("stele-install button").click();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("bunx create-stele@1.0.1 demo --template module --package-manager bun --install");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("bunx create-stele@1.1.1 demo --template module --package-manager bun --install");
     await page.locator("button.menu").click();
     await page.locator('#site-menu a[href$="/examples/"]').click();
     await expect(page).toHaveURL(pages + base + "examples/");
     const copy = page.locator('[data-example-id="hello"] [data-source] button[data-code]');
     await copy.click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("class Demo extends Application");
-    for (const path of ["", "getting-started/", "api/", "validation/", "examples/", "configuration/", "limits/", "openapi/", "middleware/"]) {
+    for (const path of ["", "getting-started/", "api/", "validation/", "examples/", "view/", "cli/", "configuration/", "limits/", "openapi/", "middleware/"]) {
       await page.goto(pages + base + path);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -126,7 +127,7 @@ test("French header fits tablet widths with and without the playground", async (
 
 test("GitHub Pages contains the API description and no live routes", async ({request}) => {
   const schema = await (await request.get(pages + "/api/openapi.json")).json();
-  expect(schema.info.version).toBe("1.0.1");
+  expect(schema.info.version).toBe("1.1.1");
   for (const path of ["/playground/", "/fr/playground/", "/api/users/1", "/health/ready"]) {
     expect((await request.get(pages + path)).status(), path).toBe(404);
   }
@@ -134,7 +135,7 @@ test("GitHub Pages contains the API description and no live routes", async ({req
 
 test("serve only built assets and document the live endpoints", async ({request}) => {
   const schema = await (await request.get("/api/openapi.json")).json();
-  expect(schema.info.version).toBe("1.0.1");
+  expect(schema.info.version).toBe("1.1.1");
   expect(Object.keys(schema.paths)).toHaveLength(3);
   for (const path of ["/package.json", "/.env", "/src/application.ts", "/unknown-page/"]) {
     expect((await request.get(path)).status()).toBe(404);

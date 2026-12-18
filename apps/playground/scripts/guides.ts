@@ -1,13 +1,22 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import site from "../../website/package.json";
 import manifest from "../package.json";
 
 export class Guides {
   private static readonly root = resolve(import.meta.dir, "../../..");
   private static readonly docs = "apps/website/src/content/docs/";
-  private static readonly command =
-    "bunx create-stele@1.0.1 demo --template module --package-manager bun --install";
+
+  private static quickstart(name: string, template: string) {
+    const cli = site.devDependencies["create-stele"];
+    return [
+      `bunx create-stele@${cli} ${name} --template ${template} --package-manager bun --install`,
+      `cd ${name}`,
+      "bun run dev",
+      "",
+    ].join("\n");
+  }
 
   private static read(path: string) {
     return readFileSync(resolve(this.root, path), "utf8");
@@ -22,21 +31,44 @@ export class Guides {
       this.docs + "getting-started.md",
       this.docs + "fr/getting-started.md",
     ];
-    const stable = manifest.dependencies["stele-core"];
-    assert.ok(this.read("README.md").includes("stele-core/v/" + stable + ")"));
-    assert.ok(
-      this.read("apps/website/src/components/SiteHero.astro").includes(
-        "'" + this.command + "'",
-      ),
-    );
+    const versions = {
+      "stele-core": manifest.dependencies["stele-core"],
+      "stele-view": manifest.devDependencies["stele-view"],
+      "create-stele": site.devDependencies["create-stele"],
+    };
+    for (const path of [
+      ...paths,
+      "packages/stele-view/README.md",
+      this.docs + "limits.md",
+      this.docs + "fr/limits.md",
+      this.docs + "changelog.md",
+      this.docs + "fr/changelog.md",
+    ]) {
+      const text = this.read(path);
+      for (const [name, version] of Object.entries(versions)) {
+        const link = "https://www.npmjs.com/package/" + name + "/v/" + version;
+        assert.ok(text.includes(link), path + " needs " + link);
+      }
+    }
+
     for (const path of paths) {
       const text = this.read(path);
       const shell = text.match(/^```(?:bash|sh)\n([\s\S]*?)^```/m)?.[1];
-      assert.equal(shell, this.command + "\ncd demo\nbun run dev\n", path);
+      assert.equal(shell, this.quickstart("demo", "module"), path);
       assert.ok(text.includes("curl http://127.0.0.1:4444/hello/Stele"), path);
       assert.ok(text.includes('{"message":"Hello, Stele!"}'), path);
       assert.ok(text.includes("1.4.2"), path);
       assert.ok(!text.includes("file:../packages/core"), path);
+    }
+    const twig = this.quickstart("notes", "twig");
+    for (const path of [
+      "README.md",
+      "packages/create-stele/README.md",
+      "packages/stele-view/README.md",
+      this.docs + "view.mdx",
+      this.docs + "fr/view.mdx",
+    ]) {
+      assert.ok(this.read(path).includes(twig), path);
     }
     const en = this.read(this.docs + "configuration.md");
     const fr = this.read(this.docs + "fr/configuration.md");

@@ -5,12 +5,17 @@ description: "Check version compatibility, request limits, streaming behavior an
 
 ## Choose a version
 
-The examples and [API reference](../api/) use the published **stele-core 1.0.1**. The [1.1.0 candidate](../migration/) adds TypeScript injection checks and optimizes HTTP processing. The [benchmark](../benchmarks/) identifies which code was measured.
+| npm package | Used in this guide for |
+| --- | --- |
+| [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) | HTTP server, injection and [API reference](../api/) |
+| [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) | Optional rendering with [Twig, Inertia and Web Components](../view/) |
+| [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) | [Generating](../cli/) API and web projects |
 
-The CLI and core release independently. A GitHub release identifies an archive. Each package needs separate approval on npm. Check the registry before upgrading.
+Each package has an independent version and requires separate approval on npm. Check the latest versions in the registry before [upgrading](../migration/).
 
 ```bash
 npm view stele-core version
+npm view stele-view version
 npm view create-stele version
 ```
 
@@ -20,7 +25,7 @@ npm view create-stele version
 | Minor | Compatible API additions within the current major version |
 | Major | Breaking changes to the documented contract. Review the migration guide first. |
 
-The supported contract covers root exports, documented behavior and CLI options. Internal file paths and verification scripts may change. The generator accepts `stele-core@^1.0.1`, so a new install may select a later 1.x version. Commit the lockfile and use `bun install --frozen-lockfile` for repeatable builds.
+The public contract covers root exports, documented package subpaths, documented behavior and CLI options. Internal file paths and verification scripts may change. The generator accepts `stele-core@^1.0.1` and web templates add `stele-view@^1.0.0`, so a new install may select a later 1.x version. Commit the lockfile and use `bun install --frozen-lockfile` for repeatable builds.
 
 ## Check the fit before building
 

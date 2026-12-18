@@ -3,7 +3,7 @@
 Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
 ```bash
-bunx create-stele@1.0.1 demo --template module --package-manager bun --install
+bunx create-stele@1.1.1 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
@@ -16,7 +16,7 @@ curl http://127.0.0.1:4444/hello/Stele
 
 Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
-The published packages are [create-stele 1.0.1](https://www.npmjs.com/package/create-stele/v/1.0.1) and [stele-core 1.0.1](https://www.npmjs.com/package/stele-core/v/1.0.1). The generator uses `^1.0.1` for the core. To reproduce this edition exactly, run `bun add --exact stele-core@1.0.1` in the generated project and commit `bun.lock`.
+These examples use [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Generated projects accept `stele-core@^1.0.1` and, for web apps, `stele-view@^1.0.0`. Commit `bun.lock` to keep the resolved versions.
 
 Run `bun run typecheck` and `bun test` inside `demo`. Check `/health/live` and `/health/ready` on the same origin.
 
@@ -27,6 +27,8 @@ Run `bun run typecheck` and `bun test` inside `demo`. Check `/health/live` and `
 3. Edit `hello.service.ts` to change the greeting. Restart with `bun run dev` to watch for changes. Verify both `/hello` and `/hello/Stele`.
 
 ## Public API
+
+Use `import type { Inject } from "stele-core"` and `satisfies Inject<typeof HelloController>` after the `as const` tuple to check the declaration itself. See [constructor injection](../apps/website/src/content/docs/services.md).
 
 | Classes | Purpose |
 |---|---|

@@ -1,12 +1,12 @@
 # OPS-01 local stateless Docker pilot
 
-## Stele 1.0.1
+## Stele 1.1.1
 
 From the repository root, run `bun run release:local`. With the pinned Bun image already cached in Docker, use `bun run qualify:deployment` to test the two candidates and rollback. For an interactive run on loopback, use the commands below.
 
 ```sh
-docker build --network=none --build-arg RELEASE=A --build-arg OWNER=local-demo -t stele-local-demo:1.0.1 dist/1.0.1/pilot
-docker run --rm --read-only --cap-drop=ALL -e DEPENDENCY=good -e OPS_FIXTURE=0 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8081:8081 stele-local-demo:1.0.1
+docker build --network=none --build-arg RELEASE=A --build-arg OWNER=local-demo -t stele-local-demo:1.1.1 dist/1.1.1/pilot
+docker run --rm --read-only --cap-drop=ALL -e DEPENDENCY=good -e OPS_FIXTURE=0 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8081:8081 stele-local-demo:1.1.1
 ```
 
 Check `http://127.0.0.1:8080/hello` and `http://127.0.0.1:8081/health/ready`. Use SIGTERM for graceful shutdown. The Dockerfile is for a stateless local pilot.

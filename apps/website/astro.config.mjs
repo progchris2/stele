@@ -13,8 +13,9 @@ export default defineConfig({
   trailingSlash: 'ignore',
   devToolbar: { enabled: false },
   vite: {
+    ssr: { noExternal: ['create-stele'] },
     server: {
-      fs: { allow: ['.', '../playground/src', '../../packages/create-stele/src', '../../packages/create-stele/templates', '../../packages/create-stele/package.json'] },
+      fs: { allow: ['.', '../playground/src', '../playground/package.json'] },
       proxy: local ? {
         '^/api/(hello/|users/|messages$|openapi\\.json$)': target,
         '/health/': target,
@@ -24,7 +25,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Stele',
-      description: 'Stele 1.0.1 · TypeScript HTTP framework for Bun',
+      description: 'Stele Core 1.1.1 · TypeScript HTTP framework for Bun',
       favicon: '/stele.svg',
       locales: {
         root: { label: 'English', lang: 'en' },

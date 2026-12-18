@@ -1,11 +1,11 @@
 ---
 title: "Référence API"
-description: "Consultez les classes, types et signatures publics de stele-core 1.0.1."
+description: "Consultez les classes, types et signatures publics de stele-core 1.1.1."
 ---
 
 import Reference from '../../../components/Reference.astro';
 
-Importez les composants depuis `stele-core`. Cette référence est extraite du paquet **1.0.1** installé lors de la construction du site. Dépliez un nom pour afficher ses membres déclarés et son fichier source. Consultez la classe de base pour les méthodes héritées. Certaines signatures mentionnent des types internes.
+Importez les composants depuis `stele-core`. Cette référence est extraite du paquet **1.1.1** installé lors de la construction du site. Dépliez un nom pour afficher ses membres déclarés et son fichier source. Consultez la classe de base pour les méthodes héritées. Certaines signatures mentionnent des types internes.
 
 ## Quelle classe utiliser ?
 
@@ -30,5 +30,7 @@ Enregistrez les composants sous forme de classes. Stele fournit les instances de
 ## Types exportés
 
 Utilisez `import type` pour ces noms. Par exemple, `RouteCatalog` décrit l’objet renvoyé par `await app.inspect()`. Le [guide OpenAPI](../openapi/) montre son utilisation.
+
+Le type [Inject](#Inject) vérifie que la liste des [services injectés](../services/) correspond aux paramètres du constructeur.
 
 <Reference types />

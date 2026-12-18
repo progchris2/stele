@@ -6,7 +6,7 @@ description: "Partagez un service entre composants et libérez ses ressources pr
 Un service hérite de `Service`. Dans la classe qui le consomme, déclarez son constructeur dans `static readonly inject`. Respectez le même ordre dans les paramètres du constructeur. Retrouvez la [recherche d’utilisateur complète](../examples/).
 
 ```ts
-import { Controller, type HttpContext, HttpException, RouteGroup, type Router, Service } from "stele-core";
+import { Controller, type HttpContext, HttpException, type Inject, RouteGroup, type Router, Service } from "stele-core";
 
 export class Users extends Service {
   find(id: string) {
@@ -17,7 +17,7 @@ export class Users extends Service {
 }
 
 export class UserController extends Controller {
-  static readonly inject = [Users] as const;
+  static readonly inject = [Users] as const satisfies Inject<typeof UserController>;
 
   constructor(private readonly users: Users) {
     super();
@@ -51,11 +51,9 @@ Ouvrez les connexions dans `override async start()`. Fermez-les dans `override a
 
 ## Vérifier l’ordre des services injectés
 
-**Version publiée 1.0.1.** Si le constructeur attend une horloge puis un annuaire, inverser deux services valides peut passer la compilation et le démarrage. Le premier appel à une méthode absente peut renvoyer 500. Exercez l’action dans [un test en mémoire](../testing/).
+Dans Core 1.1.1, `bun run typecheck` vérifie les dépendances lors de l’enregistrement d’une route. En mode strict, TypeScript compare les listes d’injection aux constructeurs du contrôleur, des services imbriqués, des gardes, des middlewares et des validateurs de la route. Un argument obligatoire absent, une entrée de trop ou un type incompatible provoquent une erreur de compilation.
 
-**Version 1.1.0 candidate.** Lancez `tsc --noEmit` en mode strict. Avec des classes concrètes et `as const`, l’enregistrement de la route vérifie le contrôleur et ses dépendances déclarées, y compris les services imbriqués, les gardes, les middlewares et le validateur associés à la route. Un argument obligatoire absent, une entrée de trop dans le tuple ou un type incompatible provoquent une erreur de compilation. Pour plusieurs dépendances, conservez l’ordre dans le type avec `as const`.
-
-Pour contrôler une déclaration même en dehors d’une route, importez `type Inject` depuis `stele-core` et écrivez `static readonly inject = [Clock, Directory] as const satisfies Inject<typeof Accounts>;` dans la classe `Accounts`. Cette syntaxe exige la version candidate. Respectez l’ordre du constructeur.
+Dans `UserController` ci-dessus, `satisfies Inject<typeof UserController>` contrôle aussi la déclaration elle-même. Ce contrôle fonctionne même pour une classe utilisée hors des routes. Gardez `as const` pour conserver le type de chaque position et placez les services dans l’ordre du constructeur.
 
 Bun efface les types des paramètres à l’exécution. TypeScript considère aussi deux services de structure identique comme interchangeables. Donnez-leur chacun un champ privé distinct si cette substitution est indésirable. Évitez `any` et les annotations prématurées en `Component<T>`. Le démarrage contrôle toujours les classes de services, les cases manquantes et les cycles.
 
@@ -65,4 +63,4 @@ Héritez du service initial, redéfinissez sa méthode et transmettez `new Servi
 
 ## Pièges au démarrage
 
-Si vous retirez `Users` de la liste des dépendances du contrôleur ci-dessus, son constructeur attend toujours un argument. Le démarrage de l’application qui enregistre cette route échoue avec `UserController: declare constructor dependencies in static inject`. Un démarrage réussi ne garantit pas que le bon service a été fourni. Exercez une requête qui l’utilise. Conservez les données de l’utilisateur dans `ctx.state` car les requêtes simultanées partagent le même contrôleur.
+Si vous retirez `Users` de la liste des dépendances du contrôleur ci-dessus, son constructeur attend toujours un argument. TypeScript signale l’erreur. Si vous lancez directement Bun sans vérifier les types, le démarrage échoue avec `UserController: declare constructor dependencies in static inject`. Un démarrage réussi ne garantit pas que le bon service a été fourni. Exercez une requête qui l’utilise. Conservez les données de l’utilisateur dans `ctx.state` car les requêtes simultanées partagent le même contrôleur.

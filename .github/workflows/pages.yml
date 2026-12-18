@@ -20,14 +20,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Show Stele View only when the guide and public package are available
-        run: |
-          set -euo pipefail
-          if [[ -f apps/website/src/content/docs/view.mdx && -f apps/website/src/content/docs/fr/view.mdx ]] &&
-            curl --fail --silent --show-error --max-time 10 https://registry.npmjs.org/stele-view/1.0.0 |
-            jq -e '.name == "stele-view" and .version == "1.0.0" and .repository.url == "git+https://github.com/progchris2/stele.git"' >/dev/null; then
-            echo "STELE_VIEW_VERSION=1.0.0" >> "$GITHUB_ENV"
-          fi
       - uses: ./.github/actions/verify-site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

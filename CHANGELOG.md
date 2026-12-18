@@ -1,6 +1,6 @@
 # Stele changelog
 
-## Unreleased · stele-core 1.1.1, stele-view 1.0.1 and create-stele 1.1.1
+## 2026-12-18 · stele-core 1.1.1, stele-view 1.0.1 and create-stele 1.1.1
 
 - Automate the npm review request for each selected GitHub release. GitHub Actions verifies the archive and submits it using a separate OIDC trusted publisher for each package. Maintainers still approve each version on npm with 2FA.
 - These patch releases change the delivery process only. Application APIs, templates and dependency ranges remain unchanged.
