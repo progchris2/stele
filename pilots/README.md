@@ -44,12 +44,33 @@ Le nom de l’archive locale change avec son contenu pour éviter qu’une ancie
 
 Consulter le [rapport des incidents et des essais](../docs/pilotes-1.0.0.md).
 
-## Mesurer la charge et l’endurance
+## Benchmarks locaux avec OrbStack
+
+Sur un Mac Apple Silicon, démarrer OrbStack avec au moins 4 processeurs et 5 Gio de mémoire disponibles dans la VM. Utiliser Bun 1.4.2, Git, tar et le client Docker depuis la racine du dépôt. Le script sélectionne explicitement le contexte `orbstack`. Aucun runner GitHub, jeton npm ou service local n’est requis.
+
+| Commande | Profil par application |
+| --- | --- |
+| `bun run benchmark:load` | Contrôle de la PR de livraison, 5 s à 150 req/s, 10 s à 400 puis 5 s à 200 |
+| `bun run benchmark:stress` | Ajoute 10 s à 1 200 et 5 s à 2 400 avant la récupération |
+| `bun run benchmark:soak` | Stress suivi de 600 s à 150 req/s. Durée réglable avec `--seconds=60` à `--seconds=3600` |
+| `bun run benchmark:report` | Relit la dernière série ou celle désignée par un identifiant |
+| `bun run benchmark:compare` | Compare les deux dernières séries ou deux identifiants, référence en premier |
+
+Les trois profils lancent chacun trois essais successifs par défaut. Utiliser `--runs=1` pour une vérification rapide, jusqu’à `--runs=10` pour davantage de répétitions. Éviter les autres charges et empêcher la mise en veille pendant la campagne. Exécuter `bun run pilots:verify` séparément pour les audits, les tests fonctionnels et les incidents simulés.
+
+Le [Dockerfile](benchmark.Dockerfile) utilise les archives du dépôt courant et leurs verrous. Le téléchargement des images et l’installation précèdent la mesure. Chaque essai démarre deux conteneurs Linux ARM64 isolés du réseau extérieur. Le générateur et les deux pilotes partagent 4 vCPU et 4 Gio. Redis dispose de 1 vCPU et 256 Mio. Les images Bun et Redis sont épinglées par empreinte. Seule la boucle locale les relie. Aucun port hôte, dossier du Mac ou socket Docker n’est partagé. SQLite écrit sur un nouveau volume Docker, WAL et synchronisation disque actifs. Le script retire les conteneurs et le volume après chaque essai.
+
+Les résultats restent sous `dist/benchmarks/<identifiant UTC>/`. `metadata.json` décrit la révision Git, l’image et les ressources. L’astérisque après le commit indique des modifications locales. Chaque `trial-N.json` contient les empreintes des archives, les échantillons, les résultats des deux pilotes et les contrôles d’intégrité. `report.md` donne les médianes par palier, le pire p99 et le total des pertes et erreurs. Un échec individuel fait échouer la campagne, même si la médiane est bonne. Pour comparer deux révisions, conserver le même profil, le même nombre de répétitions, la même durée et les mêmes ressources. Les écarts mesurent la seconde série moins la première.
+
+Le générateur active la file bornée décrite ci-dessous. Chaque palier exige un p95 ≤ 50 ms, un p99 ≤ 100 ms et aucune perte ni erreur inattendue. La croissance RSS en endurance doit rester ≤ 32 Mio par pilote. Les contrôles portent aussi sur les réservations, les flux SSE, les quotas et le retour au repos. Les résultats décrivent la machine mesurée. Voir le [rapport OrbStack](../docs/benchmarks-orbstack.md).
+
+## Mesures natives et contrôle GitHub Actions
 
 Utiliser la même image Redis préchargée, avec Bun 1.4.2, Docker et tar. À la racine du dépôt, choisir l’une de ces commandes.
 
 | Commande | Profil par application | Résultat dans `dist/pilots/` |
 | --- | --- | --- |
+| `bun run pilots:load --queue --smoke` | Trois paliers sur 20 secondes, jusqu’à 400 requêtes par seconde | `smoke-queue.json` |
 | `bun run pilots:load` | Cinq paliers sur 35 secondes, jusqu’à 2 400 requêtes par seconde | `load.json` |
 | `bun run pilots:load --queue` | Mêmes paliers avec attente bornée côté générateur | `load-queue.json` |
 | `bun run pilots:soak` | Mêmes paliers puis 600 secondes à 150 requêtes par seconde | `soak.json` |

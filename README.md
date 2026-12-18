@@ -6,7 +6,7 @@ Stele est un framework HTTP TypeScript pour Bun. Une application regroupe des cl
 
 Le serveur écoute sur `127.0.0.1` par défaut. Les projets générés permettent de consulter leurs routes et d’exporter OpenAPI sans démarrer le serveur. Les archives locales et le pilote Docker sont vérifiés séparément de la publication et de l’adoption externe.
 
-Pour deux applications complètes en POO stricte, voir [Atelier et Vigie](pilots/README.md) et le [rapport des essais](docs/pilotes-1.0.0.md). La commande `bun run pilots:prepare` produit leurs archives indépendantes. La commande `bun run pilots:verify` vérifie les installations, les scénarios HTTP et la reprise après incident avec Redis dans Docker. Les [essais de charge et d’endurance](docs/charge-pilotes-1.0.0.md) se rejouent avec `bun run pilots:load` et `bun run pilots:soak`.
+Pour deux applications complètes en POO stricte, voir [Atelier et Vigie](pilots/README.md) et le [rapport des essais](docs/pilotes-1.0.0.md). La commande `bun run pilots:prepare` produit leurs archives indépendantes. La commande `bun run pilots:verify` vérifie les installations, les scénarios HTTP et la reprise après incident avec Redis dans Docker. Pour mesurer les deux pilotes sous Docker, suivre le [guide OrbStack](pilots/README.md#benchmarks-locaux-avec-orbstack) et lancer `bun run benchmark:stress`. Les [essais de charge et d’endurance](docs/charge-pilotes-1.0.0.md) se rejouent avec `bun run pilots:load` et `bun run pilots:soak`.
 
 ## Essayer depuis ce dépôt
 

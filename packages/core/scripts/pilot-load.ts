@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { RedisClient } from "bun";
 import { tmpdir } from "node:os";
 import {
   Distribution,
@@ -9,33 +10,42 @@ import {
   names,
   output,
 } from "./pilot-runtime";
-import { type Point, round, stability, tickMs, buffer } from "./pilot-measure";
+import {
+  type Point,
+  round,
+  stability,
+  tickMs,
+  buffer,
+  LoadProfile,
+} from "./pilot-measure";
 import { Reservations, Stations, quota } from "./pilot-scenarios";
 
-const phases = [
-  { name: "warmup", seconds: 5, rate: 150 },
-  { name: "steady", seconds: 10, rate: 400 },
-  { name: "high", seconds: 10, rate: 1200 },
-  { name: "burst", seconds: 5, rate: 2400 },
-  { name: "recovery", seconds: 5, rate: 200 },
-];
 const queued = process.argv.includes("--queue");
-const soak = process.argv.includes("--soak");
-const requested = process.argv
-  .slice(2)
-  .find((arg) => arg.startsWith("--seconds="));
-const seconds = requested ? Number(requested.slice(10)) : 600;
-assert.ok(!requested || soak, "--seconds requires --soak");
-assert.ok(
-  Number.isInteger(seconds) && seconds >= 60 && seconds <= 3600,
-  "Duration must be between 60 and 3600 seconds",
-);
-if (soak) phases.push({ name: "soak", seconds, rate: 150 });
+const profile = new LoadProfile(process.argv.slice(2));
+const phases = profile.phases;
 const limits = { p95Ms: 50, p99Ms: 100, rssDriftMiB: 32 };
 const control = new AbortController();
 const cancel = () => control.abort(new Error("Qualification interrupted"));
 process.once("SIGINT", cancel);
 process.once("SIGTERM", cancel);
+
+// Docker trials share only loopback with a fresh Redis container.
+class LoopbackRedis {
+  private readonly url = "redis://127.0.0.1:6379";
+  private readonly client = new RedisClient(this.url);
+  async start() {
+    await this.client.connect();
+    return this.url;
+  }
+  async rangeCalls() {
+    const stats = await this.client.send("INFO", ["commandstats"]);
+    assert.equal(typeof stats, "string");
+    return Number(String(stats).match(/cmdstat_xrange:calls=(\d+)/)?.[1] ?? 0);
+  }
+  stop() {
+    this.client.close();
+  }
+}
 
 class Campaign {
   private readonly atelier: Reservations;
@@ -43,9 +53,10 @@ class Campaign {
   constructor(
     stage: string,
     redisUrl: string,
-    private readonly redis: RedisFixture,
+    private readonly redis: Pick<RedisFixture | LoopbackRedis, "rangeCalls">,
+    database?: string,
   ) {
-    this.atelier = new Reservations(stage);
+    this.atelier = new Reservations(stage, undefined, database);
     this.vigie = new Stations(stage, redisUrl);
   }
   private async sample(start: number) {
@@ -75,9 +86,23 @@ class Campaign {
     }
     return points;
   }
+  private async cpuCounters() {
+    // Capture quota pressure separately from latency, without discounting slow samples.
+    const stats = await readFile("/sys/fs/cgroup/cpu.stat", "utf8").catch(
+      () => "",
+    );
+    if (!stats) return null;
+    const counters: Record<string, number> = {};
+    for (const line of stats.trim().split("\n")) {
+      const [key, value] = line.split(" ");
+      if (key && value) counters[key] = Number(value);
+    }
+    return counters;
+  }
   private async runPhase(phase: (typeof phases)[number]) {
     const { name, rate, seconds } = phase;
-    const before = this.redis.rangeCalls();
+    const cpuStart = prepared ? await this.cpuCounters() : null;
+    const before = await this.redis.rangeCalls();
     const start = performance.now();
     const work = [
       this.atelier.run(start, seconds, rate, control.signal, queued),
@@ -92,7 +117,7 @@ class Campaign {
       },
     );
     points.push(await this.sample(start));
-    const xrangeCalls = this.redis.rangeCalls() - before;
+    const xrangeCalls = (await this.redis.rangeCalls()) - before;
     const memory = {
       atelier: stability(points, "atelier"),
       vigie: stability(points, "vigie"),
@@ -118,6 +143,7 @@ class Campaign {
       vigie,
       memory,
       xrangeCalls,
+      ...(cpuStart && { cpuStart, cpuEnd: await this.cpuCounters() }),
       failures,
     };
     console.log(name, JSON.stringify(result));
@@ -159,17 +185,28 @@ class Campaign {
   }
 }
 
-const stage = await mkdtemp(join(tmpdir(), "stele-traffic-"));
+const prepared = process.argv.includes("--prepared");
+const stage = prepared
+  ? "/work"
+  : await mkdtemp(join(tmpdir(), "stele-traffic-"));
 const distribution = new Distribution(stage);
-const redis = new RedisFixture();
+const redis = prepared ? new LoopbackRedis() : new RedisFixture();
 try {
-  const checksums = await distribution.create();
+  const checksums = prepared
+    ? (await Bun.file(join(stage, "SHA256SUMS")).text()).trim().split("\n")
+    : await distribution.create();
   const started = new Date().toISOString();
   let report;
   try {
     const url = await redis.start();
-    for (const name of names) await distribution.install(name, url);
-    report = await new Campaign(stage, url, redis).run();
+    if (!prepared)
+      for (const name of names) await distribution.install(name, url);
+    report = await new Campaign(
+      stage,
+      url,
+      redis,
+      prepared ? "/data/load.sqlite" : undefined,
+    ).run();
   } finally {
     await redis.stop();
   }
@@ -186,12 +223,9 @@ try {
     queue: queued ? buffer : null,
     checksums,
     ...report,
-    redisRemoved: true,
+    ...(!prepared && { redisRemoved: true }),
   };
-  const file = join(
-    output,
-    (soak ? "soak" : "load") + (queued ? "-queue" : "") + ".json",
-  );
+  const file = join(output, profile.name + (queued ? "-queue" : "") + ".json");
   await writeFile(file, JSON.stringify(evidence, null, 2) + "\n");
   console.log(
     file,
@@ -203,7 +237,7 @@ try {
   );
   if (report.failures.length) process.exitCode = 1;
 } finally {
-  await rm(stage, { recursive: true, force: true });
+  if (!prepared) await rm(stage, { recursive: true, force: true });
   process.off("SIGTERM", cancel);
   process.off("SIGINT", cancel);
 }

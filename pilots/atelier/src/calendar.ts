@@ -11,9 +11,25 @@ export type Booking = {
 };
 type Period = Pick<Booking, "room" | "startsAt" | "endsAt" | "subject">;
 
+type Reservation = { booking: Booking; created: boolean };
+type PendingReservation = {
+  key: string;
+  period: Period;
+  deadline: number;
+  result: PromiseWithResolvers<Reservation>;
+};
+
 export class Calendar extends Service {
   static readonly inject = [ConfigService];
   private connection?: Database;
+  private readonly pending: PendingReservation[] = [];
+  private draining: Promise<void> | undefined;
+  private commit?: (
+    requests: PendingReservation[],
+  ) => (Reservation | HttpException)[];
+  private stopping = false;
+  private windowMs = 0;
+  private lastArrival = -Infinity;
   constructor(private readonly config: ConfigService) {
     super();
   }
@@ -22,12 +38,14 @@ export class Calendar extends Service {
     return this.connection;
   }
   override async start() {
-    this.connection = new Database(
-      this.config.get("BOOKING_DB", "atelier.sqlite"),
-      { create: true, strict: true },
-    );
+    const file = this.config.get("BOOKING_DB", "atelier.sqlite");
+    this.windowMs = file === ":memory:" ? 0 : 5;
+    this.connection = new Database(file, { create: true, strict: true });
     this.db.run("PRAGMA busy_timeout=2000");
     this.db.run("PRAGMA journal_mode=WAL");
+    this.db.run("PRAGMA synchronous=FULL");
+    // Checkpoint more often to spread work across smaller portions of the WAL.
+    this.db.run("PRAGMA wal_autocheckpoint=256");
     this.db.run(`CREATE TABLE IF NOT EXISTS bookings (
       id TEXT PRIMARY KEY, key TEXT UNIQUE NOT NULL, room TEXT NOT NULL, subject TEXT NOT NULL,
       startsAt INTEGER NOT NULL, endsAt INTEGER NOT NULL, cancelledAt INTEGER,
@@ -38,8 +56,13 @@ export class Calendar extends Service {
     );
     // Let other HTTP requests run while another process owns the write lock.
     this.db.run("PRAGMA busy_timeout=0");
+    this.commit = this.db.transaction(this.batch.bind(this)).immediate;
+    this.stopping = false;
   }
   override async stop() {
+    this.stopping = true;
+    await this.draining;
+    delete this.commit;
     this.connection?.close();
     delete this.connection;
   }
@@ -76,8 +99,10 @@ export class Calendar extends Service {
     );
   }
 
-  private async write<T>(operation: () => T): Promise<T> {
-    const deadline = performance.now() + 750;
+  private async write<T>(
+    operation: () => T,
+    deadline = performance.now() + 750,
+  ): Promise<T> {
     let delay = 5;
     for (;;) {
       try {
@@ -97,27 +122,70 @@ export class Calendar extends Service {
     }
   }
 
-  reserve(key: string, period: Period) {
-    // Recheck the key and interval under the same immediate write transaction.
-    const transaction = this.db.transaction(this.insert.bind(this));
-    return this.write(() => transaction.immediate(key, period));
+  async reserve(key: string, period: Period) {
+    if (!this.commit || this.stopping || this.pending.length >= 128)
+      throw HttpException.serviceUnavailable(1, { code: "CALENDAR_BUSY" });
+    const now = performance.now();
+    const busy = now - this.lastArrival < this.windowMs;
+    this.lastArrival = now;
+    const result = Promise.withResolvers<Reservation>();
+    this.pending.push({
+      key,
+      period,
+      result,
+      deadline: now + 750,
+    });
+    this.draining ??= this.drain(busy);
+    return result.promise;
+  }
+
+  private async drain(busy: boolean) {
+    // Defer one microtask so simultaneous callers always share a transaction.
+    // Only wait for more writes when arrivals are closer than the disk batch window.
+    if (busy) await Bun.sleep(this.windowMs);
+    else await Promise.resolve();
+    while (this.pending.length) {
+      const requests = this.pending.splice(0, 32);
+      const deadline = requests[0]!.deadline;
+      try {
+        const results = await this.write(
+          () => this.commit!(requests),
+          deadline,
+        );
+        // Never expose an id before SQLite commits the entire transaction.
+        for (const [index, outcome] of results.entries()) {
+          const { result } = requests[index]!;
+          if (outcome instanceof HttpException) result.reject(outcome);
+          else result.resolve(outcome);
+        }
+      } catch (error) {
+        for (const request of requests) request.result.reject(error);
+      }
+    }
+    this.draining = undefined;
+  }
+
+  private batch(requests: PendingReservation[]) {
+    // Conflicts are values until commit. Any SQL exception aborts the whole batch.
+    return requests.map(({ key, period }) => this.insert(key, period));
   }
 
   private insert(key: string, period: Period) {
     const { room, startsAt, endsAt, subject } = period;
-    const match = this.db
-      .query<{ id: string }, [string]>("SELECT id FROM bookings WHERE key=?")
-      .get(key);
-    if (match) {
-      const booking = this.find(match.id);
-      if (
-        booking.room !== room ||
-        booking.startsAt !== startsAt ||
-        booking.endsAt !== endsAt ||
-        booking.subject !== subject
+    const existing = this.db
+      .query<Booking, [string]>(
+        "SELECT id,room,subject,startsAt,endsAt,cancelledAt FROM bookings WHERE key=?",
       )
-        throw HttpException.conflict({ code: "IDEMPOTENCY_CONFLICT" });
-      return { booking, created: false };
+      .get(key);
+    if (existing) {
+      if (
+        existing.room !== room ||
+        existing.startsAt !== startsAt ||
+        existing.endsAt !== endsAt ||
+        existing.subject !== subject
+      )
+        return HttpException.conflict({ code: "IDEMPOTENCY_CONFLICT" });
+      return { booking: existing, created: false };
     }
     // Active slots are disjoint per room. The last one starting before the
     // requested end also has the latest end among all possible conflicts.
@@ -128,22 +196,25 @@ export class Calendar extends Service {
       )
       .get(room, endsAt);
     if (previous && previous.endsAt > startsAt)
-      throw HttpException.conflict({ code: "ROOM_BUSY" });
-    const id = crypto.randomUUID();
-    this.db.run(
-      "INSERT INTO bookings(id,key,room,subject,startsAt,endsAt) VALUES(?,?,?,?,?,?)",
-      [id, key, room, subject, startsAt, endsAt],
-    );
-    return { booking: this.find(id), created: true };
+      return HttpException.conflict({ code: "ROOM_BUSY" });
+    const booking = this.db
+      .query<Booking, [string, string, string, string, number, number]>(
+        `INSERT INTO bookings(id,key,room,subject,startsAt,endsAt) VALUES(?,?,?,?,?,?)
+       RETURNING id,room,subject,startsAt,endsAt,cancelledAt`,
+      )
+      // Time-ordered UUIDs keep inserts near the end of the primary-key index.
+      .get(Bun.randomUUIDv7(), key, room, subject, startsAt, endsAt)!;
+    return { booking, created: true };
   }
 
   cancel(id: string) {
     this.find(id);
     return this.write(() => {
-      this.db.run(
-        "UPDATE bookings SET cancelledAt=? WHERE id=? AND cancelledAt IS NULL",
-        [Date.now(), id],
-      );
+      this.db
+        .query(
+          "UPDATE bookings SET cancelledAt=? WHERE id=? AND cancelledAt IS NULL",
+        )
+        .run(Date.now(), id);
     });
   }
 }

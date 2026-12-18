@@ -3,6 +3,37 @@ import { Server } from "./pilot-runtime";
 
 export const round = (value: number) => Math.round(value * 100) / 100;
 
+export class LoadProfile {
+  readonly name: "smoke" | "load" | "soak";
+  readonly phases = [
+    { name: "warmup", seconds: 5, rate: 150 },
+    { name: "steady", seconds: 10, rate: 400 },
+  ];
+
+  constructor(args: string[]) {
+    const smoke = args.includes("--smoke");
+    const soak = args.includes("--soak");
+    const requested = args.find((arg) => arg.startsWith("--seconds="));
+    assert.ok(!smoke || !soak, "Choose either --smoke or --soak");
+    assert.ok(!requested || soak, "--seconds requires --soak");
+    this.name = smoke ? "smoke" : soak ? "soak" : "load";
+    if (!smoke)
+      this.phases.push(
+        { name: "high", seconds: 10, rate: 1200 },
+        { name: "burst", seconds: 5, rate: 2400 },
+      );
+    this.phases.push({ name: "recovery", seconds: 5, rate: 200 });
+    if (soak) {
+      const seconds = requested ? Number(requested.slice(10)) : 600;
+      assert.ok(
+        Number.isInteger(seconds) && seconds >= 60 && seconds <= 3600,
+        "Duration must be between 60 and 3600 seconds",
+      );
+      this.phases.push({ name: "soak", seconds, rate: 150 });
+    }
+  }
+}
+
 export class Measurements {
   private readonly histogram = new Uint32Array(60_001);
   private readonly statuses: Record<number, number> = {};

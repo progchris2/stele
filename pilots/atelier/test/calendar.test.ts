@@ -160,6 +160,75 @@ class CalendarScenario {
       await store.stop();
     }
   }
+  async draining() {
+    const calendar = new Calendar(
+      new ConfigService({ BOOKING_DB: ":memory:" }),
+    );
+    await calendar.start();
+    const slot = { room: "studio", subject: "Cours", startsAt: 0, endsAt: 10 };
+    const admitted = Array.from({ length: 128 }, () =>
+      calendar.reserve("same-request", slot),
+    );
+    const overflow = assert.rejects(calendar.reserve("overflow", slot), {
+      status: 503,
+      code: "CALENDAR_BUSY",
+    });
+    const stopped = calendar.stop();
+    await assert.rejects(calendar.reserve("stopping", slot), { status: 503 });
+    await overflow;
+    await stopped;
+    const results = await Promise.all(admitted);
+    expect(results.filter((result) => result.created)).toHaveLength(1);
+    expect(new Set(results.map((r) => r.booking.id)).size).toBe(1);
+  }
+
+  async simultaneous() {
+    const directory = await mkdtemp(join(tmpdir(), "atelier-batch-"));
+    const path = join(directory, "bookings.sqlite");
+    const calendar = new Calendar(new ConfigService({ BOOKING_DB: path }));
+    await calendar.start();
+    const observer = new Database(path);
+    const slot = { room: "studio", subject: "Cours", startsAt: 10, endsAt: 20 };
+    const next = { ...slot, startsAt: 20, endsAt: 30 };
+    try {
+      // A storage failure on the second insert must not acknowledge the first.
+      observer.run(`CREATE TRIGGER broken BEFORE INSERT ON bookings WHEN NEW.key='broken-key'
+        BEGIN SELECT RAISE(ABORT,'storage error'); END`);
+      const failed = await Promise.allSettled([
+        calendar.reserve("valid-key", slot),
+        calendar.reserve("broken-key", next),
+      ]);
+      expect(failed.map((result) => result.status)).toEqual([
+        "rejected",
+        "rejected",
+      ]);
+      expect(observer.query("SELECT count(*) n FROM bookings").get()).toEqual({
+        n: 0,
+      });
+      const [created, replay, , , adjacent] = await Promise.all([
+        calendar.reserve("valid-key", slot),
+        calendar.reserve("valid-key", slot),
+        assert.rejects(calendar.reserve("valid-key", next), {
+          code: "IDEMPOTENCY_CONFLICT",
+        }),
+        assert.rejects(calendar.reserve("other-key", slot), {
+          code: "ROOM_BUSY",
+        }),
+        calendar.reserve("adjacent-key", next),
+      ]);
+      expect(created.created).toBe(true);
+      expect(replay).toEqual({ created: false, booking: created.booking });
+      expect(adjacent.created).toBe(true);
+      expect(observer.query("SELECT count(*) n FROM bookings").get()).toEqual({
+        n: 2,
+      });
+    } finally {
+      observer.close();
+      await calendar.stop();
+      await rm(directory, { force: true, recursive: true });
+    }
+  }
+
   async locked() {
     const directory = await mkdtemp(join(tmpdir(), "atelier-lock-"));
     const path = join(directory, "bookings.sqlite");
@@ -234,6 +303,14 @@ class CalendarScenario {
   }
 }
 const suite = new CalendarScenario();
+test(
+  "bounds the queue and finishes admitted reservations on shutdown",
+  suite.draining.bind(suite),
+);
+test(
+  "commits concurrent reservations together and isolates business conflicts",
+  suite.simultaneous.bind(suite),
+);
 test(
   "keeps overnight bookings and excludes cancellations at UTC boundaries",
   suite.boundaries.bind(suite),
