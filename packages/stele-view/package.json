@@ -1,6 +1,6 @@
 {
   "name": "stele-view",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Twig, Inertia and Web Components for class-based Stele applications",
   "type": "module",
   "license": "MIT",

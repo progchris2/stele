@@ -1,6 +1,11 @@
 # Stele changelog
 
-## Unreleased · stele-core 1.1.0
+## Unreleased · stele-core 1.1.1, stele-view 1.0.1 and create-stele 1.1.1
+
+- Automate the npm review request for each selected GitHub release. GitHub Actions verifies the archive and submits it using a separate OIDC trusted publisher for each package. Maintainers still approve each version on npm with 2FA.
+- These patch releases change the delivery process only. Application APIs, templates and dependency ranges remain unchanged.
+
+## stele-core 1.1.0
 
 - Strict TypeScript checks concrete injection tuples when binding routes, including nested services and route-level middleware, guards and validators. Use `as const` for multiple dependencies. Use `satisfies Inject<typeof MyClass>` at the declaration to check classes outside a route. See [migration notes](apps/website/src/content/docs/migration.md).
 - Reject sparse injection arrays at startup. Runtime checks cannot recover erased types or distinguish structurally identical services.
@@ -9,7 +14,7 @@
 - The [bilingual documentation](apps/README.md) includes a tested registration flow, a framework comparison and [local HTTP measurements](benchmarks/http/README.md).
 - Add [Atlas](pilots/atlas/README.md), a standalone pilot for tenant isolation, JSON file integrity and pagination. The [local benchmark](docs/atlas-1.1.0.md) compares full exports with pages of 25, 50 and 100 summaries. Normalize staged file timestamps for repeatable pilot archives.
 
-## Unreleased · stele-view 1.0.0 and create-stele 1.1.0
+## stele-view 1.0.0 and create-stele 1.1.0
 
 - Install a single optional `stele-view` package for Twig, Inertia 3, Vite assets, session-backed forms and browser Web Components. The peer dependency stays at `stele-core@^1.0.1`.
 - Generate a Twig notebook or an Inertia agenda for Vue, React or Svelte. Existing `base` and `module` applications keep their original dependencies. No migration is required.
