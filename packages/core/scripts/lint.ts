@@ -2,11 +2,11 @@ import { ESLint } from "eslint";
 import config from "../eslint.config";
 
 const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: config });
-const manifest = (await Bun.file(
-  new URL("../package.json", import.meta.url),
-).json()) as { files: string[] };
+const manifest = (await Bun.file("package.json").json()) as { files: string[] };
 const results = await eslint.lintFiles(
-  manifest.files.filter((path) => path.endsWith(".ts")),
+  manifest.files.filter(
+    (path) => path.endsWith(".ts") || path.endsWith(".cts"),
+  ),
 );
 const format = await eslint.loadFormatter("stylish");
 const report = await format.format(results);

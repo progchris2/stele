@@ -1,18 +1,19 @@
 import * as p from "@clack/prompts";
 import pc from "picocolors";
+import { WebProject, type Template } from "./web";
 import { scaffold, type PackageManager } from "./scaffold";
 import { validateProjectName } from "./validate";
 
 export type CliArguments = Readonly<{
   projectName?: string;
-  template?: "base" | "module";
+  template?: Template;
   pkgManager?: PackageManager;
   install?: boolean;
 }>;
 
 export function parseCliArguments(args: string[]): CliArguments {
   let projectName: string | undefined;
-  let template: "base" | "module" | undefined;
+  let template: Template | undefined;
   let pkgManager: PackageManager | undefined;
   let install: boolean | undefined;
 
@@ -38,8 +39,8 @@ export function parseCliArguments(args: string[]): CliArguments {
     }
     if (argument === "--template") {
       const value = args[index + 1];
-      if (value !== "base" && value !== "module") {
-        throw new Error("--template doit valoir base ou module");
+      if (!WebProject.isTemplate(value)) {
+        throw new Error("--template doit valoir " + WebProject.names.join(", "));
       }
       template = value;
       index += 1;
@@ -73,7 +74,7 @@ export async function run(): Promise<void> {
     return;
   }
   if (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) {
-    console.log("create-stele [project] [--template base|module] [--package-manager bun|npm|pnpm] [--install|--no-install]");
+    console.log("create-stele [project] [--template base|module|twig|inertia-vue|inertia-react|inertia-svelte] [--package-manager bun|npm|pnpm] [--install|--no-install]");
     return;
   }
   const cliArguments = parseCliArguments(argv);
@@ -141,19 +142,20 @@ async function resolveProjectName(cliValue: string | undefined): Promise<string>
   return answer;
 }
 
-async function promptForTemplate(): Promise<"base" | "module"> {
+async function promptForTemplate(): Promise<Template> {
   const answer = await p.select({
     message: "Template",
     options: [
       { value: "base", label: "Base", hint: "Serveur HTTP minimal + health check" },
       { value: "module", label: "Module", hint: "Base + un module exemple avec handler" },
+      ...WebProject.choices,
     ],
   });
   if (p.isCancel(answer)) {
     p.cancel("Cancelled.");
     process.exit(0);
   }
-  return answer as "base" | "module";
+  return answer as Template;
 }
 
 async function promptForPackageManager(): Promise<PackageManager> {

@@ -1,0 +1,15 @@
+**
+!apps/playground/main.ts
+!apps/playground/package.json
+!apps/playground/bun.lock
+!apps/playground/src/**
+!apps/website/package.json
+!apps/website/package-lock.json
+!apps/website/astro.config.mjs
+!apps/website/tsconfig.json
+!apps/website/public/**
+!apps/website/src/**
+!apps/website/scripts/**
+!packages/create-stele/src/template.ts
+!packages/create-stele/package.json
+!packages/create-stele/templates/**

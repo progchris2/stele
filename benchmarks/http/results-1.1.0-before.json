@@ -1,0 +1,115 @@
+{
+  "date": "2026-12-18",
+  "bun": "1.4.2",
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M5 Pro",
+  "versions": {
+    "stele": "1.1.0",
+    "hono": "5.0.3",
+    "nest": "12.7.3"
+  },
+  "clients": 16,
+  "warmupPerClient": 500,
+  "measuredPerClient": 12000,
+  "summary": [
+    {
+      "name": "stele",
+      "rps": 41691,
+      "p95": 0.65
+    },
+    {
+      "name": "hono",
+      "rps": 128103,
+      "p95": 0.173
+    },
+    {
+      "name": "nest",
+      "rps": 89057,
+      "p95": 0.288
+    }
+  ],
+  "runs": [
+    {
+      "round": 1,
+      "name": "stele",
+      "requests": 192000,
+      "rps": 42221,
+      "p50": 0.392,
+      "p95": 0.642,
+      "p99": 0.889
+    },
+    {
+      "round": 1,
+      "name": "hono",
+      "requests": 192000,
+      "rps": 130633,
+      "p50": 0.116,
+      "p95": 0.157,
+      "p99": 0.272
+    },
+    {
+      "round": 1,
+      "name": "nest",
+      "requests": 192000,
+      "rps": 90393,
+      "p50": 0.139,
+      "p95": 0.281,
+      "p99": 0.716
+    },
+    {
+      "round": 2,
+      "name": "hono",
+      "requests": 192000,
+      "rps": 115817,
+      "p50": 0.118,
+      "p95": 0.263,
+      "p99": 0.413
+    },
+    {
+      "round": 2,
+      "name": "nest",
+      "requests": 192000,
+      "rps": 89057,
+      "p50": 0.14,
+      "p95": 0.288,
+      "p99": 0.713
+    },
+    {
+      "round": 2,
+      "name": "stele",
+      "requests": 192000,
+      "rps": 39475,
+      "p50": 0.397,
+      "p95": 0.735,
+      "p99": 1.204
+    },
+    {
+      "round": 3,
+      "name": "nest",
+      "requests": 192000,
+      "rps": 75504,
+      "p50": 0.152,
+      "p95": 0.43,
+      "p99": 0.875
+    },
+    {
+      "round": 3,
+      "name": "stele",
+      "requests": 192000,
+      "rps": 41691,
+      "p50": 0.387,
+      "p95": 0.65,
+      "p99": 1.016
+    },
+    {
+      "round": 3,
+      "name": "hono",
+      "requests": 192000,
+      "rps": 128103,
+      "p50": 0.117,
+      "p95": 0.173,
+      "p99": 0.308
+    }
+  ]
+}

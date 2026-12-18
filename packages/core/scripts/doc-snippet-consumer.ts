@@ -10,7 +10,7 @@ throw new HttpException({
   code: "ACCOUNT_NOT_FOUND",
 });`;
 
-export const testSnippetFixture = `import { Application, Controller, HttpContext, RouteGroup, Router } from "stele-core";
+export const testSnippetFixture = `import { Application, Controller, type HttpContext, RouteGroup, type Router } from "stele-core";
 
 class HelloController extends Controller {
   greet(ctx: HttpContext<"/:name">) {
@@ -50,8 +50,8 @@ export function readLiteralSnippet(readme: string, heading: string): string {
 }
 
 export function createDocSnippetConsumers(readme: string): Record<string, string> {
-  const http = readLiteralSnippet(readme, "Erreurs HTTP");
-  const testing = readLiteralSnippet(readme, "Tests en mémoire");
+  const http = readLiteralSnippet(readme, "HTTP errors");
+  const testing = readLiteralSnippet(readme, "In-memory tests");
   // Reject drift before executing code from documentation. Changing a reviewed
   // example requires reviewing its runtime fixture here as well.
   if (http !== httpSnippetFixture) throw new Error("HTTP-01 README snippet differs from reviewed public HttpException fixture (HttpError is not exported)");
@@ -60,7 +60,7 @@ export function createDocSnippetConsumers(readme: string): Record<string, string
   return {
     "doc-http-compile.ts": http,
     "doc-http-runtime.ts": `${http.slice(0, importEnd)}
-import { Application, Controller, Router, RouteGroup } from "stele-core";
+import { Application, Controller, type Router, RouteGroup } from "stele-core";
 class Accounts extends Controller {
   show() {
 ${http.slice(importEnd + 1)}

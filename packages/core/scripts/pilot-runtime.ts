@@ -7,6 +7,7 @@ import {
   mkdir,
   readFile,
   realpath,
+  utimes,
   writeFile,
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -24,9 +25,12 @@ export const image =
 const projects = {
   atelier: ["application", "calendar", "bookings", "test/calendar.test"],
   vigie: ["application", "history", "feed", "test/readings.test"],
+  atlas: ["application", "archive", "dataset", "reports", "test/reports.test"],
 };
 type Name = keyof typeof projects;
 export const names = Object.keys(projects) as Name[];
+// Atlas runs a closed-loop read benchmark separately from the fixed-rate pair.
+export const loadPilots = ["atelier", "vigie"] as const;
 
 function command(
   bin: string,
@@ -97,8 +101,7 @@ export class Distribution {
     };
   }
 
-  async create(prepare = false) {
-    await mkdir(output, { recursive: true });
+  async build(selection: readonly Name[], prepare = false) {
     command(
       process.execPath,
       [
@@ -123,7 +126,7 @@ export class Distribution {
     const checksums = [checksum + "  " + core];
     const archives = [core];
     const staging = join(this.stage, "sources");
-    for (const name of names) {
+    for (const name of selection) {
       const directory = join(root, "pilots", name);
       const project = join(staging, name);
       const { manifest, lock } = await this.manifests(
@@ -138,6 +141,7 @@ export class Distribution {
         "tsconfig.json",
         "inspect.ts",
         "main.ts",
+        ...(name === "atlas" ? ["seed.ts"] : []),
         ...projects[name].map(
           (path) => (path.startsWith("test/") ? "" : "src/") + path + ".ts",
         ),
@@ -154,6 +158,8 @@ export class Distribution {
         await writeFile(join(target, "bun.lock"), lock);
       }
       const files = [...sources, "package.json", "bun.lock", vendor];
+      // ustar embeds each file's mtime. Normalize only the staged copies.
+      for (const file of files) await utimes(join(project, file), 0, 0);
       const filename = await this.filename(name);
       archives.push(filename);
       const payload = join(this.stage, name + ".tar");
@@ -177,6 +183,12 @@ export class Distribution {
         (await digest(join(this.stage, filename))) + "  " + filename,
       );
     }
+    return { archives, checksums };
+  }
+
+  async create(prepare = false, selection: readonly Name[] = names) {
+    const { archives, checksums } = await this.build(selection, prepare);
+    await mkdir(output, { recursive: true });
     for (const filename of archives)
       await copyFile(join(this.stage, filename), join(output, filename));
     await writeFile(join(output, "SHA256SUMS"), checksums.join("\n") + "\n");
@@ -218,9 +230,23 @@ export class Distribution {
     run("run", "typecheck");
     run("run", "test");
     const schema = JSON.parse(run("run", "openapi"));
-    const route =
-      name === "atelier" ? "/bookings" : "/stations/{station}/readings";
-    assert.equal(schema.paths[route].post.requestBody.required, true);
+    if (name === "atlas") {
+      const reports = "/hotels/{hotel}/reports";
+      for (const suffix of ["", "/all", "/{id}"])
+        assert.ok(schema.paths[reports + suffix].get.responses[200]);
+      const params = schema.paths[reports].get.parameters;
+      for (const name of ["page", "limit"])
+        assert.ok(
+          params.some(
+            (p: { name: string; in: string }) =>
+              p.name === name && p.in === "query",
+          ),
+        );
+    } else {
+      const route =
+        name === "atelier" ? "/bookings" : "/stations/{station}/readings";
+      assert.equal(schema.paths[route].post.requestBody.required, true);
+    }
     await writeFile(
       join(output, name + ".openapi.json"),
       JSON.stringify(schema, null, 2) + "\n",
@@ -378,6 +404,10 @@ export class Server {
     assert.ok(Number.isInteger(port) && port > 0 && port <= 65535);
     this.url = "http://127.0.0.1:" + port;
     assert.equal((await this.get("/health/ready")).status, 200);
+  }
+  get pid() {
+    assert.ok(this.child?.pid);
+    return this.child.pid;
   }
   events(path: string, signal: AbortSignal, lastId?: string) {
     return fetch(this.url + path, {

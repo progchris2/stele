@@ -1,21 +1,24 @@
 # Build your first Stele application
 
-Use Bun 1.4.2 or newer. These steps start from the repository root and use local packages. They work before public registry publication.
+Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
-```sh
-bun install --frozen-lockfile
-bun run packages/create-stele/bin/create-stele.ts demo --template module --package-manager bun --no-install
+```bash
+bunx create-stele@1.0.1 demo --template module --package-manager bun --install
 cd demo
-bun pm pkg set "dependencies.stele-core=file:../packages/core"
-bun install
-bun run typecheck
-bun test
-bun run routes
-bun run openapi > openapi.json
-HOST=127.0.0.1 bun run main.ts
+bun run dev
 ```
 
-Open another terminal and run `curl http://127.0.0.1:4444/hello/Stele`. Expect `{"message":"Hello, Stele!"}`. Check `/health/live` and `/health/ready` on the same origin. Press Ctrl+C to drain the application.
+The server listens on `127.0.0.1:4444` by default. In a second terminal, run
+
+```bash
+curl http://127.0.0.1:4444/hello/Stele
+```
+
+Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
+
+The published packages are [create-stele 1.0.1](https://www.npmjs.com/package/create-stele/v/1.0.1) and [stele-core 1.0.1](https://www.npmjs.com/package/stele-core/v/1.0.1). The generator uses `^1.0.1` for the core. To reproduce this edition exactly, run `bun add --exact stele-core@1.0.1` in the generated project and commit `bun.lock`.
+
+Run `bun run typecheck` and `bun test` inside `demo`. Check `/health/live` and `/health/ready` on the same origin.
 
 ## Follow one request
 
@@ -40,4 +43,4 @@ Use `await app.start()` followed by `app.fetch(new Request(...))` for in-memory 
 
 Use `await app.inspect()` for a route inventory without starting services. The catalogue can generate OpenAPI 3.1.1 using input converters from the registered schemas. It does not infer authorization, response shapes or constraints hidden inside a custom validator.
 
-Read the [full API guide in French](../packages/core/README.md), [changes](../CHANGELOG.md) and [contribution guide](../CONTRIBUTING.md).
+Read the [core guide](../packages/core/README.md), [changes](../CHANGELOG.md) and [contribution guide](../CONTRIBUTING.md).

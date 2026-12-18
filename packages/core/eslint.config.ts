@@ -8,7 +8,7 @@ import prettier from "eslint-config-prettier";
 export default [
   js.configs.recommended,
   {
-    files: ["**/*.ts"],
+    files: ["**/*.ts", "**/*.cts"],
     languageOptions: { parser, globals: globals.node },
     plugins: { "@typescript-eslint": ts },
     rules: {

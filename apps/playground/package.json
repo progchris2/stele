@@ -1,0 +1,22 @@
+{
+  "name": "stele-playground",
+  "private": true,
+  "version": "1.0.1",
+  "type": "module",
+  "scripts": {
+    "start": "bun run main.ts",
+    "dev": "bun --watch main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "verify": "bun run typecheck && bun test && bun scripts/snippets.ts",
+    "openapi": "bun run inspect.ts"
+  },
+  "dependencies": {
+    "stele-core": "1.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "5.9.3"
+  }
+}

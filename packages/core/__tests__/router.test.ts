@@ -2,6 +2,23 @@ import { describe, expect, it } from "vitest";
 import { Router } from "../router/router";
 
 describe("Router", () => {
+  it("keeps required captures isolated across literal mismatches and normalized paths", async () => {
+    const router = new Router();
+    router.addRoute("GET", "/org/:id/a/:user", () => new Response("wrong"));
+    router.addRoute("GET", "/org/:__proto__/b/:constructor", (_, ctx) => {
+      expect(Object.getPrototypeOf(ctx.params)).toBe(Object.prototype);
+      return Response.json(ctx.params);
+    });
+    const path = "http://local/org//a%2Fb/b/123/?q=abc";
+    const found = await router.handleRequest(new Request(path));
+    expect(await found.json()).toEqual({ ["__proto__"]: "a%2Fb", constructor: "123" });
+    const wrongMethod = await router.handleRequest(new Request(path, { method: "POST" }));
+    expect(wrongMethod.headers.get("allow")).toBe("GET, HEAD");
+    for (const suffix of ["/org/1/b", "/org/1/b/2/3"]) {
+      expect((await router.handleRequest(new Request("http://local" + suffix))).status).toBe(404);
+    }
+  });
+
   it.each([true, false])("prefers exact paths and required parameters in either registration order (%s)", async reverse => {
     const paths = ["/", "/*root", "/users", "/users/:id", "/users/:id?", "/users/*rest", "/projects/:id", "/projects/:id/*tail"];
     const router = new Router();

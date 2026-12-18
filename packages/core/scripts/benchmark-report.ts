@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { names, output } from "./pilot-runtime";
+import { loadPilots, output } from "./pilot-runtime";
 import { round } from "./pilot-measure";
 
 export const history = join(output, "../benchmarks");
@@ -29,11 +29,11 @@ type Trial = {
   queue: unknown;
   maxInFlight: number;
   failures: string[];
-  series: (Record<(typeof names)[number], Metric> & {
+  series: (Record<(typeof loadPilots)[number], Metric> & {
     name: string;
     rate: number;
     seconds: number;
-    memory: Record<(typeof names)[number], { rssDriftMiB: number }>;
+    memory: Record<(typeof loadPilots)[number], { rssDriftMiB: number }>;
   })[];
 };
 
@@ -102,7 +102,7 @@ export class BenchmarkReport {
   }
   private rows() {
     return this.trials[0]!.series.flatMap(({ name, rate }, index) =>
-      names.map((pilot) => {
+      loadPilots.map((pilot) => {
         const samples = this.trials.map((t) => t.series[index]![pilot]);
         const sum = (field: "dropped" | "failed" | "offered") =>
           samples.reduce((n, m) => n + m[field], 0);

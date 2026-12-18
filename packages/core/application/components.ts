@@ -14,6 +14,56 @@ export type Component<T> = (new (...args: any[]) => T) & {
   readonly inject?: readonly Component<Service>[];
 };
 
+type ServiceTuple<Args extends readonly unknown[]> = {
+  readonly [K in keyof Args]: Component<Exclude<Args[K], undefined> & Service>;
+};
+
+/** Check constructor dependencies at the declaration with satisfies Inject<typeof MyClass>. */
+export type Inject<T extends abstract new (...args: any[]) => object> =
+  ServiceTuple<ConstructorParameters<T>>;
+
+// A single-service array is common in 1.0 applications. For multiple
+// dependencies, require a tuple: widening [A, B] to (A | B)[] loses order.
+type Matches<
+  T extends Component<object>,
+  D extends readonly Component<Service>[],
+> = number extends D["length"]
+  ? [D[number]] extends [never]
+    ? [] extends Inject<T>
+      ? true
+      : false
+    : Inject<T>["length"] extends 0 | 1
+      ? readonly [D[number]] extends Inject<T>
+        ? true
+        : false
+      : false
+  : D extends Inject<T>
+    ? true
+    : false;
+
+// Follow constructor declarations before the registry erases their concrete
+// types. The runtime resolver diagnoses cycles and reports the full path.
+type InjectionIssue<T, Seen = never> =
+  T extends Component<object>
+    ? T extends Seen
+      ? never
+      : T extends {
+            readonly inject: infer D extends readonly Component<Service>[];
+          }
+        ? Matches<T, D> extends true
+          ? InjectionIssue<D[number], Seen | T>
+          : T
+        : [] extends ConstructorParameters<T>
+          ? never
+          : T
+    : never;
+
+export type CheckedInjection<T> = [InjectionIssue<T>] extends [never]
+  ? unknown
+  : {
+      readonly "Check static inject order and use as const": InjectionIssue<T>;
+    };
+
 export abstract class Controller {
   declare private readonly controllerBrand: void;
 }

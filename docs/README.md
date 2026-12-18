@@ -2,14 +2,15 @@
 
 > **17 décembre 2026** — [Correctifs et contrôles](verification.md) · [Guide actuel](../packages/core/README.md) · [Statut des tickets](suivi.md). Les campagnes précédentes décrivent leur révision respective.
 
-**Stele 1.0.0** est disponible sous forme d’archives locales. Le [rapport de qualification](qualification-1.0.md) distingue les vérifications reproductibles et les décisions externes encore nécessaires.
+**Stele 1.0.1** est disponible sur npm. Le [site développeur](../apps/README.md) contient les guides bilingues, les exemples vérifiés en CI et les instructions pour lancer le playground en local. Le [rapport de qualification](qualification-1.0.md) distingue les vérifications reproductibles et les décisions externes encore nécessaires.
 
 | Sujet | Guide |
 |---|---|
-| Premiers pas | [Français](../README.md) · [English](getting-started.md) |
+| Premiers pas | [Français](../apps/website/src/content/docs/fr/getting-started.md) · [English](getting-started.md) |
 | Développement | [API du cœur](../packages/core/README.md) · [Générateur](../packages/create-stele/README.md) |
+| Interfaces web | [Guide Stele View](../apps/website/src/content/docs/fr/view.mdx) · [API du paquet](../packages/stele-view/README.md) · [Qualification locale](qualification-stele-view-1.0.md) |
 | Mise à niveau | [Depuis 0.1](migration-0.2.0.md) · [Depuis 0.2](migration-1.0.md) · [Changements](../CHANGELOG.md) |
-| Applications pilotes | [Installer Atelier et Vigie](../pilots/README.md) · [Incidents, corrections et résultats](pilotes-1.0.0.md) · [Charge et endurance](charge-pilotes-1.0.0.md) |
+| Applications pilotes | [Installer Atelier, Vigie et Atlas](../pilots/README.md) · [Pagination et lectures JSON](atlas-1.1.0.md) · [Incidents, corrections et résultats](pilotes-1.0.0.md) · [Charge et endurance](charge-pilotes-1.0.0.md) |
 | Exploitation | [Vérifications](verification.md) · [Qualification](qualification-1.0.md) · [Suivi](suivi.md) |
 | Communauté | [Contribution](../CONTRIBUTING.md) · [Sécurité](../SECURITY.md) |
 

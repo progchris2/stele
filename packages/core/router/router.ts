@@ -19,10 +19,12 @@ function parseRequestUrl(url: string): URL | undefined {
   }
 }
 
+type DynamicRoute = RouteRecord & { fixedLength: boolean };
+
 export class Router implements IRouter {
   private readonly patterns = new Map<string, RouteRecord>();
   private readonly exact = new Map<string, Map<string, RouteRecord>>();
-  private readonly dynamic = new Map<string, RouteRecord[]>();
+  private readonly dynamic = new Map<string, DynamicRoute[]>();
   private readonly unsorted = new Set<string>();
   private middlewares: Middleware[] = [];
 
@@ -79,7 +81,10 @@ export class Router implements IRouter {
       )
     ) {
       const routes = this.dynamic.get(normalizedMethod) ?? [];
-      routes.push(record);
+      const fixedLength = !segments.some(
+        (segment) => segment.startsWith("*") || segment.endsWith("?"),
+      );
+      routes.push({ ...record, fixedLength });
       this.dynamic.set(normalizedMethod, routes);
       this.unsorted.add(normalizedMethod);
     } else {
@@ -101,7 +106,7 @@ export class Router implements IRouter {
       problemDetails?: boolean;
     } = {},
   ): Promise<Response> {
-    const composed = this.compose(this.middlewares, async (request) => {
+    const dispatch = async (request: Request) => {
       const url = parseRequestUrl(request.url);
       if (!url) {
         return Response.json({ error: "Bad Request" }, { status: 400 });
@@ -152,9 +157,11 @@ export class Router implements IRouter {
       };
 
       return match.route.handle(request, context);
-    });
+    };
 
-    const response = await composed(req);
+    const response = await (this.middlewares.length
+      ? this.compose(this.middlewares, dispatch)(req)
+      : dispatch(req));
     return req.method.toUpperCase() === "HEAD"
       ? withoutResponseBody(response)
       : response;
@@ -188,7 +195,7 @@ export class Router implements IRouter {
       routes.sort((left, right) => this.compareSpecificity(left, right));
     }
     for (const route of routes) {
-      const params = this.matchSegments(route.segments, segments);
+      const params = this.matchSegments(route, segments);
       if (params) return { route, params };
     }
     return null;
@@ -202,7 +209,7 @@ export class Router implements IRouter {
     for (const [method, routes] of this.dynamic) {
       if (
         !allowedMethods.has(method) &&
-        routes.some((route) => this.matchSegments(route.segments, segments))
+        routes.some((route) => this.matchSegments(route, segments))
       ) {
         allowedMethods.add(method);
       }
@@ -218,7 +225,38 @@ export class Router implements IRouter {
     });
   }
 
-  private matchSegments(pattern: string[], input: string[]) {
+  private matchSegments(route: DynamicRoute, input: string[]) {
+    const pattern = route.segments;
+    if (route.fixedLength) return this.matchRequired(pattern, input);
+    return this.matchVariable(pattern, input);
+  }
+
+  private matchRequired(pattern: string[], input: string[]) {
+    if (pattern.length !== input.length) return null;
+    let params: Record<string, string> | undefined;
+    for (let i = 0; i < pattern.length; i++) {
+      const segment = pattern[i]!;
+      if (!segment.startsWith(":")) {
+        if (segment !== input[i]) return null;
+        continue;
+      }
+      // Capture own properties even for names like "__proto__". Delay
+      // allocation until the first matching parameter.
+      const name = segment.slice(1);
+      if (!params) params = { [name]: input[i]! };
+      else {
+        Object.defineProperty(params, name, {
+          value: input[i],
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
+      }
+    }
+    return params ?? {};
+  }
+
+  private matchVariable(pattern: string[], input: string[]) {
     // At most (pattern.length + 1) * (input.length + 1) states. Which earlier
     // values were captured cannot affect whether the remaining suffix matches.
     const first = pattern[0];

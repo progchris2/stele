@@ -1,0 +1,478 @@
+---
+import DefaultHero from '@astrojs/starlight/components/Hero.astro';
+import { Icon } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import monolith from '../assets/monolith.webp';
+import CodeWalkthrough from './CodeWalkthrough.astro';
+import SignupWalkthrough from './SignupWalkthrough.astro';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const fr = Astro.locals.starlightRoute.lang === 'fr';
+const root = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const base = root + (fr ? 'fr/' : '');
+const command = 'bunx create-stele@1.0.1 demo --template module --package-manager bun --install';
+const copy = fr ? 'Copier la commande' : 'Copy command';
+const copied = fr ? 'Copié !' : 'Copied!';
+const failure = fr ? 'Sélectionnez le texte pour le copier.' : 'Select the text to copy it.';
+const viewReady = process.env.STELE_VIEW_VERSION === '1.0.0' &&
+  ['view.mdx', 'fr/view.mdx'].every(file => existsSync(resolve('src/content/docs', file)));
+const reasons = fr ? [
+  ['architecture/', 'POO stricte', 'Chaque route désigne une méthode de contrôleur.'],
+  ['services/', 'Injection explicite', 'Le constructeur reçoit les services déclarés dans inject.'],
+  ['validation/', 'Validation typée', 'Le contrôleur accède aux données validées avec ctx.validated.'],
+  ['testing/', 'Tests en mémoire', 'Testez une requête HTTP sans ouvrir de port.'],
+  ['openapi/', 'OpenAPI', 'Exportez le contrat depuis les routes documentées.'],
+] : [
+  ['architecture/', 'Class-based design', 'Each route names a controller method.'],
+  ['services/', 'Explicit injection', 'The constructor receives the services listed in inject.'],
+  ['validation/', 'Typed validation', 'The controller reads checked data from ctx.validated.'],
+  ['testing/', 'In-memory testing', 'Test HTTP requests without opening a port.'],
+  ['openapi/', 'OpenAPI', 'Export a contract from documented routes.'],
+];
+const resources = [
+  { title: fr ? 'Guide du CLI' : 'CLI guide', href: 'cli/' },
+  { title: fr ? 'Première API' : 'First API', href: 'first-api/' },
+  { title: 'OpenAPI', href: 'openapi/' },
+  { title: fr ? 'Déploiement' : 'Deployment', href: 'deployment/' },
+];
+---
+
+{Astro.url.pathname !== base ? <DefaultHero /> : (
+  <div class="stele-home">
+    <div class="cover">
+      <div class="intro">
+        <a class="version" href={base + 'changelog/'}>
+          <span>v1.0.1</span>
+          {fr ? 'Notes de version' : 'Release notes'}
+          <Icon name="right-caret" size="1rem" />
+        </a>
+        <h1 id="_top" data-page-title>
+          {fr ? 'Des API en POO ' : 'Class-based '}<br />
+          {fr ? 'avec ' : 'APIs for '}<em>Bun.</em>
+        </h1>
+        <p>
+          {fr
+            ? 'Stele est un framework HTTP TypeScript pour Bun. Déclarez vos routes typées, injectez vos services par constructeur et validez les entrées avec des classes, sans décorateurs.'
+            : 'Stele is a TypeScript HTTP framework for Bun. Define typed routes, inject services through constructors and validate input with classes, all without decorators.'}
+        </p>
+
+        <div class="actions">
+          <a class="action primary" href={base + 'getting-started/'}>
+            {fr ? 'Démarrer' : 'Get started'} <Icon name="right-arrow" size="1.25rem" />
+          </a>
+          <a class="action secondary" href={base + 'examples/'}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 7 2 12l5 5m10-10 5 5-5 5M14 4l-4 16" />
+            </svg>
+            {fr ? 'Exemples' : 'Examples'}
+          </a>
+        </div>
+
+        <stele-install data-copied={copied} data-failure={failure}>
+          <code>{command.split(' ').map((word, index) => <>{index ? ' ' : ''}<bdi>{word}</bdi></>)}</code>
+          <button type="button" aria-label={copy} title={copy}>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18" class="copy" aria-hidden="true">
+              <rect x="7" y="7" width="10.5" height="10.5" rx="1.8" />
+              <path d="M4.6 13H4A1.5 1.5 0 0 1 2.5 11.5V4A1.5 1.5 0 0 1 4 2.5h7.5A1.5 1.5 0 0 1 13 4v.6"/>
+            </svg>
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" width="18" height="18" class="check" aria-hidden="true">
+              <path d="m2 9 4.5 4.5L16 4"/>
+            </svg>
+          </button>
+          <span role="status"></span>
+        </stele-install>
+        <small class="requirements">
+          Bun ≥ 1.4.2 · {fr ? 'Écoute locale' : 'Local server'} <code>127.0.0.1:4444</code>
+        </small>
+      </div>
+      <Image
+        src={monolith}
+        widths={[460, 750, 1050, monolith.width]}
+        sizes="(max-width: 48rem) 82vw, (max-width: 84rem) 46vw, 620px"
+        class="engraving"
+        alt=""
+        loading="eager"
+        fetchpriority="high"
+        quality={88}
+      />
+    </div>
+
+    <section class="overview">
+      <div>
+        <h2>{fr ? 'Pourquoi Stele ?' : 'Why Stele?'}</h2>
+        <p>{fr
+          ? 'Pour les équipes qui veulent retrouver la même organisation dans chaque module de leur API Bun.'
+          : 'For teams that want every module in their Bun API to follow the same structure.'}</p>
+        <a href={base+'why-stele/'}>{fr ? 'Comparer avec NestJS et Hono' : 'Compare with NestJS and Hono'} <Icon name="right-arrow" size="1.1rem" /></a>
+      </div>
+      <dl>
+        {reasons.map(([href, label, detail]) =>
+          <div><dt><a href={base+href}>{label}</a></dt><dd>{detail}</dd></div>
+        )}
+      </dl>
+    </section>
+
+    <CodeWalkthrough />
+    <p class="verified">
+      <a href={base+'examples/'}>{fr ? 'Exemples vérifiés en CI' : 'CI-tested examples'}</a>
+      {fr
+        ? 'La CI compile et exécute les exemples copiables, puis compare les réponses aux résultats affichés.'
+        : 'CI compiles and runs the copyable examples, then compares their responses with the results shown.'}
+    </p>
+    <SignupWalkthrough />
+
+    <section class="overview">
+      <div>
+        <h2>{fr ? 'Stele en chiffres' : 'Stele in numbers'}</h2>
+        <p>{fr
+          ? 'Deux pilotes en version 1.0.0 ont traité chacun 150 requêtes par seconde pendant dix minutes sur la même machine.'
+          : 'Two version 1.0.0 pilots each handled 150 requests per second for ten minutes on the same machine.'}</p>
+        <a href={base+'benchmarks/'}>{fr ? 'Voir les mesures et le protocole' : 'See the results and methodology'} <Icon name="right-arrow" size="1.1rem" /></a>
+      </div>
+      <dl class="measures">
+        <div><dt>Atelier</dt><dd>{fr ? '95 % des réponses en 5,1 ms ou moins' : '95% of responses in 5.1 ms or less'}</dd></div>
+        <div><dt>Vigie</dt><dd>{fr ? '95 % des réponses en 5,6 ms ou moins' : '95% of responses in 5.6 ms or less'}</dd></div>
+        <div><dt>{fr ? 'Archive du cœur' : 'Core archive'}</dt><dd>{fr ? '44 366 octets compressés, hors dépendances (1.1.0 candidate)' : '44,366 compressed bytes, excluding dependencies (1.1.0 candidate)'}</dd></div>
+      </dl>
+    </section>
+
+    {viewReady && (
+      <section class="resources" data-stele-view>
+        <h2>{fr ? 'Créer une interface avec Stele View' : 'Build a UI with Stele View'}</h2>
+        <p>{fr ? 'Rendez vos pages sur le serveur avec Twig ou choisissez Inertia pour Vue, React et Svelte. Ajoutez des Web Components pour les interactions locales.' : 'Render pages on the server with Twig or choose Inertia for Vue, React and Svelte. Add Web Components for local interactions.'}</p>
+        <a href={base+'view/'}>{fr ? 'Découvrir Stele View' : 'Explore Stele View'} <Icon name="right-arrow" size="1.1rem" /></a>
+      </section>
+    )}
+
+    <section class="resources">
+      <h2>{fr ? 'Pour aller plus loin' : 'Explore the docs'}</h2>
+      <nav aria-label={fr ? 'Autres guides' : 'More guides'}>
+        {resources.map(({ title, href }) =>
+          <a href={base + href}>{title} <Icon name="right-arrow" size="1.15rem" /></a>
+        )}
+      </nav>
+    </section>
+    <footer>
+      <span>Stele v1.0.1</span>
+      <a href="https://github.com/progchris2/stele/blob/main/packages/core/LICENSE">MIT</a>
+      <a href="https://github.com/progchris2/stele">GitHub <Icon name="external"/></a>
+    </footer>
+  </div>
+)}
+
+<script>
+  class SteleInstall extends HTMLElement {
+    private timer?: number;
+
+    connectedCallback() {
+      this.querySelector('button')!.onclick = this.copy.bind(this);
+    }
+
+    private async copy() {
+      const code = this.querySelector('code')!;
+      const feedback = this.querySelector('span')!;
+      clearTimeout(this.timer);
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        this.setAttribute('data-success', '');
+        feedback.textContent = this.dataset.copied!;
+      } catch {
+        this.removeAttribute('data-success');
+        window.getSelection()?.selectAllChildren(code);
+        feedback.textContent = this.dataset.failure!;
+      }
+      this.timer = window.setTimeout(() => {
+        feedback.textContent = '';
+        this.removeAttribute('data-success');
+      }, 2400);
+    }
+  }
+
+  customElements.define('stele-install', SteleInstall);
+</script>
+
+<style>
+  .stele-home {
+    color: var(--sl-color-white);
+    --rule: 1px solid var(--sl-color-hairline);
+  }
+  .cover {
+    display: grid;
+    grid-template-columns: 1fr 1.04fr;
+    align-items: center;
+    gap: 1.6%;
+    padding-block: clamp(3.2rem, 5.4vw, 5.75rem);
+  }
+
+  .intro {
+    min-width: 0;
+    z-index: 1;
+  }
+  .engraving {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+  :global([data-theme='dark']) .engraving { mix-blend-mode: normal; }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+  }
+
+  .version {
+    color: var(--sl-color-gray-3);
+    font-size: .83rem;
+    font-weight: 500;
+    letter-spacing: -.015em;
+  }
+  .version span {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: var(--sl-color-accent-high);
+    border: 1px solid color-mix(in srgb, var(--stele-ember) 26%, transparent);
+    background-color: color-mix(in srgb, var(--stele-ember) 6%, transparent);
+    border-radius: .35rem;
+    font: 550 .78rem/1.65 var(--sl-font-mono);
+    padding: .07rem .48rem;
+  }
+  .version span::before {
+    content: '';
+    width: .38rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--stele-ember);
+  }
+  .version :global(svg) { margin-inline-start: -.4rem; }
+  .version:hover,
+  .resources a:hover,
+  footer a:hover,
+  stele-install button:hover { color: var(--sl-color-accent-high); }
+
+  h1 {
+    font-size: clamp(3.1rem, 6.54vw, 5.625rem);
+    line-height: 1;
+    letter-spacing: -.043em;
+    font-weight: 675;
+    margin-block: 1.5rem 1.4rem;
+  }
+
+  h1:lang(fr) { font-size: clamp(2.7rem, 5.6vw, 4.5rem); }
+  em { font-style: normal; color: var(--stele-ember); }
+
+  .intro p {
+    color: var(--sl-color-gray-3);
+    max-width: 28rem;
+    font-size: clamp(1.04rem, 1.43vw, 1.21rem);
+    letter-spacing: -.015em;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: 2rem;
+  }
+
+  .action {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .48rem;
+    padding: 0 1.25rem;
+    min-height: 3rem;
+    font-size: .97rem;
+    letter-spacing: -.015em;
+    font-weight: 550;
+    justify-content: center;
+    transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+  }
+  .primary {
+    border-color: transparent;
+    background: #c83e0d;
+    color: white;
+  }
+  .primary:hover { background-color: #ae3106; }
+  .secondary:hover {
+    border-color: var(--sl-color-gray-4);
+    background: var(--sl-color-gray-6);
+  }
+
+  stele-install {
+    margin-top: 1.35rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 1.4rem;
+    padding-inline: .9rem .35rem;
+    color: var(--sl-color-gray-2);
+    border-radius: .4rem;
+    border: var(--rule);
+    background: var(--sl-color-gray-7);
+    max-width: 100%;
+    position: relative;
+  }
+  .requirements {
+    display: block;
+    margin-top: .65rem;
+    color: var(--sl-color-gray-3);
+    font-size: .85rem;
+    line-height: 1.55;
+  }
+  .requirements code { white-space: nowrap; font-size: .95em; }
+  .verified {
+    color: var(--sl-color-gray-2);
+    font-size: .95rem;
+    line-height: 1.6;
+    margin-block: 1rem 2rem;
+    max-width: 70ch;
+  }
+  .verified a {
+    display: block;
+    width: fit-content;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+  }
+  stele-install code {
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+    padding-block: .7rem;
+    font-size: .875rem;
+    letter-spacing: -.025em;
+    user-select: all;
+  }
+  stele-install code bdi { white-space: nowrap; }
+  stele-install code::before {
+    content: '$';
+    color: var(--stele-ember);
+    margin-inline-end: .75rem;
+  }
+  stele-install button {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    color: var(--sl-color-gray-3);
+    padding: .65rem;
+    display: grid;
+    place-items: center;
+  }
+  .check, [data-success] .copy { display: none; }
+  [data-success] .check { display: block; color: var(--sl-color-accent-high); }
+  stele-install span {
+    position: absolute;
+    bottom: calc(100% + .1rem);
+    right: 0;
+    color: var(--sl-color-gray-2);
+    font-size: .8rem;
+    line-height: 1.4;
+  }
+
+  .overview {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5.5rem);
+    border-top: var(--rule);
+    padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  }
+  .overview h2 {
+    font-size: clamp(1.7rem, 2.85vw, 2.45rem);
+    font-weight: 640;
+    letter-spacing: -.038em;
+    line-height: 1.15;
+  }
+  .overview p, .resources p, dd { color: var(--sl-color-gray-3); line-height: 1.55; }
+  .overview p, .resources p { margin-top: 1rem; text-wrap: pretty; max-width: 62ch; }
+  .overview > div > a, [data-stele-view] > a {
+    font-size: .925rem;
+    color: var(--sl-color-accent-high);
+    margin-top: 1.15rem;
+    font-weight: 550;
+  }
+  .overview a:hover, [data-stele-view] a:hover { text-decoration: underline; text-underline-offset: .2em; }
+  dl { margin: 0; font-size: .95rem; }
+  dl > div { display: grid; grid-template-columns: 35% 1fr; gap: .75rem; }
+  dl > div + div { margin-top: .8rem; padding-top: .8rem; border-top: var(--rule); }
+  dt { font-weight: 580; }
+  dd { margin: 0; }
+  .measures { font-variant-numeric: tabular-nums; }
+  @media (max-width: 52rem) {
+    .overview { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  }
+  @media (max-width: 32rem) {
+    dl > div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  }
+  .resources, footer { border-top: var(--rule); }
+
+  .resources {
+    padding-block: clamp(2rem, 4vw, 4rem);
+  }
+  .resources h2 {
+    font-size: clamp(1.7rem, 2.65vw, 2.35rem);
+    font-weight: 630;
+    letter-spacing: -.045em;
+  }
+  .resources nav, footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .85rem 2rem;
+    color: var(--sl-color-gray-2);
+  }
+  .resources nav { margin-top: 1.25rem; }
+  .resources a { gap: .45rem; }
+  footer { padding-block: 1.4rem; font-size: .875rem; }
+  footer span { margin-right: auto; font-family: var(--sl-font-mono); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .version :global(svg), .resources :global(svg), .primary :global(svg) {
+      transition: transform .18s ease;
+    }
+    a:hover :global(svg:not(:only-child)) { transform: translateX(2px); }
+    .primary:hover :global(svg), .resources a:hover :global(svg) { transform: translateX(2px); }
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .intro, .engraving { animation: reveal .45s ease-out both; }
+    .engraving { animation-delay: .08s; }
+  }
+
+  @media (max-width: 57rem) {
+    .action { padding-inline: 1rem; }
+    stele-install { gap: .65rem; }
+    stele-install code { font-size: .815rem; }
+  }
+
+  @media (max-width: 47.999rem) {
+    .cover {
+      grid-template-columns: 1fr;
+      gap: 2.3rem;
+      padding-block: 2.6rem 2rem;
+    }
+    .intro {
+      text-align: center;
+      max-width: 30rem;
+      margin-inline: auto;
+    }
+    h1 { font-size: clamp(2.75rem, 12.35vw, 4.25rem); }
+    h1:lang(fr) { font-size: clamp(2.3rem, 10.9vw, 4.05rem); }
+    .intro p { margin-inline: auto; font-size: 1rem; }
+    .actions { justify-content: center; margin-top: 1.6rem; }
+    .engraving { max-width: 24rem; width: 96%; margin-inline: auto; }
+    .resources nav { display: grid; grid-template-columns: 1fr 1fr; gap: .95rem .5rem; }
+  }
+
+  @media (max-width: 23rem) {
+    .actions { gap: .5rem; }
+    .action { flex: 1; padding-inline: .6rem; font-size: .875rem; }
+    stele-install { gap: 0; padding-inline: .65rem .02rem; }
+    stele-install code { font-size: .76rem; }
+    .resources nav { grid-template-columns: 1fr; }
+  }
+</style>

@@ -1,0 +1,27 @@
+name: Verify the Stele documentation
+description: Build and test the GitHub Pages site and local playground
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: 1.4.2
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      with:
+        node-version: '26.0.0'
+        package-manager-cache: false
+    - shell: bash
+      run: bun run site:install
+    - shell: bash
+      run: bun audit
+      working-directory: apps/playground
+    - shell: bash
+      run: npm audit --audit-level=high
+      working-directory: apps/website
+    - shell: bash
+      run: bun run site:verify
+    - shell: bash
+      run: npm exec -- playwright install --with-deps chromium --only-shell
+      working-directory: apps/website
+    - shell: bash
+      run: bun run site:e2e

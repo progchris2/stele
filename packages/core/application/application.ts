@@ -16,7 +16,7 @@ import {
 import { Metrics } from "../services/metrics-registry";
 import { booleanProbe, Readiness } from "../services/readiness";
 import { withDeadline } from "../services/deadline";
-import { getResponseWork } from "../http/response-work";
+import { BufferedResponse, getResponseWork } from "../http/response-work";
 import type { HttpSecurityPolicyOptions } from "../http/security-policy";
 import type { RateLimitOptions, RateLimitRule } from "../http/rate-limit";
 import { Injection, type ServiceOverride } from "./injection";
@@ -369,7 +369,8 @@ export abstract class Application extends Module {
     this.memory.add(abort);
     const response = this.runtime.app.fetch(input);
     const work = response.then(
-      (value) => getResponseWork(value),
+      (value) =>
+        BufferedResponse.release(input, value) ? undefined : getResponseWork(value),
       () => undefined,
     );
     this.inFlight.add(work);

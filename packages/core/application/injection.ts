@@ -99,7 +99,21 @@ export class Injection {
           `${type.name}: declare constructor dependencies in static inject`,
         );
       }
-      const instance = new type(...deps.map((dep) => this.get(dep, Service)));
+      const args: Service[] = [];
+      for (let i = 0; i < deps.length; i++) {
+        const dep = deps[i];
+        if (
+          !Object.hasOwn(deps, i) ||
+          typeof dep !== "function" ||
+          !(dep.prototype instanceof Service)
+        ) {
+          throw new TypeError(
+            `${type.name}.inject[${i}]: expected a Service class`,
+          );
+        }
+        args.push(this.get(dep, Service));
+      }
+      const instance = new type(...args);
       if (!(instance instanceof type))
         throw new TypeError(`Invalid instance of ${type.name}`);
       if (instance instanceof RouteGroup)

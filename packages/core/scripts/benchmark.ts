@@ -5,7 +5,7 @@ import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { LoadProfile } from "./pilot-measure";
-import { Distribution, image } from "./pilot-runtime";
+import { Distribution, image, loadPilots } from "./pilot-runtime";
 import { BenchmarkReport, history } from "./benchmark-report";
 
 const root = resolve(import.meta.dir, "../../..");
@@ -39,7 +39,7 @@ class Benchmark {
     }).trim();
   }
   private async prepare(stage: string) {
-    const checksums = await new Distribution(stage).create();
+    const { checksums } = await new Distribution(stage).build(loadPilots);
     const context = join(stage, "image");
     const packages = join(context, "packages/core");
     await mkdir(join(packages, "scripts"), { recursive: true });

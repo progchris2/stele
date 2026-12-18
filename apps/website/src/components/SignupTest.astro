@@ -1,0 +1,7 @@
+---
+import { Code } from "@astrojs/starlight/components";
+import source from "../../../playground/src/registration.test.ts?raw";
+---
+<div data-test-id="registration">
+  <div data-source><Code wrap lang="ts" title="registration.test.ts" code={source.trim()} /></div>
+</div>

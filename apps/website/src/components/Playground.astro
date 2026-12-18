@@ -1,0 +1,552 @@
+---
+import { Code } from "astro:components";
+import hello from "../../../playground/src/hello.ts?raw";
+import users from "../../../playground/src/users.ts?raw";
+import validation from "../../../playground/src/validation.ts?raw";
+
+interface Props {
+  locale: "en" | "fr";
+}
+const fr = Astro.props.locale === "fr";
+const demos = [
+  {
+    key: "hello",
+    title: fr ? "Salutation" : "Greeting",
+    label: fr ? "Prénom" : "First name",
+    example: "Ada",
+    alternate: "Zoé",
+    invalid: "Ada!",
+    error: 400,
+    source: hello,
+    guide: "routing",
+    link: fr ? "Comprendre le routage" : "Learn about routing",
+  },
+  {
+    key: "users",
+    title: fr ? "Utilisateur" : "User lookup",
+    label: fr ? "Identifiant de l’utilisateur" : "User ID",
+    example: "1",
+    alternate: "2",
+    invalid: "42",
+    error: 404,
+    source: users,
+    guide: "errors",
+    link: fr ? "Gérer les erreurs HTTP" : "Handle HTTP errors",
+  },
+  {
+    key: "validation",
+    title: "Validation",
+    label: fr ? "Message de 3 à 120 caractères" : "Message of 3 to 120 characters",
+    example: fr ? "Bonjour, Stele !" : "Hello, Stele!",
+    alternate: fr ? "Merci" : "Thanks",
+    invalid: "Hi",
+    error: 400,
+    source: validation,
+    guide: "validation",
+    link: fr ? "Valider les entrées" : "Validate input",
+  },
+];
+const copy = {
+  source: fr ? "Copier le code" : "Copy code",
+  response: fr ? "Copier la réponse" : "Copy response",
+  curl: fr ? "Copier la commande cURL" : "Copy cURL command",
+};
+---
+
+<stele-playground
+  class="not-content"
+  data-busy={fr ? "Envoi…" : "Sending…"}
+  data-copied={fr ? "Copié" : "Copied"}
+  data-failed={fr ? "L’API est indisponible. Réessayez dans un instant." : "The API is unavailable. Try again in a moment."}
+  data-timeout={fr ? "Le délai de 10 secondes est dépassé. Renvoyez la requête." : "The request timed out after 10 seconds. Send it again."}
+  data-invalid={fr ? "Indiquez une valeur de chemin valide." : "Enter a valid path value."}
+>
+  <div class="intro">
+    <p>{fr
+      ? "Testez une requête sur Stele 1.0.1 et explorez les classes qui la traitent."
+      : "Send a request to Stele 1.0.1 and explore the classes that handle it."}</p>
+    <a href="/api/openapi.json" target="_blank" rel="noopener">
+      OpenAPI
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+    </a>
+  </div>
+  <noscript>
+    {fr ? "Activez JavaScript pour exécuter les exemples." : "Enable JavaScript to run the examples."}
+  </noscript>
+  <fieldset class="choices" disabled>
+    <legend class="sr-only">{fr ? "Exemple" : "Example"}</legend>
+    {demos.map((demo, i) => (
+      <label data-choice={demo.key}>
+        <input
+          type="radio"
+          name="example"
+          autocomplete="off"
+          checked={i === 0}
+          data-demo={demo.key}
+          data-example={demo.example}
+          data-label={demo.label}
+          data-alternate={demo.alternate}
+          data-invalid={demo.invalid}
+          data-error={demo.error}
+        />
+        <span aria-hidden="true">0{i + 1}</span> {demo.title}
+      </label>
+    ))}
+  </fieldset>
+  <div class="workbench" data-pagefind-ignore>
+    <div class="exchange">
+      <form autocomplete="off">
+        <div class="bar">
+          <h2>{fr ? "Requête" : "Request"}</h2>
+          <button type="button" class="copy" data-copy="curl" aria-label={copy.curl} title={copy.curl} disabled>
+            cURL
+            <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#play-copy" /></svg>
+          </button>
+        </div>
+        <div class="endpoint">
+          <div class="request-line">
+            <span id="play-method">GET</span>
+            <code id="play-path">/api/hello/Ada</code>
+          </div>
+          <code id="play-body" hidden></code>
+        </div>
+        <label for="play-value">{demos[0].label}</label>
+        <div class="editor">
+          <input id="play-value" type="text" value={demos[0].example} maxlength="160" spellcheck="false" autocapitalize="off" disabled />
+          <button type="submit" id="play-run" disabled>
+            <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 2.5 13 8l-9 5.5Z" fill="currentColor" /></svg>
+            {fr ? "Exécuter" : "Run"}
+          </button>
+        </div>
+        <div class="presets">
+          {fr ? "Essayer" : "Try"}
+          <button type="button" data-preset="1" disabled>{demos[0].alternate}</button>
+          <button type="button" data-preset="2" disabled>
+            <span>{demos[0].invalid}</span>
+            <span class="error-code">→ {demos[0].error}</span>
+          </button>
+          <button type="button" class="reset" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8a7 7 0 1 1 .8 5M3 3v5h5"/></svg>
+            {fr ? "Réinitialiser" : "Reset"}
+          </button>
+        </div>
+      </form>
+      <section aria-labelledby="response-title">
+        <div class="bar">
+          <h2 id="response-title">{fr ? "Réponse" : "Response"}</h2>
+          <div class="outcome" role="status">
+            <span id="play-status"></span>
+            <span id="play-time"></span>
+          </div>
+          <button type="button" class="copy" data-copy="response" aria-label={copy.response} title={copy.response} disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#play-copy"/></svg>
+          </button>
+        </div>
+        <div class="result">
+          <p id="play-empty">
+            {fr ? "Exécutez la requête pour voir la réponse JSON." : "Run the request to see the JSON response."}
+          </p>
+          <p id="play-alert" role="alert" hidden></p>
+          <pre id="play-response" tabindex="0" hidden></pre>
+        </div>
+      </section>
+    </div>
+    <section class="source" aria-label={fr ? "Code source" : "Source code"}>
+      <div class="bar">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 5-4 5 4 5m8-10 4 5-4 5M12 3 8 17"/></svg>
+        <h2 id="play-file">hello.ts</h2>
+        <button type="button" class="copy" data-copy="source" aria-label={copy.source} title={copy.source} disabled>
+          {copy.source}
+          <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#play-copy"/></svg>
+        </button>
+      </div>
+      <div id="play-source">
+        {demos.map((demo, i) => (
+          <div data-file={demo.key} hidden={i !== 0}>
+            <Code code={demo.source.trimEnd()} lang="ts" theme="github-dark-default" wrap tabindex="0" aria-label={demo.key + ".ts"} />
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+  <div class="guides">
+    <p>{fr ? "Les valeurs saisies sont envoyées à l’API de démonstration. Utilisez des données fictives."
+      : "Inputs are sent to the demo API. Use sample data only."}</p>
+    {demos.map((demo, i) => (
+      <a data-guide={demo.key} hidden={i !== 0} href={(fr ? "/fr/" : "/") + demo.guide + "/"}>
+        {demo.link}
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h13M8 2l6 6-6 6"/></svg>
+      </a>
+    ))}
+  </div>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="play-copy" viewBox="0 0 20 20">
+      <rect x="7" y="7" width="10" height="10" rx="1.5" />
+      <path d="M12.5 4V3a.5.5 0 0 0-.5-.5H3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h1.5"/>
+    </symbol>
+  </svg>
+  <div id="play-feedback" role="status"></div>
+  <dialog aria-labelledby="copy-title">
+    <h2 id="copy-title">{fr ? "Copie manuelle" : "Copy manually"}</h2>
+    <p>{fr ? "Le presse-papiers est indisponible. Copiez le texte sélectionné." : "Clipboard unavailable. Copy the selected text."}</p>
+    <textarea readonly aria-labelledby="copy-title" rows="5"></textarea>
+    <button type="button" class="dismiss">{fr ? "Fermer" : "Close"}</button>
+  </dialog>
+</stele-playground>
+
+<script>
+  import "./playground";
+</script>
+
+<style>
+  :global(body:has(stele-playground) main) {
+    --sl-content-width: var(--stele-width);
+    --sl-content-pad-x: var(--stele-gutter);
+  }
+  :global(body:has(stele-playground) main .content-panel) {
+    padding-block: 0;
+    border: 0;
+  }
+  :global(body:has(stele-playground) main h1) {
+    margin: 0 0 .65rem;
+    padding-top: clamp(1.75rem, 3.75vw, 3.5rem);
+    font-size: clamp(2.5rem, 4vw, 3.6rem);
+    font-weight: 630;
+    letter-spacing: -.055em;
+    line-height: 1.08;
+  }
+  stele-playground {
+    --ink: var(--sl-color-white);
+    --accent: var(--sl-color-accent-high);
+    --line: var(--sl-color-hairline);
+    --paper: color-mix(in srgb, var(--sl-color-bg), white 4%);
+    --tint: color-mix(in srgb, var(--paper), var(--ink) 4%);
+    --muted: color-mix(in srgb, var(--paper), var(--ink) 72%);
+    --mono: var(--sl-font-mono, monospace);
+    --green: #83dfb9;
+    --red: #ff9a88;
+    --pad: clamp(1.125rem, 2vw, 1.8rem);
+    display: block;
+    margin-bottom: 2rem;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  :global([data-theme="light"]) stele-playground {
+    --paper: #fffefa;
+    --green: #136347;
+    --red: #a82d1b;
+  }
+  stele-playground [hidden] { display: none; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  svg {
+    display: block;
+    flex-shrink: 0;
+    width: 1.05rem;
+    height: 1.05rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.55;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  button, a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color .14s, background-color .14s;
+  }
+  button:disabled { opacity: .46; cursor: default; }
+  :is(button, a, pre):focus-visible, .choices label:has(:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  .intro, .guides {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .7rem 2rem;
+    color: var(--muted);
+  }
+  .intro { font-size: 1.065rem; }
+  .guides { margin-top: 1.25rem; font-size: .865rem; }
+  a {
+    flex-shrink: 0;
+    padding-block: .3rem;
+    font-weight: 550;
+    color: var(--accent);
+    font-size: .92rem;
+  }
+  a:hover { text-decoration: underline; text-underline-offset: .22em; }
+  .intro a, .choices label span { font: 520 .8rem/1.5 var(--mono); }
+  .intro svg { width: .87rem; }
+  .choices {
+    margin: clamp(1.3rem, 3vw, 2.45rem) 0 1.4rem;
+    min-width: 0;
+    padding: 0;
+    display: flex;
+    align-items: stretch;
+    gap: clamp(1rem, 3vw, 2.3rem);
+    border: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .choices label {
+    position: relative;
+    display: flex;
+    gap: .55rem;
+    align-items: center;
+    color: var(--muted);
+    padding-block: .65rem .82rem;
+    font-size: .98rem;
+    font-weight: 550;
+    letter-spacing: -.015em;
+  }
+  .choices input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .choices label:has(:checked), .choices label:hover { color: var(--ink); }
+  .choices label:has(:checked)::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--accent);
+  }
+  .choices label:has(:checked) span { color: var(--accent); }
+  .workbench {
+    display: grid;
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+    background-color: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    overflow: hidden;
+  }
+  .exchange {
+    display: flex;
+    flex-direction: column;
+  }
+  form, dialog, .exchange section { padding: .85rem var(--pad) 1.15rem; }
+  .exchange section {
+    flex: 1;
+    border-top: 1px solid var(--line);
+  }
+  .bar, .presets, .editor, .outcome, .request-line {
+    display: flex;
+    gap: .7rem;
+    align-items: center;
+  }
+  .bar { min-height: 2.1rem; }
+  h2 { font-size: 1.035rem; font-weight: 600; letter-spacing: -.022em; }
+  .copy, .reset {
+    margin-inline-start: auto;
+    font-size: .8rem;
+    color: var(--muted);
+    font-weight: 500;
+    padding: .45rem;
+    margin-inline-end: -.45rem;
+    border-radius: .3rem;
+  }
+  .copy:hover:enabled, .reset:hover:enabled {
+    color: var(--ink);
+    background: var(--tint);
+  }
+  .endpoint {
+    margin: .85rem 0 1.25rem;
+    padding: .75rem .9rem;
+    background: var(--tint);
+    font: .865rem/1.6 var(--mono);
+    border-radius: .3rem;
+  }
+  #play-method {
+    font-size: .82rem;
+    font-weight: 650;
+    color: var(--green);
+  }
+  .endpoint:has(#play-body:not([hidden])) #play-method { color: var(--accent); }
+  .endpoint code {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    font: inherit;
+    max-height: 5.65em;
+    overflow-y: auto;
+  }
+  #play-body {
+    display: block;
+    font-size: .815rem;
+    color: var(--muted);
+    margin-top: .35rem;
+  }
+  label[for="play-value"] { display: block; font-size: .88rem; font-weight: 540; }
+  .editor { margin-block: .47rem .5rem; gap: .55rem; }
+  #play-value {
+    flex: 1;
+    min-width: 0;
+    height: 2.82rem;
+    padding: 0 .85rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 36%, var(--paper));
+    border-radius: .35rem;
+    font-size: 1rem;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  #play-value:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  #play-run {
+    min-height: 2.82rem;
+    border-radius: .35rem;
+    background: #c33c0c;
+    padding-inline: 1.25rem;
+    font-size: .94rem;
+    font-weight: 570;
+    color: #fff;
+  }
+  #play-run:hover:enabled { background: #a5320c; }
+  #play-run:focus-visible { outline-color: var(--accent); }
+  #play-run svg { width: .92rem; }
+  .presets { gap: .4rem; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
+  [data-preset] {
+    min-height: 1.85rem;
+    padding-inline: .5rem;
+    background: var(--tint);
+    color: var(--ink);
+    border-radius: .3rem;
+    font: .79rem/1.25 var(--mono);
+  }
+  [data-preset]:hover:enabled { background: var(--line); }
+  .error-code { color: var(--red); }
+  .reset svg { width: .9rem; }
+  .result {
+    display: grid;
+    min-height: 8rem;
+    margin-top: .85rem;
+    align-items: center;
+    padding: .87rem 1rem;
+    border-radius: .3rem;
+    background: var(--tint);
+  }
+  .result p { text-align: center; color: var(--muted); font-size: .88rem; }
+  #play-alert, #play-status[data-ok="false"] { color: var(--red); }
+  #play-response {
+    max-height: 12.5rem;
+    align-self: start;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: .86rem/1.6 var(--mono);
+  }
+  .outcome {
+    color: var(--muted);
+    font: 500 .77rem/1.35 var(--mono);
+    flex-wrap: wrap;
+    row-gap: .12rem;
+  }
+  #play-status[data-ok="true"] { color: var(--green); }
+  .source {
+    --muted: #d3d4ca;
+    --tint: #393b37;
+    --ink: #fffefa;
+    position: relative;
+    background: #1b1d1b;
+    color: var(--muted);
+  }
+  .source .bar {
+    min-height: 3.85rem;
+    padding-inline: var(--pad);
+    border-bottom: 1px solid var(--tint);
+  }
+  .source .bar > svg { color: #ff986c; width: 1.2rem; height: 1.2rem; }
+  .source h2 { color: var(--ink); font: 500 .88rem/1 var(--mono); }
+  #play-source { position: absolute; inset: 3.85rem 0 0; }
+  [data-file] { height: 100%; }
+  #play-source :global(pre) {
+    height: 100%;
+    overflow: auto;
+    padding: 1.1rem var(--pad);
+    outline-offset: -.25rem;
+    background: transparent !important;
+    scrollbar-color: #6a6b63 #1b1d1b;
+    font: .815rem/1.68 var(--mono);
+  }
+  #play-source :global(code) { font: inherit; overflow-wrap: anywhere; }
+  #play-feedback:not(:empty) {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    padding: .6rem 1rem;
+    border-radius: .4rem;
+    font-size: .9rem;
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+  dialog {
+    margin: auto;
+    width: min(90vw, 35rem);
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: .6rem;
+  }
+  dialog::backdrop { background: rgb(0 0 0 / 44%); }
+  dialog p { color: var(--muted); font-size: .9rem; margin-block: .5rem; }
+  dialog textarea {
+    display: block;
+    width: 100%;
+    background: var(--tint);
+    font: .9rem/1.5 var(--mono);
+    color: inherit;
+    padding: .75rem;
+    border: 1px solid var(--line);
+  }
+  .dismiss { color: var(--accent); margin-top: .75rem; font-weight: 600; }
+  @media (max-width: 55rem) {
+    .workbench { grid-template-columns: minmax(0, 1fr); }
+    #play-source { position: static; }
+    #play-source :global(pre) { max-height: min(31rem, 70vh); }
+    .intro, .guides { flex-wrap: wrap; gap: .5rem 1rem; }
+  }
+  @media (max-width: 34rem) {
+    .intro { font-size: .97rem; }
+    .choices { justify-content: space-between; gap: .3rem; margin-block: .9rem 1rem; }
+    .choices label { font-size: .88rem; }
+    .choices label span { display: none; }
+    .guides { flex-direction: column-reverse; align-items: start; }
+    #play-run { padding-inline: .85rem; }
+    .presets { font-size: .77rem; }
+    .reset { font-size: .76rem; gap: .25rem; }
+    .bar { gap: .5rem; }
+    .exchange section .bar { flex-wrap: wrap; }
+    .outcome { order: 1; width: 100%; }
+    .outcome:has(#play-status:empty) { display: none; }
+    stele-playground { --pad: .9rem; }
+  }
+  @media (max-width: 23rem) {
+    .choices label { font-size: .79rem; }
+    .source .bar { gap: .45rem; }
+    .source .bar > svg { display: none; }
+    #play-run svg { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button, a { transition: none; }
+  }
+</style>

@@ -5,9 +5,10 @@ const repository = "progchris2/stele";
 const source = { ref: "develop", repo: { full_name: repository } };
 const core = { name: "stele-core", version: "1.0.1" };
 const cli = { name: "create-stele", version: "1.0.0" };
+const renderer = { name: "stele-view", version: "1.0.0" };
 const both = "- [x] Release stele-core\r\n- [X] Release create-stele";
 const pr = { head: source, base: { ref: "main" }, body: both };
-const plan = new ReleasePlan(core, cli, []);
+const plan = new ReleasePlan(core, cli, [], renderer);
 
 describe("release pull requests", () => {
   it("keeps the original tags while preparing both replacement packages", () => {
@@ -41,6 +42,37 @@ describe("release pull requests", () => {
         .fromPullRequest({ ...pr, body: "- [x] Release stele-core" })
         .map((t) => t.tag),
     ).toEqual(["core-v1.0.1"]);
+  });
+  it("selects the view package alone or alongside the CLI", () => {
+    const body = "- [x] Release stele-view";
+    expect(plan.fromPullRequest({ ...pr, body }).map((t) => t.tag)).toEqual([
+      "stele-view-v1.0.0",
+    ]);
+    const next = new ReleasePlan(
+      core,
+      { ...cli, version: "1.1.0" },
+      [],
+      renderer,
+    );
+    expect(
+      next
+        .fromPullRequest({ ...pr, body: body + "\n- [x] Release create-stele" })
+        .map((t) => t.tag),
+    ).toEqual(["stele-view-v1.0.0", "create-stele-v1.1.0"]);
+    expect(
+      plan.fromPullRequest({ ...pr, body: both + "\n" + body }),
+    ).toHaveLength(3);
+    expect(() =>
+      new ReleasePlan(
+        core,
+        cli,
+        ["stele-view-v1.0.0"],
+        renderer,
+      ).fromPullRequest({
+        ...pr,
+        body,
+      }),
+    ).toThrow("Tag already exists");
   });
   it("selects both independent versions", () => {
     expect(plan.fromPullRequest(pr).map((t) => t.tag)).toEqual([

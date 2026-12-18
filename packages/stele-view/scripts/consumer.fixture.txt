@@ -1,0 +1,28 @@
+import { Service, type Component } from "stele-core";
+import { View, ViewComponent, TwigFilter } from "stele-view/twig";
+import { Inertia, InertiaProp } from "stele-view/inertia";
+import { WebComponent } from "stele-view/web-components";
+import { Session, Sessions } from "stele-view/forms";
+import { Vite } from "stele-view/vite";
+import { View as RootView } from "stele-view";
+
+const services: Component<Service>[] = [View, RootView, Inertia, Sessions, Vite];
+class Greeting extends ViewComponent {
+  template = "hello";
+  data() { return { name:"Jane" }; }
+}
+const result: Promise<Response> = new View().render(new Greeting());
+// @ts-expect-error components are branded
+const invalid: ViewComponent = {template:"test", data:()=>({})};
+// @ts-expect-error filters must be instances of a TwigFilter subclass
+const filter: TwigFilter = {name:"filter",apply:()=>null};
+// @ts-expect-error deferred data providers are branded
+const prop: InertiaProp = {mode:"always",group:"main",resolve:()=>1};
+// @ts-expect-error no request-less global session
+Session.from();
+// @ts-expect-error render requires a request context, even when props are empty
+new Inertia().render("Home");
+// @ts-expect-error browser elements must implement render()
+class MissingRender extends WebComponent {}
+// @ts-expect-error private renderer runtime is outside the export map
+import type { Engine } from "stele-view/runtime/twing.cjs";
