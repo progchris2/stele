@@ -1,5 +1,5 @@
 import { HttpException } from "./http.exception";
-import { transferResponseWork } from "./response-work";
+import { BufferedResponse, transferResponseWork } from "./response-work";
 
 const DEFAULT_METHODS = [
   "GET",
@@ -125,7 +125,13 @@ export class HttpSecurityPolicy {
       options &&
       origin !== null &&
       request.headers.has("access-control-request-method");
-    return this.decorate(response, corsOrigin, options, preflight);
+    return this.decorate(
+      response,
+      corsOrigin,
+      options,
+      preflight,
+      BufferedResponse.owns(request, response),
+    );
   }
 
   private authorizeOrigin(origin: string): string {
@@ -152,13 +158,19 @@ export class HttpSecurityPolicy {
     corsOrigin: string | undefined,
     options: boolean,
     preflight: boolean,
+    owned: boolean,
   ): Response {
-    const headers = new Headers(response.headers);
-    for (const name of [...headers.keys()]) {
-      if (name.toLowerCase().startsWith("access-control-"))
-        headers.delete(name);
+    const headers = owned ? response.headers : new Headers(response.headers);
+    if (owned) {
+      // Only the serializer and request ID interceptor have written headers.
+      headers.set("Vary", "Origin");
+    } else {
+      for (const name of [...headers.keys()]) {
+        if (name.toLowerCase().startsWith("access-control-"))
+          headers.delete(name);
+      }
+      appendVary(headers, "Origin");
     }
-    appendVary(headers, "Origin");
     if (options) {
       appendVary(headers, "Access-Control-Request-Method");
       appendVary(headers, "Access-Control-Request-Headers");
@@ -187,6 +199,7 @@ export class HttpSecurityPolicy {
       }
     }
 
+    if (owned) return response;
     return transferResponseWork(
       response,
       new Response(response.body, {

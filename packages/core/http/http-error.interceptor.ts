@@ -1,5 +1,5 @@
 import { HttpException, type ProblemDetails } from "./http.exception";
-import { transferResponseWork } from "./response-work";
+import { BufferedResponse, transferResponseWork } from "./response-work";
 import type { Middleware } from "../router/definitions";
 import type { Logger } from "../services/logger";
 import {
@@ -36,8 +36,19 @@ export class HttpErrorInterceptor {
 
     try {
       const response = await next();
+      if (BufferedResponse.owns(request, response)) {
+        response.headers.set("x-request-id", context.requestId);
+        return response;
+      }
       return this.withRequestId(response, context.requestId);
     } catch (error) {
+      // The router already parses successful requests. Only Problem Details
+      // needs the path here, and it must never include query parameters.
+      try {
+        context.pathname = new URL(request.url).pathname;
+      } catch {
+        context.pathname = "/";
+      }
       return this.toErrorResponse(error, context);
     }
   };
@@ -111,19 +122,7 @@ export class HttpErrorInterceptor {
         ? suppliedRequestId
         : this.createRequestId();
 
-    let pathname = "/";
-    try {
-      pathname = new URL(request.url).pathname;
-    } catch {
-      // Request normally guarantees an absolute URL. Keep error handling safe
-      // for custom Request implementations that violate that contract.
-    }
-
-    return {
-      requestId,
-      method: request.method,
-      pathname,
-    };
+    return { requestId, method: request.method };
   }
 
   private logContext(context: RequestContext): LogContext {

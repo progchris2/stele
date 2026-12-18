@@ -2,7 +2,11 @@ import type { Route, RouteContext } from "../router/definitions";
 import { HttpException } from "../http/http.exception";
 import { requestIdFor } from "../http/http-error.interceptor";
 import { validateInputs } from "../http/validation";
-import { getResponseWork, transferResponseWork } from "../http/response-work";
+import {
+  BufferedResponse,
+  getResponseWork,
+  transferResponseWork,
+} from "../http/response-work";
 import type { Registration, OperationInfo } from "./catalog";
 import { Injection } from "./injection";
 import {
@@ -58,12 +62,6 @@ class Continuation extends Next {
     this.closed = true;
     return this.pending;
   }
-}
-
-function asResponse(value: unknown): Response {
-  if (value instanceof Response) return value;
-  if (value === undefined) return new Response(null, { status: 204 });
-  return typeof value === "string" ? new Response(value) : Response.json(value);
 }
 
 export abstract class Router {
@@ -280,6 +278,7 @@ export class GroupRouter extends Router {
       docs,
       ...(schemas ? { schemas, bodyRequired } : {}),
     });
+    const direct = middleware.length === 0 && guards.length === 0 && !schemas;
     this.routes.push({
       method,
       path: fullPath,
@@ -292,6 +291,12 @@ export class GroupRouter extends Router {
           raw.pathname,
           draining,
         );
+        if (direct) {
+          return BufferedResponse.encode(
+            await invoke.call(controller, ctx),
+            request,
+          );
+        }
         const dispatch = async (index: number): Promise<Response> => {
           const layer = middleware[index];
           if (layer) {
@@ -319,7 +324,10 @@ export class GroupRouter extends Router {
               ctx.validated,
               await validateInputs(schemas, request, raw, bodyRequired),
             );
-          return asResponse(await invoke.call(controller, ctx));
+          return BufferedResponse.encode(
+            await invoke.call(controller, ctx),
+            middleware.length === 0 ? request : undefined,
+          );
         };
         return dispatch(0);
       },
