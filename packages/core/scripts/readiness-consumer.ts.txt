@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { writeFile } from "node:fs/promises";
-import { Application, Probe, ConfigService } from "@stele/core";
+import { Application, Probe, ConfigService } from "stele-core";
 
 const budgets = { probeMs: 80, cacheMs: 5000, requestMs: 3000, elapsedMs: 1500, drainMs: 2000, concurrency: 20 };
 const assertions: Array<{ name: string; actual: unknown; expected: unknown }> = [];

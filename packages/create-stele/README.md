@@ -1,4 +1,4 @@
-# create-stele 1.0.0
+# create-stele 1.0.1
 
 Le CLI génère des applications TypeScript orientées objet. Bun 1.4.2 ou supérieur exécute le CLI et l’application, y compris quand npm ou pnpm installe les dépendances.
 
@@ -10,7 +10,7 @@ Les options `--version` et `--help` fonctionnent sans interaction. Après géné
 bun install --frozen-lockfile
 bun run packages/create-stele/bin/create-stele.ts demo --template module --package-manager bun --no-install
 cd demo
-bun pm pkg set "dependencies.@stele/core=file:../packages/core"
+bun pm pkg set "dependencies.stele-core=file:../packages/core"
 bun install
 bun run typecheck
 bun test
@@ -19,7 +19,7 @@ bun run openapi > openapi.json
 HOST=127.0.0.1 bun run main.ts
 ```
 
-Les projets ciblent `@stele/core` en version `^1.0.0`. La commande `bun pm pkg set` utilise le cœur local avant publication.
+Les projets ciblent `stele-core` en version `^1.0.1`. La commande `bun pm pkg set` utilise le cœur local avant publication.
 
 | Option | Effet |
 |---|---|

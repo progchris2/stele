@@ -22,7 +22,7 @@ const templates: Record<string, (ctx: ProjectTemplate) => string> = {
       typecheck: "tsc --noEmit",
     },
     dependencies: {
-      "@stele/core": coreDependency ?? manifest.stele.coreRange,
+      "stele-core": coreDependency ?? manifest.stele.coreRange,
     },
     devDependencies: {
       "@types/bun": "latest",
@@ -139,14 +139,14 @@ test("application is ready", async () => {
 });
 `,
 
-  "hello.module.ts": () => `import { Module } from "@stele/core";
+  "hello.module.ts": () => `import { Module } from "stele-core";
 import { HelloRoutes } from "./hello.routes";
 
 export class HelloModule extends Module {
   override readonly groups = [HelloRoutes];
 }
 `,
-  "hello.routes.ts": () => `import { RouteGroup, type Router } from "@stele/core";
+  "hello.routes.ts": () => `import { RouteGroup, type Router } from "stele-core";
 import { HelloController } from "./hello.controller";
 
 export class HelloRoutes extends RouteGroup {
@@ -157,7 +157,7 @@ export class HelloRoutes extends RouteGroup {
   }
 }
 `,
-  "hello.controller.ts": () => `import { Controller, type HttpContext } from "@stele/core";
+  "hello.controller.ts": () => `import { Controller, type HttpContext } from "stele-core";
 import { HelloService } from "./hello.service";
 
 export class HelloController extends Controller {
@@ -172,7 +172,7 @@ export class HelloController extends Controller {
   }
 }
 `,
-  "hello.service.ts": () => `import { Service } from "@stele/core";
+  "hello.service.ts": () => `import { Service } from "stele-core";
 
 export class HelloService extends Service {
   greet(name = "world"): string {
@@ -183,7 +183,7 @@ export class HelloService extends Service {
 };
 
 function applicationSource(module: boolean): string {
-  return `import { Application as SteleApplication } from "@stele/core";
+  return `import { Application as SteleApplication } from "stele-core";
 ${module ? 'import { HelloModule } from "./modules/hello/hello.module";\n' : ""}
 export class Application extends SteleApplication {
   override readonly modules = [${module ? "HelloModule" : ""}];

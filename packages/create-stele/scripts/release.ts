@@ -52,7 +52,7 @@ try {
       name: "stele-artifact-check",
       private: true,
       dependencies: {
-        "@stele/core": "file:./" + files[0],
+        "stele-core": "file:./" + files[0],
         "create-stele": "file:./" + files[1],
       },
     }),

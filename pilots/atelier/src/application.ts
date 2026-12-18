@@ -9,7 +9,7 @@ import {
   Module,
   Next,
   Service,
-} from "@stele/core";
+} from "stele-core";
 import { BookingModule } from "./bookings";
 import { Calendar, CalendarProbe } from "./calendar";
 

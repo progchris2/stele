@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { Writable } from "node:stream";
-import { Application, Controller, RouteGroup, type Router, type HttpContext, HttpException, PinoLoggerAdapter, ConfigService } from "@stele/core";
+import { Application, Controller, RouteGroup, type Router, type HttpContext, HttpException, PinoLoggerAdapter, ConfigService } from "stele-core";
 const budgets = { requestMs: 3000, shutdownMs: 2000, runnerMs: 120000 };
 type EvidenceValue = { kind: "undefined" } | { kind: "value"; value: unknown };
 const evidenceValue = (value: unknown): EvidenceValue => value === undefined

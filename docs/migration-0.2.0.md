@@ -17,7 +17,7 @@ La 0.2.0 introduit une rupture d’API. Le cœur et le générateur ciblent Bun 
 | `withValidation` | Étendre `Validator`, déclarer `schemas` puis passer la classe dans l’option `validator` de la route |
 | `HealthModule` et fonctions de vérification | Santé intégrée, classes `Probe` avec `check()` retournant un booléen et propriété `probes` |
 | `createTestApplication` ou `withTestApplication` | Instancier l’application, appeler `start()` puis `fetch(request)` et `stop()` dans un bloc `finally` |
-| Imports depuis `@stele/core/testing`, `/kernel`, `/server` ou d’autres sous-chemins | Importer les classes et les types depuis `@stele/core` |
+| Imports depuis les anciens sous-chemins `/testing`, `/kernel`, `/server` ou équivalents | Importer les classes et les types depuis `stele-core` |
 
 ## Migrer une route
 

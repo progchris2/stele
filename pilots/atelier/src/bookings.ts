@@ -8,7 +8,7 @@ import {
   RouteGroup,
   type Router,
   Validator,
-} from "@stele/core";
+} from "stele-core";
 import { z } from "zod";
 import { SQLiteError } from "bun:sqlite";
 import { Calendar } from "./calendar";

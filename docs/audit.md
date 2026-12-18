@@ -1,5 +1,7 @@
 # Audit du dépôt — Stele 0.1.0
 
+> Le nom du cœur a été actualisé en `stele-core` pour la 1.0.1. Les anciennes versions et les sous-chemins cités ici décrivent le projet à la date des essais.
+
 > **17 décembre 2026** — [Correctifs et contrôles](verification.md) · [Guide actuel](../packages/core/README.md) · [Statut des tickets](suivi.md). Les campagnes précédentes décrivent leur révision respective.
 
 > Revue du 5 octobre 2026. Cible : dépôt local, core et create-stele. Diagnostic documentaire et produit, sans correction du runtime. Les versions sont celles des manifests, pas une preuve de publication.
@@ -88,7 +90,7 @@ Les fichiers [template](../packages/create-stele/src/template.ts), [scaffold](..
 - Les templates proposent `/health/ready` en réponse statique 200. Ce n'est pas une probe des ressources ; corriger avant de recommander le scaffold en production.
 - Le template module appelle `app.start()` avant `server.start()` ; il faut garantir la fermeture si le serveur échoue et traiter SIGINT comme SIGTERM.
 - Le CLI possède un shebang Bun et utilise `Bun.spawn`. La possibilité npm/pnpm concerne l'installation, pas une compatibilité runtime Node.
-- Le template dépend de `@stele/core: ^0.1.0` ; publication et contenu registry non vérifiés.
+- Le template dépend du cœur en version `^0.1.0` ; publication et contenu registry non vérifiés.
 - Aucun script ni fichier de test CLI présent. Le choix des templates n'est donc pas validé par une suite dédiée.
 
 ## Preuves locales

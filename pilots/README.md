@@ -1,4 +1,4 @@
-# Deux applications indépendantes avec Stele 1.0.0
+# Deux applications indépendantes avec Stele 1.0.1
 
 | Projet | Service métier | Stockage | Adresse par défaut |
 | --- | --- | --- | --- |

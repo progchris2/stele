@@ -28,20 +28,20 @@ Chaque paquet suit sa propre version stable `X.Y.Z`.
 
 | Paquet | Manifeste | Exemple de tag | Environnement GitHub |
 | --- | --- | --- | --- |
-| `@stele/core` | [core](../packages/core/package.json) | `core-v1.0.1` | `npm-core` |
-| `create-stele` | [create-stele](../packages/create-stele/package.json) | `create-stele-v1.0.0` | `npm-create-stele` |
+| `stele-core` | [core](../packages/core/package.json) | `core-v1.0.1` | `npm-core` |
+| `create-stele` | [create-stele](../packages/create-stele/package.json) | `create-stele-v1.0.1` | `npm-create-stele` |
 
 1. Créer une branche à partir de `origin/develop`. Pour une version déjà livrée, augmenter la version du paquet concerné et actualiser le journal des changements. Lancer `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI indique la compatibilité des applications générées, indépendamment de la version du CLI.
 2. Exécuter `bun install --frozen-lockfile` puis `bun run verify`. Pour une qualification complète, `bun run release:local` dépose les archives dans `dist/<version-du-cœur>/`. Chaque nom d’archive contient la version de son propre paquet. Consulter le [guide des pilotes](../pilots/README.md).
 3. Ouvrir la PR de travail vers `develop`. Laisser les cases de livraison décochées. Après la CI, un collaborateur en écriture peut fusionner.
-4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Cet exemple sélectionne uniquement le cœur.
+4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Cet exemple sélectionne les deux paquets. Pour une livraison indépendante, décocher la ligne de l’autre paquet.
 
 ```markdown
-- [x] Release @stele/core
-- [ ] Release create-stele
+- [x] Release stele-core
+- [x] Release create-stele
 ```
 
-Le contrôle **Release plan** relit la sélection à chaque modification de la description. Il exige au moins une sélection et refuse toute ligne de livraison cochée inconnue ou dupliquée, toute version invalide ou tout tag sélectionné déjà présent. Lors de la première livraison, un paquet en `1.0.0` est éligible si son tag est absent. Une PR qui coche les deux paquets exige deux tags disponibles.
+Le contrôle **Release plan** relit la sélection à chaque modification de la description. Il exige au moins une sélection et refuse toute ligne de livraison cochée inconnue ou dupliquée, toute version invalide ou tout tag sélectionné déjà présent. Une PR qui coche les deux paquets exige deux tags disponibles.
 
 Après réussite des contrôles, `progchris2` peut fusionner. Le workflow qualifie à nouveau le commit fusionné, vérifie le déploiement Docker et les pilotes puis crée les tags et les releases avec une archive et un fichier `SHA256SUMS` par paquet. Un échec de qualification ne crée aucun tag. En cas d’interruption ultérieure, relancer les jobs en échec de la même exécution. Le workflow vérifie que tout tag repris pointe sur le même commit.
 
@@ -51,7 +51,9 @@ Les règles GitHub interdisent de déplacer et de supprimer les tags `core-v*` e
 
 Le [dépôt GitHub](https://github.com/progchris2/stele) est public. Les environnements `npm-core` et `npm-create-stele` acceptent uniquement la branche `main`. Les [règles GitHub pour les approbateurs](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) dépendent de l’offre. Ici, l’approbation finale est assurée par la [publication différée de npm](https://docs.npmjs.com/staged-publishing/), avec double authentification. Aucun jeton npm permanent n’est requis dans GitHub.
 
-Pour chaque paquet, vérifier les droits du compte npm et activer la 2FA. Le cœur nécessite des droits de publication dans le scope `@stele`. Pour le premier lancement du CLI, vérifier qu’une version du cœur compatible avec `stele.coreRange` est déjà installable depuis npm.
+Les noms publics `stele-core` et `create-stele` peuvent être gérés par un compte personnel. Aucune organisation npm n’est nécessaire. Vérifier les droits sur chaque nom et activer la 2FA.
+
+**Migration vers la 1.0.1.** Conserver les tags GitHub 1.0.0. Si la demande `create-stele@1.0.0` figure encore sur npm, la rejeter avec la 2FA. Cette version génère des imports vers l’ancien paquet. Le nom `create-stele` a déjà été réservé. Traiter `stele-core@1.0.1` en premier, l’approuver sur npm puis vérifier `npm view stele-core@1.0.1 version` avant de soumettre `create-stele@1.0.1` séparément. Pour les livraisons suivantes du CLI, vérifier la disponibilité d’une version du cœur compatible avec `stele.coreRange`.
 
 **Un nom npm encore inexistant nécessite une initialisation explicite.** npm crée immédiatement une version publique de réservation `0.0.0-stage` lors du premier dépôt. Attendre l’autorisation du propriétaire, télécharger depuis GitHub la seule archive visée et `SHA256SUMS` dans un dossier vide, comparer le SHA-256 avec le résumé du workflow, puis exécuter les commandes suivantes avec un compte habilité et npm 11.15 ou supérieur.
 
@@ -64,8 +66,8 @@ Inspecter le contenu de cette version sur npm et l’approuver individuellement 
 
 ## Déposer puis approuver une version
 
-1. Contrôler le commit, le contenu de l’archive et son SHA-256 dans le résumé de **Release**. Ouvrir **Prepare npm approval → Run workflow** depuis `main`. Sélectionner `core` ou `create-stele`, renseigner le tag exact et les 64 caractères hexadécimaux du SHA-256.
-2. Le workflow vérifie le tag et son appartenance à `main`, la release créée par GitHub Actions, sa PR de livraison, le compte qui l’a fusionnée et l’exécution du workflow `release.yml`. Il exclut les brouillons et préversions puis reconstruit l’archive depuis le commit du tag. Il compare les octets, le manifeste de sommes et l’empreinte saisie. Seule l’archive vérifiée arrive dans le job disposant de la permission OIDC. Celui-ci vérifie à nouveau le SHA-256 et soumet la version à npm, sans exécuter les scripts du paquet.
+1. Contrôler le commit, le contenu de l’archive et son SHA-256 dans le résumé de **Release**. Ouvrir **Prepare npm approval → Run workflow** depuis `main`. Sélectionner `stele-core` ou `create-stele`, renseigner le tag exact et les 64 caractères hexadécimaux du SHA-256.
+2. Le workflow vérifie le tag et son appartenance à `main`, la release créée par GitHub Actions, sa PR de livraison, le compte qui l’a fusionnée et l’exécution du workflow `release.yml`. Il vérifie le nom et la version du paquet dans le commit du tag et refuse les deux archives antérieures au renommage. Il exclut les brouillons et préversions puis reconstruit l’archive depuis le commit du tag. Il compare les octets, le manifeste de sommes et l’empreinte saisie. Seule l’archive vérifiée arrive dans le job disposant de la permission OIDC. Celui-ci vérifie à nouveau le SHA-256 et soumet la version à npm, sans exécuter les scripts du paquet.
 3. Dans npm, examiner **une seule version** et confirmer avec la 2FA ou rejeter la demande. Vérifier ensuite `npm view <paquet>@<version> version`. Pour l’autre paquet, reprendre depuis sa propre release et faire une nouvelle demande.
 
-En cas d’échec, consulter l’étape concernée. Une erreur 403 ou 404 nécessite de vérifier le compte, le scope, l’existence du paquet et la configuration OIDC. Ne pas remplacer cette vérification par un secret de publication directe.
+En cas d’échec, consulter l’étape concernée. Une erreur 403 ou 404 nécessite de vérifier les droits du compte, l’existence du paquet et la configuration OIDC. Ne pas remplacer cette vérification par un secret de publication directe.

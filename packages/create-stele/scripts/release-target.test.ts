@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ReleaseTarget } from "./release-target";
 
-const core = { name: "@stele/core", version: "1.0.1" };
+const core = { name: "stele-core", version: "1.0.1" };
 const cli = { name: "create-stele", version: "1.0.0" };
 const digest = "a".repeat(64);
 

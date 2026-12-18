@@ -67,7 +67,7 @@ export class Distribution {
     integrity: string,
   ) {
     const manifest = await readFile(join(directory, "package.json"), "utf8");
-    const reference: string = JSON.parse(manifest).dependencies["@stele/core"];
+    const reference: string = JSON.parse(manifest).dependencies["stele-core"];
     assert.match(reference, /^file:vendor\/stele-core-[a-f0-9]{64}\.tgz$/);
     const previous = reference.slice(5);
     const source = await readFile(join(directory, "bun.lock"), "utf8");
@@ -75,12 +75,12 @@ export class Distribution {
       packages: Record<string, [string, { dependencies: unknown }, string]>;
       workspaces: Record<string, { dependencies: Record<string, string> }>;
     };
-    const entry = lock.packages["@stele/core"];
+    const entry = lock.packages["stele-core"];
     assert.ok(
-      entry && entry[0] === "@stele/core@" + previous,
+      entry && entry[0] === "stele-core@" + previous,
       "Missing local core in pilot lock",
     );
-    assert.equal(lock.workspaces[""]?.dependencies["@stele/core"], reference);
+    assert.equal(lock.workspaces[""]?.dependencies["stele-core"], reference);
     assert.deepEqual(
       entry[1],
       { dependencies: coreManifest.dependencies },
@@ -196,13 +196,13 @@ export class Distribution {
       command(process.execPath, args, cwd, env);
     run("install", "--frozen-lockfile", "--ignore-scripts");
     run("audit");
-    const installed = join(cwd, "node_modules/@stele/core");
+    const installed = join(cwd, "node_modules/stele-core");
     assert.equal(
       await realpath(installed),
-      join(await realpath(cwd), "node_modules/@stele/core"),
+      join(await realpath(cwd), "node_modules/stele-core"),
     );
     const manifest = await Bun.file(join(installed, "package.json")).json();
-    assert.equal(manifest.name, "@stele/core");
+    assert.equal(manifest.name, "stele-core");
     assert.equal(manifest.version, coreManifest.version);
     for (const path of command("tar", ["-tzf", join(this.stage, core)]).split(
       "\n",

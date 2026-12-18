@@ -198,10 +198,10 @@ async function smokeTemplate(
       throw new Error("Installed CLI overwrote the existing project manifest");
     }
     const manifest = JSON.parse(before);
-    if (manifest.dependencies["@stele/core"] !== cli.stele.coreRange)
+    if (manifest.dependencies["stele-core"] !== cli.stele.coreRange)
       throw new Error("Wrong generated core version");
     // Keep the binary-generated sources intact; only select the unpublished core candidate.
-    manifest.dependencies["@stele/core"] = `file:${archivePath}`;
+    manifest.dependencies["stele-core"] = `file:${archivePath}`;
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     run("bun", ["install"], appRoot);
     run("bun", ["install", "--frozen-lockfile"], appRoot);

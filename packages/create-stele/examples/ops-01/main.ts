@@ -6,7 +6,7 @@ import {
   RouteGroup,
   type Router,
   Service,
-} from "@stele/core";
+} from "stele-core";
 import { lifecycle } from "./lifecycle";
 const env = process.env;
 function port(value: string | undefined) {

@@ -33,11 +33,12 @@ describe("package autonomy", () => {
   it("imports every declared public entry point", async () => {
     const manifest = (await Bun.file(
       join(packageRoot, "package.json"),
-    ).json()) as { exports: Record<string, string> };
+    ).json()) as { name: string; exports: Record<string, string> };
+    expect(manifest.name).toBe("stele-core");
     const entryPoints = Object.keys(manifest.exports).map((entryPoint) =>
       entryPoint === "."
-        ? "@stele/core"
-        : `@stele/core/${entryPoint.slice(2)}`,
+        ? manifest.name
+        : `${manifest.name}/${entryPoint.slice(2)}`,
     );
 
     const modules = await Promise.all(
@@ -46,7 +47,7 @@ describe("package autonomy", () => {
 
     expect(modules).toHaveLength(entryPoints.length);
     const root = modules[0]!;
-    expect(entryPoints).toEqual(["@stele/core"]);
+    expect(entryPoints).toEqual(["stele-core"]);
     for (const component of ["Application", "Module", "Controller", "Router", "RouteGroup", "Middleware", "Guard", "Service", "HttpContext"]) {
       expect(root[component]).toBeTypeOf("function");
     }
@@ -68,7 +69,7 @@ describe("package autonomy", () => {
     const violations: string[] = [];
     for (const file of files) {
       const source = await readFile(file, "utf8");
-      if (/from\s+["'](?:@\/|@stele\/)/.test(source)) {
+      if (/from\s+["'](?:@\/|@stele\/|stele-core(?:\/|["']))/.test(source)) {
         violations.push(file.slice(packageRoot.length + 1));
       }
     }

@@ -1,4 +1,4 @@
-import { Controller, Module, Service, RouteGroup, type Router, type HttpContext } from "@stele/core";
+import { Controller, Module, Service, RouteGroup, type Router, type HttpContext } from "stele-core";
 
 const emit = (event: string) => process.send?.({ event, at: Date.now() });
 let release!: () => void;

@@ -11,7 +11,7 @@ import {
   Router,
   Service,
   Validator,
-} from "@stele/core";
+} from "stele-core";
 import { z } from "zod";
 import { History, StoreProbe } from "./history";
 import { ReadingFeed } from "./feed";
