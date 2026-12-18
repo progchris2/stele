@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
 import original from "./results-1.1.0.json";
 import pilots from "./pilots-1.1.0.json";
 import before from "./results-1.1.0-before.json";
@@ -85,6 +86,82 @@ class Report {
     }
   }
 
+  private static async checkAtlas() {
+    type Sample = {
+      name: string;
+      clients: number;
+      completed: number;
+      failed: number;
+      goodput: number;
+      p95: number;
+      p99: number;
+    };
+    type Campaign = { failures: string[]; trials: Sample[][] };
+    const archive = new URL(
+      "../../docs/evidence/atlas-2026-12-18.json.gz",
+      import.meta.url,
+    );
+    const [load, continuous]: Campaign[] = JSON.parse(
+      gunzipSync(await readFile(archive)).toString("utf8"),
+    );
+    assert.equal(load.trials.length, 4);
+    assert.deepEqual(
+      continuous.trials.map((run) => run.map((row) => row.name)),
+      [["mixed"]],
+    );
+    const totals = [load, continuous].map((campaign) => {
+      assert.deepEqual(campaign.failures, []);
+      return campaign.trials.flat().reduce((sum, row) => {
+        assert.equal(row.failed, 0);
+        return sum + row.completed;
+      }, 0);
+    });
+    for (const locale of ["", "fr/"]) {
+      const file = new URL(
+        "../../apps/website/src/content/docs/" + locale + "benchmarks.md",
+        import.meta.url,
+      );
+      const text = await readFile(file, "utf8");
+      const section = text.split("## Atlas\n")[1]?.split("\n## ")[0];
+      assert.ok(section, file.pathname);
+      const integer = (n: number) =>
+        Math.round(n)
+          .toLocaleString("en-US")
+          .replaceAll(",", locale ? " " : ",");
+      for (const total of totals) assert.ok(section.includes(integer(total)));
+      const rows = section
+        .split("\n")
+        .filter((line) => line.startsWith("| "))
+        .slice(2); // header and alignment row
+      assert.equal(rows.length, 7);
+      assert.equal(load.trials[0].length, rows.length);
+      load.trials[0].forEach(({ name, clients }, i) => {
+        const samples = load.trials.map((run) => run[i]);
+        assert.ok(
+          samples.every((row) => row.name === name && row.clients === clients),
+        );
+        const median = (key: "goodput" | "p95" | "p99") => {
+          const values = samples.map((row) => row[key]).sort((a, b) => a - b);
+          return (values[1] + values[2]) / 2;
+        };
+        const ms = (key: "p95" | "p99") =>
+          median(key)
+            .toFixed(2)
+            .replace(".", locale ? "," : ".") + " ms";
+        const cells = [
+          clients,
+          integer(median("goodput")),
+          ms("p95"),
+          ms("p99"),
+        ];
+        assert.ok(
+          rows[i].endsWith("| " + cells.join(" | ") + " |"),
+          file.pathname + " " + name,
+        );
+      });
+    }
+  }
+
   static async verify() {
     for (const series of [original, before, after]) this.checkTrials(series);
     for (const key of [
@@ -102,6 +179,7 @@ class Report {
     const order = (series: Series) => series.runs.map((run) => run.name);
     assert.deepEqual(order(before), order(after), "trial order");
     await this.checkPilots();
+    await this.checkAtlas();
     await this.checkTable("./README.md", [original]);
     await this.checkTable("./pipeline-1.1.0.md", [before, after]);
     for (const locale of ["", "fr/"]) {

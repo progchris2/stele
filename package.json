@@ -14,6 +14,7 @@
     "playground": "bun run playground:build && bun run playground:start",
     "site:verify": "bun run --cwd apps/playground verify && npm --prefix apps/website run check && bun run site:build && npm --prefix apps/website test && bun run playground:build && npm --prefix apps/website run test:local",
     "site:e2e": "npm --prefix apps/website run test:e2e",
+    "benchmark:atlas": "bun run packages/core/scripts/benchmark-atlas.ts",
     "benchmark:load": "bun run packages/core/scripts/benchmark.ts load",
     "benchmark:stress": "bun run packages/core/scripts/benchmark.ts stress",
     "benchmark:soak": "bun run packages/core/scripts/benchmark.ts soak",

@@ -61,9 +61,13 @@ await app.listen();
 - [Core guide](packages/core/README.md), [API reference](https://progchris2.github.io/stele/api/) and [migration](docs/migration-1.0.md)
 - [Version policy and limits](apps/website/src/content/docs/limits.md) and [security reporting](SECURITY.md)
 
-## Two complete applications
+## Three complete applications
 
-[Atelier](pilots/atelier/README.md) handles room bookings, conflicts and cancellations with SQLite. [Vigie](pilots/vigie/README.md) stores sensor readings in Redis and streams updates to subscribers. See the [pilot tests](pilots/README.md) for setup.
+- [Atelier](pilots/atelier/README.md) handles room bookings, conflicts and cancellations with SQLite.
+- [Vigie](pilots/vigie/README.md) stores sensor readings in Redis and streams updates to subscribers.
+- [Atlas](pilots/atlas/README.md) separates two hotels’ report archives, checks file integrity and serves paginated results or full exports. The [local measurements](docs/atlas-1.1.0.md) cover 10,000 synthetic reports with the Core 1.1.0 candidate.
+
+Each pilot has its own manifest, lockfile and HTTP tests. Follow the [pilot guide](pilots/README.md) to run them against a local build.
 
 ## Core 1.1.0 candidate
 

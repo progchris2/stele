@@ -7,7 +7,7 @@ description: "Choisissez une version de Stele et suivez les évolutions du cœur
 
 Les [contrôles d’injection](../services/) refusent les tuples de dépendances incompatibles à l’enregistrement d’une route. Le nouveau type `Inject` vérifie aussi les déclarations isolées. Ajoutez `as const` aux listes de plusieurs services avant la mise à jour. Consultez la [migration](../migration/). La référence API de ce site utilise encore le paquet publié 1.0.1.
 
-Le [comparatif HTTP](../benchmarks/) mesure les performances de la candidate avant et après optimisation. Consultez la [politique de versions et les limites](../limits/).
+Le [comparatif HTTP](../benchmarks/) mesure les performances de la candidate avant et après optimisation. [Atlas](../examples/#atlas) montre comment isoler les rapports JSON de deux hôtels et quand paginer une liste. Consultez la [politique de versions et les limites](../limits/).
 
 ## 1.0.1 · Paquets publics npm
 

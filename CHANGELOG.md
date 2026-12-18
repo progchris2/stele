@@ -6,6 +6,7 @@
 - Hand private JSON and empty controller results directly to Bun. Their request metrics end at handoff. Native responses, middleware results and streams retain the existing producer and shutdown tracking. Reduce per-request work in routing, body admission and metrics.
 - Align the npm quickstart and the three READMEs. The bilingual guides include tested authorization, validation and OpenAPI examples, a shared Redis quota, lifecycle steps and a [version and limits guide](apps/website/src/content/docs/limits.md).
 - The [bilingual documentation](apps/README.md) includes a tested registration flow, a framework comparison and [local HTTP measurements](benchmarks/http/README.md).
+- Add [Atlas](pilots/atlas/README.md), a standalone pilot for tenant isolation, JSON file integrity and pagination. The [local benchmark](docs/atlas-1.1.0.md) compares full exports with pages of 25, 50 and 100 summaries. Normalize staged file timestamps for repeatable pilot archives.
 
 ## 1.0.1
 

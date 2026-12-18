@@ -7,7 +7,7 @@ description: "Choose a Stele release and understand changes to the framework and
 
 The [injection checks](../services/) reject incompatible dependency tuples when registering a route. The new `Inject` type also checks declarations independently. Add `as const` to multi-service lists before upgrading. See [migration steps](../migration/). This site still uses the published 1.0.1 package for its API reference.
 
-The [HTTP comparison](../benchmarks/) measures the candidate against the earlier pipeline. See [versions and limits](../limits/) for the compatibility policy.
+The [HTTP comparison](../benchmarks/) measures the candidate against the earlier pipeline. [Atlas](../examples/#atlas) demonstrates how to keep two hotels’ JSON reports separate and when to paginate a list. See [versions and limits](../limits/) for the compatibility policy.
 
 ## 1.0.1 · Public npm packages
 

@@ -1,6 +1,6 @@
 ---
 title: Exemples de code
-description: Quatre exemples TypeScript exécutables de Stele 1.0.1, leurs résultats vérifiés et les pilotes Atelier et Vigie.
+description: Quatre exemples TypeScript exécutables de Stele 1.0.1, leurs résultats vérifiés et les pilotes Atelier, Vigie et Atlas.
 ---
 
 import SignupTest from '../../../components/SignupTest.astro';
@@ -70,12 +70,24 @@ Ouvrez ensuite `http://127.0.0.1:4545/fr/playground/`. Les trois requêtes sont 
 
 [Vigie](https://github.com/progchris2/stele/tree/core-v1.0.1/pilots/vigie) conserve des mesures et diffuse des événements envoyés par le serveur. Lisez ensemble les services d’historique et de flux. Observez la reprise par `Last-Event-ID`, sa limite liée à la rétention et la fermeture du flux à l’arrêt.
 
+## Atlas
+
+[Atlas](https://github.com/progchris2/stele/tree/develop/pilots/atlas) est une API de lecture construite avec la **version candidate de Core 1.1.0**. Chacun des deux hôtels fictifs dispose de son propre jeton Bearer et de 5 000 rapports JSON. Suivez la requête depuis la garde dans `src/application.ts` jusqu’au service d’archives dans `src/archive.ts`, en passant par le validateur et le contrôleur dans `src/reports.ts`.
+
+Après avoir [démarré Atlas en local](https://github.com/progchris2/stele/blob/develop/pilots/atlas/README.md), demandez la deuxième page dans le même terminal.
+
+```bash
+curl -fsS -H "Authorization: Bearer $ALBA_TOKEN" \
+  'http://127.0.0.1:4603/hotels/alba/reports?page=2&limit=25'
+```
+
+La réponse contient `page`, `limit`, `total` et `items`. Vous devez obtenir les identifiants 26 à 50. Rejouez la requête avec `$LUNA_TOKEN` pour observer un refus 403. Retirez les paramètres et ajoutez `/42` au chemin des rapports pour lire les 365 prévisions quotidiennes. Utilisez `/all` pour obtenir l’index complet. Comparez le [coût d’une page et d’un export](../benchmarks/#atlas).
+
 ## Reproduire les contrôles
 
-À la racine du dépôt, avec Bun et Docker, suivez les [prérequis des pilotes](https://github.com/progchris2/stele/blob/core-v1.0.1/pilots/README.md) pour précharger l’image Redis indiquée. Lancez ensuite ces commandes. Chaque pilote installe isolément l’archive locale du framework.
+À la racine de la branche `develop`, suivez les [prérequis des pilotes](https://github.com/progchris2/stele/blob/develop/pilots/README.md) pour précharger l’image Redis de Vigie. La vérification installe chaque archive dans un répertoire temporaire. Atlas utilise 101 rapports par hôtel pour les tests. La charge complète s’exécute séparément sur votre machine.
 
 ```bash
 bun install --frozen-lockfile
-bun run pilots:prepare
 bun run pilots:verify
 ```

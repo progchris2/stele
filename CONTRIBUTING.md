@@ -8,7 +8,9 @@ Start work from `origin/develop` and open a pull request against `develop`. Leav
 
 Only `progchris2` can merge the repository’s own `develop` into `main`. Select one or both packages in the release pull request description. The release plan and pilot load checks must also pass. Use a merge commit and keep `develop` after merging.
 
-The required `Pilot load` check exercises both pilots up to 400 requests per second each. Use `bun run pilots:load --queue --smoke` to reproduce it. Run the [local OrbStack benchmarks](pilots/README.md#benchmarks-locaux-avec-orbstack) for stress and endurance. Keep the same machine and settings for comparisons.
+The required `Pilot load` check exercises Atelier and Vigie up to 400 requests per second each. Use `bun run pilots:load --queue --smoke` to reproduce it. Run the [local OrbStack benchmarks](pilots/README.md#benchmarks-locaux-avec-orbstack) for stress and endurance. Keep the same machine and settings for comparisons.
+
+The Linux pull request job checks all three standalone archives with `bun run pilots:verify`. [Atlas](pilots/atlas/README.md) uses synthetic hotel reports. Run `bun run benchmark:atlas` locally to measure single reports, full exports, pagination and mixed traffic under a separate CPU and memory limit.
 
 ## Code and review
 

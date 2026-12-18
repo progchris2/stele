@@ -217,9 +217,7 @@ try {
   const prepare = process.argv.includes("--prepare");
   const checksums = await distribution.create(prepare);
   if (prepare)
-    console.log(
-      "Prepared both projects and standalone archives in dist/pilots",
-    );
+    console.log("Prepared all projects and standalone archives in dist/pilots");
   else {
     let report;
     try {

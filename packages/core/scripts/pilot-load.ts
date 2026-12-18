@@ -7,7 +7,7 @@ import {
   Distribution,
   RedisFixture,
   image,
-  names,
+  loadPilots,
   output,
 } from "./pilot-runtime";
 import {
@@ -123,7 +123,7 @@ class Campaign {
       vigie: stability(points, "vigie"),
     };
     const failures: string[] = [];
-    for (const pilot of names) {
+    for (const pilot of loadPilots) {
       const metric = pilot === "atelier" ? atelier : vigie;
       if (metric.failed || metric.dropped) failures.push(pilot + " requests");
       if (
@@ -194,13 +194,13 @@ const redis = prepared ? new LoopbackRedis() : new RedisFixture();
 try {
   const checksums = prepared
     ? (await Bun.file(join(stage, "SHA256SUMS")).text()).trim().split("\n")
-    : await distribution.create();
+    : await distribution.create(false, loadPilots);
   const started = new Date().toISOString();
   let report;
   try {
     const url = await redis.start();
     if (!prepared)
-      for (const name of names) await distribution.install(name, url);
+      for (const name of loadPilots) await distribution.install(name, url);
     report = await new Campaign(
       stage,
       url,
