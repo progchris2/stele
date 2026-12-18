@@ -3,6 +3,10 @@ title: "Notes de version"
 description: "Choisissez une version de Stele et suivez les évolutions du cœur et du générateur."
 ---
 
+## 1.1.0 · Version candidate du cœur
+
+Les [contrôles d’injection](../services/) refusent les tuples de dépendances incompatibles à l’enregistrement d’une route. Le nouveau type `Inject` vérifie aussi les déclarations isolées. Ajoutez `as const` aux listes de plusieurs services avant la mise à jour. Consultez la [migration](../migration/). La référence API de ce site utilise encore le paquet publié 1.0.1.
+
 ## 1.0.1 · Paquets publics npm
 
 - [stele-core 1.0.1](https://github.com/progchris2/stele/releases/tag/core-v1.0.1) adopte le nom npm sans scope. Actualisez la dépendance et les imports. Le contrat des classes reste identique.

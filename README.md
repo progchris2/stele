@@ -8,13 +8,17 @@ Le serveur écoute sur `127.0.0.1` par défaut. Les projets générés permetten
 
 Pour deux applications complètes en POO stricte, voir [Atelier et Vigie](pilots/README.md) et le [rapport des essais](docs/pilotes-1.0.0.md). La commande `bun run pilots:prepare` produit leurs archives indépendantes. La commande `bun run pilots:verify` vérifie les installations, les scénarios HTTP et la reprise après incident avec Redis dans Docker. Pour mesurer les deux pilotes sous Docker, suivre le [guide OrbStack](pilots/README.md#benchmarks-locaux-avec-orbstack) et lancer `bun run benchmark:stress`. Les [essais de charge et d’endurance](docs/charge-pilotes-1.0.0.md) se rejouent avec `bun run pilots:load` et `bun run pilots:soak`.
 
+## Nouveautés de la version candidate 1.1.0 du cœur
+
+Consultez les [contrôles d’injection](apps/website/src/content/docs/fr/services.md), le [guide de migration](apps/website/src/content/docs/fr/migration.md), le [test d’inscription](apps/playground/src/registration.test.ts) et le [comparatif HTTP sur Bun](benchmarks/http/README.md). Les commandes npm ci-dessous ciblent la version publiée.
+
 ## Installer depuis npm
 
 Utiliser `bunx create-stele@1.0.1 demo --template module --package-manager bun` pour créer un projet ou `bun add stele-core@^1.0.1` pour installer le cœur seul.
 
 ## Documentation et playground local
 
-Le [site bilingue](apps/README.md) réunit les guides de Stele 1.0.1, la référence générée depuis le paquet publié et trois exemples en POO stricte. La CI compile et exécute le code proposé à la copie, puis compare les réponses aux résultats affichés. Depuis la racine, avec Bun 1.4.2 et Node.js 26, exécuter les commandes suivantes.
+Le [site bilingue](apps/README.md) réunit les guides de Stele 1.0.1, la référence générée depuis le paquet publié et quatre exemples en POO stricte. La CI compile et exécute le code proposé à la copie, puis compare les réponses aux résultats affichés. Depuis la racine, avec Bun 1.4.2 et Node.js 26, exécuter les commandes suivantes.
 
 ```bash
 bun run site:install

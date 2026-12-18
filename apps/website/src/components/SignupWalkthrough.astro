@@ -1,0 +1,101 @@
+---
+import { Icon, Code } from "@astrojs/starlight/components";
+import source from "../../../playground/src/registration.test.ts?raw";
+
+const fr = Astro.locals.starlightRoute.lang === "fr";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/") + (fr ? "fr/" : "");
+const steps = [
+  ["Routes", "Route", "Route", "Une seule déclaration relie les contrôles à la méthode create du contrôleur.", "One declaration connects the checks to the controller’s create method."],
+  ["RegistrationOpen", "Garde", "Guard", "Quand les inscriptions sont fermées, la garde renvoie 403 avant même la validation.", "When signups are closed, the guard returns 403 before validation runs."],
+  ["Signup", "Validation", "Validation", "Le validateur retire les espaces autour de l’adresse et refuse un e-mail invalide avec le statut 400.", "The validator trims the address and rejects invalid email with status 400."],
+  ["Accounts", "Contrôleur", "Controller", "Le contrôleur lit l’adresse validée et renvoie le compte créé avec le statut 201.", "The controller reads the validated email and returns the new account with status 201."],
+  ["Users", "Service", "Service", "Le service conserve les adresses en mémoire pour ce test. Un doublon donne le statut 409.", "The service keeps addresses in memory for this test. A duplicate returns status 409."],
+  ["Receipt", "Middleware", "Middleware", "Le middleware attend la réponse puis ajoute un identifiant à son en-tête X-Receipt.", "The middleware awaits the response and adds a request identifier to its X-Receipt header."],
+  ["test", "Test", "Test", "Le test envoie trois requêtes en mémoire. Un second test vérifie le refus des inscriptions.", "The test sends three requests in memory. A second test checks closed registration."],
+] as const;
+const snippets = steps.map(([name, french, english, helpFr, helpEn]) => {
+  const marker = name === "test" ? 'test("POST /users"' : "class " + name + " extends";
+  const start = source.indexOf(marker);
+  const end = source.indexOf(name === "test" ? "\n});" : "\n}", start);
+  if (start < 0 || end < 0) throw new Error("Missing registration sample " + name);
+  return { name, label: fr ? french : english, help: fr ? helpFr : helpEn,
+    code: source.slice(start, end + (name === "test" ? 4 : 2)) };
+});
+---
+<section class="signup" aria-labelledby="signup-title">
+  <div class="guide">
+    <h2 id="signup-title">{fr ? "Inscrire un utilisateur" : "Register a user"}</h2>
+    <p><code>POST /users</code> {fr ? "reçoit une adresse e-mail. Suivez son parcours, du contrôle d’accès au test en mémoire." : "receives an email address. Follow it from the access check to an in-memory test."}</p>
+    <fieldset>
+      <legend class="sr-only">{fr ? "Choisir un extrait" : "Choose a snippet"}</legend>
+      {snippets.map(({ name, label }) => (
+        <label>
+          <input type="radio" name="signup" value={name} checked={name === "Signup"} aria-controls={"sample-" + name} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+    <div aria-live="polite">
+      {snippets.map(({name, help}) => <p data-part={name}>{help}</p>)}
+    </div>
+    <a href={base+"examples/#registration"}>{fr ? "Voir le test complet" : "View the complete test"} <Icon name="right-arrow" size="1.1rem" /></a>
+  </div>
+  <div class="sources">
+    {snippets.map(({name, code}) => (
+      <div id={"sample-" + name} data-part={name} data-example-id={name}>
+        <div data-source><Code wrap lang="ts" title={name === "test" ? "POST /users" : name} code={code} /></div>
+      </div>
+    ))}
+  </div>
+</section>
+<style>
+  .signup {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5.5rem);
+    padding-block: clamp(2.5rem, 5vw, 4.5rem);
+    border-top: var(--rule);
+  }
+  h2 { font-size: clamp(1.7rem, 2.85vw, 2.45rem); line-height: 1.15; font-weight: 640; letter-spacing: -.038em; }
+  p { color: var(--sl-color-gray-3); line-height: 1.6; margin-top: 1rem; text-wrap: pretty; }
+  code { color: var(--sl-color-gray-1); font-size: .9em; }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    border: 0;
+    column-gap: 1.15rem;
+    border-bottom: var(--rule);
+  }
+  label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: .93rem;
+    font-weight: 550;
+    cursor: pointer;
+    color: var(--sl-color-gray-3);
+    border-bottom: 2px solid transparent;
+  }
+  label:has(:checked) { color: var(--sl-color-white); border-color: var(--stele-ember); }
+  label:has(:focus-visible) { outline: 2px solid var(--sl-color-accent-high); outline-offset: 2px; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+  a { display: inline-flex; gap: .45rem; align-items: center; margin-top: 1rem; font-size: .925rem; font-weight: 550; text-decoration: none; }
+  a, label:hover { color: var(--sl-color-accent-high); }
+  a:hover { text-decoration: underline; text-underline-offset: .2em; }
+  [data-part] { display: none; }
+  .signup:has([value="Routes"]:checked) [data-part="Routes"],
+  .signup:has([value="RegistrationOpen"]:checked) [data-part="RegistrationOpen"],
+  .signup:has([value="Signup"]:checked) [data-part="Signup"],
+  .signup:has([value="Accounts"]:checked) [data-part="Accounts"],
+  .signup:has([value="Users"]:checked) [data-part="Users"],
+  .signup:has([value="Receipt"]:checked) [data-part="Receipt"],
+  .signup:has([value="test"]:checked) [data-part="test"] { display: block; }
+  @media (max-width: 52rem) {
+    .signup { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    fieldset { column-gap: 1rem; }
+  }
+</style>

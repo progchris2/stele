@@ -4,6 +4,9 @@ import { Icon } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
 import monolith from '../assets/monolith.webp';
 import CodeWalkthrough from './CodeWalkthrough.astro';
+import SignupWalkthrough from './SignupWalkthrough.astro';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const fr = Astro.locals.starlightRoute.lang === 'fr';
 const root = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -12,6 +15,21 @@ const command = 'bunx create-stele@1.0.1 demo';
 const copy = fr ? 'Copier la commande' : 'Copy command';
 const copied = fr ? 'Copié !' : 'Copied!';
 const failure = fr ? 'Sélectionnez le texte pour le copier.' : 'Select the text to copy it.';
+const viewReady = process.env.STELE_VIEW_VERSION === '1.0.0' &&
+  ['view.mdx', 'fr/view.mdx'].every(file => existsSync(resolve('src/content/docs', file)));
+const reasons = fr ? [
+  ['architecture/', 'POO stricte', 'Chaque route désigne une méthode de contrôleur.'],
+  ['services/', 'Injection explicite', 'Le constructeur reçoit les services déclarés dans inject.'],
+  ['validation/', 'Validation typée', 'Le contrôleur accède aux données validées avec ctx.validated.'],
+  ['testing/', 'Tests en mémoire', 'Testez une requête HTTP sans ouvrir de port.'],
+  ['openapi/', 'OpenAPI', 'Exportez le contrat depuis les routes documentées.'],
+] : [
+  ['architecture/', 'Class-based design', 'Each route names a controller method.'],
+  ['services/', 'Explicit injection', 'The constructor receives the services listed in inject.'],
+  ['validation/', 'Typed validation', 'The controller reads checked data from ctx.validated.'],
+  ['testing/', 'In-memory testing', 'Test HTTP requests without opening a port.'],
+  ['openapi/', 'OpenAPI', 'Export a contract from documented routes.'],
+];
 const resources = [
   { title: fr ? 'Guide du CLI' : 'CLI guide', href: 'cli/' },
   { title: fr ? 'Première API' : 'First API', href: 'first-api/' },
@@ -35,8 +53,8 @@ const resources = [
         </h1>
         <p>
           {fr
-            ? 'Stele est un framework HTTP TypeScript avec des routes typées et une injection par constructeur. Vos classes fonctionnent sans décorateurs.'
-            : 'Stele is a TypeScript HTTP framework with typed routes and constructor injection. Your classes work without decorators.'}
+            ? 'Stele est un framework HTTP TypeScript pour Bun. Déclarez vos routes typées, injectez vos services par constructeur et validez les entrées avec des classes, sans décorateurs.'
+            : 'Stele is a TypeScript HTTP framework for Bun. Define typed routes, inject services through constructors and validate input with classes, all without decorators.'}
         </p>
 
         <div class="actions">
@@ -77,7 +95,46 @@ const resources = [
       />
     </div>
 
+    <section class="overview">
+      <div>
+        <h2>{fr ? 'Pourquoi Stele ?' : 'Why Stele?'}</h2>
+        <p>{fr
+          ? 'Pour les équipes qui veulent retrouver la même organisation dans chaque module de leur API Bun.'
+          : 'For teams that want every module in their Bun API to follow the same structure.'}</p>
+        <a href={base+'why-stele/'}>{fr ? 'Comparer avec NestJS et Hono' : 'Compare with NestJS and Hono'} <Icon name="right-arrow" size="1.1rem" /></a>
+      </div>
+      <dl>
+        {reasons.map(([href, label, detail]) =>
+          <div><dt><a href={base+href}>{label}</a></dt><dd>{detail}</dd></div>
+        )}
+      </dl>
+    </section>
+
     <CodeWalkthrough />
+    <SignupWalkthrough />
+
+    <section class="overview">
+      <div>
+        <h2>{fr ? 'Stele en chiffres' : 'Stele in numbers'}</h2>
+        <p>{fr
+          ? 'Deux pilotes en version 1.0.0 ont traité chacun 150 requêtes par seconde pendant dix minutes sur la même machine.'
+          : 'Two version 1.0.0 pilots each handled 150 requests per second for ten minutes on the same machine.'}</p>
+        <a href={base+'benchmarks/'}>{fr ? 'Voir les mesures et le protocole' : 'See the results and methodology'} <Icon name="right-arrow" size="1.1rem" /></a>
+      </div>
+      <dl class="measures">
+        <div><dt>Atelier</dt><dd>{fr ? '95 % des réponses en 5,1 ms ou moins' : '95% of responses in 5.1 ms or less'}</dd></div>
+        <div><dt>Vigie</dt><dd>{fr ? '95 % des réponses en 5,6 ms ou moins' : '95% of responses in 5.6 ms or less'}</dd></div>
+        <div><dt>{fr ? 'Archive du cœur' : 'Core archive'}</dt><dd>{fr ? '44 336 octets compressés, hors dépendances (1.1.0 candidate)' : '44,336 compressed bytes, excluding dependencies (1.1.0 candidate)'}</dd></div>
+      </dl>
+    </section>
+
+    {viewReady && (
+      <section class="resources" data-stele-view>
+        <h2>{fr ? 'Créer une interface avec Stele View' : 'Build a UI with Stele View'}</h2>
+        <p>{fr ? 'Rendez vos pages sur le serveur avec Twig ou choisissez Inertia pour Vue, React et Svelte. Ajoutez des Web Components pour les interactions locales.' : 'Render pages on the server with Twig or choose Inertia for Vue, React and Svelte. Add Web Components for local interactions.'}</p>
+        <a href={base+'view/'}>{fr ? 'Découvrir Stele View' : 'Explore Stele View'} <Icon name="right-arrow" size="1.1rem" /></a>
+      </section>
+    )}
 
     <section class="resources">
       <h2>{fr ? 'Pour aller plus loin' : 'Explore the docs'}</h2>
@@ -279,6 +336,40 @@ const resources = [
     font-size: .8rem;
   }
 
+  .overview {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5.5rem);
+    border-top: var(--rule);
+    padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  }
+  .overview h2 {
+    font-size: clamp(1.7rem, 2.85vw, 2.45rem);
+    font-weight: 640;
+    letter-spacing: -.038em;
+    line-height: 1.15;
+  }
+  .overview p, .resources p, dd { color: var(--sl-color-gray-3); line-height: 1.55; }
+  .overview p, .resources p { margin-top: 1rem; text-wrap: pretty; max-width: 62ch; }
+  .overview > div > a, [data-stele-view] > a {
+    font-size: .925rem;
+    color: var(--sl-color-accent-high);
+    margin-top: 1.15rem;
+    font-weight: 550;
+  }
+  .overview a:hover, [data-stele-view] a:hover { text-decoration: underline; text-underline-offset: .2em; }
+  dl { margin: 0; font-size: .95rem; }
+  dl > div { display: grid; grid-template-columns: 35% 1fr; gap: .75rem; }
+  dl > div + div { margin-top: .8rem; padding-top: .8rem; border-top: var(--rule); }
+  dt { font-weight: 580; }
+  dd { margin: 0; }
+  .measures { font-variant-numeric: tabular-nums; }
+  @media (max-width: 52rem) {
+    .overview { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  }
+  @media (max-width: 32rem) {
+    dl > div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  }
   .resources, footer { border-top: var(--rule); }
 
   .resources {

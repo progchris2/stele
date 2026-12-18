@@ -15,8 +15,8 @@ const steps = [
   {
     key: 'controller',
     label: fr ? 'Contrôleur' : 'Controller',
-    help: fr ? 'Le contrôleur lit le nom dans les paramètres et appelle le service injecté.' : 'The controller reads the name from the path and calls the injected service.',
-    href: 'architecture/',
+    help: fr ? 'Le contrôleur lit le nom puis appelle le service injecté. En 1.0.1, vérifiez l’ordre de inject avec un test. La version 1.1.0 candidate contrôle les types avec TypeScript.' : 'The controller reads the name and calls the injected service. In 1.0.1, test the order of inject. The 1.1.0 candidate checks the types with TypeScript.',
+    href: 'services/',
   },
   {
     key: 'service',

@@ -1,11 +1,12 @@
 ---
 title: Exemples de code
-description: Trois exemples TypeScript exécutables de Stele 1.0.1, leurs résultats vérifiés et les pilotes Atelier et Vigie.
+description: Quatre exemples TypeScript exécutables de Stele 1.0.1, leurs résultats vérifiés et les pilotes Atelier et Vigie.
 ---
 
+import SignupTest from '../../../components/SignupTest.astro';
 import VerifiedExample from '../../../components/VerifiedExample.astro';
 
-Ces trois programmes utilisent les classes de Stele 1.0.1 et traitent une requête en mémoire. Chaque bloc est autonome. La CI compile le code affiché en français et en anglais, l’exécute et compare sa sortie au résultat attendu.
+Les trois premiers programmes traitent chacun une requête en mémoire. Le quatrième teste une inscription complète. Chaque bloc est autonome. La CI compile le code affiché en français et en anglais, l’exécute et compare sa sortie au résultat attendu.
 
 ## Préparer le projet
 
@@ -34,6 +35,21 @@ Exécutez `bun users.ts`. Stele injecte le service dans le contrôleur. Remplace
 Exécutez `bun validation.ts`. Le validateur supprime les espaces en début et fin de texte. Remplacez le message par `Hi` pour essayer le cas trop court, qui renvoie un statut 400.
 
 <VerifiedExample id="validation" />
+
+## Inscrire un utilisateur
+
+<div id="registration"></div>
+
+Copiez tout le fichier ci-dessous. Avec les dépendances installées plus haut, lancez `bun test registration.test.ts`. Deux tests envoient quatre requêtes en mémoire via `app.fetch`. Le service conserve les adresses le temps du test. La garde vérifie un réglage du serveur. Pour authentifier la personne qui appelle l’API, ajoutez un contrôle d’identité distinct.
+
+| Scénario | Statut HTTP |
+| --- | --- |
+| Adresse valide entourée d’espaces | 201, adresse nettoyée et en-tête de suivi |
+| Adresse invalide | 400 |
+| Adresse déjà enregistrée | 409 |
+| Inscriptions fermées, même avec une adresse invalide | 403 |
+
+<SignupTest />
 
 ## Essayer les formulaires en local
 

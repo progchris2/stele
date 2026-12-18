@@ -59,6 +59,25 @@ for (const fr of [false, true]) {
     await expect(page.locator("html")).toHaveAttribute("lang", fr ? "en" : "fr");
   });
 
+  test(language + " — validation, keyboard navigation and complete registration test", async ({page}) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(pages + base);
+    await expect(page.locator("#sample-Signup")).toBeVisible();
+    await page.locator('input[name="signup"][value="Signup"]').focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("#sample-Accounts")).toBeVisible();
+    for (const name of ["Routes", "Signup", "Accounts", "RegistrationOpen", "Receipt", "Users", "test"]) {
+      await page.locator('input[name="signup"][value="' + name + '"]').check();
+      await expect(page.locator("#sample-" + name)).toBeVisible();
+      await expect(page.locator(".sources > [data-part]:visible")).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    }
+    await page.locator('.signup a[href$="#registration"]').click();
+    await expect(page.locator('[data-test-id="registration"]')).toContainText('test("POST /users"');
+    await page.goto(pages + base + "why-stele/");
+    await expect(page.locator('main a[href$="benchmarks/"]').last()).toBeVisible();
+  });
+
   test(language + " — mobile navigation and copy", async ({page, context}) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.setViewportSize({width: 375, height: 812});

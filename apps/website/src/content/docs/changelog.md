@@ -3,6 +3,10 @@ title: "Release notes"
 description: "Choose a Stele release and understand changes to the framework and generator."
 ---
 
+## 1.1.0 · Core candidate
+
+The [injection checks](../services/) reject incompatible dependency tuples when registering a route. The new `Inject` type also checks declarations independently. Add `as const` to multi-service lists before upgrading. See [migration steps](../migration/). This site still uses the published 1.0.1 package for its API reference.
+
 ## 1.0.1 · Public npm packages
 
 - [stele-core 1.0.1](https://github.com/progchris2/stele/releases/tag/core-v1.0.1) uses the unscoped npm name. Update the dependency and imports. The class API stays the same.

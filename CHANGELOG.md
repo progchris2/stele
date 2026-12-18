@@ -1,4 +1,9 @@
 # Stele changelog
+## Unreleased · stele-core 1.1.0
+
+- Strict TypeScript checks concrete injection tuples when binding routes, including nested services and route-level middleware, guards and validators. Use `as const` for multiple dependencies. Use `satisfies Inject<typeof MyClass>` at the declaration to check classes outside a route. See [migration notes](apps/website/src/content/docs/migration.md).
+- Reject sparse injection arrays at startup. Runtime checks cannot recover erased types or distinguish structurally identical services.
+- The [bilingual documentation](apps/README.md) includes a tested registration flow, a framework comparison and [local HTTP measurements](benchmarks/http/README.md).
 
 ## 1.0.1
 

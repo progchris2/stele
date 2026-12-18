@@ -1,7 +1,15 @@
 ---
-title: "Migration to 1.0.1"
+title: "Migrating Stele applications"
 description: "Upgrade an application from a local 1.0.0 build or an earlier class-based release."
 ---
+
+## From 1.0.1 to the 1.1.0 candidate
+
+Keep the CLI at its installed version. In a checkout of the candidate, run `bun install --frozen-lockfile` and `bun run release:local`. Install the resulting `dist/1.1.0/stele-core-1.1.0.tgz` in a test copy of your application. This upgrade can be tested before publication on npm.
+
+1. Preserve every multi-service list as a tuple, for example `static readonly inject = [Clock, Directory] as const;`.
+2. Run `bun run typecheck`. If a route fails, compare each constructor parameter with the service at the same position, including nested dependencies. Use [Inject](../services/) to check declarations outside the route.
+3. Exercise the routes with `bun test`. Verify scoped guards, service replacements and classes with identical shapes. Keep the previous manifest and lockfile for rollback.
 
 ## From 1.0.0
 

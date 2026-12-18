@@ -4,6 +4,12 @@
 
 Astro and Starlight generate two independent builds. The static documentation uses the GitHub Pages project path `/stele/`. The local version adds the interactive playground and serves requests with the published `stele-core@1.0.1`. Pagefind indexes English and French separately in each build.
 
+## Release boundaries
+
+The runnable docs and generated API reference use the published 1.0.1 package. The guides explicitly mark the 1.1.0 candidate. The registration example uses a single [test file](playground/src/registration.test.ts) in both languages and the home page shows excerpts from that file. No public POST endpoint is added to Pages.
+
+The manual Pages workflow checks for both Stele View guides and the public `stele-view@1.0.0` registry record matching the repository before enabling its homepage link. A missing package or an unavailable registry leaves the link hidden. To preview that state in a checkout with both guides, run `STELE_VIEW_VERSION=1.0.0 bun run site:verify` locally. Keep npm approval and site deployment independent.
+
 ## Preview GitHub Pages
 
 Use Bun 1.4.2 and Node.js 26 with npm. From the repository root, run

@@ -1,11 +1,12 @@
 ---
 title: Code examples
-description: Run three standalone Stele 1.0.1 TypeScript examples, compare verified outputs and explore the Atelier and Vigie pilots.
+description: Run four standalone Stele 1.0.1 TypeScript examples, compare verified outputs and explore the Atelier and Vigie pilots.
 ---
 
+import SignupTest from '../../components/SignupTest.astro';
 import VerifiedExample from '../../components/VerifiedExample.astro';
 
-Each program uses Stele 1.0.1 classes and sends one request in memory. CI compiles the code shown in both languages, runs it and compares the output to the expected result.
+The first three programs each send one in-memory request. The fourth tests a complete registration flow. CI compiles the code shown in both languages, runs it and compares the output to the expected result.
 
 ## Set up the project
 
@@ -34,6 +35,21 @@ Run `bun users.ts`. Stele injects the service into the controller. Change `2` to
 Run `bun validation.ts`. The validator trims leading and trailing spaces. Change the text to `Hi` to see the validation failure with status 400.
 
 <VerifiedExample id="validation" />
+
+## Register a user
+
+<div id="registration"></div>
+
+Copy the whole file below. With the dependencies installed above, run `bun test registration.test.ts`. Two tests send four in-memory requests using `app.fetch`. The service keeps email addresses for the lifetime of the test. The guard checks a server-side setting. An application that needs authentication must check the caller’s identity separately.
+
+| Scenario | HTTP status |
+| --- | --- |
+| Valid email with surrounding spaces | 201, trimmed address and a receipt header |
+| Invalid email | 400 |
+| Email already registered | 409 |
+| Registration closed, even with invalid input | 403 |
+
+<SignupTest />
 
 ## Try the forms locally
 

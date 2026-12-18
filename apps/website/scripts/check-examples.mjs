@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 export class ExampleChecks {
-  static read($, id, type) {
-    const block = $('[data-example-id="' + id + '"] [data-' + type + ']');
+  static read($, id, type, attr = "data-example-id") {
+    const block = $('[' + attr + '="' + id + '"] [data-' + type + ']');
     assert.equal(block.length, 1, id + " " + type);
     const text = block.find(".ec-line .code")
       .map((_, line) => $(line).text().replace(/^\n$/, "")).get().join("\n");
