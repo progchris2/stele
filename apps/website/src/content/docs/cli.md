@@ -38,3 +38,7 @@ bun run dev
 ```
 
 The application and CLI have independent versions. Updating the generator leaves existing apps untouched. To upgrade one, review the [migration guide](../migration/).
+
+## Web templates in the 1.1.0 candidate
+
+From a repository checkout, follow the [Stele View guide](../view/) to try `twig`, `inertia-vue`, `inertia-react` and `inertia-svelte`. These four templates require the local candidate archives until publication. The 1.0.1 quickstart above supports `base` and `module`.

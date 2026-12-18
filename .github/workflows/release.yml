@@ -67,7 +67,7 @@ jobs:
           ref: ${{ github.sha }}
       - uses: ./.github/actions/setup
       - run: bun run release:local
-      - name: Verify deployment and both pilots
+      - name: Verify deployment and standalone pilots
         run: |
           docker pull oven/bun@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895
           bun run qualify:deployment

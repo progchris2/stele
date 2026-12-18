@@ -7,7 +7,7 @@ import { Metrics } from "./services/metrics-registry";
 import type { Router } from "./router/router";
 import { RateLimiter, type RateLimitOptions } from "./http/rate-limit";
 import { HttpException } from "./http/http.exception";
-import { getResponseWork } from "./http/response-work";
+import { BufferedResponse, getResponseWork } from "./http/response-work";
 import type { HttpApplication } from "./DI/http-container";
 
 export type TransportOptions = {
@@ -219,30 +219,35 @@ export class HttpTransport {
                 return await app.dispatch(request, { rejection });
               }
             }
-            const admitted = await this.admitRequest(
-              request,
-              bunServer,
-              maxRequestBodySize,
-            );
-            if (admitted instanceof HttpException) {
-              status = admitted.status;
-              return await app.dispatch(request, { rejection: admitted });
+            const body = request.body;
+            const input = body
+              ? await this.admitRequest(
+                  request,
+                  body,
+                  bunServer,
+                  maxRequestBodySize,
+                  signal,
+                )
+              : new Request(request, { signal });
+            if (input instanceof HttpException) {
+              status = input.status;
+              return await app.dispatch(request, { rejection: input });
             }
 
-            const response = await app.dispatch(
-              new Request(admitted, { signal }),
-              {
-                onMatch: (pattern) => {
-                  route = pattern;
-                },
+            const response = await app.dispatch(input, {
+              onMatch: (pattern) => {
+                route = pattern;
               },
-            );
+            });
             status = response.status;
             if (route === "rejected") {
               if (status === 404 || status === 405) route = "unmatched";
               else if (status === 204 && request.method === "OPTIONS")
                 route = "preflight";
             }
+            // Bun owns delivery of these bytes. Streams still retain their
+            // request until cancellation, EOF and any producer work settle.
+            if (BufferedResponse.release(input, response)) return response;
             const result = this.retainResponse(response, signal, finish);
             retained = true;
 
@@ -371,14 +376,12 @@ export class HttpTransport {
 
   private async admitRequest(
     request: Request,
+    body: NonNullable<Request["body"]>,
     server: Bun.Server<unknown>,
     maxRequestBodySize: number,
+    signal: AbortSignal,
   ): Promise<Request | HttpException> {
-    if (!request.body) {
-      return request;
-    }
-
-    const reader = request.body.getReader();
+    const reader = body.getReader();
     const chunks: Uint8Array[] = [];
     let size = 0;
     try {
@@ -413,7 +416,7 @@ export class HttpTransport {
     return new Request(request.url, {
       method: request.method,
       headers: request.headers,
-      signal: request.signal,
+      signal,
       body: bytes,
     });
   }

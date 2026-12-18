@@ -2,7 +2,11 @@ import type { Route, RouteContext } from "../router/definitions";
 import { HttpException } from "../http/http.exception";
 import { requestIdFor } from "../http/http-error.interceptor";
 import { validateInputs } from "../http/validation";
-import { getResponseWork, transferResponseWork } from "../http/response-work";
+import {
+  BufferedResponse,
+  getResponseWork,
+  transferResponseWork,
+} from "../http/response-work";
 import type { Registration, OperationInfo } from "./catalog";
 import { Injection } from "./injection";
 import {
@@ -13,6 +17,7 @@ import {
   Next,
   Validator,
   type Component,
+  type CheckedInjection,
   type Module,
   type RouteGroup,
 } from "./components";
@@ -23,6 +28,12 @@ export type RouteOptions<V extends Validator = Validator> = Readonly<{
   validator?: Component<V>;
   docs?: OperationInfo;
 }>;
+
+type CheckedOptions<O extends RouteOptions> = CheckedInjection<
+  | (O extends { validator: infer V } ? V : never)
+  | (O extends { middleware: readonly (infer M)[] } ? M : never)
+  | (O extends { guards: readonly (infer G)[] } ? G : never)
+>;
 
 type Action<C, P extends string, V extends Validator> = {
   [K in keyof C]: C[K] extends (ctx: HttpContext<P, V>) => unknown ? K : never;
@@ -53,22 +64,18 @@ class Continuation extends Next {
   }
 }
 
-function asResponse(value: unknown): Response {
-  if (value instanceof Response) return value;
-  if (value === undefined) return new Response(null, { status: 204 });
-  return typeof value === "string" ? new Response(value) : Response.json(value);
-}
-
 export abstract class Router {
   get<
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("GET", path, controller, action, options);
   }
@@ -76,11 +83,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("POST", path, controller, action, options);
   }
@@ -88,11 +97,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("PUT", path, controller, action, options);
   }
@@ -100,11 +111,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("PATCH", path, controller, action, options);
   }
@@ -112,11 +125,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("DELETE", path, controller, action, options);
   }
@@ -124,11 +139,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("HEAD", path, controller, action, options);
   }
@@ -136,11 +153,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("OPTIONS", path, controller, action, options);
   }
@@ -259,6 +278,7 @@ export class GroupRouter extends Router {
       docs,
       ...(schemas ? { schemas, bodyRequired } : {}),
     });
+    const direct = middleware.length === 0 && guards.length === 0 && !schemas;
     this.routes.push({
       method,
       path: fullPath,
@@ -271,6 +291,12 @@ export class GroupRouter extends Router {
           raw.pathname,
           draining,
         );
+        if (direct) {
+          return BufferedResponse.encode(
+            await invoke.call(controller, ctx),
+            request,
+          );
+        }
         const dispatch = async (index: number): Promise<Response> => {
           const layer = middleware[index];
           if (layer) {
@@ -298,7 +324,10 @@ export class GroupRouter extends Router {
               ctx.validated,
               await validateInputs(schemas, request, raw, bodyRequired),
             );
-          return asResponse(await invoke.call(controller, ctx));
+          return BufferedResponse.encode(
+            await invoke.call(controller, ctx),
+            middleware.length === 0 ? request : undefined,
+          );
         };
         return dispatch(0);
       },

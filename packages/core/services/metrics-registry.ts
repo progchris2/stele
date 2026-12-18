@@ -24,7 +24,9 @@ export class Metrics {
   readonly databasePools = new Set<
     () => { total: number; idle: number; waiting: number }
   >();
-  private readonly patterns = new Set(fallbackLabels);
+  private readonly patterns = new Map(
+    fallbackLabels.map((label) => [label, label] as const),
+  );
   active = 0;
   quotaRejected = 0;
   private readonly requests = new Map<
@@ -40,12 +42,12 @@ export class Metrics {
       pattern.length <= 256 &&
       !pattern.includes("\r")
     ) {
-      this.patterns.add(pattern);
+      this.patterns.set(pattern, escapeLabel(pattern));
     }
   }
 
   observe(route: string, status: number, seconds: number, method = "other") {
-    if (!this.patterns.has(route)) route = "other";
+    const label = this.patterns.get(route) ?? "other";
     if (!methods.has(method)) method = "other";
     const category =
       status >= 500
@@ -55,18 +57,17 @@ export class Metrics {
           : status >= 300
             ? "3xx"
             : "2xx";
-    const key = `route="${escapeLabel(route)}",status="${category}",method="${method}"`;
-    const value = this.requests.get(key) ?? {
-      count: 0,
-      seconds: 0,
-      buckets: this.bounds.map(() => 0),
-    };
+    const key = `route="${label}",status="${category}",method="${method}"`;
+    let value = this.requests.get(key);
+    if (!value) {
+      value = { count: 0, seconds: 0, buckets: this.bounds.map(() => 0) };
+      this.requests.set(key, value);
+    }
     value.count++;
     value.seconds += seconds;
-    this.bounds.forEach((bound, i) => {
-      if (seconds <= bound) value.buckets[i]!++;
-    });
-    this.requests.set(key, value);
+    for (let i = 0; i < this.bounds.length; i++) {
+      if (seconds <= this.bounds[i]!) value.buckets[i]!++;
+    }
   }
 
   render(): string {

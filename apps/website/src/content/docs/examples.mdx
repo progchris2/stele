@@ -1,15 +1,16 @@
 ---
 title: Code examples
-description: Run three standalone Stele 1.0.1 TypeScript examples, compare verified outputs and explore the Atelier and Vigie pilots.
+description: Run four standalone Stele 1.0.1 TypeScript examples, compare verified outputs and explore Atelier, Vigie and Atlas.
 ---
 
+import SignupTest from '../../components/SignupTest.astro';
 import VerifiedExample from '../../components/VerifiedExample.astro';
 
-Each program uses Stele 1.0.1 classes and sends one request in memory. CI compiles the code shown in both languages, runs it and compares the output to the expected result.
+The first three programs each send one in-memory request. The fourth tests a complete registration flow. CI compiles the code shown in both languages, runs it and compares the output to the expected result.
 
 ## Set up the project
 
-In an empty directory, install the dependencies with Bun 1.4.2 or newer. The third example uses Zod.
+In an empty directory, install the dependencies with Bun 1.4.2 or newer. The last two examples use Zod.
 
 ```bash
 bun add --exact stele-core@1.0.1 zod@4.6.7
@@ -35,6 +36,21 @@ Run `bun validation.ts`. The validator trims leading and trailing spaces. Change
 
 <VerifiedExample id="validation" />
 
+## Register a user
+
+<div id="registration"></div>
+
+Copy the whole file below. With the dependencies installed above, run `bun test registration.test.ts`. Two tests send four in-memory requests using `app.fetch`. The service keeps email addresses for the lifetime of the test. The guard checks a server-side setting. An application that needs authentication must check the caller’s identity separately.
+
+| Scenario | HTTP status |
+| --- | --- |
+| Valid email with surrounding spaces | 201, trimmed address and a receipt header |
+| Invalid email | 400 |
+| Email already registered | 409 |
+| Registration closed, even with invalid input | 403 |
+
+<SignupTest />
+
 ## Try the forms locally
 
 To edit inputs in your browser, clone the [Stele repository](https://github.com/progchris2/stele) and run these commands at the root with Bun and Node.js 26.
@@ -54,12 +70,24 @@ Open `http://127.0.0.1:4545/playground/`. Requests go to your local Stele instan
 
 [Vigie](https://github.com/progchris2/stele/tree/core-v1.0.1/pilots/vigie) stores readings and serves a stream of server-sent events. Read the history and feed services together. Observe how the consumer resumes with `Last-Event-ID`, how the retention window limits replay and how the stream ends on shutdown.
 
+## Atlas
+
+[Atlas](https://github.com/progchris2/stele/tree/develop/pilots/atlas) is a read-only API built with the **Core 1.1.0 candidate**. Each of two fictional hotels has its own bearer token and 5,000 JSON reports. Follow the request from the guard in `src/application.ts` through the validator and controller in `src/reports.ts` to the archive service in `src/archive.ts`.
+
+After [starting Atlas locally](https://github.com/progchris2/stele/blob/develop/pilots/atlas/README.md), request the second page in the same terminal.
+
+```bash
+curl -fsS -H "Authorization: Bearer $ALBA_TOKEN" \
+  'http://127.0.0.1:4603/hotels/alba/reports?page=2&limit=25'
+```
+
+The response contains `page`, `limit`, `total` and `items`. Expect IDs 26 through 50. Try the same request with `$LUNA_TOKEN` to see a 403. Append `/42` to the reports path without the query to read the 365 daily forecasts. Use `/all` for the full index. Compare the [cost of a page and an export](../benchmarks/#atlas).
+
 ## Reproduce the pilot checks
 
-From the repository root with Bun and Docker running, follow the [pilot prerequisites](https://github.com/progchris2/stele/blob/core-v1.0.1/pilots/README.md) to cache the pinned Redis image. Then run the commands below. Each pilot installs the local framework archive in isolation.
+From the root of `develop`, follow the [pilot prerequisites](https://github.com/progchris2/stele/blob/develop/pilots/README.md) to cache the Redis image for Vigie. Verification installs each archive in a temporary directory. Atlas tests use 101 reports per hotel. The full load test runs separately on your machine.
 
 ```bash
 bun install --frozen-lockfile
-bun run pilots:prepare
 bun run pilots:verify
 ```

@@ -6,7 +6,7 @@ description: "Declare typed paths, access request data and control responses."
 Use a group prefix for the shared path. The path passed to `router.get` also goes into `HttpContext` so TypeScript knows the names of the parameters.
 
 ```ts
-import { Application, Controller, HttpContext, RouteGroup, Router } from "stele-core";
+import { Application, Controller, type HttpContext, RouteGroup, type Router } from "stele-core";
 
 class Chapters extends Controller {
   read(ctx: HttpContext<"/:id/:tab?">) {
@@ -48,3 +48,7 @@ Parameters stay URL-encoded. Decode once, catch malformed escapes and validate b
 ## Choose a response
 
 Use `get`, `post`, `put`, `patch`, `delete`, `head` or `options`. A GET can serve HEAD without the body. An action can return an object, string, Web response or a promise. Returning `undefined` produces 204. Use `Response.json(data, { status: 201 })` for a creation response.
+
+## Encoded parameters
+
+With `router.get("/users/:id", Users, "show")`, requesting `/users/John%20Doe` gives `ctx.params.id === "John%20Doe"`. Applying `decodeURIComponent` once gives `"John Doe"`. Treat a malformed escape as a 400. If the identifier must be a single segment, reject decoded slashes too. The [greeting example](../examples/) demonstrates explicit decoding.

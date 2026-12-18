@@ -1,0 +1,85 @@
+import { Controller, Guard, Middleware, Router, Service, Validator, type Inject } from "stele-core";
+
+class Clock extends Service { now() { return 42; } }
+class Users extends Service { find() { return "Ada"; } }
+class SpecialClock extends Clock {}
+class Valid extends Controller {
+  static readonly inject = [SpecialClock, Users] as const satisfies Inject<typeof Valid>;
+  constructor(readonly clock: Clock, readonly users: Users) { super(); }
+  show() { return this.clock.now(); }
+}
+class Optional extends Controller {
+  static readonly inject = [Clock] as const;
+  constructor(readonly clock: Clock, readonly users?: Users) { super(); }
+  show() {}
+}
+class Swapped extends Controller {
+  static readonly inject = [Users, Clock] as const;
+  constructor(readonly clock: Clock, readonly users: Users) { super(); }
+  show() {}
+}
+class Widened extends Controller {
+  static readonly inject = [Clock, Users];
+  constructor(readonly clock: Clock, readonly users: Users) { super(); }
+  show() {}
+}
+class Missing extends Controller {
+  constructor(readonly clock: Clock) { super(); }
+  show() {}
+}
+class Extra extends Controller {
+  static readonly inject = [Clock, Users] as const;
+  constructor(readonly clock: Clock) { super(); }
+  show() {}
+}
+class Broken extends Service {
+  static readonly inject = [Users] as const;
+  constructor(readonly clock: Clock) { super(); }
+}
+class Indirect extends Controller {
+  static readonly inject = [Broken] as const;
+  constructor(readonly service: Broken) { super(); }
+  show() {}
+}
+class BadGuard extends Guard {
+  static readonly inject = [Users] as const;
+  constructor(readonly clock: Clock) { super(); }
+  allows() { return true; }
+}
+class BadLayer extends Middleware {
+  static readonly inject = [Users] as const;
+  constructor(readonly clock: Clock) { super(); }
+  handle() { return new Response(); }
+}
+class BadValidator extends Validator {
+  static readonly inject = [Users] as const;
+  constructor(readonly clock: Clock) { super(); }
+  readonly schemas = {};
+}
+class Explicit extends Service {
+  // @ts-expect-error Users cannot supply Clock
+  static readonly inject = [Users] as const satisfies Inject<typeof Explicit>;
+  constructor(readonly clock: Clock) { super(); }
+}
+class Checks {
+  register(router: Router) {
+    router.get("/", Valid, "show");
+    router.get("/", Optional, "show");
+    // @ts-expect-error Wrong order must fail even without the explicit Inject declaration
+    router.get("/", Swapped, "show");
+    // @ts-expect-error A widened array has lost the order, add as const
+    router.get("/", Widened, "show");
+    // @ts-expect-error Constructor argument missing
+    router.post("/", Missing, "show");
+    // @ts-expect-error Too many dependencies
+    router.put("/", Extra, "show");
+    // @ts-expect-error Transitive injection mismatch
+    router.delete("/", Indirect, "show");
+    // @ts-expect-error Guards also need the correct dependencies
+    router.patch("/", Valid, "show", {guards:[BadGuard]});
+    // @ts-expect-error Middleware injection mismatch
+    router.options("/", Valid, "show", {middleware:[BadLayer]});
+    // @ts-expect-error Validator injection mismatch
+    router.head("/", Valid, "show", {validator: BadValidator});
+  }
+}

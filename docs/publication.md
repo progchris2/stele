@@ -5,7 +5,7 @@ Les contributions partent de `develop`, la branche par défaut. Les deux branche
 | Cible | Source | Qui peut fusionner | Contrôles obligatoires |
 | --- | --- | --- | --- |
 | `develop` | Branche de travail ou fork | Collaborateurs disposant de l’écriture | Qualité Linux et macOS, pilotes sur Linux, branche à jour |
-| `main` | `progchris2/stele:develop` | `progchris2` uniquement | Même qualité, sélection des paquets et charge sur les deux pilotes |
+| `main` | `progchris2/stele:develop` | `progchris2` uniquement | Même qualité, sélection des paquets et charge sur Atelier et Vigie |
 
 Une branche de fork nommée `develop` est refusée pour `main`. Seule la fusion avec un commit de merge est autorisée sur `main` pour conserver les deux parents et l’historique de `develop`. Ne pas supprimer `develop` après la fusion.
 
@@ -13,12 +13,12 @@ Une branche de fork nommée `develop` est refusée pour `main`. Seule la fusion 
 
 | Workflow | Déclenchement | Résultat |
 | --- | --- | --- |
-| [CI](../.github/workflows/ci.yml) | Push de branche, PR vers `develop` ou `main`, lancement manuel | Audit, types, lint, tests et installation des archives sous Linux et macOS. Les PR incluent aussi Atelier et Vigie avec Redis sur Linux. |
-| [Performance](../.github/workflows/performance.yml) | PR de livraison, lundi à 03 h 17 UTC sur `develop`, lancement manuel sur `develop` ou `main` | Le contrôle obligatoire `Pilot load` teste les deux pilotes jusqu’à 400 req/s chacun avec une file bornée. Rapports conservés 30 jours. |
+| [CI](../.github/workflows/ci.yml) | Push de branche, PR vers `develop` ou `main`, lancement manuel | Audit, types, lint, tests et installation des archives sous Linux et macOS. Sur Linux, les PR vérifient aussi les archives autonomes d’Atelier, Vigie et Atlas, avec un Redis éphémère pour Vigie. |
+| [Performance](../.github/workflows/performance.yml) | PR de livraison, lundi à 03 h 17 UTC sur `develop`, lancement manuel sur `develop` ou `main` | Le contrôle obligatoire `Pilot load` teste Atelier et Vigie jusqu’à 400 req/s chacun avec une file bornée. Rapports conservés 30 jours. |
 | [Release](../.github/workflows/release.yml) | PR vers `main`, fusion de la PR ou simulation depuis `main` | Validation de la sélection, puis qualification du commit fusionné et création d’un tag et d’une release publique par paquet retenu. |
 | [Prepare npm approval](../.github/workflows/publish.yml) | Lancement manuel depuis `main` | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Un mainteneur décide de sa publication. |
 
-La charge s’exécute sous Linux ARM64 avec `bun run pilots:load --queue --smoke`. Chaque pilote reçoit 5 750 demandes en 20 secondes. Une perte, une erreur inattendue, un p95 supérieur à 50 ms, un p99 supérieur à 100 ms ou une incohérence des données bloque la livraison. Les [benchmarks OrbStack](../pilots/README.md#benchmarks-locaux-avec-orbstack) de stress et d’endurance restent locaux et facultatifs. Ils n’ont aucun accès aux secrets de publication.
+La charge s’exécute sous Linux ARM64 avec `bun run pilots:load --queue --smoke`. Atelier et Vigie reçoivent chacun 5 750 demandes en 20 secondes. Une perte, une erreur inattendue, un p95 supérieur à 50 ms, un p99 supérieur à 100 ms ou une incohérence des données bloque la livraison. Les [benchmarks OrbStack](../pilots/README.md#benchmarks-locaux-avec-orbstack) de stress et d’endurance restent locaux et facultatifs. Atlas a son propre profil de charge local, lancé avec `bun run benchmark:atlas`. Ces mesures n’ont aucun accès aux secrets de publication.
 
 Le rapport `storage.txt` donne l’architecture, le nombre de processeurs et le système de fichiers de la campagne. Les mesures d’Atelier incluent les écritures synchrones SQLite en mode WAL.
 
@@ -28,7 +28,7 @@ Chaque paquet suit sa propre version stable `X.Y.Z`.
 
 | Paquet | Manifeste | Exemple de tag | Environnement GitHub |
 | --- | --- | --- | --- |
-| `stele-core` | [core](../packages/core/package.json) | `core-v1.0.1` | `npm-core` |
+| `stele-core` | [core](../packages/core/package.json) | `core-v1.1.0` | `npm-core` |
 | `create-stele` | [create-stele](../packages/create-stele/package.json) | `create-stele-v1.1.0` | `npm-create-stele` |
 | `stele-view` | [stele-view](../packages/stele-view/package.json) | `stele-view-v1.0.0` | `npm-stele-view` |
 

@@ -39,4 +39,13 @@ The service listens on every interface inside the container. Docker exposes only
 
 Start the replacement, wait for readiness and run a business request. If it fails, keep routing to the previous image. Otherwise switch traffic, send SIGTERM to the old process and allow enough time for shutdown. The generated entry point calls `stop()`.
 
-Readiness is withdrawn first. Consumers of long-lived streams should observe `ctx.draining`. The default startup budget is 30 s. The shutdown budget is 10 s per applicable phase with separate resource cleanup. If `hasPendingWork()` stays true after a timeout, wait for completion and retry `stop()` before restarting. A process supervisor must handle work that never settles.
+## Startup and shutdown in order
+
+1. Stele constructs the component graph. The startup and inspection budget defaults to 30 seconds. Keep constructors free of I/O.
+2. Services start after their dependencies. Acquire external resources in `start()` and allow `stop()` to clean up partial acquisitions. A late startup is withdrawn and cleaned up when it settles.
+3. After the application starts, check readiness before sending traffic.
+4. Calling `stop()` withdraws readiness and triggers `ctx.draining`. Finish streams and observe `ctx.signal` for client cancellation.
+5. The server drains connections, then waits for in-memory requests and probes. The default shutdown deadline is 10 seconds per applicable phase. Expiry can signal cancellation. Work that ignores the signal can continue.
+6. Services stop in reverse order with a separate cleanup budget. If shutdown fails and `hasPendingWork()` remains true, wait for pending work to settle and retry `stop()` before restarting. A supervisor must handle work that never settles.
+
+See [configuration](../configuration/) for the exact options and [limits](../limits/) for streaming behavior.

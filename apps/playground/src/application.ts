@@ -1,5 +1,5 @@
 import {
-  Application, Controller, Module, RouteGroup, Router, Service,
+  Application, Controller, Module, RouteGroup, type Router, Service,
   type OpenApiDocument,
 } from "stele-core";
 import { HelloRoutes } from "./hello";

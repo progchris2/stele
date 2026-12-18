@@ -6,7 +6,7 @@ description: "Check and transform request data with a class and Standard Schema 
 Install `bun add zod@4.6.7` to run this example. The validator declares a JSON body. TypeScript infers the transformed result from the second type argument of `HttpContext`.
 
 ```ts
-import { Controller, HttpContext, RouteGroup, Router, Validator } from "stele-core";
+import { Controller, type HttpContext, RouteGroup, type Router, Validator } from "stele-core";
 import { z } from "zod";
 
 export class MessageInput extends Validator {
@@ -56,3 +56,19 @@ Declare at least one of `body`, `params`, `query` and `headers` in `schemas`. Ea
 | Non-empty body with unsupported media type | 415 |
 
 Without `bodyRequired` the schema decides how to handle absence. JSON `null` always reaches the schema. The required flag is also reflected in the [OpenAPI document](../openapi/).
+
+## Inspect a 400 response
+
+With `MessageRoutes` registered, send `{"text":"Hi"}` to `POST /api/messages` with `Content-Type: application/json` and `X-Request-ID: demo-400`. The string is shorter than three characters. The controller does not run. Stele returns HTTP 400 with `application/problem+json`. Without the correlation header, expect a generated ID. Branch on the stable `code` field.
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Request validation failed.",
+  "instance": "/api/messages",
+  "code": "VALIDATION_ERROR",
+  "requestId": "demo-400"
+}
+```

@@ -6,7 +6,7 @@ description: "Déclarez des chemins typés, lisez la requête et contrôlez les 
 Regroupez le chemin commun dans un préfixe. Recopiez le chemin donné à `router.get` dans `HttpContext` pour que TypeScript connaisse le nom des paramètres.
 
 ```ts
-import { Application, Controller, HttpContext, RouteGroup, Router } from "stele-core";
+import { Application, Controller, type HttpContext, RouteGroup, type Router } from "stele-core";
 
 class Chapters extends Controller {
   read(ctx: HttpContext<"/:id/:tab?">) {
@@ -48,3 +48,7 @@ Les paramètres restent encodés dans l’URL. Décodez-les une fois, traitez le
 ## Choisir une réponse
 
 Utilisez `get`, `post`, `put`, `patch`, `delete`, `head` ou `options`. Une route GET peut traiter HEAD sans corps. Une action renvoie un objet, une chaîne, une réponse Web ou une promesse. `undefined` produit un statut 204. Pour une création, utilisez `Response.json(data, { status: 201 })`.
+
+## Paramètres encodés
+
+Avec `router.get("/users/:id", Users, "show")`, la requête `/users/John%20Doe` donne `ctx.params.id === "John%20Doe"`. Un appel à `decodeURIComponent` produit `"John Doe"`. Traitez un échappement invalide comme une erreur 400. Si l’identifiant doit tenir sur un segment, refusez aussi les barres obliques après décodage. L’[exemple de salutation](../examples/) décode explicitement le nom.

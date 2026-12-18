@@ -41,6 +41,20 @@ for (const path of paths.filter(p => p.endsWith("index.html"))) {
     assert.equal($("stele-playground, a[href$='/playground/']").length, 0, url);
   }
   if (fr) assert.ok($("[data-translations]").attr("data-translations").includes("Effacer"), url);
+  if (relative.endsWith("examples/")) {
+    assert.equal(ExampleChecks.read($, "registration", "source", "data-test-id"),
+      readFileSync("../playground/src/registration.test.ts", "utf8").trim(), url);
+  }
+  if (relative === "" || relative === "fr/") {
+    const source = readFileSync("../playground/src/registration.test.ts", "utf8");
+    for (const id of ["Routes", "Signup", "Accounts", "RegistrationOpen", "Receipt", "Users", "test"]) {
+      const excerpt = ExampleChecks.read($, id, "source");
+      assert.ok(excerpt.length > 50 && source.includes(excerpt), "Invalid registration excerpt " + id);
+    }
+    const showView = process.env.STELE_VIEW_VERSION === "1.0.0" &&
+      built.has("view/index.html") && built.has("fr/view/index.html");
+    assert.equal($("[data-stele-view]").length, Number(showView));
+  }
   if (url.endsWith("/api/")) {
     assert.equal($("[data-symbol]").length, 37);
     assert.ok($("#Application").text().includes("listen("));

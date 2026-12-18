@@ -1,4 +1,4 @@
-import { Controller, HttpContext, HttpException, RouteGroup, Router } from "stele-core";
+import { Controller, type HttpContext, HttpException, RouteGroup, type Router } from "stele-core";
 
 export class HelloController extends Controller {
   greet(ctx: HttpContext<"/:name">) {

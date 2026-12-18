@@ -1,28 +1,35 @@
-# Migrer de Stele 0.2.0 vers 1.0.1
+# Migrating to Stele 1.x
 
-Pour un projet 0.1, commencer par la [migration vers les classes](migration-0.2.0.md). Le générateur laisse les applications existantes intactes.
+The [English migration guide](../apps/website/src/content/docs/migration.md) and [French translation](../apps/website/src/content/docs/fr/migration.md) cover each starting version. Preserve your previous source, lockfile, configuration and deployable artifact before changing dependencies.
 
-## Passer du cœur local 1.0.0 au paquet 1.0.1
+## Replace legacy extensions
 
-Dans `package.json`, remplacer la dépendance au cœur sous scope par `"stele-core": "^1.0.1"` après publication, ou utiliser le chemin de l’archive locale avant publication. Remplacer le nom du module dans les imports, les réexports et les éventuels alias de test par `stele-core`. Exécuter `bun install`, versionner le nouveau fichier de verrouillage puis relancer le typage et les tests. Les classes et les signatures publiques restent identiques. Les projets créés avec `create-stele@1.0.1` utilisent déjà le nouveau nom.
+| Earlier API | Stele 1.x |
+| --- | --- |
+| YAML routes and standalone handler functions | Extend `RouteGroup`. Pass a path, controller class and method name to the router. |
+| Public container lookups | Inject services in the constructor and declare `static readonly inject` in the same order. |
+| Arrow fields or getters as extension points | Define prototype methods, including `acceptsTraffic()`. Acquire resources in `start()`. |
+| Private subpath imports | Import from `stele-core`. Exercise routes through `app.fetch()` or a listening application. |
 
-## Vérifier les changements avant le déploiement
+For a 0.1 application, consult the [historical class migration](migration-0.2.0.md) first.
 
-| Sujet | Action |
-|---|---|
-| Dépendances | Utiliser Bun 1.4.2 ou supérieur. Installer l’archive locale avec `bun add /chemin/stele-core-1.0.1.tgz` et versionner le verrouillage adapté au projet |
-| Écoute HTTP | Le défaut passe de `0.0.0.0` à `127.0.0.1`. Dans un conteneur, définir `HOST=0.0.0.0` si le port doit être joignable depuis l’extérieur du conteneur |
-| Composants | Remplacer les champs fléchés des points d’extension par des méthodes sur le prototype, y compris `acceptsTraffic()`. Garder les constructeurs sans acquisition réseau |
-| Routes | Utiliser au plus 128 segments. Commencer les noms par une lettre ASCII ou un souligné, puis utiliser lettres, chiffres, tirets et soulignés. Supprimer les segments littéraux de navigation et les fragments |
-| Validation | Fournir au moins un schéma Standard Schema V1 par classe de validation. Supprimer l’option `validator` des routes sans validation |
-| Configuration | Corriger les origines CORS contenant un chemin et les politiques HTTP vides ou invalides. Injecter `ConfigService` via `static readonly inject` pour retrouver la configuration fournie à l’application |
-| Délais | `startupTimeoutMs` vaut 30 000 ms et `shutdownTimeoutMs` 10 000 ms par défaut. Les arrêts peuvent échouer en présence de sondes ou de producteurs actifs. Attendre leur fin et rappeler `stop()` avant toute réutilisation |
-| Distribution | Tous les imports publics viennent de `stele-core`. Les fichiers internes retirés de l’archive ne sont plus disponibles |
+## Upgrade a 0.2 application
 
-## Ajouter les commandes du CLI
+- Use Bun 1.4.2 or newer. The default listener now binds to `127.0.0.1`. Set `HOST` explicitly when exposing a container.
+- Limit routes to 128 segments. Use unique parameter names starting with an ASCII letter or underscore followed by letters, digits, hyphens or underscores. Remove navigation segments and fragments.
+- Give each validator at least one Standard Schema V1 input or remove the route option. Declare `bodyRequired` for required JSON bodies.
+- Remove paths from CORS origins, check security headers and inject `ConfigService` for application settings. Move per-request state off shared instances.
+- Check readiness, timeouts, abort handling and stream producer tracking against the [deployment guide](../apps/website/src/content/docs/deployment.md).
+- Compare a fresh module template against the project. Copy the optional `inspect.ts`, `routes` and `openapi` scripts if needed. Review the exported API contract before rolling out.
 
-Comparer le projet à un nouveau modèle généré avec `--template module --no-install`. Copier `inspect.ts`, les scripts `routes` et `openapi` et la configuration TypeScript utile. Ces commandes sont facultatives. Pour conserver son propre outillage, utiliser directement `const catalog = await app.inspect()` et `catalog.openApi({ title: "My API", version: "1.0.0" })`.
+## Upgrade a local 1.0.0 installation
 
-## Contrôler et revenir en arrière
+Replace the scoped or file dependency with `stele-core` and update imports, re-exports and test aliases. Install the published version with `bun add --exact stele-core@1.0.1`. Commit the updated lockfile. The CLI has its own version and leaves existing projects intact.
 
-Conserver l’archive précédente, le verrouillage et les paramètres de l’environnement. Exécuter le typage, les tests applicatifs, un appel métier, les sondes et un essai d’arrêt gracieux. Comparer les routes exposées au contrat attendu. En cas de régression, retirer l’instance de la rotation, remettre l’archive et la configuration précédentes puis retester les sondes et l’appel métier. Les migrations de données restent du ressort de l’application.
+## Test the 1.1.0 core candidate
+
+In a checkout of the candidate run `bun install --frozen-lockfile` and `bun run release:local`. Install the resulting `dist/1.1.0/stele-core-1.1.0.tgz` in a test copy of your application. Preserve injection tuples with `as const`, check the [injection rules](../apps/website/src/content/docs/services.md) and test each action that consumes a dependency. Compare client latency separately from the internal timings for serialized responses.
+
+## Verify and roll back
+
+Run `bun install --frozen-lockfile`, `bun run typecheck` and `bun test`. Verify one business request, both health checks, generated routes, OpenAPI and graceful shutdown. On failure, withdraw the new instance, restore the previous source, lockfile, configuration and artifact together, then repeat the checks. Handle data migrations separately.

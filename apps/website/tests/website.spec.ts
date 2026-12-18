@@ -59,6 +59,25 @@ for (const fr of [false, true]) {
     await expect(page.locator("html")).toHaveAttribute("lang", fr ? "en" : "fr");
   });
 
+  test(language + " — validation, keyboard navigation and complete registration test", async ({page}) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(pages + base);
+    await expect(page.locator("#sample-Signup")).toBeVisible();
+    await page.locator('input[name="signup"][value="Signup"]').focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("#sample-Accounts")).toBeVisible();
+    for (const name of ["Routes", "Signup", "Accounts", "RegistrationOpen", "Receipt", "Users", "test"]) {
+      await page.locator('input[name="signup"][value="' + name + '"]').check();
+      await expect(page.locator("#sample-" + name)).toBeVisible();
+      await expect(page.locator(".sources > [data-part]:visible")).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    }
+    await page.locator('.signup a[href$="#registration"]').click();
+    await expect(page.locator('[data-test-id="registration"]')).toContainText('test("POST /users"');
+    await page.goto(pages + base + "why-stele/");
+    await expect(page.locator('main a[href$="benchmarks/"]').last()).toBeVisible();
+  });
+
   test(language + " — mobile navigation and copy", async ({page, context}) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.setViewportSize({width: 375, height: 812});
@@ -66,15 +85,21 @@ for (const fr of [false, true]) {
     const logo = page.locator(".brand img");
     await expect(logo).toHaveAttribute("src", "/stele/stele.webp");
     await expect.poll(() => logo.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator(".requirements")).toContainText("Bun ≥ 1.4.2");
+    await expect(page.locator(".requirements")).toContainText("127.0.0.1:4444");
+    await expect(page.locator(".verified a")).toHaveAttribute("href", "/stele" + base + "examples/");
+    for (const token of await page.locator("stele-install bdi").all()) {
+      expect(await token.evaluate(el => el.getClientRects().length)).toBe(1);
+    }
     await page.locator("stele-install button").click();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("create-stele@1.0.1");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("bunx create-stele@1.0.1 demo --template module --package-manager bun --install");
     await page.locator("button.menu").click();
     await page.locator('#site-menu a[href$="/examples/"]').click();
     await expect(page).toHaveURL(pages + base + "examples/");
     const copy = page.locator('[data-example-id="hello"] [data-source] button[data-code]');
     await copy.click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("class Demo extends Application");
-    for (const path of ["", "getting-started/", "api/", "validation/", "examples/"]) {
+    for (const path of ["", "getting-started/", "api/", "validation/", "examples/", "configuration/", "limits/", "openapi/", "middleware/"]) {
       await page.goto(pages + base + path);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);

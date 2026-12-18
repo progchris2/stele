@@ -38,3 +38,7 @@ bun run dev
 ```
 
 Le générateur et le cœur ont des versions indépendantes. La mise à jour du générateur laisse les applications existantes intactes. Pour les faire évoluer, suivez le [guide de migration](../migration/).
+
+## Modèles web de la version candidate 1.1.0
+
+Depuis une copie du dépôt, suivez le [guide Stele View](../view/) pour essayer `twig`, `inertia-vue`, `inertia-react` et `inertia-svelte`. Ces quatre modèles utilisent les archives locales en attendant leur publication. Le démarrage rapide en 1.0.1 ci-dessus prend en charge `base` et `module`.

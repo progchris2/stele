@@ -63,7 +63,7 @@ describe("Stele application", () => {
       };
     }
     class UsersController extends Controller {
-      static readonly inject = [Users, Store];
+      static readonly inject = [Users, Store] as const;
       constructor(
         private users: Users,
         private store: Store,
@@ -246,6 +246,23 @@ describe("Stele application", () => {
       Object.assign(app, { [key]: [{}] });
       await expect(app.start()).rejects.toThrow("Expected a class");
     }
+  });
+
+  it("rejects missing array slots before constructing a component", async () => {
+    class Store extends Service {}
+    let calls = 0;
+    class Reader extends Service {
+      static readonly inject: (typeof Store)[] = new Array(1);
+      constructor(readonly store: Store) {
+        super();
+        calls++;
+      }
+    }
+    class App extends Application {
+      override readonly services = [Reader];
+    }
+    await expect(new App(settings).start()).rejects.toThrow("Reader.inject[0]");
+    expect(calls).toBe(0);
   });
 
   it("rejects cyclic or missing constructor injection and rolls back acquisitions in reverse order", async () => {

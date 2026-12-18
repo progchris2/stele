@@ -1,11 +1,12 @@
-# Deux applications indépendantes avec Stele 1.0.1
+# Trois applications indépendantes avec Stele
 
 | Projet | Service métier | Stockage | Adresse par défaut |
 | --- | --- | --- | --- |
 | [Atelier](atelier/README.md) | Réservations, conflits et annulation | SQLite local | `127.0.0.1:4601` |
 | [Vigie](vigie/README.md) | Collecte de mesures, historique et flux SSE | Redis Streams | `127.0.0.1:4602` |
+| [Atlas](atlas/README.md) | Rapports hôteliers, exports et pagination | Archives JSON locales | `127.0.0.1:4603` |
 
-Chaque dossier dispose de son manifeste, de son verrou Bun, de son fichier de configuration TypeScript strict et de ses tests. Ses composants Stele sont des classes. Les deux projets importent uniquement l’API publique de Stele. Leurs jetons et données sont distincts.
+Chaque dossier dispose de son manifeste, de son verrou Bun, de son fichier de configuration TypeScript strict et de ses tests. Ses composants Stele sont des classes. Les trois projets importent uniquement l’API publique de Stele. La version testée vient du manifeste du cœur dans le dépôt. Leurs jetons et données sont distincts.
 
 ## Préparer les projets
 
@@ -16,7 +17,7 @@ bun install --frozen-lockfile
 bun run pilots:prepare
 ```
 
-Cette commande construit le cœur et place dans chaque dossier `vendor/` une archive dont le nom contient son SHA-256. Elle actualise la référence locale dans les deux manifestes et les verrous, ainsi que l’intégrité SHA-512 du cœur. Les versions et empreintes des dépendances tierces restent inchangées. Si le graphe des dépendances du cœur change, revoir et régénérer les deux verrous. Les commandes de vérification, de charge et d’endurance préparent leurs copies dans un dossier temporaire sans modifier les sources. Chaque archive dans `dist/pilots/` embarque le paquet, les sources, les tests et le guide de son projet. Les dépendances tierces sont à installer avec le verrou fourni.
+Cette commande construit le cœur et place dans chaque dossier `vendor/` une archive dont le nom contient son SHA-256. Elle actualise la référence locale dans les trois manifestes et les verrous, ainsi que l’intégrité SHA-512 du cœur. Les versions et empreintes des dépendances tierces restent inchangées. Si le graphe des dépendances du cœur change, revoir et régénérer les trois verrous. Les commandes de vérification, de charge et d’endurance préparent leurs copies dans un dossier temporaire sans modifier les sources. Chaque archive dans `dist/pilots/` embarque le paquet, les sources, les tests et le guide de son projet. Les dépendances tierces sont à installer avec le verrou fourni.
 
 Pour déplacer Atelier dans un nouveau répertoire, par exemple, exécuter ces commandes puis suivre son guide.
 
@@ -38,13 +39,42 @@ bun run pilots:verify
 (cd dist/pilots && shasum -a 256 -c SHA256SUMS)
 ```
 
-Le [script de qualification](../packages/core/scripts/qualify-pilots.ts) extrait les archives hors du dépôt. Il contrôle les installations figées, les fichiers de Stele réellement chargés, les audits, le typage, les tests et les contrats OpenAPI. Il exécute ensuite les scénarios multiprocessus sur des bases temporaires. Seul le Redis de l’essai est suspendu, relancé puis retiré. Les applications reçoivent des jetons générés pour l’occasion. Les résultats d’une exécution réussie se trouvent dans `dist/pilots/results.json`, à comparer avec les empreintes des archives correspondantes.
+Le [script de qualification](../packages/core/scripts/qualify-pilots.ts) extrait les archives hors du dépôt. Il contrôle les installations figées, les fichiers de Stele réellement chargés, les audits, le typage, les tests et les contrats OpenAPI. Pour Atlas, la CI teste les appels HTTP, la pagination, l’isolation des hôtels et les défaillances de stockage sur un jeu temporaire de 202 rapports. Le script exécute ensuite les scénarios multiprocessus d’Atelier et Vigie sur des bases temporaires. Seul le Redis de l’essai est suspendu, relancé puis retiré. Les applications reçoivent des jetons générés pour l’occasion. Les résultats d’une exécution réussie se trouvent dans `dist/pilots/results.json`, à comparer avec les empreintes des archives correspondantes.
 
 Le nom de l’archive locale change avec son contenu pour éviter qu’une ancienne copie soit réutilisée par le cache de Bun. Après modification du cœur, `bun run pilots:prepare` actualise les références locales. Vérifier les différences avant de valider les fichiers.
 
 Consulter le [rapport des incidents et des essais](../docs/pilotes-1.0.0.md).
 
 ## Benchmarks locaux avec OrbStack
+
+### Atlas et les lectures JSON
+
+Sur un Mac Apple Silicon, démarrer OrbStack et exécuter les commandes souhaitées depuis la racine du dépôt. Le [conteneur Atlas](atlas.Dockerfile) utilise l’archive du cœur local et le verrou Bun du pilote. Il génère 10 000 rapports fictifs à chaque lancement. Prévoir environ 500 Mo pour les données dans la VM, en plus de l’image. Le test s’exécute sans réseau extérieur, sans port publié, sans partage de fichiers et sans Redis. Le serveur, le client et le cache disque partagent un quota de 1 vCPU et 240 Mio, sans swap.
+
+| Commande | Mesure |
+| --- | --- |
+| `bun run benchmark:atlas` | Un passage de 4,5 s par profil après 1,5 s de chauffe du serveur |
+| `bun run benchmark:atlas --runs=4` | Quatre passages sur les mêmes données, avec redémarrage du serveur à chaque tour |
+| `bun run benchmark:atlas --runs=10 --seconds=60` | Dix passages de 60 s par profil |
+| `bun run benchmark:atlas --soak=3600` | Une heure en charge mixte continue, avec contrôle de la mémoire |
+
+Utiliser de 1 à 10 passages et de 1 à 60 secondes entières par profil. L’option `--soak` s’utilise seule et accepte de 60 à 3 600 secondes. La campagne de charge reste locale.
+
+| Profil | Clients simultanés | Demandes |
+| --- | ---: | --- |
+| `detail` | 1 | Un rapport choisi selon une séquence pseudo-aléatoire reproductible |
+| `mixed` | 8 | Quatre détails puis un export complet, en alternance entre les deux hôtels |
+| `list` | 4 | Export de 5 000 résumés |
+| `page25`, `page50`, `page100` | 4 | Une page choisie dans l’index du même hôtel, de la taille indiquée |
+| `mixedPage50` | 8 | Même séquence que `mixed`, avec une page de 50 résumés à la place de l’export |
+
+Le [client de charge](../packages/core/scripts/atlas-load.ts) attend chaque réponse avant de réémettre sur la même voie. Il vérifie le statut 200 et le SHA-256 du corps pour l’hôtel et la ressource demandés. La latence inclut la réception du corps. Le débit utile (`goodput`) inclut le temps de vérification et l’achèvement des appels déjà lancés. Les percentiles sont arrondis au dixième de milliseconde supérieur.
+
+Chaque fichier `dist/atlas/<horodatage UTC>.json` contient les empreintes des archives, la configuration, les essais hors chauffe et les éventuels échecs. Les compteurs CPU et les échantillons RSS, relevés dans `/proc`, concernent le processus serveur. En endurance, le test compare la moyenne du deuxième cinquième des relevés RSS à celle du dernier cinquième. Une croissance de 10 % ou plus, une erreur HTTP ou une empreinte incorrecte fait échouer le contrôle. Une minute permet de vérifier le fonctionnement du test. Réserver les conclusions de stabilité aux essais longs.
+
+Les pages proviennent de l’index chargé en mémoire. Les exports relisent le fichier complet et en vérifient l’empreinte. Comparer les deux revient à mesurer à la fois le changement de volume et le mode de lecture. Voir le [premier relevé Atlas](../docs/atlas-1.1.0.md).
+
+### Atelier et Vigie à débit imposé
 
 Sur un Mac Apple Silicon, démarrer OrbStack avec au moins 4 processeurs et 5 Gio de mémoire disponibles dans la VM. Utiliser Bun 1.4.2, Git, tar et le client Docker depuis la racine du dépôt. Le script sélectionne explicitement le contexte `orbstack`. Aucun runner GitHub, jeton npm ou service local n’est requis.
 
@@ -64,7 +94,7 @@ Les résultats restent sous `dist/benchmarks/<identifiant UTC>/`. `metadata.json
 
 Le générateur active la file bornée décrite ci-dessous. Chaque palier exige un p95 ≤ 50 ms, un p99 ≤ 100 ms et aucune perte ni erreur inattendue. La croissance RSS en endurance doit rester ≤ 32 Mio par pilote. Les contrôles portent aussi sur les réservations, les flux SSE, les quotas et le retour au repos. Les résultats décrivent la machine mesurée. Voir le [rapport OrbStack](../docs/benchmarks-orbstack.md).
 
-## Mesures natives et contrôle GitHub Actions
+## Mesures natives et contrôle GitHub Actions pour Atelier et Vigie
 
 Utiliser la même image Redis préchargée, avec Bun 1.4.2, Docker et tar. À la racine du dépôt, choisir l’une de ces commandes.
 

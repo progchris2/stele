@@ -1,3 +1,33 @@
+/**
+ * Only private JSON and 204 results can go directly to Bun. Native responses
+ * and results exposed to middleware may have shared headers or producer work.
+ * Never infer ownership from Content-Length or by touching the lazy body.
+ */
+export class BufferedResponse {
+  private static readonly owners = new WeakMap<Response, Request>();
+
+  static encode(value: unknown, owner?: Request): Response {
+    if (value instanceof Response) return value;
+    // Direct delivery would make Bun infer a new Content-Type for plain
+    // strings on the wire and diverge from HEAD and in-memory responses.
+    if (typeof value === "string") return new Response(value);
+    const response =
+      value === undefined
+        ? new Response(null, { status: 204 })
+        : Response.json(value);
+    if (owner && owner.method !== "HEAD") this.owners.set(response, owner);
+    return response;
+  }
+
+  static owns(request: Request, response: Response): boolean {
+    return this.owners.get(response) === request;
+  }
+
+  static release(request: Request, response: Response): boolean {
+    return this.owns(request, response) && this.owners.delete(response);
+  }
+}
+
 type ResponseWork = { pending: Promise<void> };
 const workByResponse = new WeakMap<object, ResponseWork>();
 

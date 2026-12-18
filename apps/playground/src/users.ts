@@ -1,4 +1,4 @@
-import { Controller, HttpContext, HttpException, RouteGroup, Router, Service } from "stele-core";
+import { Controller, type HttpContext, HttpException, RouteGroup, type Router, Service } from "stele-core";
 
 export class Users extends Service {
   find(id: string) {

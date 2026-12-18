@@ -6,7 +6,7 @@ description: "Write and run a complete GET endpoint in a single TypeScript file.
 Start in a Bun project with `stele-core@1.0.1` installed. Create `books.ts` next to `package.json`. This example looks up a book by its identifier and returns a JSON response.
 
 ```ts
-import { Application, Controller, HttpContext, HttpException, RouteGroup, Router } from "stele-core";
+import { Application, Controller, type HttpContext, HttpException, RouteGroup, type Router } from "stele-core";
 
 class BookController extends Controller {
   show(ctx: HttpContext<"/:id">) {

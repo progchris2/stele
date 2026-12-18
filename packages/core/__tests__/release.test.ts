@@ -41,7 +41,7 @@ describe("Stele 1.0 contracts", () => {
       }
     }
     class Reader extends Controller {
-      static readonly inject = [Store, Fake];
+      static readonly inject = [Store, Fake] as const;
       constructor(
         private a: Store,
         private b: Fake,

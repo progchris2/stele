@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDocSnippetConsumers, httpSnippetFixture, readLiteralSnippet, testSnippetFixture } from "./doc-snippet-consumer";
 
 const document = (http = httpSnippetFixture, testing = testSnippetFixture) =>
-  `### Erreurs HTTP\n\n\`\`\`ts\n${http}\n\`\`\`\n\n### Tests en mémoire\n\n\`\`\`ts\n${testing}\n\`\`\`\n`;
+  `### HTTP errors\n\n\`\`\`ts\n${http}\n\`\`\`\n\n### In-memory tests\n\n\`\`\`ts\n${testing}\n\`\`\`\n`;
 
 describe("literal README consumers", () => {
   it("preserves the literal source for compilation and safe runtime checks", () => {
@@ -19,8 +19,8 @@ describe("literal README consumers", () => {
     expect(() => createDocSnippetConsumers(document(httpSnippetFixture, `${testSnippetFixture}\nprocess.exit(0);`))).toThrow("differs");
   });
   it("requires an unambiguous section and fence", () => {
-    expect(() => readLiteralSnippet("", "Erreurs HTTP")).toThrow("exactly one README section");
-    expect(() => readLiteralSnippet(document() + document(), "Erreurs HTTP")).toThrow("exactly one README section");
-    expect(() => readLiteralSnippet("### Erreurs HTTP\n", "Erreurs HTTP")).toThrow("exactly one TypeScript fence");
+    expect(() => readLiteralSnippet("", "HTTP errors")).toThrow("exactly one README section");
+    expect(() => readLiteralSnippet(document() + document(), "HTTP errors")).toThrow("exactly one README section");
+    expect(() => readLiteralSnippet("### HTTP errors\n", "HTTP errors")).toThrow("exactly one TypeScript fence");
   });
 });

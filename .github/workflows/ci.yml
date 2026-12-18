@@ -45,10 +45,20 @@ jobs:
       - uses: ./.github/actions/setup
       - run: bun audit
       - run: bun run verify
+      - name: Check HTTP comparison sources and published figures
+        if: runner.os == 'Linux'
+        working-directory: benchmarks/http
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun audit
+          bun run typecheck
+          bun verify.ts
       - name: Verify standalone pilots with Redis
         if: github.event_name == 'pull_request' && runner.os == 'Linux'
         run: |
           docker pull redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
+          bun install --cwd apps/playground --frozen-lockfile --ignore-scripts
+          bun run packages/core/scripts/verify-quota-guide.ts
           bun run pilots:verify
           (cd dist/pilots && sha256sum --check SHA256SUMS)
           git diff --exit-code -- bun.lock pilots
