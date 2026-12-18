@@ -8,6 +8,8 @@ Start work from `origin/develop` and open a pull request against `develop`. Leav
 
 Only `progchris2` can merge the repository’s own `develop` into `main`. Select the packages to release in the release pull request description. The release plan and pilot load checks must also pass. Use a merge commit and keep `develop` after merging.
 
+After all selected GitHub releases succeed, Actions starts one `publish.yml` run on `main` per selected package. Each run verifies the archive and submits it for [manual npm review](docs/publication.md#approbation-sur-npm) using a stage-only trusted publisher. Approve each version separately with 2FA. A release rehearsal never submits a package.
+
 The required `Pilot load` check exercises Atelier and Vigie up to 400 requests per second each. Use `bun run pilots:load --queue --smoke` to reproduce it. Run the [local OrbStack benchmarks](pilots/README.md#benchmarks-locaux-avec-orbstack) for stress and endurance. Keep the same machine and settings for comparisons.
 
 The Linux pull request job checks all three standalone archives with `bun run pilots:verify`. [Atlas](pilots/atlas/README.md) uses synthetic hotel reports. Run `bun run benchmark:atlas` locally to measure single reports, full exports, pagination and mixed traffic under a separate CPU and memory limit.

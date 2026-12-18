@@ -16,7 +16,7 @@ Une branche de fork nommée `develop` est refusée pour `main`. Seule la fusion 
 | [CI](../.github/workflows/ci.yml) | Push de branche, PR vers `develop` ou `main`, lancement manuel | Audit, types, lint, tests et installation des archives sous Linux et macOS. Sur Linux, les PR vérifient aussi les archives autonomes d’Atelier, Vigie et Atlas, avec un Redis éphémère pour Vigie. |
 | [Performance](../.github/workflows/performance.yml) | PR de livraison, lundi à 03 h 17 UTC sur `develop`, lancement manuel sur `develop` ou `main` | Le contrôle obligatoire `Pilot load` teste Atelier et Vigie jusqu’à 400 req/s chacun avec une file bornée. Rapports conservés 30 jours. |
 | [Release](../.github/workflows/release.yml) | PR vers `main`, fusion de la PR ou simulation depuis `main` | Validation de la sélection, puis qualification du commit fusionné et création d’un tag et d’une release publique par paquet retenu. |
-| [Prepare npm approval](../.github/workflows/publish.yml) | Lancement manuel depuis `main` | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Un mainteneur décide de sa publication. |
+| [Prepare npm approval](../.github/workflows/publish.yml) | Automatiquement sur `main` après création des releases sélectionnées, ou manuellement pour une reprise | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Un mainteneur décide de sa publication. |
 
 La charge s’exécute sous Linux ARM64 avec `bun run pilots:load --queue --smoke`. Atelier et Vigie reçoivent chacun 5 750 demandes en 20 secondes. Une perte, une erreur inattendue, un p95 supérieur à 50 ms, un p99 supérieur à 100 ms ou une incohérence des données bloque la livraison. Les [benchmarks OrbStack](../pilots/README.md#benchmarks-locaux-avec-orbstack) de stress et d’endurance restent locaux et facultatifs. Atlas a son propre profil de charge local, lancé avec `bun run benchmark:atlas`. Ces mesures n’ont aucun accès aux secrets de publication.
 
@@ -47,19 +47,31 @@ Le contrôle **Release plan** relit la sélection à chaque modification de la d
 
 Après réussite des contrôles, `progchris2` peut fusionner. Le workflow qualifie à nouveau le commit fusionné, vérifie le déploiement Docker et les pilotes puis crée les tags et les releases avec une archive et un fichier `SHA256SUMS` par paquet. Un échec de qualification ne crée aucun tag. En cas d’interruption ultérieure, relancer les jobs en échec de la même exécution. Le workflow vérifie que tout tag repris pointe sur le même commit.
 
-Les règles GitHub interdisent de déplacer et de supprimer les tags `core-v*` et `create-stele-v*`. Ne pas créer ces tags manuellement. Un tag seul ne lance aucun workflow et ne permet pas de soumettre un paquet à npm. Pour répéter la qualification sans livraison, choisir **Release → Run workflow**, sélectionner **main** et fournir un tag candidat correspondant à son manifeste.
+Les règles GitHub interdisent de déplacer et de supprimer les tags `core-v*`, `stele-view-v*` et `create-stele-v*`. Ne pas créer ces tags manuellement. Un tag seul ne lance aucun workflow. Pour répéter la qualification sans livraison ni demande npm, choisir **Release → Run workflow**, sélectionner **main** et fournir un tag candidat correspondant à son manifeste.
 
-## Première livraison de Stele View
+## De la fusion à la demande npm
 
-Avant la livraison, vérifier la protection contre la modification et la suppression de `stele-view-v*` et restreindre l’environnement `npm-stele-view` à `main`. Pour une première publication, suivre la procédure d’initialisation ci-dessous. Approuver Stele View séparément et vérifier que `stele-view@1.0.0` est installable avant de soumettre `create-stele@1.1.0`. Ses nouveaux modèles dépendent de `stele-view@^1.0.0`. Le rendu Twig et Inertia partagent la même archive.
+1. Une fois toutes les releases sélectionnées créées, le job `dispatch` relit les archives qualifiées et contrôle leurs empreintes. Il appelle `publish.yml` sur `main` une fois par paquet avec le nom, le tag et le SHA-256. GitHub [autorise cet événement explicite](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow) avec `GITHUB_TOKEN`. Ce job est le seul à recevoir `actions: write`. Il ne récupère pas le code du dépôt.
+2. Dans **Prepare npm approval**, `verify` vérifie le tag, le commit de fusion, la PR, le compte qui l’a fusionnée, le workflow de release, le manifeste et les empreintes. Il reconstruit le paquet et compare les octets à ceux de la release. Il ne dispose pas de l’autorisation OIDC.
+3. Le job `stage` télécharge uniquement l’archive vérifiée. Il contrôle à nouveau le SHA-256 et exécute `npm stage publish` sans scripts. Seul ce job dispose de `id-token: write`. Vérifier le résultat de **chaque** exécution de **Prepare npm approval**. Le succès de **Release** confirme l’envoi des déclenchements.
 
-## Première mise en place sur npm
+## Configuration OIDC
 
-Le [dépôt GitHub](https://github.com/progchris2/stele) est public. Les environnements `npm-core` et `npm-create-stele` acceptent uniquement la branche `main`. Les [règles GitHub pour les approbateurs](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) dépendent de l’offre. Ici, l’approbation finale est assurée par la [publication différée de npm](https://docs.npmjs.com/staged-publishing/), avec double authentification. Aucun jeton npm permanent n’est requis dans GitHub.
+Les trois environnements GitHub du tableau acceptent uniquement la branche `main`. L’approbation finale est assurée par la [publication différée de npm](https://docs.npmjs.com/staged-publishing/), avec double authentification. Aucun jeton npm permanent n’est requis dans GitHub.
 
-Les noms publics `stele-core` et `create-stele` peuvent être gérés par un compte personnel. Aucune organisation npm n’est nécessaire. Vérifier les droits sur chaque nom et activer la 2FA.
+Dans **Settings → Trusted publishing** de chaque paquet, vérifier le propriétaire `progchris2`, le dépôt `stele`, le nom de fichier `publish.yml` sans répertoire et l’environnement du tableau. Autoriser uniquement `npm stage publish`. Laisser désactivées la publication directe et la gestion des dist-tags. La configuration doit correspondre exactement au nom de l’environnement GitHub, y compris pour `npm-core`.
 
-**Migration vers la 1.0.1.** Conserver les tags GitHub 1.0.0. Si la demande `create-stele@1.0.0` figure encore sur npm, la rejeter avec la 2FA. Cette version génère des imports vers l’ancien paquet. Le nom `create-stele` a déjà été réservé. Traiter `stele-core@1.0.1` en premier, l’approuver sur npm puis vérifier `npm view stele-core@1.0.1 version` avant de soumettre `create-stele@1.0.1` séparément. Pour les livraisons suivantes du CLI, vérifier la disponibilité d’une version du cœur compatible avec `stele.coreRange`.
+Avec npm 12.0.1 et un compte mainteneur, consulter les liens existants avec `npm trust list <paquet>`. Exécuter uniquement la commande correspondant au lien manquant. Valider les demandes de double authentification dans npm.
+
+```sh
+npm trust github stele-core --repository=progchris2/stele --file=publish.yml --environment=npm-core --allow-stage-publish --no-allow-publish
+npm trust github stele-view --repository=progchris2/stele --file=publish.yml --environment=npm-stele-view --allow-stage-publish --no-allow-publish
+npm trust github create-stele --repository=progchris2/stele --file=publish.yml --environment=npm-create-stele --allow-stage-publish --no-allow-publish
+```
+
+[Chaque nouvelle configuration expire après deux jours sans première utilisation réussie](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry). La créer au plus près de la livraison correspondante. Un lien expiré doit être supprimé puis recréé. Une exécution locale et une simulation ne valident pas la relation avec GitHub Actions.
+
+### Initialisation d’un nouveau nom
 
 **Un nom npm encore inexistant nécessite une initialisation explicite.** npm crée immédiatement une version publique de réservation `0.0.0-stage` lors du premier dépôt. Attendre l’autorisation du propriétaire, télécharger depuis GitHub la seule archive visée et `SHA256SUMS` dans un dossier vide, comparer le SHA-256 avec le résumé du workflow, puis exécuter les commandes suivantes avec un compte habilité et npm 11.15 ou supérieur.
 
@@ -68,12 +80,11 @@ shasum -a 256 -c SHA256SUMS &&
   npm stage publish "./${ARCHIVE:?Indiquer le fichier tgz vérifié}" --access public --ignore-scripts --provenance=false
 ```
 
-Inspecter le contenu de cette version sur npm et l’approuver individuellement avec la 2FA ou la rejeter. Avant le prochain dépôt automatisé, configurer dans les paramètres de chaque paquet un [Trusted Publisher GitHub Actions](https://docs.npmjs.com/trusted-publishers/) avec le propriétaire `progchris2`, le dépôt `stele`, le fichier `publish.yml` et l’environnement correspondant au tableau. Autoriser uniquement `npm stage publish`. Désactiver la publication directe et la gestion des dist-tags. Valider la nouvelle configuration dans les deux jours en l’utilisant pour une version autorisée. Le workflow désactive explicitement la provenance automatique npm avec `--provenance=false`.
+Examiner et approuver séparément cette première version dans npm. Configurer ensuite le lien GitHub Actions pour la prochaine livraison.
 
-## Déposer puis approuver une version
+## Approbation sur npm
 
-1. Contrôler le commit, le contenu de l’archive et son SHA-256 dans le résumé de **Release**. Ouvrir **Prepare npm approval → Run workflow** depuis `main`. Sélectionner `stele-core`, `stele-view` ou `create-stele`, renseigner le tag exact et les 64 caractères hexadécimaux du SHA-256.
-2. Le workflow vérifie le tag et son appartenance à `main`, la release créée par GitHub Actions, sa PR de livraison, le compte qui l’a fusionnée et l’exécution du workflow `release.yml`. Il vérifie le nom et la version du paquet dans le commit du tag et refuse les deux archives antérieures au renommage. Il exclut les brouillons et préversions puis reconstruit l’archive depuis le commit du tag. Il compare les octets, le manifeste de sommes et l’empreinte saisie. Seule l’archive vérifiée arrive dans le job disposant de la permission OIDC. Celui-ci vérifie à nouveau le SHA-256 et soumet la version à npm, sans exécuter les scripts du paquet.
-3. Dans npm, examiner **une seule version** et confirmer avec la 2FA ou rejeter la demande. Vérifier ensuite `npm view <paquet>@<version> version`. Pour chaque autre paquet, reprendre depuis sa propre release et faire une nouvelle demande.
-
-En cas d’échec, consulter l’étape concernée. Une erreur 403 ou 404 nécessite de vérifier les droits du compte, l’existence du paquet et la configuration OIDC. Ne pas remplacer cette vérification par un secret de publication directe.
+1. Ouvrir **Staged Packages** dans npm. Actualiser la page une fois la validation automatique terminée. Comparer le nom, la version, le tag et l’archive au résultat de **Release**. Au besoin, utiliser `npm stage list` puis `npm stage download <id>` dans un dossier vide pour vérifier le SHA-256.
+2. Approuver ou rejeter chaque version individuellement avec la 2FA. Quand les trois paquets sont livrés ensemble, approuver d’abord Core, puis View. Vérifier avec `npm view <paquet>@<version> version` que les dépendances des modèles sont disponibles avant d’approuver le CLI.
+3. Si une demande manque, vérifier son exécution **Prepare npm approval** et la file npm avant toute relance. Pour `ENEEDAUTH`, contrôler les champs du lien OIDC, ses permissions et son éventuelle expiration. Ne pas ajouter de secret npm permanent.
+4. Si l’archive vérifiée est encore disponible, relancer uniquement le job en échec. Sinon, lancer **Prepare npm approval → Run workflow** sur `main`, sélectionner le paquet et fournir son tag et les 64 caractères hexadécimaux du SHA-256 du résumé de **Release**. Ne pas relancer une version en attente ou déjà publiée.

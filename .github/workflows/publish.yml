@@ -13,7 +13,7 @@ on:
         type: string
         required: true
       sha256:
-        description: Reviewed SHA-256 from the release (64 lowercase hex characters)
+        description: Qualified SHA-256 from the release (64 lowercase hex characters)
         type: string
         required: true
 
@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: npm-${{ inputs.package }}
+  group: npm-${{ inputs.package }}-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
       contents: read
       actions: read
       pull-requests: read
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'progchris2/stele' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -113,7 +113,7 @@ jobs:
 
   stage:
     needs: verify
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'progchris2/stele' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npm-${{ needs.verify.outputs.key }}
@@ -130,12 +130,23 @@ jobs:
           node-version: '26.0.0'
           package-manager-cache: false
       - name: Submit for human approval on npm
+        id: submit
         working-directory: candidate
         env:
           ARCHIVE: ${{ needs.verify.outputs.archive }}
           DIGEST: ${{ inputs.sha256 }}
+          PACKAGE: ${{ inputs.package }}
+          ENVIRONMENT: npm-${{ needs.verify.outputs.key }}
         run: |
+          set -euo pipefail
           printf '%s  %s\n' "$DIGEST" "$ARCHIVE" | sha256sum --check -
+          if [[ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" || -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]]; then
+            echo "::error::GitHub OIDC is unavailable. Check id-token: write on the stage job."
+            exit 1
+          fi
           npm install --global npm@12.0.1 --ignore-scripts --no-audit --no-fund
-          npm stage publish "./$ARCHIVE" --access public --ignore-scripts --provenance=false
+          if ! npm stage publish "./$ARCHIVE" --registry=https://registry.npmjs.org/ --access public --ignore-scripts --provenance=false; then
+            echo "::error::Submission failed. For ENEEDAUTH, check the npm trusted publisher for $PACKAGE ($GITHUB_REPOSITORY, publish.yml, $ENVIRONMENT, stage only) and its expiry."
+            exit 1
+          fi
           echo "Review $ARCHIVE on npm and approve separately with 2FA." >> "$GITHUB_STEP_SUMMARY"
