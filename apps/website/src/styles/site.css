@@ -1,0 +1,123 @@
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+:root {
+  --sl-font: 'Geist Variable', system-ui, sans-serif;
+  --sl-font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --stele-width: 74rem;
+  --stele-gutter: clamp(1.25rem, 6vw, 6rem);
+  --stele-ember: #ff7036;
+  --sl-nav-height: 4.5rem;
+  --sl-color-black: #181916;
+  --sl-color-gray-7: #1d1e1b;
+  --sl-color-gray-6: #242520;
+  --sl-color-gray-5: #353632;
+  --sl-color-gray-4: #676863;
+  --sl-color-gray-3: #adada6;
+  --sl-color-gray-2: #cdcdc6;
+  --sl-color-gray-1: #e8e7e0;
+  --sl-color-white: #faf9f5;
+  --sl-color-accent-low: #522919;
+  --sl-color-accent: #ff844d;
+  --sl-color-accent-high: #ff9a6e;
+  --sl-color-hairline: var(--sl-color-gray-5);
+  --sl-color-hairline-light: var(--sl-color-hairline);
+  --sl-color-hairline-shade: var(--sl-color-hairline);
+  --sl-color-bg-nav: var(--sl-color-bg);
+  --sl-color-bg-sidebar: var(--sl-color-gray-7);
+  --sl-color-text-accent: var(--sl-color-accent-high);
+}
+
+:root[data-theme='light'] {
+  --stele-ember: #d64512;
+  --sl-color-black: #faf9f5;
+  --sl-color-gray-7: #f5f4ee;
+  --sl-color-gray-6: #efeee8;
+  --sl-color-gray-5: #dcdad3;
+  --sl-color-gray-4: #85857e;
+  --sl-color-gray-3: #61615b;
+  --sl-color-gray-2: #454641;
+  --sl-color-gray-1: #2a2b27;
+  --sl-color-white: #191b19;
+  --sl-color-accent-low: #f9e6d9;
+  --sl-color-accent: #c33f13;
+  --sl-color-accent-high: #ac350b;
+}
+
+:root:not([data-has-sidebar]) { --sl-nav-pad-x: var(--stele-gutter); }
+
+@media (max-width: 49.999rem) {
+  :root { --sl-nav-height: 3.75rem; }
+}
+
+::selection {
+  color: var(--sl-color-white);
+  background: var(--sl-color-accent-low);
+}
+
+:focus-visible {
+  outline-color: var(--sl-color-accent-high);
+  outline-offset: .2rem;
+}
+
+/* The illustrated cover uses the full column without the article margins. */
+html:has(.stele-home) {
+  --sl-main-pad: 0;
+  --sl-content-width: var(--stele-width);
+  --sl-content-pad-x: var(--stele-gutter);
+}
+
+.content-panel:has(.stele-home) {
+  padding-block: 0;
+}
+.sl-container:has(> .stele-home) {
+  margin-inline: auto;
+}
+.stele-home ~ :is(.sl-markdown-content, footer) {
+  display: none;
+}
+
+/* Documentation */
+.sidebar-content .top-level > li + li {
+  margin-top: 1.15rem;
+}
+.sidebar-content .group-label .large {
+  font-size: .925rem;
+  letter-spacing: -.01em;
+}
+.sidebar-content .top-level a {
+  padding-block: .4rem;
+}
+.sidebar-content .top-level a:hover {
+  color: var(--sl-color-accent-high);
+}
+.sidebar-content a[aria-current='page'] {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+}
+.sidebar .sl-menu-button {
+  background: transparent;
+  border-radius: .3rem;
+  box-shadow: none;
+}
+
+[data-has-sidebar] :is(h1, h2, h3, h4) {
+  font-weight: 660;
+  letter-spacing: -.04em;
+}
+
+[data-has-sidebar] h1 { letter-spacing: -.05em; }
+[data-has-sidebar] .sl-markdown-content a {
+  text-underline-offset: .2em;
+}
+[data-has-sidebar] .sl-markdown-content :not(pre) > code {
+  border-radius: .25rem;
+  padding-inline: .33rem;
+}
+[data-has-sidebar] .sl-markdown-content pre code {
+  padding-inline: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

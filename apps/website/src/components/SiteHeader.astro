@@ -1,0 +1,223 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import LanguageSelect from '@astrojs/starlight/components/LanguageSelect.astro';
+import Search from '@astrojs/starlight/components/Search.astro';
+import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+
+const { lang, hasSidebar } = Astro.locals.starlightRoute;
+const fr = lang === 'fr';
+const root = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const base = root + (fr ? 'fr/' : '');
+const links = [
+  { href: base + 'getting-started/', title: 'Docs' },
+  { href: base + 'api/', title: fr ? 'Référence API' : 'API reference' },
+  { href: base + 'examples/', title: fr ? 'Exemples' : 'Examples' },
+  ...(process.env.STELE_LOCAL === '1' ? [{ href: base + 'playground/', title: 'Playground' }] : []),
+];
+const github = 'https://github.com/progchris2/stele';
+---
+
+<div class="site-bar">
+  <a class="brand" href={base} aria-label={fr ? 'Stele, accueil' : 'Stele, home'}>
+    <img src={root + 'stele.webp'} alt="Stele" width="120" height="60" decoding="async" />
+  </a>
+
+  <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} class="site-links print:hidden">
+    {links.map(({ href, title }) => (
+      <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>{title}</a>
+    ))}
+  </nav>
+
+  <div class="tools print:hidden">
+    <Search />
+    <LanguageSelect />
+    <div class="appearance">
+      <Icon name="moon" size="1.25rem" class="night-icon" />
+      <Icon name="sun" size="1.35rem" class="day-icon" />
+      <ThemeSelect />
+    </div>
+    <a class="github" href={github} aria-label={fr ? 'Stele sur GitHub' : 'Stele on GitHub'}>
+      <Icon name="github" size="1.3rem" />
+    </a>
+    {!hasSidebar && (
+      <>
+        <button popovertarget="site-menu" aria-label="Menu" class="menu">
+          <Icon name="bars" size="1.35rem" />
+        </button>
+        <nav id="site-menu" popover="auto" aria-label="Menu">
+          {links.map(({ href, title }) => <a href={href}>{title}</a>)}
+          <a href={github}>GitHub <Icon name="external"/></a>
+        </nav>
+      </>
+    )}
+  </div>
+</div>
+
+<style>
+  .site-bar, .tools, .site-links, .brand, .github {
+    display: flex;
+    align-items: center;
+  }
+
+  .site-bar {
+    height: 100%;
+    margin-inline: auto;
+    gap: clamp(2rem, 3.5vw, 3.5rem);
+    color: var(--sl-color-white);
+  }
+
+  :global(html:not([data-has-sidebar])) .site-bar {
+    max-width: var(--stele-width);
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .brand img { display: block; width: 7.5rem; height: auto; }
+  :global([data-theme='dark']) .brand img { filter: invert(1) hue-rotate(180deg); }
+
+  .site-links {
+    gap: clamp(1.25rem, 2.2vw, 2.25rem);
+    font-size: .92rem;
+    font-weight: 500;
+    letter-spacing: -.015em;
+  }
+
+  .site-links a {
+    white-space: nowrap;
+    padding-block: .6rem;
+  }
+
+  .site-links a:hover, a[aria-current], .github:hover, #site-menu a:hover {
+    color: var(--sl-color-accent-high);
+  }
+
+  .tools {
+    margin-inline-start: auto;
+    gap: 1.25rem;
+  }
+
+  .appearance {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2.5rem;
+    position: relative;
+  }
+
+  :global([data-theme='dark']) .appearance :global(.day-icon),
+  :global([data-theme='light']) .appearance :global(.night-icon) { display: none; }
+
+  .appearance :global(starlight-theme-select) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .appearance :global(select) {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 2.5rem;
+  }
+  .appearance:focus-within { outline: 2px solid var(--sl-color-accent-high); }
+
+  .github {
+    height: 1.4rem;
+    border-inline-start: 1px solid var(--sl-color-hairline);
+    padding-inline-start: 1.25rem;
+  }
+
+  .menu {
+    display: none;
+    padding: .5rem;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  #site-menu {
+    margin: 0;
+    inset: var(--sl-nav-height) 0 auto auto;
+    border: 1px solid var(--sl-color-hairline);
+    color: var(--sl-color-white);
+    background-color: var(--sl-color-bg);
+    padding: .5rem;
+    width: min(20rem, 100%);
+    box-shadow: var(--sl-shadow-sm);
+  }
+  #site-menu a { display: flex; padding: .65rem 1rem; gap: .65rem; align-items: center; }
+
+  @media (min-width: 73rem) {
+    .tools :global(button[data-open-modal]) {
+      width: clamp(12rem, 18vw, 16rem);
+      height: 2.3rem;
+      border-radius: .45rem;
+      color: var(--sl-color-gray-3);
+      background-color: var(--sl-color-gray-7);
+      border-color: var(--sl-color-hairline);
+      margin-inline-end: .5rem;
+    }
+    .tools :global(button[data-open-modal]:hover) {
+      color: var(--sl-color-white);
+      border-color: var(--sl-color-gray-4);
+    }
+    .tools :global(button[data-open-modal] > kbd) {
+      font-family: var(--sl-font-mono);
+      border: 1px solid var(--sl-color-hairline);
+      background: var(--sl-color-bg);
+    }
+  }
+
+  @media (max-width: 72.999rem) {
+    .tools :global(button[data-open-modal]) {
+      width: 2rem;
+      justify-content: center;
+      padding: 0;
+      font-size: 1.15rem;
+      border: 0;
+      background: transparent;
+    }
+    .tools :global(button[data-open-modal] > :is(kbd, span)) { display: none !important; }
+    .tools { gap: .85rem; }
+    .github { padding-inline-start: .85rem; }
+  }
+
+  @media (min-width: 50rem) and (max-width: 56rem) {
+    .site-bar { gap: .75rem; }
+    .site-links { gap: .875rem; font-size: .875rem; }
+    .tools { gap: .65rem; }
+    .github { padding-inline-start: .65rem; }
+  }
+
+  @media (max-width: 49.999rem) {
+    .site-bar { gap: .25rem; }
+    .site-links, .github { display: none; }
+    .brand img { width: 5.75rem; }
+    .menu { display: flex; margin-inline-end: -.45rem; }
+    .tools { gap: clamp(.25rem, 1.5vw, .65rem); }
+    .tools :global(starlight-lang-select select) {
+      font-size: .875rem;
+      width: 6.4rem;
+      padding-inline-start: .5rem;
+    }
+    .tools :global(starlight-lang-select .label-icon) { display: none; }
+  }
+
+  @media (max-width: 23rem) {
+    .tools :global(starlight-lang-select select) {
+      width: 2rem;
+      margin: 0;
+      padding: 0;
+      color: transparent;
+    }
+    .tools :global(starlight-lang-select .label-icon) {
+      display: flex;
+      font-size: 1.15rem;
+      inset-inline-start: .45rem;
+    }
+    .tools :global(starlight-lang-select .caret) { display: none; }
+  }
+</style>

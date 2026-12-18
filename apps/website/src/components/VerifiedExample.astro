@@ -1,0 +1,54 @@
+---
+import { Code } from "@astrojs/starlight/components";
+import hello from "../../../playground/src/hello.ts?raw";
+import users from "../../../playground/src/users.ts?raw";
+import validation from "../../../playground/src/validation.ts?raw";
+
+const examples = {
+  hello: {
+    routes: "HelloRoutes", source: hello, path: "/api/hello/Zo%C3%A9",
+    expected: { message: "Hello, Zoé!" },
+  },
+  users: {
+    routes: "UserRoutes", source: users, path: "/api/users/2",
+    expected: { id: 2, name: "Grace Hopper" },
+  },
+  validation: {
+    routes: "MessageRoutes", source: validation, path: "/api/messages",
+    expected: { text: "Hello", length: 5 },
+  },
+};
+interface Props { id: keyof typeof examples }
+const { id } = Astro.props;
+const example = examples[id];
+const options = id === "validation" ? `, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: "  Hello  " }),
+  }` : "";
+const code = `import { Application, InMemoryLoggerAdapter } from "stele-core";
+${example.source.trim()}
+
+class Demo extends Application {
+  override readonly groups = [${example.routes}];
+}
+
+const app = new Demo({ logger: new InMemoryLoggerAdapter() });
+await app.start();
+try {
+  const request = new Request("http://local${example.path}"${options});
+  const response = await app.fetch(request);
+  const result = { status: response.status, body: await response.json() };
+  console.log(JSON.stringify(result, null, 2));
+} finally {
+  await app.stop();
+}`;
+const output = JSON.stringify({ status: 200, body: example.expected }, null, 2);
+const fr = Astro.locals.starlightRoute.lang === "fr";
+---
+<section data-example-id={id} aria-label={id + ".ts"}>
+  <div data-source><Code code={code} lang="ts" title={id + ".ts"} /></div>
+  <div data-expected>
+    <Code code={output} lang="json" title={fr ? "Résultat attendu" : "Expected output"} />
+  </div>
+</section>

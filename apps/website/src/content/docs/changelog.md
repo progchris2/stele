@@ -1,0 +1,21 @@
+---
+title: "Release notes"
+description: "Choose a Stele release and understand changes to the framework and generator."
+---
+
+## 1.0.1 · Public npm packages
+
+- [stele-core 1.0.1](https://github.com/progchris2/stele/releases/tag/core-v1.0.1) uses the unscoped npm name. Update the dependency and imports. The class API stays the same.
+- [create-stele 1.0.1](https://github.com/progchris2/stele/releases/tag/create-stele-v1.0.1) generates both templates with `stele-core@^1.0.1`. Projects already generated retain their existing files.
+
+The two packages have independent versions. This documentation covers the pair above. Read the [migration guide](../migration/) before upgrading.
+
+## 1.0.0 · First stable API
+
+Introduced route inspection, OpenAPI 3.1.1 export, explicit required bodies, cooperative draining and injectable configuration. Loopback became the default listening address. The original CLI pointed to the earlier scoped dependency. Use 1.0.1 for new applications.
+
+## 0.2.0 · Class-based components
+
+Introduced constructor injection, controller actions, route groups, middleware, guards, validators and in-memory testing. Removed public YAML, function-based and container entry points.
+
+[Full repository history](https://github.com/progchris2/stele/blob/core-v1.0.1/CHANGELOG.md)

@@ -1,0 +1,54 @@
+---
+title: "Services and injection"
+description: "Share a service across components and close its resources safely."
+---
+
+A service is a class extending `Service`. To inject it, list its constructor in `static readonly inject` on the receiving class. Match that list to the constructor parameters in the same order. See the [complete user lookup](../examples/).
+
+```ts
+import { Controller, HttpContext, HttpException, RouteGroup, Router, Service } from "stele-core";
+
+export class Users extends Service {
+  find(id: string) {
+    if (id === "1") return { id: 1, name: "Ada Lovelace" };
+    if (id === "2") return { id: 2, name: "Grace Hopper" };
+    throw HttpException.notFound({ code: "USER_NOT_FOUND" });
+  }
+}
+
+export class UserController extends Controller {
+  static readonly inject = [Users] as const;
+
+  constructor(private readonly users: Users) {
+    super();
+  }
+
+  show(ctx: HttpContext<"/:id">) {
+    return this.users.find(ctx.params.id);
+  }
+}
+
+export class UserRoutes extends RouteGroup {
+  override readonly prefix = "/api/users";
+
+  register(router: Router) {
+    router.get("/:id", UserController, "show", {
+      docs: { summary: "Look up a user", responses: { 200: "User", 404: "Unknown user" } },
+    });
+  }
+}
+```
+
+## How resolution works
+
+Register `UserRoutes` in the `groups` of an application or module. Stele constructs the controller and resolves `Users` on demand while compiling the route. No container lookup or manual service registration is needed for injected dependencies. Put a class in `services` to start it even when nothing injects it.
+
+Each class resolves to a shared instance for that application start. A service can inject another service. Cycles, missing required arguments and non-service dependencies fail startup. Stele cannot infer the semantic order of your parameters.
+
+## Resource ownership
+
+Open sockets and pools in `override async start()`. Release them in `override async stop()`, including after a partially successful start. Constructors also run during inspection. Keep them free of network and filesystem side effects.
+
+## Replace a dependency in tests
+
+Extend the original service, override the method and pass `new ServiceOverride(Users, FakeUsers)` in `overrides`. Both classes resolve to the replacement. Only one override per target is allowed. See [testing](../testing/) for a complete example.

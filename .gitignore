@@ -4,6 +4,7 @@ node_modules/
 # Build outputs
 build/
 dist/
+dist-local/
 out/
 *.tsbuildinfo
 
@@ -47,3 +48,8 @@ tmp/
 # Operating systems
 .DS_Store
 Thumbs.db
+
+# Generated Astro project metadata
+.astro/
+playwright-report/
+test-results/

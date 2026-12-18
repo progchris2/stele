@@ -1,0 +1,16 @@
+---
+import { symbols } from '../lib/reference';
+const fr = Astro.locals.starlightRoute.lang === 'fr';
+const { types = false } = Astro.props;
+---
+{symbols.filter((item) => Boolean(item.typeOnly) === types).map(({ name, code, url }) => (
+  <details id={name} data-symbol={name}>
+    <summary><code>{name}</code></summary>
+    {code && <pre dir="ltr"><code>{code}</code></pre>}
+    <a href={url}>{fr ? 'Voir la déclaration de ' : 'View the declaration of '}{name} ↗</a>
+  </details>
+))}
+<style>
+pre { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+summary { cursor: pointer; }
+</style>
