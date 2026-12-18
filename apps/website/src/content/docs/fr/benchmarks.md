@@ -5,17 +5,23 @@ description: "Reproduisez les essais de charge et interprétez les résultats pu
 
 ## Une route JSON sur Bun
 
-Le 18 décembre 2026, trois serveurs ont reçu la même requête `GET /users/:id` et renvoyé le même JSON. Chacun a tourné seul avec Bun 1.4.2 sur un Apple M5 Pro, macOS ARM64. Un processus distinct a généré la charge sur la même machine. Chaque serveur est passé une fois en première, deuxième et troisième position.
+Le 18 décembre 2026, nous avons mesuré la même route `GET /users/:id` avant et après l’optimisation de Stele Core. Le débit médian de Stele a été **multiplié par 2,59**. L’écart avec Hono est passé de 67,5 % à 16,5 % du débit de Hono. Sur ce seul test, Stele a dépassé NestJS avec Express de 22,6 % après optimisation.
 
-| Serveur | Débit médian en requêtes/s | Médiane des p95 |
+| Serveur | Requêtes/s avant → après | p95 avant → après |
 | --- | ---: | ---: |
-| Stele Core 1.1.0 candidate | 40 171 | 0,740 ms |
-| Hono 5.0.3 | 132 394 | 0,150 ms |
-| NestJS 12.7.3 avec Express | 80 866 | 0,375 ms |
+| Stele Core 1.1.0 candidate | 41 691 → 108 137 | 0,650 → 0,229 ms |
+| Hono 5.0.3 | 128 103 → 129 538 | 0,173 → 0,157 ms |
+| NestJS 12.7.3 avec Express | 89 057 → 88 193 | 0,288 → 0,291 ms |
 
-Chacune des neuf séries comprend 8 000 requêtes d’échauffement puis 192 000 requêtes mesurées avec 16 clients simultanés. Les 1 728 000 réponses mesurées ont satisfait les contrôles du statut, du type de contenu et du corps. Stele obtient le débit le plus faible sur ce scénario. Les piles HTTP et les traitements par défaut diffèrent. La route n’utilise ni base de données, ni TLS, ni validation métier. Ces résultats décrivent uniquement cet essai.
+Stele confie directement à Bun le JSON qu’il sérialise quand aucun middleware n’a accès à la réponse. Les métriques internes de ces requêtes s’arrêtent à cette remise. Le client du benchmark mesure toujours la latence jusqu’à la lecture complète du corps. Les réponses natives, les flux et les réponses accessibles aux middlewares conservent leur suivi.
 
-L’archive locale de la candidate Stele Core pesait **44 336 octets compressés**. Cette taille exclut les dépendances et ne mesure pas la mémoire utilisée. Consultez [le code et les mesures brutes](https://github.com/progchris2/stele/tree/develop/benchmarks/http). Pour rejouer la campagne, partez de la racine du dépôt sur une machine au repos.
+### Comment lire les chiffres
+
+Les valeurs sont les médianes de trois essais par serveur et par campagne, avec rotation de l’ordre de passage. Chaque serveur tournait seul sur Bun 1.4.2, avec un processus client séparé sur le même Apple M5 Pro sous macOS ARM64. Les 16 clients ont envoyé 8 000 requêtes d’échauffement puis 192 000 requêtes mesurées par essai. Les 3 456 000 réponses mesurées ont satisfait les contrôles du statut, du type de contenu et du corps.
+
+Hono et NestJS ont été remesurés sans modification. Les piles HTTP et les traitements par défaut diffèrent. Cette route n’utilise ni base de données, ni TLS, ni validation métier. Lors d’un essai séparé avec cette même version candidate, Atelier (SQLite) et Vigie (Redis) ont chacun traité 29 750 requêtes sans échec ni abandon, dont une pointe de cinq secondes à 2 400 requêtes/s. Ce pic ne garantit pas un débit soutenu.
+
+L’archive locale optimisée de Stele Core pesait **45 294 octets compressés**. Cette taille exclut les dépendances et ne mesure pas la mémoire utilisée. Le [rapport et les mesures brutes](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) indiquent les deux révisions testées. Pour chaque révision, partez de la racine du dépôt sur une machine au repos.
 
 ```bash
 bun install --frozen-lockfile
