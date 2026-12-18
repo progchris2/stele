@@ -59,6 +59,10 @@ const httpSource = await readFile(
   join(import.meta.dir, "http-consumer.ts.txt"),
   "utf8",
 );
+const injectionSource = await readFile(
+  join(import.meta.dir, "inject-consumer.ts.txt"),
+  "utf8",
+);
 const validationSource = await readFile(
   join(import.meta.dir, "validation-consumer.ts.txt"),
   "utf8",
@@ -326,6 +330,7 @@ try {
       writeFile(join(consumerRoot, name), source),
     ),
     writeFile(join(consumerRoot, "http.ts"), httpSource),
+    writeFile(join(consumerRoot, "injection.ts"), injectionSource),
     writeFile(join(consumerRoot, "validation.ts"), validationSource),
     writeFile(
       join(consumerRoot, "package.json"),
@@ -391,6 +396,7 @@ try {
             logConsumerSha256: sha256(logSource),
             smokeConsumerSha256: sha256(consumerSource),
             httpConsumerSha256: sha256(httpSource),
+            injectionConsumerSha256: sha256(injectionSource),
             validationConsumerSha256: sha256(validationSource),
             httpReadmeSnippetSha256: sha256(
               docConsumers["doc-http-compile.ts"]!,

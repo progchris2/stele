@@ -1,6 +1,6 @@
-# stele-core 1.0.1
+# stele-core 1.1.0
 
-Stele est un framework HTTP TypeScript pour Bun 1.4.2 ou supérieur. Toutes les classes publiques s’importent depuis `stele-core`. Pour installer une archive locale, exécuter `bun add ./stele-core-1.0.1.tgz` dans le projet consommateur.
+Stele est un framework HTTP TypeScript pour Bun 1.4.2 ou supérieur. Toutes les classes publiques s’importent depuis `stele-core`. Pour installer une archive locale, exécuter `bun add ./stele-core-1.1.0.tgz` dans le projet consommateur.
 
 ## Démarrer
 
@@ -8,7 +8,7 @@ Stele est un framework HTTP TypeScript pour Bun 1.4.2 ou supérieur. Toutes les 
 
 ```ts
 import {
-  Application, Controller, HttpContext, Module, RouteGroup, Router, Service,
+  Application, Controller, HttpContext, Module, RouteGroup, Router, Service, type Inject,
 } from "stele-core";
 
 class UserService extends Service {
@@ -18,7 +18,7 @@ class UserService extends Service {
 }
 
 class UserController extends Controller {
-  static readonly inject = [UserService] as const;
+  static readonly inject = [UserService] as const satisfies Inject<typeof UserController>;
 
   constructor(private readonly users: UserService) {
     super();
@@ -52,6 +52,12 @@ await app.listen();
 Lancer le fichier avec Bun puis appeler `GET /users/42`. La réponse JSON est `{"id":"42"}`. Pour une application simple, on peut aussi déclarer `override readonly groups = [UserRoutes]` directement sur `App`.
 
 ## Composants et injection
+
+En 1.1.0, exécuter `tsc --noEmit` en mode strict. Lors de l’enregistrement d’une route, TypeScript compare les classes de `inject` aux paramètres du constructeur du contrôleur et des services déclarés, ainsi qu’aux gardes, middlewares et validateurs fournis dans les options de la route. Les dépendances obligatoires absentes, les entrées en trop et les types incompatibles sont signalés sur les tuples. Les paramètres optionnels et les sous-classes compatibles restent admis.
+
+Pour migrer depuis 1.0.1, ajouter `as const` aux listes de plusieurs services. Déclarer `static readonly inject = [UserService] as const satisfies Inject<typeof UserController>;` contrôle aussi la déclaration elle-même. Employer cette forme pour les services, modules, groupes, gardes et sondes enregistrés indépendamment. Conserver les types concrets des classes jusqu’à leur enregistrement.
+
+TypeScript compare les structures. Deux services aux membres identiques restent interchangeables à moins de déclarer une marque privée distincte dans chaque classe. Ni un type déjà élargi à `Component<T>`, ni un cast vers `any`, ni l’exécution directe par Bun ne permettent de vérifier l’ordre des types effacés. Au démarrage, Stele contrôle les classes, les cases manquantes, l’arité minimale exposée par le constructeur et les cycles.
 
 - Déclarer les classes des dépendances dans `static readonly inject`, dans l’ordre du constructeur. Les dépendances doivent étendre `Service`. Stele ne demande aucun décorateur ni métadonnée de réflexion.
 - Un démarrage crée une instance de chaque classe demandée par le graphe. Les services partagés sont lancés après leurs dépendances et arrêtés dans l’ordre inverse. Déclarer les services à lancer même sans consommateur dans `services` sur le module ou l’application.

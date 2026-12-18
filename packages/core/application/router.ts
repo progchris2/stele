@@ -13,6 +13,7 @@ import {
   Next,
   Validator,
   type Component,
+  type CheckedInjection,
   type Module,
   type RouteGroup,
 } from "./components";
@@ -23,6 +24,12 @@ export type RouteOptions<V extends Validator = Validator> = Readonly<{
   validator?: Component<V>;
   docs?: OperationInfo;
 }>;
+
+type CheckedOptions<O extends RouteOptions> = CheckedInjection<
+  | (O extends { validator: infer V } ? V : never)
+  | (O extends { middleware: readonly (infer M)[] } ? M : never)
+  | (O extends { guards: readonly (infer G)[] } ? G : never)
+>;
 
 type Action<C, P extends string, V extends Validator> = {
   [K in keyof C]: C[K] extends (ctx: HttpContext<P, V>) => unknown ? K : never;
@@ -64,11 +71,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("GET", path, controller, action, options);
   }
@@ -76,11 +85,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("POST", path, controller, action, options);
   }
@@ -88,11 +99,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("PUT", path, controller, action, options);
   }
@@ -100,11 +113,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("PATCH", path, controller, action, options);
   }
@@ -112,11 +127,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("DELETE", path, controller, action, options);
   }
@@ -124,11 +141,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("HEAD", path, controller, action, options);
   }
@@ -136,11 +155,13 @@ export abstract class Router {
     const P extends string,
     C extends Controller,
     V extends Validator = Validator,
+    T extends Component<C> = Component<C>,
+    const O extends RouteOptions<V> = RouteOptions<V>,
   >(
     path: P,
-    controller: Component<C>,
+    controller: Component<C> & T & CheckedInjection<NoInfer<T>>,
     action: Action<NoInfer<C>, NoInfer<P>, NoInfer<V>>,
-    options?: RouteOptions<V>,
+    options?: RouteOptions<V> & O & CheckedOptions<NoInfer<O>>,
   ): void {
     this.register("OPTIONS", path, controller, action, options);
   }

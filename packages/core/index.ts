@@ -17,7 +17,7 @@ export {
   Service,
   Validator,
 } from "./application/components";
-export type { Component } from "./application/components";
+export type { Component, Inject } from "./application/components";
 export type {
   RouteCatalog,
   RouteInfo,
