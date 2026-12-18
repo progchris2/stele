@@ -2,7 +2,7 @@
 
 Check one or both packages for a release. Leave both unchecked for contributions to develop.
 
-- [ ] Release @stele/core
+- [ ] Release stele-core
 - [ ] Release create-stele
 
 ## Change and rationale

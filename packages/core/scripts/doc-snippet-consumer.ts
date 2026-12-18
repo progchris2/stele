@@ -1,6 +1,6 @@
 // Runtime qualification is deliberately restricted to these reviewed examples.
 // Compilation still uses the literal README fence, not a reconstructed example.
-export const httpSnippetFixture = `import { HttpException } from "@stele/core";
+export const httpSnippetFixture = `import { HttpException } from "stele-core";
 
 throw new HttpException({
   status: 404,
@@ -10,7 +10,7 @@ throw new HttpException({
   code: "ACCOUNT_NOT_FOUND",
 });`;
 
-export const testSnippetFixture = `import { Application, Controller, HttpContext, RouteGroup, Router } from "@stele/core";
+export const testSnippetFixture = `import { Application, Controller, HttpContext, RouteGroup, Router } from "stele-core";
 
 class HelloController extends Controller {
   greet(ctx: HttpContext<"/:name">) {
@@ -60,7 +60,7 @@ export function createDocSnippetConsumers(readme: string): Record<string, string
   return {
     "doc-http-compile.ts": http,
     "doc-http-runtime.ts": `${http.slice(0, importEnd)}
-import { Application, Controller, Router, RouteGroup } from "@stele/core";
+import { Application, Controller, Router, RouteGroup } from "stele-core";
 class Accounts extends Controller {
   show() {
 ${http.slice(importEnd + 1)}

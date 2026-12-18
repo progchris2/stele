@@ -40,6 +40,19 @@ function options(
 }
 
 describe("scaffold", () => {
+  it.each(["base", "module"] as const)(
+    "generates the %s template with only the public stele-core dependency",
+    async (template) => {
+      const cwd = await temporaryDirectory();
+      await scaffold(options({ template }), { cwd });
+      const project = join(cwd, "my-app");
+      const manifest = await Bun.file(join(project, "package.json")).json();
+      expect(manifest.dependencies).toEqual({ "stele-core": "^1.0.1" });
+      const application = await readFile(join(project, "src/Application.ts"), "utf8");
+      expect(application).toContain('from "stele-core"');
+    },
+  );
+
   it("validates the project name at the programmatic boundary", async () => {
     const cwd = await temporaryDirectory();
 
@@ -102,7 +115,7 @@ describe("scaffold", () => {
         "utf8",
       );
 
-      expect(manifest.dependencies["@stele/core"]).toBe(
+      expect(manifest.dependencies["stele-core"]).toBe(
         "file:/tmp/stele-core.tgz",
       );
       expect(tsconfig.compilerOptions.types).toEqual(["bun"]);
@@ -112,6 +125,7 @@ describe("scaffold", () => {
         for (const [file,base] of [["module","Module"],["controller","Controller"],["service","Service"],["routes","RouteGroup"]]) {
           const content = await readFile(join(target, "src/modules/hello/hello." + file + ".ts"), "utf8");
           expect(content).toContain("extends " + base);
+          expect(content).toContain('from "stele-core"');
         }
       }
     },

@@ -1,17 +1,28 @@
 # Stele changelog
 
+## 1.0.1
+
+| Package | Git tag | Release archive |
+| --- | --- | --- |
+| `stele-core` | `core-v1.0.1` | `stele-core-1.0.1.tgz` |
+| `create-stele` | `create-stele-v1.0.1` | `create-stele-1.0.1.tgz` |
+
+- The framework now uses the unscoped npm name `stele-core`. Update dependencies and imports using the [migration guide](docs/migration-1.0.md). The class-based API is unchanged.
+- Both CLI templates generate projects that depend on `stele-core` at `^1.0.1`. Both pilots install the new package from a verified archive.
+- Each GitHub release retains its own tag and npm approval. Approve the framework first and verify it is installable before approving the CLI. The staging workflow rejects both pre-migration archives.
+
 ## 1.0.0
 
 Stele 1.0.0 pairs a class-based HTTP framework for Bun with a CLI that generates strict TypeScript applications. The local candidate was qualified on 17 December 2026.
 
 | Package | Git tag | Release archive |
 | --- | --- | --- |
-| `@stele/core` | `core-v1.0.0` | `stele-core-1.0.0.tgz` |
+| Original scoped framework | `core-v1.0.0` | `stele-core-1.0.0.tgz` |
 | `create-stele` | `create-stele-v1.0.0` | `create-stele-1.0.0.tgz` |
 
-The workflow creates a separate GitHub release for each package. Each npm publication requires manual approval. Publish `@stele/core` first so newly generated applications can install their framework dependency.
+These GitHub releases are retained for historical reference. The original CLI targets the old scoped package. Do not approve it on npm.
 
-### @stele/core
+### Framework
 
 - Added cooperative shutdown via `HttpContext.draining`, opt-in `rateLimit.excludeHealth`, explicit `Validator.bodyRequired` in HTTP and OpenAPI, and assignable contexts for partial input schemas.
 - Added `Application.inspect()` and OpenAPI 3.1.1 export from registered controller actions. Added support for input conversion through Standard JSON Schema.
@@ -24,7 +35,7 @@ The workflow creates a separate GitHub release for each package. Each npm public
 
 ### create-stele
 
-- Generated applications use `@stele/core ^1.0.0`, strict TypeScript and loopback by default.
+- Generated applications use the original scoped framework at `^1.0.0`, strict TypeScript and loopback by default.
 - Added `--help`, `--version`, `bun run routes` and `bun run openapi`.
 - Verified scaffolds by installing the actual CLI and core archives in temporary external projects.
 

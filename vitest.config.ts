@@ -14,7 +14,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@stele/core": resolve(import.meta.dirname, "packages/core/index.ts"),
+      "stele-core": resolve(import.meta.dirname, "packages/core/index.ts"),
     },
   },
 });

@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { ConfigService } from "@stele/core";
+import { ConfigService } from "stele-core";
 import Redis from "ioredis";
 import { History } from "../src/history";
 import { Vigie } from "../src/application";

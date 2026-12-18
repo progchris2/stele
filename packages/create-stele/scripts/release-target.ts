@@ -17,15 +17,14 @@ export class ReleaseTarget {
     readonly key: "core" | "create-stele",
     manifest: Manifest,
   ) {
-    this.name = key === "core" ? "@stele/core" : "create-stele";
+    this.name = key === "core" ? "stele-core" : "create-stele";
     assert.equal(manifest.name, this.name);
     assert.match(
       manifest.version,
       /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
     );
     this.tag = key + "-v" + manifest.version;
-    this.archive =
-      (key === "core" ? "stele-core" : key) + "-" + manifest.version + ".tgz";
+    this.archive = this.name + "-" + manifest.version + ".tgz";
   }
 
   static select(

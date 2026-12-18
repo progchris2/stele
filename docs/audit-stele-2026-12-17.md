@@ -1,5 +1,7 @@
 # Stele 0.1.0 — audit technique du 17 décembre 2026
 
+> Le nom du cœur a été actualisé en `stele-core` pour la 1.0.1. Les anciennes versions et les sous-chemins cités ici décrivent le projet à la date des essais.
+
 > Rapport avant corrections. Les numéros de ligne désignent le répertoire de travail audité. Voir le [bilan des correctifs et les vérifications](verification.md).
 
 **Décision recommandée — poursuivre les pilotes contrôlés et différer la qualification de production.** Le risque principal concerne le choix du handler et la fermeture de ressources pendant un travail encore actif. Six corrections sont prioritaires avant de stabiliser les contrats HTTP et le cycle de vie.
@@ -23,7 +25,7 @@ Le premier passage isolé empêchait les écoutes locales. Le bilan retient la r
 
 ## Architecture et points solides
 
-Le monorepo contient deux packages. [create-stele](../packages/create-stele/src/scaffold.ts) génère les projets `base` et `module`. [@stele/core](../packages/core/index.ts) expose du TypeScript directement consommé par Bun. La [composition interne](../packages/core/composition/application.composition.ts) coordonne plus de phases que le code généré et ne figure pas dans les exports du package. Ses garanties ne se transmettent donc pas automatiquement au CLI.
+Le monorepo contient deux packages. [create-stele](../packages/create-stele/src/scaffold.ts) génère les projets `base` et `module`. [stele-core](../packages/core/index.ts) expose du TypeScript directement consommé par Bun. La [composition interne](../packages/core/composition/application.composition.ts) coordonne plus de phases que le code généré et ne figure pas dans les exports du package. Ses garanties ne se transmettent donc pas automatiquement au CLI.
 
 1. Au démarrage, le [conteneur](../packages/core/DI/application-container.ts) assemble configuration, logger, intercepteur, politique HTTP et routeur. Le chargeur YAML associe des clés à des handlers ou construit des réponses déclaratives.
 2. Le [Kernel](../packages/core/kernel.ts) ouvre le serveur Bun, borne le corps à 16 Kio maximum, suit les requêtes et expose les métriques sur une écoute locale optionnelle. Les refus précoces de transport peuvent précéder le traitement applicatif.

@@ -230,7 +230,7 @@ try {
   await run(['bun', 'pm', 'pack', '--destination', work], join(root, 'packages/core'), 60000);
   const archive = (await readdir(work)).find(n => n.endsWith('.tgz'))!;
   const consumer = join(work, 'consumer'); await mkdir(consumer);
-  await writeFile(join(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module', dependencies: { '@stele/core': `file:../${archive}` }, devDependencies: { typescript: '^5.0.0', '@types/bun': 'latest' } }));
+  await writeFile(join(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module', dependencies: { 'stele-core': `file:../${archive}` }, devDependencies: { typescript: '^5.0.0', '@types/bun': 'latest' } }));
   const sourceFiles = ['main.ts', 'lifecycle.ts', 'Dockerfile'];
   for (const file of sourceFiles) await copyFile(join(example, file), join(consumer, file));
   await writeFile(join(consumer, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ESNext', module: 'ESNext', moduleResolution: 'bundler', strict: true, skipLibCheck: true, types: ['bun'], noEmit: true }, include: ['main.ts', 'lifecycle.ts'] }));

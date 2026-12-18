@@ -6,7 +6,7 @@ on:
       package:
         description: Single package to stage for npm review
         type: choice
-        options: [core, create-stele]
+        options: [stele-core, create-stele]
         required: true
       tag:
         description: Exact qualifying release tag
@@ -34,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
+      key: ${{ steps.identity.outputs.key }}
       archive: ${{ steps.target.outputs.archive }}
       artifact: ${{ steps.bundle.outputs.artifact-id }}
     env:
@@ -46,15 +47,25 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Require an exact release from main
+        id: identity
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$PACKAGE" == core || "$PACKAGE" == create-stele ]] || exit 1
-          [[ "$TAG" =~ ^${PACKAGE}-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          case "$PACKAGE" in
+            stele-core) key=core ;;
+            create-stele) key=create-stele ;;
+            *) exit 1 ;;
+          esac
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          [[ "$TAG" =~ ^${key}-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]] || exit 1
           commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
           git merge-base --is-ancestor "$commit" HEAD
+          # Reject both pre-migration packages before running any code from the tag.
+          git show "$commit:packages/core/package.json" | jq -e '.name == "stele-core"'
+          git show "$commit:packages/$key/package.json" |
+            jq -e --arg name "$PACKAGE" --arg version "${TAG#*-v}" '.name == $name and .version == $version'
           release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
           jq -e --arg tag "$TAG" '
             .tag_name == $tag and (.draft or .prerelease | not)
@@ -85,7 +96,9 @@ jobs:
           bun-version: 1.4.2
       - id: target
         name: Repack and compare the selected package byte for byte
-        run: bun packages/create-stele/scripts/release-target.ts "$TAG" "$PACKAGE" "$DIGEST"
+        env:
+          KEY: ${{ steps.identity.outputs.key }}
+        run: bun packages/create-stele/scripts/release-target.ts "$TAG" "$KEY" "$DIGEST"
       - id: bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -99,7 +112,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: npm-${{ inputs.package }}
+    environment: npm-${{ needs.verify.outputs.key }}
     permissions:
       id-token: write
     steps:
