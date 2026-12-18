@@ -37,6 +37,18 @@ La série de contrôle a validé 178 500 demandes. Aucun palier n’a enregist
 
 Les [mesures brutes compressées](evidence/orbstack-2026-12-18.json.gz) regroupent les cinq séries dans l’ordre du tableau et le contrôle de livraison local. Les identifiants UTC correspondent aux répertoires créés par les commandes `benchmark:*`. Les essais sur l’arbre de travail portent le commit de départ et le marqueur `dirty`. Les empreintes des archives effectivement installées figurent dans chaque essai.
 
+## Dix minutes d’endurance
+
+Une [campagne complète](evidence/orbstack-endurance-2026-12-18.json.gz) lancée avec `caffeinate -i bun run benchmark:soak --runs=1` a validé 239 500 demandes sur les deux pilotes, sans perte ni erreur inattendue. Après les cinq paliers, chaque pilote a traité 90 000 demandes en dix minutes à 150 req/s.
+
+| Sur les 600 secondes à débit constant | Atelier | Vigie |
+| --- | ---: | ---: |
+| p95 | 8,7 ms | 6,8 ms |
+| p99 | 10,9 ms | 8,1 ms |
+| Évolution de la mémoire résidente | +1,90 Mio | −1,51 Mio |
+
+La variation de mémoire compare les médianes des 30 premiers et des 30 derniers relevés sur les 301 échantillons de chaque processus. Le seuil est de +32 Mio. Sur l’ensemble des paliers, Atelier a persisté 23 950 créations sans chevauchement. Les huit lecteurs de Vigie ont chacun reçu les 23 950 événements dans l’ordre attendu. Un essai de dix minutes ne permet pas de conclure sur plusieurs jours de fonctionnement.
+
 ## Contrôle de livraison
 
 Le contrôle GitHub `Pilot load` conserve le préchauffage, le palier à 400 req/s et la récupération. Le profil Docker correspondant a validé 11 500 demandes avec un p99 à 400 req/s de 11,3 ms pour Atelier et 6,4 ms pour Vigie. Les essais multiprocessus vérifient séparément les conflits entre deux instances, les rejeux, la persistance après redémarrage et la reprise de Vigie après indisponibilité de Redis. Les tests de stress et d’endurance sont disponibles en local.
