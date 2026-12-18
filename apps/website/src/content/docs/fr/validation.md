@@ -1,0 +1,58 @@
+---
+title: "Validation des entrées"
+description: "Vérifiez et transformez les données avec une classe et Standard Schema V1."
+---
+
+Installez `bun add zod@4.6.7` pour tester cet exemple. Le validateur déclare un corps JSON. TypeScript déduit le type du résultat transformé grâce au second paramètre de `HttpContext`.
+
+```ts
+import { Controller, HttpContext, RouteGroup, Router, Validator } from "stele-core";
+import { z } from "zod";
+
+export class MessageInput extends Validator {
+  override readonly bodyRequired = true;
+  readonly schemas = {
+    body: z.strictObject({ text: z.string().trim().min(3).max(120) }),
+  };
+}
+
+export class MessageController extends Controller {
+  preview(ctx: HttpContext<"/messages", MessageInput>) {
+    const { text } = ctx.validated.body;
+    return { text, length: text.length };
+  }
+}
+
+export class MessageRoutes extends RouteGroup {
+  override readonly prefix = "/api";
+
+  register(router: Router) {
+    router.post("/messages", MessageController, "preview", {
+      validator: MessageInput,
+      docs: {
+        summary: "Preview a message without storing it",
+        responses: { 200: "Trimmed message", 400: "Invalid input", 415: "Expected JSON" },
+      },
+    });
+  }
+}
+```
+
+## Essayer les deux cas
+
+Dans le [playground](/fr/playground/), choisissez **Validation**, saisissez `Hello` entouré d’espaces puis `Hi`. Le premier appel renvoie `{"text":"Hello","length":5}` après suppression des espaces. Le second échoue avant l’exécution du contrôleur. Aucun message n’est conservé.
+
+## Choisir les données à valider
+
+Déclarez au moins une des entrées `body`, `params`, `query` ou `headers` dans `schemas`. Chacune accepte un schéma Standard Schema V1. Seule `body` lit le flux de la requête. Récupérez les résultats dans `ctx.validated` pour éviter de lire deux fois le même corps.
+
+## Cas d’erreur
+
+| Entrée | Statut HTTP |
+| --- | --- |
+| Corps absent avec `bodyRequired` à true | 400 |
+| JSON mal formé ou schéma refusé | 400 |
+| Requête au-delà de la taille autorisée | 413 |
+| Corps non vide avec un type de contenu non pris en charge | 415 |
+
+Sans `bodyRequired`, le schéma décide du traitement de l’absence de corps. La valeur JSON `null` est toujours soumise au schéma. L’obligation du corps apparaît aussi dans le [contrat OpenAPI](/fr/openapi/).

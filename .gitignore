@@ -47,3 +47,8 @@ tmp/
 # Operating systems
 .DS_Store
 Thumbs.db
+
+# Generated Astro project metadata
+.astro/
+playwright-report/
+test-results/

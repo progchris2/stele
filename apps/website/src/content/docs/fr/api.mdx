@@ -1,0 +1,34 @@
+---
+title: "Référence API"
+description: "Consultez les classes, types et signatures publics de stele-core 1.0.1."
+---
+
+import Reference from '../../../components/Reference.astro';
+
+Importez les composants depuis `stele-core`. Cette référence est extraite du paquet **1.0.1** installé lors de la construction du site. Dépliez un nom pour afficher ses membres déclarés et son fichier source. Consultez la classe de base pour les méthodes héritées. Certaines signatures mentionnent des types internes.
+
+## Quelle classe utiliser ?
+
+| Besoin | Point d’entrée |
+| --- | --- |
+| Composer une application | [Application et Module](/fr/architecture/) |
+| Recevoir une requête | [RouteGroup, Controller, Router et HttpContext](/fr/routing/) |
+| Partager les données et remplacer les dépendances | [Service et ServiceOverride](/fr/services/) |
+| Filtrer les requêtes | [Middleware, Next et Guard](/fr/middleware/) |
+| Valider les données | [Validator](/fr/validation/) |
+| Signaler une erreur | [HttpException](/fr/errors/) |
+| Gérer la configuration et les quotas | [ConfigService et QuotaStore](/fr/configuration/) |
+| Sonder les dépendances | [Probe](/fr/deployment/) |
+| Collecter les journaux | Passez `InMemoryLoggerAdapter` en test ou `PinoLoggerAdapter` pour les journaux structurés dans l’option `logger` |
+
+## Classes
+
+Enregistrez les composants sous forme de classes. Stele fournit les instances de `Router`, `HttpContext` et `Next` au moment voulu.
+
+<Reference />
+
+## Types exportés
+
+Utilisez `import type` pour ces noms. Par exemple, `RouteCatalog` décrit l’objet renvoyé par `await app.inspect()`. Le [guide OpenAPI](/fr/openapi/) montre son utilisation.
+
+<Reference types />

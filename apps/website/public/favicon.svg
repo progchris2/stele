@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <style>@media(prefers-color-scheme: dark){path{fill:#faf9f5}}</style>
+  <circle cx="23" cy="12" r="11" fill="#ed501b"/>
+  <path fill="#191b19" d="M6 8 20 4v30H4zM22 4l6 4 2 26h-8z"/>
+</svg>

@@ -1,0 +1,155 @@
+---
+import { Icon, Code } from '@astrojs/starlight/components';
+import { renderTemplate } from '../../../../packages/create-stele/src/template';
+
+const fr = Astro.locals.starlightRoute.lang === 'fr';
+const base = fr ? '/fr/' : '/';
+const steps = [
+  {
+    key: 'routes',
+    label: 'Route',
+    help: fr ? 'Le groupe de routes associe le chemin à une méthode du contrôleur.' : 'The route group maps a path to a controller method.',
+    href: 'routing/',
+  },
+  {
+    key: 'controller',
+    label: fr ? 'Contrôleur' : 'Controller',
+    help: fr ? 'Le contrôleur lit le nom dans les paramètres et appelle le service injecté.' : 'The controller reads the name from the path and calls the injected service.',
+    href: 'architecture/',
+  },
+  {
+    key: 'service',
+    label: 'Service',
+    help: fr ? 'Le service compose le message. Vous pouvez le tester sans serveur HTTP.' : 'The service builds the greeting. You can test it without an HTTP server.',
+    href: 'services/',
+  },
+];
+---
+
+<section class="walkthrough">
+  <div class="explanation">
+    <h2>{fr ? 'Le parcours d’une requête' : 'From route to response'}</h2>
+    <p>{fr ? 'Suivez ' : 'Follow '}<code>GET /hello/Ada</code>
+      {fr
+        ? ' dans les trois classes du projet généré par Stele.'
+        : ' through the three classes in a generated Stele project.'}
+    </p>
+    <fieldset>
+      <legend class="sr-only">{fr ? 'Afficher le code' : 'Show source'}</legend>
+      {steps.map(({ key, label }, index) => (
+        <label>
+          <input name="step" type="radio" value={key} checked={index === 0} aria-controls={'example-' + key} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+    {steps.map(({ key, label, href, help }) => (
+      <div class:list={['description', key]}>
+        <p>{help}</p>
+        <a href={base + href}>
+          {fr ? 'Lire le guide' : 'Read the guide'}
+          <span class="sr-only"> · {label}</span>
+          <Icon name="right-arrow" size="1.1rem" />
+        </a>
+      </div>
+    ))}
+  </div>
+  <div class="code">
+    {steps.map(({ key }) => {
+      const file = 'hello.' + key + '.ts';
+      const source = renderTemplate(file, { projectName: 'demo', pkgManager: 'bun' });
+      return (
+        <div class:list={['snippet', key]} id={'example-' + key}>
+          <Code title={file} lang="ts" code={source} />
+        </div>
+      );
+    })}
+  </div>
+</section>
+<style>
+  .walkthrough {
+    padding-block: clamp(2.5rem, 5vw, 4.5rem);
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5.5rem);
+    border-top: var(--rule);
+  }
+
+  h2 {
+    font-size: clamp(1.7rem, 2.85vw, 2.45rem);
+    line-height: 1.15;
+    font-weight: 640;
+    letter-spacing: -.05em;
+  }
+
+  p {
+    margin-top: 1.1rem;
+    color: var(--sl-color-gray-3);
+    max-width: 26rem;
+    line-height: 1.6;
+  }
+
+  code {
+    font-size: .9em;
+    color: var(--sl-color-gray-1);
+  }
+
+  fieldset {
+    padding: 0;
+    border: 0;
+    margin-top: 1.35rem;
+    display: flex;
+    gap: 1.45rem;
+    border-bottom: var(--rule);
+    min-width: 0;
+  }
+  label {
+    position: relative;
+    border-bottom: 2px solid transparent;
+    padding-block: .5rem;
+    margin-bottom: -1px;
+    cursor: pointer;
+    font-size: .925rem;
+    line-height: 1.6;
+    font-weight: 550;
+    color: var(--sl-color-gray-3);
+  }
+  label:has(:checked) {
+    border-color: var(--stele-ember);
+    color: var(--sl-color-white);
+  }
+  label:hover, a { color: var(--sl-color-accent-high); }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--sl-color-accent-high);
+    outline-offset: .15rem;
+  }
+  input {
+    cursor: pointer;
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    opacity: 0;
+  }
+  a {
+    display: inline-flex;
+    gap: .4rem;
+    align-items: center;
+    font-size: .925rem;
+    font-weight: 550;
+    text-decoration: none;
+    margin-top: 1.15rem;
+  }
+  a:hover { text-decoration: underline; text-underline-offset: .2em; }
+  .walkthrough:has([value="routes"]:checked) :is(.controller, .service),
+  .walkthrough:has([value="controller"]:checked) :is(.routes, .service),
+  .walkthrough:has([value="service"]:checked) :is(.routes, .controller) {
+    display: none;
+  }
+
+  @media (max-width: 52rem) {
+    .walkthrough { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    p { max-width: none; }
+    fieldset { gap: clamp(.85rem, 5vw, 1.5rem); }
+  }
+</style>
