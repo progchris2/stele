@@ -1,0 +1,55 @@
+---
+title: Stele View
+description: Try a Twig notebook, its Web Component and an Inertia agenda with Vue, React or Svelte using local Stele View archives.
+---
+
+import ViewExample from '../../components/ViewExample.astro';
+
+**Release candidate 1.0.0.** You can add an HTML page to an existing Stele 1.0.1 API. With Twig, the server renders the whole page. With Inertia, the controller selects a Vue, React or Svelte page and provides its data. Both approaches use a single optional package, `stele-view`.
+
+## Run an example
+
+From the [Stele repository](https://github.com/progchris2/stele/tree/develop) root, use Bun 1.4.2 or newer. The command builds local archives and checks each application in its own directory. This lets you try the 1.1.0 generator and Stele View before npm publication.
+
+```bash
+bun install --frozen-lockfile
+bun run view:verify --keep
+```
+
+Open the directory printed after `Generated projects`. Enter one of the four applications, run `bun start` and open [127.0.0.1:4444](http://127.0.0.1:4444/). Stop the server before switching applications.
+
+| Directory | Try this |
+| --- | --- |
+| `demo-twig` | Add a note containing HTML tags and check that the text remains visible. |
+| `demo-inertia-vue` | Save a workshop and return to the list without reloading the document. |
+| `demo-inertia-react` | Open your selection before and after saving a workshop. |
+| `demo-inertia-svelte` | Inspect JSON responses for subsequent visits in the network panel. |
+
+## Render the notebook with Twig
+
+The controller receives a subclass of `View` from `stele-view/twig`. Its call to `render("index", data)` returns an HTML response. The file below extends `layout.twig`. The loop displays the last twenty notes in the session.
+
+<ViewExample id="notes" />
+
+Twing compiles files at startup and escapes HTML text by default. Keep templates in trusted source code and pass user input as data. Use `include` or `embed` with named blocks to reuse a fragment. A `TwigFilter` subclass can format values.
+
+## Add a Web Component
+
+This counter works without a client framework. It observes the `limit` attribute, displays the input length in its shadow root and emits `count-change`. The signal removes the listener when the element disconnects. Import this class only in the browser.
+
+<ViewExample id="counter" />
+
+## Navigate with Inertia
+
+This controller comes from the Vue template. The initial request returns an HTML document containing page data. Subsequent Inertia visits receive JSON. Saving a workshop returns a 303 redirect to your selection. The `Selection` class validates the JSON body before the `save` method runs.
+
+<ViewExample id="agenda" />
+
+The React template uses `client/app.tsx` as its entry point. Inertia renders in the browser. The client can read every property that the server sends.
+
+## Move from local development to deployment
+
+- Run `bun run dev` to change the server and `bun run dev:assets` in a second terminal to rebuild the client. Refresh your browser after a build.
+- In production, set `APP_ORIGIN` to the exact HTTPS origin, run `bun run build` and then `bun start`. The `Vite` service serves files listed in the manifest.
+- Keep the `WebForms` middleware on both read and write routes. Twig sends the CSRF token in `_token`. The Inertia client sends it as a header.
+- In-memory sessions expire after 30 minutes of inactivity and disappear on restart. Use shared storage across multiple processes. See the [package reference](https://github.com/progchris2/stele/tree/develop/packages/stele-view) for session and rendering options.

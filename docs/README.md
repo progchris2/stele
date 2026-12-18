@@ -8,6 +8,7 @@
 |---|---|
 | Premiers pas | [Français](../apps/website/src/content/docs/fr/getting-started.md) · [English](getting-started.md) |
 | Développement | [API du cœur](../packages/core/README.md) · [Générateur](../packages/create-stele/README.md) |
+| Interfaces web | [Guide Stele View](../apps/website/src/content/docs/fr/view.mdx) · [API du paquet](../packages/stele-view/README.md) · [Qualification locale](qualification-stele-view-1.0.md) |
 | Mise à niveau | [Depuis 0.1](migration-0.2.0.md) · [Depuis 0.2](migration-1.0.md) · [Changements](../CHANGELOG.md) |
 | Applications pilotes | [Installer Atelier, Vigie et Atlas](../pilots/README.md) · [Pagination et lectures JSON](atlas-1.1.0.md) · [Incidents, corrections et résultats](pilotes-1.0.0.md) · [Charge et endurance](charge-pilotes-1.0.0.md) |
 | Exploitation | [Vérifications](verification.md) · [Qualification](qualification-1.0.md) · [Suivi](suivi.md) |

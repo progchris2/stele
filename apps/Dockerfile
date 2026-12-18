@@ -14,6 +14,7 @@ RUN npm ci --no-fund --no-audit --ignore-scripts
 COPY --from=api /app/apps/playground ../playground
 COPY packages/create-stele/src/template.ts ../../packages/create-stele/src/template.ts
 COPY packages/create-stele/package.json ../../packages/create-stele/
+COPY packages/create-stele/templates ../../packages/create-stele/templates
 COPY apps/website/astro.config.mjs apps/website/tsconfig.json ./
 COPY apps/website/public ./public
 COPY apps/website/src ./src

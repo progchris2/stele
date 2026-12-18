@@ -62,6 +62,15 @@ for (const path of paths.filter(p => p.endsWith("index.html"))) {
     assert.ok($("#StandardSchemaV1").text().includes("StandardSchemaV1"));
   }
   if (relative.endsWith("examples/")) assert.equal($("[data-example-id]").length, 3, url);
+  if (relative.endsWith("view/")) {
+    for (const [id, file] of Object.entries({
+      notes: "twig/index.twig", counter: "twig/app.ts", agenda: "inertia/Page.ts",
+    })) {
+      const expected = readFileSync(join("../../packages/create-stele/templates", file), "utf8")
+        .replaceAll("__ENTRY__", "client/app.ts").trim();
+      assert.equal(ExampleChecks.read($, id, "source"), expected, url + " " + file);
+    }
+  }
   pages.set(url, $);
 }
 

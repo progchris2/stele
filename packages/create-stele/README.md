@@ -22,7 +22,7 @@ Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port i
 
 The published packages are [create-stele 1.0.1](https://www.npmjs.com/package/create-stele/v/1.0.1) and [stele-core 1.0.1](https://www.npmjs.com/package/stele-core/v/1.0.1). The generator uses `^1.0.1` for the core. To reproduce this edition exactly, run `bun add --exact stele-core@1.0.1` in the generated project and commit `bun.lock`.
 
-## Choose a template
+## API templates in 1.0.1
 
 | Flag | Effect |
 | --- | --- |
@@ -33,8 +33,25 @@ The published packages are [create-stele 1.0.1](https://www.npmjs.com/package/cr
 
 Run `bunx create-stele@1.0.1` for interactive setup. The CLI prompts for missing choices and refuses an existing directory. If installation fails, it keeps the generated files. Fix registry access and rerun the installer in the project directory. Use `--help` or `--version` alone.
 
-## Check the generated project
+## Check the generated API
 
 Run `bun run typecheck` and `bun test`. Both templates expose `GET /health/live` and `GET /health/ready`. Use `bun run routes` to list routes and `bun run openapi > openapi.json` to export the API contract without opening a port.
 
-[English CLI guide](https://progchris2.github.io/stele/cli/) · [Guide en français](https://progchris2.github.io/stele/fr/cli/) · [Contributor setup](https://github.com/progchris2/stele/blob/develop/CONTRIBUTING.md)
+## Web templates in the 1.1.0 candidate
+
+These four templates add `stele-view@^1.0.0` to an application using `stele-core@^1.0.1`. To try them before publication, run `bun install --frozen-lockfile` and `bun run view:verify --keep` from the Stele repository root and open the directory printed after `Generated projects`.
+
+| Flag | Generated application |
+| --- | --- |
+| `--template twig` | HTML notebook with Twig inheritance and a Web Component counter |
+| `--template inertia-vue` | Inertia agenda with Vue 3 |
+| `--template inertia-react` | Inertia agenda with React 19 |
+| `--template inertia-svelte` | Inertia agenda with Svelte 5 |
+
+From a generated web project, run `bun run dev` and visit [the local app](http://127.0.0.1:4444/). Use `bun run dev:assets` in another terminal to rebuild client assets on changes. Use `bun run test` to build assets before testing. All templates expose the same health endpoints.
+
+## Verify the packaged CLI
+
+From the repository root, run `bun run packages/create-stele/scripts/verify-scaffold.ts --packed-cli` to install the local archives in temporary directories and test typing, signal handling and deployment on loopback. Registry installation with npm and pnpm requires separate verification.
+
+[English CLI guide](https://progchris2.github.io/stele/cli/) · [Guide en français](https://progchris2.github.io/stele/fr/cli/) · [Contributor setup](https://github.com/progchris2/stele/blob/develop/CONTRIBUTING.md) · [MIT license](LICENSE)

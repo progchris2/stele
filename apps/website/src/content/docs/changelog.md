@@ -9,6 +9,10 @@ The [injection checks](../services/) reject incompatible dependency tuples when 
 
 The [HTTP comparison](../benchmarks/) measures the candidate against the earlier pipeline. [Atlas](../examples/#atlas) demonstrates how to keep two hotels’ JSON reports separate and when to paginate a list. See [versions and limits](../limits/) for the compatibility policy.
 
+## Stele View 1.0.0 and create-stele 1.1.0 candidates
+
+The [web templates](../view/) add a Twig notebook and Inertia agendas for Vue, React and Svelte. They use the optional `stele-view` package. Try the local archives while the npm quickstart remains on 1.0.1.
+
 ## 1.0.1 · Public npm packages
 
 - [stele-core 1.0.1](https://github.com/progchris2/stele/releases/tag/core-v1.0.1) uses the unscoped npm name. Update the dependency and imports. The class API stays the same.
@@ -24,4 +28,4 @@ Introduced route inspection, OpenAPI 3.1.1 export, explicit required bodies, coo
 
 Introduced constructor injection, controller actions, route groups, middleware, guards, validators and in-memory testing. Removed public YAML, function-based and container entry points.
 
-[Full repository history](https://github.com/progchris2/stele/blob/core-v1.0.1/CHANGELOG.md)
+[Full repository history](https://github.com/progchris2/stele/blob/develop/CHANGELOG.md)

@@ -1,0 +1,55 @@
+---
+title: Stele View
+description: Essayez le carnet Twig, son Web Component et un agenda Inertia avec Vue, React ou Svelte à partir des archives locales de Stele View.
+---
+
+import ViewExample from '../../../components/ViewExample.astro';
+
+**Version candidate 1.0.0.** Vous pouvez ajouter une page HTML à une API Stele 1.0.1 existante. Avec Twig, le serveur construit la page entière. Avec Inertia, le contrôleur choisit une page Vue, React ou Svelte et lui transmet ses données. Les deux approches utilisent un seul paquet facultatif, `stele-view`.
+
+## Lancer un exemple
+
+Depuis la racine du [dépôt Stele](https://github.com/progchris2/stele/tree/develop), utilisez Bun 1.4.2 ou supérieur. La commande construit les archives locales et vérifie chaque application dans son propre dossier. Vous pouvez donc essayer le générateur 1.1.0 et Stele View avant leur publication sur npm.
+
+```bash
+bun install --frozen-lockfile
+bun run view:verify --keep
+```
+
+Ouvrez le dossier indiqué par `Generated projects`. Entrez dans l’une des quatre applications, lancez `bun start`, puis ouvrez [127.0.0.1:4444](http://127.0.0.1:4444/). Arrêtez le serveur avant de changer d’application.
+
+| Dossier | Action à essayer |
+| --- | --- |
+| `demo-twig` | Ajoutez une note contenant des balises HTML et vérifiez que le texte reste visible. |
+| `demo-inertia-vue` | Enregistrez un atelier puis revenez à la liste sans recharger le document. |
+| `demo-inertia-react` | Ouvrez la sélection avant et après l’enregistrement. |
+| `demo-inertia-svelte` | Observez les réponses JSON des visites suivantes dans les outils réseau. |
+
+## Rendre le carnet avec Twig
+
+Le contrôleur reçoit une sous-classe de `View` importée depuis `stele-view/twig`. Son appel à `render("index", données)` produit une réponse HTML. Le fichier suivant hérite de `layout.twig`. La boucle affiche les vingt dernières notes de la session.
+
+<ViewExample id="notes" />
+
+Le moteur Twing compile les fichiers au démarrage. Il échappe le texte HTML par défaut. Réservez les templates à du code de confiance et passez les saisies comme données. Pour réutiliser un fragment, utilisez `include` ou `embed` avec des blocs nommés. Une classe dérivée de `TwigFilter` peut formater les valeurs.
+
+## Ajouter un Web Component
+
+Le compteur fonctionne sans framework client. Il observe l’attribut `limit`, affiche la longueur de la saisie dans son Shadow DOM et émet `count-change`. Le signal coupe l’écoute à la déconnexion de l’élément. Importez cette classe uniquement dans le client.
+
+<ViewExample id="counter" />
+
+## Naviguer avec Inertia
+
+Ce contrôleur provient du modèle Vue. Le premier accès fournit le document HTML et ses données. Les visites Inertia suivantes reçoivent du JSON. Après un enregistrement, une redirection 303 ouvre la sélection. La classe `Selection` valide le corps JSON avant la méthode `save`.
+
+<ViewExample id="agenda" />
+
+Le modèle React utilise `client/app.tsx` comme point d’entrée. Le rendu Inertia s’effectue dans le navigateur. Les propriétés envoyées par le serveur sont toutes lisibles côté client.
+
+## Passer du local au déploiement
+
+- Lancez `bun run dev` pour modifier le serveur, et `bun run dev:assets` dans un second terminal pour reconstruire le client. Actualisez le navigateur après chaque compilation.
+- En production, définissez `APP_ORIGIN` avec l’origine HTTPS exacte, exécutez `bun run build` puis `bun start`. Le service `Vite` sert les fichiers déclarés dans le manifeste.
+- Conservez le middleware `WebForms` sur les routes de lecture et d’écriture. Le formulaire Twig transmet le jeton CSRF dans `_token`. Le client Inertia le transmet dans un en-tête.
+- Les sessions en mémoire expirent après 30 minutes d’inactivité et disparaissent au redémarrage. Pour plusieurs processus, prévoyez un stockage partagé. Consultez la [référence du paquet](https://github.com/progchris2/stele/tree/develop/packages/stele-view) pour les options de session et de rendu.

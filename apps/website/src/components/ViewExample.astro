@@ -1,0 +1,18 @@
+---
+import { Code } from "@astrojs/starlight/components";
+import notes from "../../../../packages/create-stele/templates/twig/index.twig?raw";
+import counter from "../../../../packages/create-stele/templates/twig/app.ts?raw";
+import agenda from "../../../../packages/create-stele/templates/inertia/Page.ts?raw";
+
+const examples = {
+  notes: { title: "views/index.twig", lang: "twig", code: notes },
+  counter: { title: "client/app.ts", lang: "ts", code: counter },
+  agenda: { title: "src/Page.ts", lang: "ts", code: agenda.replaceAll("__ENTRY__", "client/app.ts") },
+};
+interface Props { id: keyof typeof examples }
+const { id } = Astro.props;
+const { title, lang, code } = examples[id];
+---
+<div data-example-id={id}>
+  <div data-source><Code code={code.trim()} lang={lang} title={title} /></div>
+</div>

@@ -12,3 +12,4 @@
 !apps/website/scripts/**
 !packages/create-stele/src/template.ts
 !packages/create-stele/package.json
+!packages/create-stele/templates/**

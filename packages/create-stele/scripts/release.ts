@@ -14,6 +14,7 @@ import { spawnSync } from "node:child_process";
 import { ReleaseTarget } from "./release-target";
 import core from "../../core/package.json";
 import cli from "../package.json";
+import view from "../../stele-view/package.json";
 
 const root = resolve(import.meta.dir, "../../..");
 const framework = new ReleaseTarget("core", core);
@@ -25,6 +26,7 @@ const stage = await mkdtemp(join(tmpdir(), "stele-candidate-"));
 const files = [
   framework.archive,
   generator.archive,
+  new ReleaseTarget("stele-view", view).archive,
   "load.json",
   "pilot/main.js",
   "pilot/Dockerfile",
@@ -45,7 +47,7 @@ function run(args: string[], cwd = root) {
 try {
   run(["audit"]);
   run(["run", "verify"]);
-  // Also check the transitive dependencies resolved for the two actual archives.
+  // Also check the transitive dependencies resolved for all three archives.
   await writeFile(
     join(stage, "package.json"),
     JSON.stringify({
@@ -54,12 +56,13 @@ try {
       dependencies: {
         "stele-core": "file:./" + files[0],
         "create-stele": "file:./" + files[1],
+        "stele-view": "file:./" + files[2],
       },
     }),
   );
   run(["install", "--ignore-scripts"], stage);
   run(["audit"], stage);
-  for (const { name, version } of [core, cli]) {
+  for (const { name, version } of [core, cli, view]) {
     const installed = await Bun.file(
       join(stage, "node_modules", name, "package.json"),
     ).json();

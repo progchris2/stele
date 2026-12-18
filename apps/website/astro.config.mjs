@@ -14,7 +14,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   vite: {
     server: {
-      fs: { allow: ['.', '../playground/src', '../../packages/create-stele/src', '../../packages/create-stele/package.json'] },
+      fs: { allow: ['.', '../playground/src', '../../packages/create-stele/src', '../../packages/create-stele/templates', '../../packages/create-stele/package.json'] },
       proxy: local ? {
         '^/api/(hello/|users/|messages$|openapi\\.json$)': target,
         '/health/': target,
@@ -38,7 +38,7 @@ export default defineConfig({
       customCss: ['./src/styles/site.css'],
       sidebar: [
         { label: 'Start here', translations: { fr: 'Premiers pas' },
-          items: ['getting-started', 'first-api', 'architecture', 'cli', 'examples', ...(local ? ['playground'] : [])] },
+          items: ['getting-started', 'first-api', 'architecture', 'cli', 'examples', 'view', ...(local ? ['playground'] : [])] },
         { label: 'Build an API', translations: { fr: 'Construire une API' },
           items: ['routing', 'services', 'validation', 'middleware', 'errors', 'configuration'] },
         { label: 'Test and deploy', translations: { fr: 'Tester et déployer' },

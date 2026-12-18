@@ -1,6 +1,6 @@
 {
   "name": "create-stele",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Scaffold a new Stele application",
   "type": "module",
   "repository": {
@@ -12,11 +12,13 @@
     "access": "public"
   },
   "stele": {
-    "coreRange": "^1.0.1"
+    "coreRange": "^1.0.1",
+    "viewRange": "^1.0.0"
   },
   "files": [
     "bin/*.ts",
     "src/*.ts",
+    "templates/**",
     "README.md",
     "LICENSE"
   ],

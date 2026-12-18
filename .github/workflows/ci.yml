@@ -25,6 +25,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/verify-site
+      - name: Check packaged Twig, Web Components and Inertia clients in Chromium
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun run view:verify --browser
 
   verify:
     name: ${{ github.event_name == 'pull_request' && 'PR quality' || 'Quality' }} (${{ matrix.os }})

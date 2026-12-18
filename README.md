@@ -73,8 +73,12 @@ Each pilot has its own manifest, lockfile and HTTP tests. Follow the [pilot guid
 
 The candidate adds [TypeScript injection checks](apps/website/src/content/docs/services.md) and [HTTP optimizations](benchmarks/http/pipeline-1.1.0.md). See the [comparison with NestJS and Hono](apps/website/src/content/docs/why-stele.md) and [upgrade steps](apps/website/src/content/docs/migration.md). The CLI and core have separate releases.
 
+## Stele View 1.0.0 and create-stele 1.1.0 candidates
+
+[Stele View](packages/stele-view/README.md) adds Twig, Inertia and Web Components through one optional package. To try the four new generator templates before npm publication, run `bun install --frozen-lockfile` and `bun run view:verify --keep` from the repository root. Open the directory printed after `Generated projects`. In `demo-twig` or `demo-inertia-vue`, run `bun start` and visit [the local app](http://127.0.0.1:4444/). Stop it before trying another template on the same port.
+
 ## Contribute
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to use a local checkout, run the playground, verify archives or propose a change. The [release workflow](docs/publication.md) requires separate npm approval for each package.
 
-MIT · [Core license](packages/core/LICENSE) · [CLI license](packages/create-stele/LICENSE)
+MIT · [Core license](packages/core/LICENSE) · [CLI license](packages/create-stele/LICENSE) · [View license](packages/stele-view/LICENSE)
