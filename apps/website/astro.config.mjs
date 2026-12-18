@@ -44,7 +44,7 @@ export default defineConfig({
         { label: 'Test and deploy', translations: { fr: 'Tester et déployer' },
           items: ['testing', 'openapi', 'deployment', 'benchmarks'] },
         { label: 'Reference', translations: { fr: 'Référence' },
-          items: ['why-stele', 'api', 'migration', 'changelog'] },
+          items: ['why-stele', 'api', 'limits', 'migration', 'changelog'] },
       ],
     }),
   ],

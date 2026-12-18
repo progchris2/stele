@@ -21,7 +21,7 @@ Each column reports the median of three trials per server in each campaign, rota
 
 Both campaigns used the same Hono and NestJS code. The HTTP stacks and default processing differ. This route has no database, TLS or application validation. In a separate load test of the same candidate, Atelier (SQLite) and Vigie (Redis) each completed 29,750 requests with zero failures or drops, including a five-second burst at 2,400 requests/s. The burst does not establish a sustained rate.
 
-The optimized local Stele Core archive was **45,294 compressed bytes**. This excludes dependencies and says nothing about runtime memory. The [report and raw measurements](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) identify both revisions. For each one, start at the repository root on a quiet machine.
+The benchmark ran from source. The corresponding core archive weighed 45,294 bytes. After the README update, the candidate archive was **44,366 compressed bytes**. This excludes dependencies and says nothing about runtime memory. The [report and raw measurements](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) identify both revisions. For each one, start at the repository root on a quiet machine.
 
 ```bash
 bun install --frozen-lockfile

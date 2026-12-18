@@ -6,7 +6,7 @@ description: "Écrivez et lancez une route GET complète dans un seul fichier Ty
 Dans un projet Bun qui contient `stele-core@1.0.1`, créez `books.ts` à côté de `package.json`. Cet exemple recherche un livre par son identifiant et renvoie une réponse JSON.
 
 ```ts
-import { Application, Controller, HttpContext, HttpException, RouteGroup, Router } from "stele-core";
+import { Application, Controller, type HttpContext, HttpException, RouteGroup, type Router } from "stele-core";
 
 class BookController extends Controller {
   show(ctx: HttpContext<"/:id">) {

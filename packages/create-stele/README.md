@@ -1,39 +1,40 @@
-# create-stele 1.0.1
+# create-stele
 
-Le CLI génère des applications TypeScript orientées objet. Bun 1.4.2 ou supérieur exécute le CLI et l’application, y compris quand npm ou pnpm installe les dépendances.
+Generate a class-based TypeScript HTTP API for Bun. The CLI runs on Bun even when you choose npm or pnpm to install dependencies.
 
-Les options `--version` et `--help` fonctionnent sans interaction. Après génération, `bun run routes` liste les routes et `bun run openapi > openapi.json` écrit le contrat à partir des classes. Ces commandes n’ouvrent aucun port.
+## Quickstart
 
-## Depuis la racine du dépôt
+Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
-```sh
-bun install --frozen-lockfile
-bun run packages/create-stele/bin/create-stele.ts demo --template module --package-manager bun --no-install
+```bash
+bunx create-stele@1.0.1 demo --template module --package-manager bun --install
 cd demo
-bun pm pkg set "dependencies.stele-core=file:../packages/core"
-bun install
-bun run typecheck
-bun test
-bun run routes
-bun run openapi > openapi.json
-HOST=127.0.0.1 bun run main.ts
+bun run dev
 ```
 
-Les projets ciblent `stele-core` en version `^1.0.1`. La commande `bun pm pkg set` utilise le cœur local avant publication.
+The server listens on `127.0.0.1:4444` by default. In a second terminal, run
 
-| Option | Effet |
-|---|---|
-| `--template base` | Sous-classe d’`Application`, gestion des signaux, routes de santé et test en mémoire |
-| `--template module` | Ajoute `HelloModule`, `HelloRoutes`, `HelloController` et `HelloService` avec injection par constructeur |
-| `--package-manager bun\|npm\|pnpm` | Choisit le gestionnaire de paquets |
-| `--install` ou `--no-install` | Lance l’installation ou laisse les fichiers prêts à installer |
+```bash
+curl http://127.0.0.1:4444/hello/Stele
+```
 
-Sans options complètes, le CLI pose les questions restantes. Il refuse une cible existante. Si l’installation échoue, les fichiers générés sont conservés.
+Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
-Le modèle `module` répond sur `GET /hello` et `GET /hello/Stele`. Les deux modèles exposent `GET /health/live` et `GET /health/ready`. La commande `bun test` utilise la classe d’application sans ouvrir de port.
+The published packages are [create-stele 1.0.1](https://www.npmjs.com/package/create-stele/v/1.0.1) and [stele-core 1.0.1](https://www.npmjs.com/package/stele-core/v/1.0.1). The generator uses `^1.0.1` for the core. To reproduce this edition exactly, run `bun add --exact stele-core@1.0.1` in the generated project and commit `bun.lock`.
 
-## Vérification des archives
+## Choose a template
 
-Exécuter `bun run packages/create-stele/scripts/verify-scaffold.ts --packed-cli` à la racine du dépôt. Le script installe le CLI et le cœur empaquetés dans des répertoires temporaires. Il vérifie le typage, les applications, les signaux et l’exemple de déploiement sur l’interface locale. Les installations depuis le registre public avec npm et pnpm restent à qualifier.
+| Flag | Effect |
+| --- | --- |
+| `--template module` | Generate a module, route group, controller and injected greeting service. Try `/hello` or `/hello/Stele`. |
+| `--template base` | Start with the application class, health endpoints, signal handling and an in-memory test. There is no greeting route. |
+| `--package-manager bun`, `npm` or `pnpm` | Select the installer. |
+| `--install` or `--no-install` | Install dependencies now or just write the project. |
 
-Licence MIT.
+Run `bunx create-stele@1.0.1` for interactive setup. The CLI prompts for missing choices and refuses an existing directory. If installation fails, it keeps the generated files. Fix registry access and rerun the installer in the project directory. Use `--help` or `--version` alone.
+
+## Check the generated project
+
+Run `bun run typecheck` and `bun test`. Both templates expose `GET /health/live` and `GET /health/ready`. Use `bun run routes` to list routes and `bun run openapi > openapi.json` to export the API contract without opening a port.
+
+[English CLI guide](https://progchris2.github.io/stele/cli/) · [Guide en français](https://progchris2.github.io/stele/fr/cli/) · [Contributor setup](https://github.com/progchris2/stele/blob/develop/CONTRIBUTING.md)

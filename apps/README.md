@@ -40,6 +40,7 @@ The playground accepts a name, a user ID or a JSON message. Each route points to
 ## Maintain the guides
 
 - Pair each article in `website/src/content/docs/` with the same slug under `fr/`. Keep links relative to the article and update the sidebar in `website/astro.config.mjs`.
+- Keep the npm quickstart, minimum Bun version and expected greeting aligned across the READMEs and guides. The [guide checks](playground/scripts/guides.ts) also compare configuration defaults, the validation failure body and imports used by examples. The [quota check](../packages/core/scripts/verify-quota-guide.ts) exercises the published framework against a disposable Redis instance on Linux pull requests.
 - Keep runnable TypeScript fences identical across languages. CI checks their types against the published package and executes them with Bun.
 - The [examples component](website/src/components/VerifiedExample.astro) imports the actual route groups from `playground/src/`. CI compares visible code with the copy buttons in both languages, type-checks each program, executes it and checks the resulting status and response body. Review example changes as executable code.
 - The reference reads the installed package's exports with TypeScript at build time. Update the version pin, source tag links, public symbol count, examples and release notes together when moving to another version. The home walkthrough uses the repository CLI templates.

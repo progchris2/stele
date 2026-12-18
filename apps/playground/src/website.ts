@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Controller, HttpContext, HttpException, RouteGroup, Router, Service } from "stele-core";
+import { Controller, type HttpContext, HttpException, RouteGroup, type Router, Service } from "stele-core";
 import { Playground, SpecRoutes } from "./application";
 
 const directory = fileURLToPath(new URL("../../website/dist-local/", import.meta.url));

@@ -15,7 +15,7 @@ bun run openapi > openapi.json
 Ajoutez `docs` au quatrième argument de la route. Chaque réponse associe une description à un statut. Pour choisir le titre et la version du document, utilisez `inspect()` comme dans cet exemple.
 
 ```ts
-import { Application, Controller, RouteGroup, Router } from "stele-core";
+import { Application, Controller, RouteGroup, type Router } from "stele-core";
 
 class Books extends Controller {
   list() { return []; }
@@ -45,3 +45,55 @@ console.log(JSON.stringify(catalog.openApi({ title: "Library", version: "1.0.0" 
 ## Servir le document
 
 Téléchargez le [contrat des exemples](../../api/openapi.json). Ce fichier JSON est produit à partir des trois groupes de routes lors de la construction du site. Les chemins décrivent les opérations à exécuter en local.
+
+Stele expose le contrat uniquement si vous déclarez une route. Ici, un service prépare le document une fois au démarrage. La seconde instance possède les mêmes routes statiques. L’inspection n’appelle pas les méthodes de démarrage, ce qui évite la récursion et l’ouverture d’un autre serveur. Utilisez la même configuration de routes pour l’inspection et le serveur. Ajoutez une garde si le contrat est privé.
+
+Le test appelle `GET /openapi.json` en mémoire. Pour lancer un serveur, remplacez le test après la construction de l’application par `await app.listen();`.
+
+```ts
+import { Application, Controller, InMemoryLoggerAdapter, RouteGroup,
+  type Router, Service } from "stele-core";
+
+class Contract extends Service {
+  private document?: object;
+
+  override async start() {
+    const catalog = await new Api().inspect();
+    this.document = catalog.openApi({ title: "Books", version: "1.0.0" });
+  }
+
+  read() {
+    if (!this.document) throw new Error("Missing contract");
+    return this.document;
+  }
+}
+
+class Library extends Controller {
+  static readonly inject = [Contract] as const;
+  constructor(private readonly contract: Contract) { super(); }
+  books() { return []; }
+  specification() { return this.contract.read(); }
+}
+
+class LibraryRoutes extends RouteGroup {
+  register(router: Router) {
+    router.get("/books", Library, "books");
+    router.get("/openapi.json", Library, "specification");
+  }
+}
+
+class Api extends Application {
+  override readonly groups = [LibraryRoutes];
+}
+
+const app = new Api({ logger: new InMemoryLoggerAdapter() });
+await app.start();
+try {
+  const res = await app.fetch(new Request("http://local/openapi.json"));
+  const doc = await res.json() as { openapi: string; paths: Record<string, unknown> };
+  if (res.status !== 200 || doc.openapi !== "3.1.1" || !doc.paths["/books"])
+    throw new Error("Unexpected contract");
+} finally {
+  await app.stop();
+}
+```

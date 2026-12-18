@@ -39,4 +39,13 @@ Le service écoute sur toutes les interfaces du conteneur. Docker expose uniquem
 
 Démarrez la nouvelle version, attendez sa disponibilité et vérifiez une requête métier. Si elle échoue, conservez l’ancienne image. Sinon, basculez le trafic, envoyez SIGTERM à l’ancien processus et laissez le temps nécessaire au nettoyage. Le point d’entrée généré appelle `stop()`.
 
-La disponibilité est retirée en premier. Les flux longs doivent surveiller `ctx.draining`. Le démarrage dispose de 30 s par défaut. L’arrêt dispose de 10 s par phase concernée, avec un budget distinct pour le nettoyage des ressources. Si `hasPendingWork()` reste vrai après expiration, attendez la fin du travail et réessayez `stop()` avant de redémarrer. Prévoyez un superviseur pour les opérations qui ne se terminent jamais.
+## Ordre de démarrage et d’arrêt
+
+1. Stele construit le graphe des composants. Le démarrage et l’inspection disposent de 30 secondes par défaut. Évitez les entrées-sorties dans les constructeurs.
+2. Les services démarrent après leurs dépendances. Ouvrez les ressources dans `start()` et prévoyez le nettoyage d’une acquisition partielle dans `stop()`. Si le démarrage se termine trop tard, Stele retire l’instance puis libère ses ressources.
+3. Une fois l’application démarrée, vérifiez sa disponibilité avant de lui envoyer du trafic.
+4. L’appel à `stop()` retire la disponibilité et déclenche `ctx.draining`. Terminez les flux et surveillez `ctx.signal` en cas de déconnexion du client.
+5. Le serveur termine les connexions, puis attend les requêtes en mémoire et les sondes. Le délai par défaut est de 10 secondes par phase concernée. L’expiration peut déclencher une annulation. Un traitement qui ignore le signal peut continuer.
+6. Les services s’arrêtent dans l’ordre inverse avec un budget de nettoyage distinct. Si l’arrêt échoue et que `hasPendingWork()` reste vrai, attendez la fin du travail et réessayez `stop()` avant de redémarrer. Un superviseur doit gérer les opérations qui ne se terminent jamais.
+
+Consultez la [configuration](../configuration/) et les [limites](../limits/) pour les options et les flux.

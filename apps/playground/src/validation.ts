@@ -1,4 +1,4 @@
-import { Controller, HttpContext, RouteGroup, Router, Validator } from "stele-core";
+import { Controller, type HttpContext, RouteGroup, type Router, Validator } from "stele-core";
 import { z } from "zod";
 
 export class MessageInput extends Validator {

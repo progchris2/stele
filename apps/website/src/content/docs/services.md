@@ -6,7 +6,7 @@ description: "Share a service across components and close its resources safely."
 A service is a class extending `Service`. To inject it, list its constructor in `static readonly inject` on the receiving class. Match that list to the constructor parameters in the same order. See the [complete user lookup](../examples/).
 
 ```ts
-import { Controller, HttpContext, HttpException, RouteGroup, Router, Service } from "stele-core";
+import { Controller, type HttpContext, HttpException, RouteGroup, type Router, Service } from "stele-core";
 
 export class Users extends Service {
   find(id: string) {
@@ -62,3 +62,7 @@ Bun erases parameter types at runtime. TypeScript also treats structurally ident
 ## Replace a dependency in tests
 
 Extend the original service, override the method and pass `new ServiceOverride(Users, FakeUsers)` in `overrides`. Both classes resolve to the replacement. Only one override per target is allowed. See [testing](../testing/) for a complete example.
+
+## Startup pitfalls
+
+Omitting `Users` from the controller above leaves a required constructor parameter unresolved. Starting the registered application then fails with `UserController: declare constructor dependencies in static inject`. A successful startup alone cannot prove that the correct service was supplied. Exercise a request that uses it. Store user-specific values in `ctx.state`, since concurrent requests share the same controller.

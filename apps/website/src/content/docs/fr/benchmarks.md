@@ -21,7 +21,7 @@ Les valeurs sont les médianes de trois essais par serveur et par campagne, avec
 
 Hono et NestJS ont été remesurés sans modification. Les piles HTTP et les traitements par défaut diffèrent. Cette route n’utilise ni base de données, ni TLS, ni validation métier. Lors d’un essai séparé avec cette même version candidate, Atelier (SQLite) et Vigie (Redis) ont chacun traité 29 750 requêtes sans échec ni abandon, dont une pointe de cinq secondes à 2 400 requêtes/s. Ce pic ne garantit pas un débit soutenu.
 
-L’archive locale optimisée de Stele Core pesait **45 294 octets compressés**. Cette taille exclut les dépendances et ne mesure pas la mémoire utilisée. Le [rapport et les mesures brutes](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) indiquent les deux révisions testées. Pour chaque révision, partez de la racine du dépôt sur une machine au repos.
+Le comparatif utilise le code source. L’archive correspondante du cœur pesait 45 294 octets. Après mise à jour du README, la candidate pèse **44 366 octets compressés**. Cette taille exclut les dépendances et ne mesure pas la mémoire utilisée. Le [rapport et les mesures brutes](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) indiquent les deux révisions testées. Pour chaque révision, partez de la racine du dépôt sur une machine au repos.
 
 ```bash
 bun install --frozen-lockfile

@@ -319,11 +319,11 @@ try {
   // Additional examples are checked by TypeScript only. Only reviewed fixtures run.
   docConsumers["doc-start.ts"] = readLiteralSnippet(
     archivedReadme,
-    "Première application",
+    "First application",
   );
   docConsumers["doc-guards.ts"] = readLiteralSnippet(
     archivedReadme,
-    "Middlewares et gardes",
+    "Middleware and guards",
   );
   await Promise.all([
     ...Object.entries(docConsumers).map(([name, source]) =>

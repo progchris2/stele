@@ -10,24 +10,22 @@ Stele is an HTTP framework for **Bun and TypeScript**. You wire a route to a con
 Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands in a directory where `demo` does not exist. The explicit flags skip all prompts.
 
 ```bash
-bun --version
 bunx create-stele@1.0.1 demo --template module --package-manager bun --install
 cd demo
-bun run typecheck
-bun test
+bun run dev
 ```
 
-The generated manifest accepts compatible releases starting at `stele-core@^1.0.1`. To reproduce this edition exactly, run `bun add --exact stele-core@1.0.1` and keep `bun.lock` in version control.
+Both packages are published on npm at 1.0.1. The generated manifest accepts compatible releases starting at `stele-core@^1.0.1`. To reproduce this edition exactly, run `bun add --exact stele-core@1.0.1` and keep `bun.lock` in version control.
 
 ## Send a request
 
-Start the watch process with `bun run dev`. In a second terminal, call the example endpoint.
+The server listens on `127.0.0.1:4444` by default. In a second terminal, call the example endpoint.
 
 ```bash
 curl http://127.0.0.1:4444/hello/Stele
 ```
 
-The response is `{"message":"Hello, Stele!"}`. Change the name in the path, then edit the greeting in `src/modules/hello/hello.service.ts`. Bun restarts the server when you save. Use Ctrl+C to stop it.
+The response is `{"message":"Hello, Stele!"}`. Change the name in the path, then edit the greeting in `src/modules/hello/hello.service.ts`. Bun restarts the server when you save. Use Ctrl+C to stop it. Run `bun run typecheck` and `bun test` inside `demo`.
 
 ## Already have a Bun project?
 

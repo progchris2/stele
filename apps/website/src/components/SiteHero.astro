@@ -11,7 +11,7 @@ import { resolve } from 'node:path';
 const fr = Astro.locals.starlightRoute.lang === 'fr';
 const root = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const base = root + (fr ? 'fr/' : '');
-const command = 'bunx create-stele@1.0.1 demo';
+const command = 'bunx create-stele@1.0.1 demo --template module --package-manager bun --install';
 const copy = fr ? 'Copier la commande' : 'Copy command';
 const copied = fr ? 'Copié !' : 'Copied!';
 const failure = fr ? 'Sélectionnez le texte pour le copier.' : 'Select the text to copy it.';
@@ -70,7 +70,7 @@ const resources = [
         </div>
 
         <stele-install data-copied={copied} data-failure={failure}>
-          <code>{command}</code>
+          <code>{command.split(' ').map((word, index) => <>{index ? ' ' : ''}<bdi>{word}</bdi></>)}</code>
           <button type="button" aria-label={copy} title={copy}>
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18" class="copy" aria-hidden="true">
               <rect x="7" y="7" width="10.5" height="10.5" rx="1.8" />
@@ -82,6 +82,9 @@ const resources = [
           </button>
           <span role="status"></span>
         </stele-install>
+        <small class="requirements">
+          Bun ≥ 1.4.2 · {fr ? 'Écoute locale' : 'Local server'} <code>127.0.0.1:4444</code>
+        </small>
       </div>
       <Image
         src={monolith}
@@ -111,6 +114,12 @@ const resources = [
     </section>
 
     <CodeWalkthrough />
+    <p class="verified">
+      <a href={base+'examples/'}>{fr ? 'Exemples vérifiés en CI' : 'CI-tested examples'}</a>
+      {fr
+        ? 'La CI compile et exécute les exemples copiables, puis compare les réponses aux résultats affichés.'
+        : 'CI compiles and runs the copyable examples, then compares their responses with the results shown.'}
+    </p>
     <SignupWalkthrough />
 
     <section class="overview">
@@ -124,7 +133,7 @@ const resources = [
       <dl class="measures">
         <div><dt>Atelier</dt><dd>{fr ? '95 % des réponses en 5,1 ms ou moins' : '95% of responses in 5.1 ms or less'}</dd></div>
         <div><dt>Vigie</dt><dd>{fr ? '95 % des réponses en 5,6 ms ou moins' : '95% of responses in 5.6 ms or less'}</dd></div>
-        <div><dt>{fr ? 'Archive du cœur' : 'Core archive'}</dt><dd>{fr ? '45 294 octets compressés, hors dépendances (1.1.0 candidate)' : '45,294 compressed bytes, excluding dependencies (1.1.0 candidate)'}</dd></div>
+        <div><dt>{fr ? 'Archive du cœur' : 'Core archive'}</dt><dd>{fr ? '44 366 octets compressés, hors dépendances (1.1.0 candidate)' : '44,366 compressed bytes, excluding dependencies (1.1.0 candidate)'}</dd></div>
       </dl>
     </section>
 
@@ -308,11 +317,38 @@ const resources = [
     max-width: 100%;
     position: relative;
   }
+  .requirements {
+    display: block;
+    margin-top: .65rem;
+    color: var(--sl-color-gray-3);
+    font-size: .85rem;
+    line-height: 1.55;
+  }
+  .requirements code { white-space: nowrap; font-size: .95em; }
+  .verified {
+    color: var(--sl-color-gray-2);
+    font-size: .95rem;
+    line-height: 1.6;
+    margin-block: 1rem 2rem;
+    max-width: 70ch;
+  }
+  .verified a {
+    display: block;
+    width: fit-content;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+  }
   stele-install code {
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+    padding-block: .7rem;
     font-size: .875rem;
     letter-spacing: -.025em;
     user-select: all;
   }
+  stele-install code bdi { white-space: nowrap; }
   stele-install code::before {
     content: '$';
     color: var(--stele-ember);
@@ -331,9 +367,11 @@ const resources = [
   [data-success] .check { display: block; color: var(--sl-color-accent-high); }
   stele-install span {
     position: absolute;
-    top: calc(100% + .35rem);
+    bottom: calc(100% + .1rem);
     right: 0;
+    color: var(--sl-color-gray-2);
     font-size: .8rem;
+    line-height: 1.4;
   }
 
   .overview {

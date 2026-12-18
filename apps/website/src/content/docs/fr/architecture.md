@@ -18,7 +18,7 @@ Une application Stele assemble des **classes** à chaque démarrage. Déclarez u
 Une petite application peut déclarer directement ses `groups`. Un module permet ensuite de déplacer toute une fonctionnalité avec ses règles d’accès.
 
 ```ts
-import { Application, Controller, Module, RouteGroup, Router } from "stele-core";
+import { Application, Controller, Module, RouteGroup, type Router } from "stele-core";
 
 class CatalogueController extends Controller {
   list() {

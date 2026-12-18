@@ -11,6 +11,8 @@ Conservez la version installée du CLI. Dans le dépôt de la candidate, lancez 
 2. Lancez `bun run typecheck`. Pour chaque route en erreur, comparez les paramètres du constructeur et les services à la même position, y compris les dépendances imbriquées. Utilisez [Inject](../services/) pour contrôler les déclarations hors des routes.
 3. Exercez les routes avec `bun test`. Vérifiez les gardes de module, les substitutions et les services de structure identique. Conservez le manifeste et le verrou précédents pour revenir en arrière.
 
+Avec la candidate, comparez séparément la latence côté client et les métriques internes. Pour le JSON privé et les réponses vides, la mesure interne se termine à la remise à Bun. Le suivi des producteurs de flux reste explicite.
+
 ## Depuis la 1.0.0
 
 Versionnez d’abord votre verrou de dépendances fonctionnel. Dans `package.json`, remplacez l’ancienne dépendance sous scope ou sur fichier par `"stele-core": "1.0.1"`. Utilisez `stele-core` pour les imports, réexports, alias et doublures de test. Toutes les classes publiques proviennent de cette racine. Actualisez le CLI séparément pour vos futurs projets.

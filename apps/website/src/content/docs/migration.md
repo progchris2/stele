@@ -11,6 +11,8 @@ Keep the CLI at its installed version. In a checkout of the candidate, run `bun 
 2. Run `bun run typecheck`. If a route fails, compare each constructor parameter with the service at the same position, including nested dependencies. Use [Inject](../services/) to check declarations outside the route.
 3. Exercise the routes with `bun test`. Verify scoped guards, service replacements and classes with identical shapes. Keep the previous manifest and lockfile for rollback.
 
+For the candidate, compare client latency separately from internal metrics. Private JSON and empty results finish their internal timing when Stele hands them to Bun. Stream producers still need explicit tracking.
+
 ## From 1.0.0
 
 Commit your working lockfile first. Replace the old scoped or file dependency in `package.json` with `"stele-core": "1.0.1"`. Change imports, re-exports, test aliases and mocks to `stele-core`. All public classes are imported from this root. Update the CLI separately for future projects.

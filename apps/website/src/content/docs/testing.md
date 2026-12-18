@@ -7,7 +7,7 @@ Save the following as `clock.test.ts` and run `bun test clock.test.ts`. A fixed 
 
 ```ts
 import { expect, test } from "bun:test";
-import { Application, Controller, RouteGroup, Router, Service, ServiceOverride } from "stele-core";
+import { Application, Controller, RouteGroup, type Router, Service, ServiceOverride } from "stele-core";
 
 class Clock extends Service {
   now() { return Date.now(); }

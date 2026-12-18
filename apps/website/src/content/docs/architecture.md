@@ -18,7 +18,7 @@ A Stele application is a tree of **classes**, assembled once per start. Pass a c
 A small application can declare `groups` directly. As it grows, use a module to move a whole feature, including its access rules, into another application.
 
 ```ts
-import { Application, Controller, Module, RouteGroup, Router } from "stele-core";
+import { Application, Controller, Module, RouteGroup, type Router } from "stele-core";
 
 class CatalogueController extends Controller {
   list() {

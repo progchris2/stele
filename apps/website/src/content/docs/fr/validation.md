@@ -6,7 +6,7 @@ description: "Vérifiez et transformez les données avec une classe et Standard 
 Installez `bun add zod@4.6.7` pour tester cet exemple. Le validateur déclare un corps JSON. TypeScript déduit le type du résultat transformé grâce au second paramètre de `HttpContext`.
 
 ```ts
-import { Controller, HttpContext, RouteGroup, Router, Validator } from "stele-core";
+import { Controller, type HttpContext, RouteGroup, type Router, Validator } from "stele-core";
 import { z } from "zod";
 
 export class MessageInput extends Validator {
@@ -56,3 +56,19 @@ Déclarez au moins une des entrées `body`, `params`, `query` ou `headers` dans 
 | Corps non vide avec un type de contenu non pris en charge | 415 |
 
 Sans `bodyRequired`, le schéma décide du traitement de l’absence de corps. La valeur JSON `null` est toujours soumise au schéma. L’obligation du corps apparaît aussi dans le [contrat OpenAPI](../openapi/).
+
+## Lire une réponse 400
+
+Une fois `MessageRoutes` enregistré, envoyez `{"text":"Hi"}` à `POST /api/messages` avec `Content-Type: application/json` et `X-Request-ID: demo-400`. La chaîne compte moins de trois caractères. Le contrôleur ne s’exécute pas. Stele renvoie le statut HTTP 400 avec `application/problem+json`. Sans cet en-tête de corrélation, Stele génère un identifiant. Utilisez le champ stable `code` pour traiter l’erreur.
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Request validation failed.",
+  "instance": "/api/messages",
+  "code": "VALIDATION_ERROR",
+  "requestId": "demo-400"
+}
+```

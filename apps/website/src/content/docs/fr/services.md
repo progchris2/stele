@@ -6,7 +6,7 @@ description: "Partagez un service entre composants et libérez ses ressources pr
 Un service hérite de `Service`. Dans la classe qui le consomme, déclarez son constructeur dans `static readonly inject`. Respectez le même ordre dans les paramètres du constructeur. Retrouvez la [recherche d’utilisateur complète](../examples/).
 
 ```ts
-import { Controller, HttpContext, HttpException, RouteGroup, Router, Service } from "stele-core";
+import { Controller, type HttpContext, HttpException, RouteGroup, type Router, Service } from "stele-core";
 
 export class Users extends Service {
   find(id: string) {
@@ -62,3 +62,7 @@ Bun efface les types des paramètres à l’exécution. TypeScript considère au
 ## Remplacer une dépendance dans un test
 
 Héritez du service initial, redéfinissez sa méthode et transmettez `new ServiceOverride(Users, FakeUsers)` dans `overrides`. Les deux classes désignent alors le même remplacement. Une cible accepte une seule substitution. Voir les [tests](../testing/) pour un exemple complet.
+
+## Pièges au démarrage
+
+Si vous retirez `Users` de la liste des dépendances du contrôleur ci-dessus, son constructeur attend toujours un argument. Le démarrage de l’application qui enregistre cette route échoue avec `UserController: declare constructor dependencies in static inject`. Un démarrage réussi ne garantit pas que le bon service a été fourni. Exercez une requête qui l’utilise. Conservez les données de l’utilisateur dans `ctx.state` car les requêtes simultanées partagent le même contrôleur.

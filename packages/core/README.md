@@ -1,14 +1,38 @@
 # stele-core 1.1.0
 
-Stele est un framework HTTP TypeScript pour Bun 1.4.2 ou supérieur. Toutes les classes publiques s’importent depuis `stele-core`. Pour installer une archive locale, exécuter `bun add ./stele-core-1.1.0.tgz` dans le projet consommateur.
+A class-based TypeScript HTTP framework for Bun. Routes select controller methods. Services use explicit constructor injection without decorators.
 
-## Démarrer
+[Quickstart](#quickstart) · [Injection](#injection) · [HTTP](#http) · [Testing](#in-memory-tests) · [OpenAPI](#openapi) · [Operations](#operations) · [Lifecycle](#lifecycle)
 
-### Première application
+## Quickstart
+
+Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
+
+```bash
+bunx create-stele@1.0.1 demo --template module --package-manager bun --install
+cd demo
+bun run dev
+```
+
+The server listens on `127.0.0.1:4444` by default. In a second terminal, run
+
+```bash
+curl http://127.0.0.1:4444/hello/Stele
+```
+
+Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
+
+The published packages are [create-stele 1.0.1](https://www.npmjs.com/package/create-stele/v/1.0.1) and [stele-core 1.0.1](https://www.npmjs.com/package/stele-core/v/1.0.1). The generator uses `^1.0.1` for the core. To reproduce this edition exactly, run `bun add --exact stele-core@1.0.1` in the generated project and commit `bun.lock`.
+
+This README describes the 1.1.0 core candidate. The public [English](https://progchris2.github.io/stele/) and [French](https://progchris2.github.io/stele/fr/) guides use 1.0.1. To try the candidate, follow the [migration guide](https://github.com/progchris2/stele/blob/develop/docs/migration-1.0.md) in a separate project.
+
+### First application
+
+Save as `users.ts` in the generated project. Run `bun users.ts` with the previous server stopped. A request to `GET /users/42` returns `{"id":"42"}`. This example runs on both 1.0.1 and the 1.1.0 candidate.
 
 ```ts
 import {
-  Application, Controller, HttpContext, Module, RouteGroup, Router, Service, type Inject,
+  Application, Controller, type HttpContext, Module, RouteGroup, type Router, Service,
 } from "stele-core";
 
 class UserService extends Service {
@@ -18,7 +42,7 @@ class UserService extends Service {
 }
 
 class UserController extends Controller {
-  static readonly inject = [UserService] as const satisfies Inject<typeof UserController>;
+  static readonly inject = [UserService] as const;
 
   constructor(private readonly users: UserService) {
     super();
@@ -49,48 +73,41 @@ const app = new App();
 await app.listen();
 ```
 
-Lancer le fichier avec Bun puis appeler `GET /users/42`. La réponse JSON est `{"id":"42"}`. Pour une application simple, on peut aussi déclarer `override readonly groups = [UserRoutes]` directement sur `App`.
+For a small API, put `override readonly groups = [UserRoutes]` on the application directly.
 
-## Composants et injection
+## Injection
 
-En 1.1.0, exécuter `tsc --noEmit` en mode strict. Lors de l’enregistrement d’une route, TypeScript compare les classes de `inject` aux paramètres du constructeur du contrôleur et des services déclarés, ainsi qu’aux gardes, middlewares et validateurs fournis dans les options de la route. Les dépendances obligatoires absentes, les entrées en trop et les types incompatibles sont signalés sur les tuples. Les paramètres optionnels et les sous-classes compatibles restent admis.
+Declare service classes in constructor order. In 1.1.0, import `type Inject` from `stele-core` to check the declaration itself with `static readonly inject = [UserService] as const satisfies Inject<typeof UserController>;`. A service can depend on other services. List a service under `services` to start it even without a consumer. Keep constructors free of network and disk I/O. Inject `ConfigService` for application settings. The caller owns an explicitly supplied configuration instance.
 
-Pour migrer depuis 1.0.1, ajouter `as const` aux listes de plusieurs services. Déclarer `static readonly inject = [UserService] as const satisfies Inject<typeof UserController>;` contrôle aussi la déclaration elle-même. Employer cette forme pour les services, modules, groupes, gardes et sondes enregistrés indépendamment. Conserver les types concrets des classes jusqu’à leur enregistrement.
+| Check | What it catches |
+| --- | --- |
+| Strict TypeScript in 1.1.0 | At route registration, checks concrete tuples for the controller, nested services, route middleware, guards and validators. Missing, excess and incompatible entries fail. Optional parameters and compatible subclasses work. |
+| `satisfies Inject<typeof MyClass>` in 1.1.0 | Checks the declaration, including components registered outside routes. Keep `as const` on multi-service tuples. |
+| `app.start()` | Detects cycles, invalid classes and insufficient arguments for the runtime constructor arity. The candidate also rejects sparse lists. |
+| A request test | Exercises the actual service methods and catches business mistakes that structurally identical types can hide. |
 
-TypeScript compare les structures. Deux services aux membres identiques restent interchangeables à moins de déclarer une marque privée distincte dans chaque classe. Ni un type déjà élargi à `Component<T>`, ni un cast vers `any`, ni l’exécution directe par Bun ne permettent de vérifier l’ordre des types effacés. Au démarrage, Stele contrôle les classes, les cases manquantes, l’arité minimale exposée par le constructeur et les cycles.
+**Common mistakes.** In 1.0.1, reversing two valid services can pass both compilation and startup. Bun executes TypeScript without checking the tuple. Run `bun run typecheck` and avoid widening a class to `Component<T>` or casting through `any`. A missing required service can produce `UserController: declare constructor dependencies in static inject` at startup.
 
-- Déclarer les classes des dépendances dans `static readonly inject`, dans l’ordre du constructeur. Les dépendances doivent étendre `Service`. Stele ne demande aucun décorateur ni métadonnée de réflexion.
-- Un démarrage crée une instance de chaque classe demandée par le graphe. Les services partagés sont lancés après leurs dépendances et arrêtés dans l’ordre inverse. Déclarer les services à lancer même sans consommateur dans `services` sur le module ou l’application.
-- Garder les constructeurs sans effet de bord. Ouvrir les connexions dans `override async start()` et les fermer dans `override async stop()`. Un service dont le démarrage échoue doit pouvoir nettoyer une acquisition partielle.
-- Une dépendance circulaire ou un constructeur auquel il manque un argument obligatoire empêche le démarrage. L’ordre et les types métier des arguments restent à vérifier dans le code applicatif.
-- Les contrôleurs sont partagés entre les requêtes. Placer les données propres à la requête dans `context.state`. Éviter de stocker l’utilisateur courant sur `this`.
+Stele shares one instance of each resolved component for the lifetime of a run. Put the current user or other request data in `ctx.state`. Storing them on a controller field can mix concurrent requests.
 
-### Configuration et doubles de test
+## HTTP
 
-La classe `ConfigService` est injectable par constructeur comme les autres services. Elle fournit la configuration de l’application, y compris si elle est passée dans `new App({ config })`. L’application qui fournit cette instance reste responsable de sa durée de vie.
+Register `get`, `post`, `put`, `patch`, `delete`, `head` or `options` inside `RouteGroup.register`. Registration closes when the group returns. Use prototype methods. A path has at most 128 segments. Parameter names start with an ASCII letter or underscore, then accept letters, digits, hyphens and underscores.
 
-Pour remplacer un service dans les tests, importer `ServiceOverride`. Déclarer par exemple `class FakeUsers extends UserService {}`, puis construire `new App({ overrides: [new ServiceOverride(UserService, FakeUsers)] })`. Les deux noms résolvent la même instance par démarrage. La classe de remplacement doit hériter de la cible. Une seule substitution est autorisée par cible.
+| Context | Use |
+| --- | --- |
+| `HttpContext<"/:id/:tab?/*rest">` | Use the group-relative pattern. The tab is optional and the final wildcard captures the suffix. |
+| `ctx.params`, `ctx.query`, `ctx.pathname` | `/users/John%20Doe` gives `ctx.params.id === "John%20Doe"`. Decode once, handle malformed escapes and validate. Use `query.getAll()` for repeated keys. |
+| `ctx.request`, `ctx.method`, `ctx.headers` | Access the Web request and metadata. |
+| `ctx.requestId`, `ctx.state`, `ctx.validated` | Correlate a response, share request-local state and read transformed inputs. |
+| `ctx.signal`, `ctx.draining` | Observe cancellation and cooperative shutdown. Use `ctx.track(response, producer)` for every asynchronous stream producer. |
 
-## Routes et contexte HTTP
+Actions return JSON, text, a Web response or a promise of one. Returning `undefined` sends 204. A GET can serve HEAD without the body.
 
-`RouteGroup.register(router)` associe un chemin à une classe de contrôleur et au nom d’une méthode d’instance. Les verbes disponibles sont `get`, `post`, `put`, `patch`, `delete`, `head` et `options`. La table est fermée à la fin de l’enregistrement de chaque groupe. Un chemin comporte au plus 128 segments. Les noms de paramètres commencent par une lettre ASCII ou un souligné, puis acceptent aussi les chiffres et les tirets. Les valeurs sont reçues sous la forme encodée du chemin. Les champs fléchés, accesseurs et fonctions libres sont refusés comme actions.
-
-| Élément | Utilisation |
-|---|---|
-| `HttpContext<"/:id/:tab?/*rest">` | Paramètres du chemin déclaré dans le groupe. `id` est obligatoire, `tab` est facultatif et `rest` reçoit le suffixe |
-| `context.request`, `headers`, `method`, `signal` | Requête Web, en-têtes, verbe et annulation |
-| `context.params`, `query`, `pathname` | Paramètres du chemin, instance de `URLSearchParams` et chemin de la requête |
-| `context.requestId`, `state` | Identifiant corrélé à la réponse et `Map` locale à la requête |
-| `context.validated` | Entrées transformées par le validateur avant l’appel du contrôleur |
-| `context.draining` | Signal déclenché dès le début de l’arrêt. Fermer les flux en cours et observer aussi `context.signal` pour la déconnexion du client. |
-| `context.track(response, promise)` | Attache le travail d’un producteur asynchrone à sa réponse pour coordonner l’arrêt |
-
-Une méthode peut renvoyer une `Response`, une chaîne de texte, une valeur JSON ou une promesse correspondante. Une valeur `undefined` produit le statut 204.
-
-### Middlewares et gardes
+### Middleware and guards
 
 ```ts
-import { Guard, HttpContext, Middleware, Next } from "stele-core";
+import { Guard, type HttpContext, Middleware, type Next } from "stele-core";
 
 class RequireJson extends Guard {
   allows(ctx: HttpContext) {
@@ -107,19 +124,19 @@ class Correlation extends Middleware {
 }
 ```
 
-Passer `{ middleware: [Correlation], guards: [RequireJson] }` en quatrième argument de `router.get`. Les listes peuvent aussi être déclarées dans les propriétés `middleware` et `guards` des classes englobantes.
+Pass `{ middleware: [Correlation], guards: [RequireJson] }` as route options. Middleware enters in application, module, group and route order. Guards follow in that order, then validation and the action. Built-in health endpoints bypass these business checks.
 
-Stele entre dans les middlewares de l’application, du module, du groupe puis de la route. Chaque middleware peut renvoyer une réponse immédiatement ou appeler `next.run()` une seule fois. Viennent ensuite les gardes dans le même ordre, la validation puis l’action. Une garde qui renvoie `false` produit une erreur 403. Les routes de santé intégrées ne traversent pas ces listes métier.
+Call `next.run()` at most once or return a response immediately. Middleware resumes in reverse order. A repeated call throws. An uncaught ordinary error produces a generic 500. A guard returning `false` gives 403. Throw `HttpException.unauthorized()` for 401 and the default Bearer challenge. See [middleware examples](https://progchris2.github.io/stele/middleware/).
 
 ### Validation
 
-Une classe dérivée de `Validator` expose des schémas Standard Schema V1 dans `readonly schemas`. Les clés prises en charge sont `body`, `params`, `query` et `headers`. Pour un schéma JSON `userSchema` fourni par l’application, déclarer `class UserInput extends Validator { readonly schemas = { body: userSchema } }`. Associer `{ validator: UserInput }` à la route et typer le contexte de l’action avec `HttpContext<"/", UserInput>`. Le type de `context.validated.body` correspond alors à la sortie du schéma. Seul un schéma `body` consomme le corps JSON.
+Extend `Validator` and provide Standard Schema V1 entries for `body`, `params`, `query` or `headers`. Pass the validator class in the route options. The second type argument in `HttpContext<"/messages", MessageInput>` describes the transformed input. Only a body schema consumes JSON. Read `ctx.validated.body` afterwards.
 
-Pour exiger un corps, déclarer aussi `override readonly bodyRequired = true` dans le validateur. Stele refuse alors un corps vide avec le statut 400 et exporte `requestBody.required` dans OpenAPI. La valeur JSON `null` reste soumise au schéma. Par défaut, le schéma décide du traitement de l’absence de corps et le catalogue ne déduit aucune obligation.
+Set `override readonly bodyRequired = true` to reject a missing body with 400 and publish `requestBody.required`. JSON `null` still goes through the schema. See the [complete Zod example and error response](https://progchris2.github.io/stele/validation/).
 
-### Erreurs HTTP
+### HTTP errors
 
-Lever une `HttpException` dans une méthode pour produire une réponse `application/problem+json`. Utiliser des messages publiables. Les exceptions inattendues donnent une erreur 500 générique.
+Throw a public problem from an action. Clients receive `application/problem+json`. Keep sensitive details out of messages.
 
 ```ts
 import { HttpException } from "stele-core";
@@ -133,10 +150,10 @@ throw new HttpException({
 });
 ```
 
-### Tests en mémoire
+### In-memory tests
 
 ```ts
-import { Application, Controller, HttpContext, RouteGroup, Router } from "stele-core";
+import { Application, Controller, type HttpContext, RouteGroup, type Router } from "stele-core";
 
 class HelloController extends Controller {
   greet(ctx: HttpContext<"/:name">) {
@@ -167,29 +184,48 @@ try {
 }
 ```
 
-`start()` initialise le graphe sans ouvrir de port. `fetch()` exerce les routes, les contrôles HTTP applicatifs, les gardes et la validation. Pour vérifier le transport, les quotas, les métriques et la fermeture du port, utiliser `await app.listen(0)`, puis `fetch` sur `app.port`. Appeler `stop()` avant de changer de mode.
+Use `new App({ overrides: [new ServiceOverride(UserService, FakeUsers)] })` with a subclass for isolated tests. Both tokens resolve to the same instance per run. Use one override per service. Use `listen(0)` and `app.port` to exercise transport, quotas and metrics. Stop the application before changing modes.
 
-## Inspection et contrat OpenAPI
+## OpenAPI
 
-Avec `const catalog = await app.inspect()`, `catalog.routes` fournit les verbes, chemins, actions, contrôleurs et contrôles associés. Sur une application arrêtée, l’inspection instancie les composants et appelle les méthodes d’enregistrement, sans ouvrir de port ni lancer `Service.start()`. Laisser les constructeurs et l’enregistrement sans effet de bord. Pendant l’exécution elle réutilise le catalogue actif.
+Use `const catalog = await app.inspect()` and `catalog.openApi({ title: "Users", version: "1.0.0" })`. Inspection uses the active catalog or constructs and registers components without starting services on a stopped app. List handlers with `catalog.routes`. Add summaries, tags and status descriptions in `docs` on each route.
 
-`catalog.openApi({ title: "Users", version: "1.0.0" })` produit un objet [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html). Pour préciser la réponse, passer par exemple `{ docs: { summary: "Find a user", tags: ["Users"], responses: { 200: "Found", 404: "Missing" } } }` en quatrième argument de `router.get`. Le framework ne publie aucune route de documentation automatiquement.
+[OpenAPI 3.1.1 export](https://progchris2.github.io/stele/openapi/) expands optional paths into up to 32 variants. Wildcards produce an empty variant and one with `x-stele-wildcard`. Ambiguous patterns fail. Standard JSON Schema input converters target `draft-2020-12`. Resolve references first. Without a converter, `x-stele-validation` identifies validated inputs. Document auth and response shapes explicitly. The framework never exposes the contract automatically.
 
-- Les chemins facultatifs sont développés jusqu’à 32 variantes. Le suffixe libre est décrit par une variante vide et un paramètre avec l’extension `x-stele-wildcard`. Les clients doivent gérer explicitement les suffixes à plusieurs segments. L’export rejette les formes ambiguës.
-- Les schémas proviennent de la méthode d’entrée [Standard JSON Schema](https://standardschema.dev/json-schema) du validateur, cible `draft-2020-12`. Le corps est décrit comme JSON. Les paramètres de chemin, de requête et les en-têtes utilisent les propriétés de premier niveau. Les références `$ref` et `$dynamicRef` doivent être résolues en amont.
-- Sans convertisseur, le contrat signale les emplacements validés dans `x-stele-validation`. Il ne peut déduire ni les contraintes internes, ni les réponses, ni le mécanisme d’authentification des gardes. La validation à l’exécution reste active.
+## Operations
 
-## Exploitation
+| Option | Environment | Default | Values |
+| --- | --- | --- | --- |
+| `listen(port)` | `PORT` | 4444 | 0–65535, 0 selects a free port |
+| — | `HOST` | `127.0.0.1` | Bind address |
+| — | `MAX_REQUEST_BODY_BYTES` | 16384 | 1–16384 bytes on the network |
+| — | `METRICS_PORT` | 0 | 0 disables, 1–65535 on loopback |
+| `health` | — | `true` | Boolean, enables both health routes |
+| `probeBudgetMs` | — | 750 | 1–2147483647 ms per probe |
+| `probeCacheMs` | — | 250 | 0–2147483647 ms |
+| `startupTimeoutMs` | — | 30000 | 1–2147483647 ms |
+| `shutdownTimeoutMs` | — | 10000 | 1–2147483647 ms per phase |
+| `rateLimit` | — | — | Off unless `limit` and `windowMs` are positive safe integers |
+| `rateLimit.maxClients` | — | 10000 | Positive safe integer, local store only |
+| `rateLimit.excludeHealth` | — | `false` | Boolean, built-in GET probes only |
+| `rateLimit.trustedProxies` | — | `[]` | Literal IP addresses |
+| `security.allowedOrigins` | `CORS_ALLOWED_ORIGINS` | `[]` | Comma-separated HTTP(S) origins or `*` alone |
+| `security.credentials` | `CORS_ALLOW_CREDENTIALS` | `false` | Boolean, requires explicit origins for credentialed CORS |
+| `security.allowedMethods` | `CORS_ALLOWED_METHODS` | `GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS` | Comma-separated methods |
+| `security.allowedHeaders` | `CORS_ALLOWED_HEADERS` | `Content-Type, Authorization, X-Request-ID` | Comma-separated header names |
+| `security.contentSecurityPolicy` | `HTTP_CONTENT_SECURITY_POLICY` | `default-src 'none'; frame-ancestors 'none'` | Nonempty printable ASCII |
+| `security.permissionsPolicy` | `HTTP_PERMISSIONS_POLICY` | `camera=(), microphone=(), geolocation=()` | Nonempty printable ASCII |
+| `security.strictTransportSecurity` | `HTTP_STRICT_TRANSPORT_SECURITY` | `false` | Omit to disable, otherwise supply an HSTS policy |
+| — | `NODE_ENV` | `development` | `production` enables filtered structured logs |
+| — | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 
-- Par défaut, `listen()` lit `HOST` et `PORT` dans l’environnement et écoute sur `127.0.0.1:4444`. Pour un conteneur, configurer explicitement `HOST=0.0.0.0` et limiter les interfaces publiées. Une instance de `ConfigService` peut être transmise dans `config`. La taille maximale du corps HTTP est réglable avec `MAX_REQUEST_BODY_BYTES` de 1 à 16 384 octets.
-- `GET /health/live` et `GET /health/ready` sont actifs par défaut. L’option `health: false` les désactive. Déclarer les classes `Probe` dans `probes`. Leur méthode `check()` doit produire `true`. Le délai de chaque sonde est de 750 ms par défaut et le cache de 250 ms, configurables via `probeBudgetMs` et `probeCacheMs`. `app.ready()` tient compte de `protected acceptsTraffic()` et du retrait dès l’arrêt.
-- L’option `security` remplace la politique HTTP issue de la configuration. Les origines CORS sont explicites, par exemple `{ security: { allowedOrigins: ["https://client.example"] } }`. La configuration par environnement accepte notamment `CORS_ALLOWED_ORIGINS` et `CORS_ALLOW_CREDENTIALS`.
-- Activer les quotas avec `{ rateLimit: { limit: 100, windowMs: 60000 } }`. Le stockage par défaut est local au processus. Avec `rateLimit.excludeHealth: true`, seuls les GET intégrés `/health/live` et `/health/ready` échappent au quota HTTP. Si ces routes sont exposées, limiter les appels en amont. Une classe `QuotaStore` peut fournir un compteur partagé. Sa méthode `consume(client, rule)` renvoie un délai en millisecondes, zéro pour autoriser. Ne déclarer dans `trustedProxies` que les adresses des relais contrôlés.
-- `app.metrics` renvoie le texte des métriques. `METRICS_PORT` à zéro désactive l’écoute dédiée. Un port positif l’active sur `127.0.0.1`. Les logs par défaut utilisent Pino. `NODE_ENV=production` active la sortie structurée filtrée. Les messages libres doivent rester exempts de données sensibles.
-- `stop()` retire la disponibilité et attend les requêtes et travaux déclarés avant de libérer les services. Le délai réseau `shutdownTimeoutMs` vaut 10 secondes par défaut. Le délai s’applique aussi à l’attente du démarrage en cours et au traitement en mémoire ou aux sondes encore actifs, par phase. Les services ont leur propre budget de nettoyage. Après expiration, le signal des requêtes en mémoire est annulé. Une opération qui ignore le signal peut continuer. En cas d’échec avec `hasPendingWork()` vrai, attendre la fin du travail et réessayer l’arrêt avant de redémarrer.
+Supplying `security` replaces the environment policy. Keep credentials and personal information out of logs. Read `app.metrics` or use the loopback metrics listener. In 1.1.0, internal timing for private JSON and 204 results ends at handoff to Bun. Use client timings for complete delivery.
 
-- `startupTimeoutMs` limite à 30 secondes par défaut l’attente du démarrage ou d’une inspection. Un démarrage tardif est retiré et les services acquis sont libérés après la fin de l’opération. Utiliser un superviseur externe pour les opérations qui ne se terminent jamais.
+By default counters live in one process. A shared `QuotaStore.consume(client, rule)` must atomically return zero or a retry delay in milliseconds. Use only controlled proxy addresses. Exemptions cover only GET on the built-in health paths. Protect those paths at the edge. See [configuration and quotas](https://progchris2.github.io/stele/configuration/).
 
-## Compatibilité
+## Lifecycle
 
-L’API publique exige des classes de composants et des méthodes d’instance. Les anciens handlers fonctionnels, routes YAML, conteneurs publics et sous-chemins d’import ont été retirés. Les programmes JavaScript restent libres d’utiliser des fonctions internes ou des bibliothèques tierces. Les contrôles portent sur ce que l’application enregistre auprès de Stele.
+1. Inspect or start the application. Start services after their dependencies. Release partial acquisitions on failure.
+2. Use `start()` in memory or `listen()` for HTTP. Check `/health/live` and `/health/ready`. Readiness combines `acceptsTraffic()` with the registered `Probe.check()` results.
+3. Await `stop()` to withdraw readiness, signal draining and wait for requests, producers and probes. Each applicable phase has its own deadline.
+4. Services stop in reverse order with a separate cleanup budget. If shutdown fails and `hasPendingWork()` remains true, wait for the work to settle and retry `stop()` before restarting. A timeout cannot stop code that ignores cancellation. Use a supervisor for work that never settles.
