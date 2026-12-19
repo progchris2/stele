@@ -3,7 +3,7 @@
 ## Unreleased · create-stele 1.2.0
 
 - Choose [optional packages](packages/create-stele/README.md#optional-packages-in-120) interactively or with `--with orm,mongodb,view`. SQL and MongoDB can coexist. ORM includes Database. The API templates can use View without adding frontend tooling.
-- Generate connection examples and setup instructions only for selected packages. Existing complete commands stay non-interactive. The CLI release requires the optional packages to be installable from npm.
+- Generate connection examples and setup instructions only for selected packages. Existing complete commands stay non-interactive. Before tagging the CLI, the release workflow tests separate SQL, ORM and MongoDB projects and a combined project with View against the public npm registry.
 
 ## 2026-12-19 · stele-mongodb 0.1.0
 

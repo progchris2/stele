@@ -57,7 +57,7 @@ await app.listen();
 
 [Copyable examples](https://progchris2.github.io/stele/examples/) run in CI against the published core. CI compiles the examples and compares responses with the outputs displayed in both languages.
 
-- [Getting started](docs/getting-started.md) and [CLI options](packages/create-stele/README.md). The [local 1.2.0 candidate](packages/create-stele/README.md#optional-packages-in-120) adds optional SQL, ORM, MongoDB and View packages to new projects.
+- [Getting started](docs/getting-started.md) and [CLI options](packages/create-stele/README.md). The [local 1.2.0 candidate](packages/create-stele/README.md#optional-packages-in-120) adds optional SQL, ORM, MongoDB and View packages to new projects. [Test the candidate](docs/preparation-create-stele-1.2.0.md) against the published packages.
 - [Core guide](packages/core/README.md), [API reference](https://progchris2.github.io/stele/api/) and [migration](docs/migration-1.0.md)
 - [Stele Database](packages/stele-database/README.md) ([0.1.0 on npm](https://www.npmjs.com/package/stele-database/v/0.1.0)) adds injectable repositories, a typed query builder, SQL transactions and readiness checks.
 - [Stele MongoDB](packages/stele-mongodb/README.md) ([0.1.0 on npm](https://www.npmjs.com/package/stele-mongodb/v/0.1.0)) provides typed collections, repositories, transactions and readiness alongside SQL or on its own.

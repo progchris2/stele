@@ -40,15 +40,15 @@ Les trois extensions de persistance sont disponibles sur npm en version 0.1.0. L
 1. Créer une branche à partir de `origin/develop`. Pour une version déjà livrée, augmenter la version du paquet concerné et actualiser le journal des changements. Lancer `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI indique la compatibilité des applications générées, indépendamment de la version du CLI.
 2. Exécuter `bun install --frozen-lockfile` puis `bun run verify`. Pour une qualification complète, `bun run release:local` dépose les archives dans `dist/<version-du-cœur>/`. Chaque nom d’archive contient la version de son propre paquet. Consulter le [guide des pilotes](../pilots/README.md).
 3. Ouvrir la PR de travail vers `develop`. Laisser les cases de livraison décochées. Après la CI, un collaborateur en écriture peut fusionner.
-4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Pour la [première livraison de MongoDB](preparation-stele-mongodb-0.1.0.md), sélectionner uniquement `stele-mongodb`.
+4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Pour la [livraison de create-stele 1.2.0](preparation-create-stele-1.2.0.md), sélectionner uniquement `create-stele`.
 
 ```markdown
 - [ ] Release stele-core
 - [ ] Release stele-view
-- [ ] Release create-stele
+- [x] Release create-stele
 - [ ] Release stele-database
 - [ ] Release stele-orm
-- [x] Release stele-mongodb
+- [ ] Release stele-mongodb
 ```
 
 Le contrôle **Release plan** relit la sélection à chaque modification de la description. Il exige au moins une sélection et refuse toute ligne de livraison cochée inconnue ou dupliquée, toute version invalide ou tout tag sélectionné déjà présent. Chaque case cochée nécessite son propre tag disponible.
@@ -70,9 +70,9 @@ Après la qualification locale, exécuter les contrôles selon la cible. Un éch
 | 1 | `stele-database` | `bun packages/create-stele/scripts/verify-extensions.ts database` installe l’archive SQL avec le Core public et exécute le consommateur SQLite. |
 | 2 | `stele-orm` | Après `bun run release:local`, exécuter `bun packages/create-stele/scripts/verify-orm-peers.ts`. Le script installe l’archive ORM avec Core et Database depuis npm, vérifie les versions, puis exécute le consommateur SQLite dans ce projet isolé. |
 | Indépendant de l’ORM | `stele-mongodb` | Qualifier séparément la connexion authentifiée avec TLS et la bascule entre primaires. |
-| Dernier | `create-stele` 1.2.0 | Attendre les trois paquets sur npm. `bun packages/create-stele/scripts/verify-extensions.ts registry` vérifie le projet généré sans substitution des versions. |
+| Dernier | `create-stele` 1.2.0 | `bun packages/create-stele/scripts/verify-extensions.ts registry` teste quatre projets isolés avec les dépendances publiées, sans substitution de versions. |
 
-Le [contrôle des extensions](../packages/create-stele/scripts/verify-extensions.ts) utilise npm avec vérification stricte des dépendances homologues et scripts d’installation désactivés. Le mode `registry` ne s’applique qu’à une livraison réelle du CLI. Les simulations peuvent donc tester le CLI avec les trois archives avant leur publication.
+Le [contrôle des extensions](../packages/create-stele/scripts/verify-extensions.ts) utilise npm avec vérification stricte des dépendances homologues et scripts d’installation désactivés. En mode `registry`, il vérifie dans chaque `package-lock.json` que les dépendances Stele proviennent du registre public. Il teste SQL, ORM avec SQL, MongoDB, puis leur cohabitation avec View. Le workflow impose ce contrôle avant de créer le tag du CLI. Une simulation GitHub utilise uniquement les archives locales pour ces dépendances.
 
 ## De la fusion à la demande npm
 
