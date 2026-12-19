@@ -1,5 +1,6 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { WebProject, type Template } from "./web";
+import { addExtensions, resolveExtensions, type Extension } from "./extensions";
 import { dirname, join, resolve, sep } from "node:path";
 import { renderTemplate } from "./template";
 import type { ProjectTemplate } from "./template";
@@ -12,6 +13,7 @@ export type ScaffoldOptions = {
   template: Template;
   pkgManager: PackageManager;
   install: boolean;
+  extensions?: readonly Extension[];
   coreDependency?: string;
   onStep: (msg: string) => void;
 };
@@ -28,7 +30,9 @@ export async function scaffold(
   options: ScaffoldOptions,
   runtime: ScaffoldRuntime = {},
 ): Promise<void> {
-  if (!WebProject.isTemplate(options.template)) throw new Error("Invalid template");
+  if (!WebProject.isTemplate(options.template))
+    throw new Error("Invalid template");
+  const extensions = resolveExtensions(options.extensions ?? []);
   const validationError = validateProjectName(options.projectName);
   if (validationError) {
     throw new Error(validationError);
@@ -40,7 +44,9 @@ export async function scaffold(
     targetDir === workingDirectory ||
     !targetDir.startsWith(`${workingDirectory}${sep}`)
   ) {
-    throw new Error("Le répertoire cible doit rester dans le répertoire courant.");
+    throw new Error(
+      "Le répertoire cible doit rester dans le répertoire courant.",
+    );
   }
 
   options.onStep("Création des répertoires...");
@@ -57,7 +63,7 @@ export async function scaffold(
         ? { coreDependency: options.coreDependency }
         : {}),
     };
-    await writeFiles(targetDir, options.template, context);
+    await writeFiles(targetDir, options.template, context, extensions);
   } catch (error) {
     await rm(targetDir, { recursive: true, force: true });
     throw error;
@@ -87,9 +93,7 @@ async function createDirectories(
   root: string,
   template: Template,
 ): Promise<void> {
-  const dirs = [
-    join(root, "src"),
-  ];
+  const dirs = [join(root, "src")];
 
   if (template === "module") {
     dirs.push(
@@ -107,6 +111,7 @@ async function writeFiles(
   root: string,
   template: Template,
   context: ProjectTemplate,
+  extensions: ReadonlySet<Extension>,
 ): Promise<void> {
   const files: Record<string, string> = {
     "package.json": renderTemplate("package.json", context),
@@ -117,7 +122,10 @@ async function writeFiles(
     "main.ts": renderTemplate("main.ts", context),
     "inspect.ts": renderTemplate("inspect.ts", context),
     "application.test.ts": renderTemplate("application.test.ts", context),
-    "src/Application.ts": renderTemplate(template === "module" ? "app-module.ts" : "app-base.ts", context),
+    "src/Application.ts": renderTemplate(
+      template === "module" ? "app-module.ts" : "app-base.ts",
+      context,
+    ),
     "README.md": renderTemplate("README.md", context),
   };
 
@@ -128,12 +136,16 @@ async function writeFiles(
     }
   }
 
-  if (template !== "base" && template !== "module") await new WebProject(template).addTo(files);
+  if (template !== "base" && template !== "module")
+    await new WebProject(template).addTo(files);
+  addExtensions(files, extensions, context.coreDependency);
 
   for (const [filePath, content] of Object.entries(files)) {
     const destination = join(root, filePath);
     if (!destination.startsWith(`${root}${sep}`)) {
-      throw new Error(`Le fichier généré sort du répertoire cible: ${filePath}`);
+      throw new Error(
+        `Le fichier généré sort du répertoire cible: ${filePath}`,
+      );
     }
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, content, { encoding: "utf8", flag: "wx" });
@@ -150,10 +162,7 @@ async function runInstall(
     stderr: "pipe",
   });
   const stderrPromise = new Response(process.stderr).text();
-  const [exitCode, stderr] = await Promise.all([
-    process.exited,
-    stderrPromise,
-  ]);
+  const [exitCode, stderr] = await Promise.all([process.exited, stderrPromise]);
 
   if (exitCode !== 0) {
     throw new Error(`${pkgManager} install a échoué:\n${stderr}`);

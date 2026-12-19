@@ -1,0 +1,357 @@
+import { strict as assert } from "node:assert";
+import { Application, ConfigService, Service } from "stele-core";
+import { DatabaseService } from "stele-database";
+import {
+  Column,
+  Entity,
+  EntityMapper,
+  EntityRepository,
+  Relation,
+  generateMigration,
+  writeMigration,
+  type MigrationSchema,
+  type SchemaColumn,
+  type EntityClass,
+  type EntityHooks,
+  type HookContext,
+  type InferColumns,
+} from "stele-orm";
+
+class User extends Entity {
+  static readonly table = "users";
+  static readonly columns = {
+    id: Column.integer().primary().autoIncrement(),
+    name: Column.string(100).index(),
+    email: Column.string(255).unique(),
+    active: Column.boolean().default(true),
+    createdAt: Column.datetime().defaultNow(),
+  };
+  static readonly relations = {
+    posts: Relation.hasMany(() => Post, "userId"),
+    profile: Relation.hasOne(() => Profile, "userId"),
+  };
+  static readonly hooks = {
+    beforeInsert(values, context: HookContext) {
+      assert.equal(context.table, "users");
+      if (values.email) values.email = values.email.toLowerCase();
+    },
+    async afterInsert(user, { db }) {
+      const count = await db.table("users").where("id", user.id).count();
+      assert.equal(count, 1);
+    },
+    beforeUpdate(changes, { id }) {
+      const key: number = id;
+      assert.equal(key, 1);
+      if (changes.name) changes.name = changes.name.trim();
+    },
+    afterLoad(user) {
+      user.label = user.displayName();
+    },
+  } satisfies EntityHooks<typeof User>;
+
+  declare id: number;
+  declare name: string;
+  declare email: string;
+  declare active: boolean;
+  declare createdAt: Date;
+  declare posts?: Post[];
+  declare profile?: Profile | null;
+  label = "";
+
+  displayName() {
+    return this.name.toUpperCase();
+  }
+}
+
+const user = User.metadata();
+class Post extends Entity {
+  static readonly table = "posts";
+  static readonly columns = {
+    id: Column.integer().primary(),
+    userId: Column.integer()
+      .name("user_id")
+      .references(() => User),
+    content: Column.text().nullable(),
+  };
+  static readonly relations = {
+    author: Relation.belongsTo(() => User, "userId"),
+  };
+
+  declare id: number;
+  declare userId: number;
+  declare content: string | null;
+  declare author?: User | null;
+}
+
+class Profile extends Entity {
+  static readonly table = "profiles";
+  static readonly columns = {
+    id: Column.integer().primary(),
+    userId: Column.integer().name("user_id").unique(),
+  };
+  declare id: number;
+  declare userId: number;
+}
+
+const models: EntityClass[] = [User, Post];
+const plan = generateMigration({
+  dialect: "sqlite",
+  entities: [User, Post, Profile],
+});
+const previous: MigrationSchema = JSON.parse(JSON.stringify(plan.schema));
+const timeDefault: SchemaColumn["default"] = previous.tables.find(t => t.name === "users")?.columns.find(c => c.name === "createdAt")?.default;
+assert.ok(timeDefault?.kind === "now");
+assert.equal(timeDefault.format, "iso8601");
+// @ts-expect-error Only the canonical SQLite timestamp format is supported.
+const badDefault: SchemaColumn["default"] = { kind: "now", format: "local" };
+assert.equal(plan.manual.length, 0);
+assert.equal(plan.up.length, 5);
+assert.equal(user.columns.name.indexed, true);
+const managedIndex: SchemaColumn["index"] = previous.tables.find(t => t.name === "users")?.columns.find(c => c.name === "name")?.index;
+assert.ok(managedIndex && plan.up.some((sql) => sql.includes(`CREATE INDEX "${managedIndex}"`)));
+assert.equal(plan.up.filter(sql => sql.startsWith("CREATE INDEX")).length, 2);
+assert.ok(plan.up.some((sql) => sql.includes("FOREIGN KEY")));
+assert.equal(
+  generateMigration({
+    dialect: "sqlite",
+    entities: [User, Post, Profile],
+    previous,
+  }).up.length,
+  0,
+);
+assert.deepEqual(
+  models.map((model) => model.metadata().table),
+  ["users", "posts"],
+);
+const target: typeof Post = user.relations.posts.target();
+assert.equal(target.metadata().columns.userId.name, "user_id");
+assert.equal(user.primaryKey.property, "id");
+assert.equal(user.columns.email.unique, true);
+assert.deepEqual(user.columns.active.default, { kind: "value", value: true });
+assert.deepEqual(user.columns.createdAt.default, { kind: "now" });
+
+const mapper = new EntityMapper(User);
+const ada = mapper.hydrate({
+  id: "1",
+  name: "Ada",
+  email: "ada@example.com",
+  active: 1,
+  createdAt: "2026-12-19 10:45:00",
+});
+const display: string = ada.displayName();
+assert.equal(display, "ADA");
+assert.ok(ada instanceof User);
+assert.equal(ada.active, true);
+assert.equal(mapper.toRow(ada).createdAt, "2026-12-19T10:45:00.000Z");
+const posts = new EntityMapper(Post, "postgres");
+const rows: Post[] = posts.hydrateMany([
+  { id: 1, user_id: ada.id, content: null },
+]);
+assert.equal(posts.toRow(rows[0]!).user_id, 1);
+assert.equal(posts.columnName("userId"), "user_id");
+
+if (false) {
+  // @ts-expect-error Migration dialects are closed.
+  generateMigration({ dialect: "unknown", entities: models });
+  // @ts-expect-error A reference uses a resolver to defer class evaluation.
+  Column.integer().references(User);
+  // @ts-expect-error Index names are generated from physical identifiers.
+  Column.integer().index("custom_name");
+  // @ts-expect-error A migration directory and name are required.
+  await writeMigration({ dialect: "sqlite", entities: models });
+  // @ts-expect-error Generated plans are read-only to consumers.
+  plan.up.push("SELECT 1");
+  // @ts-expect-error Only mapped properties may be used for a column lookup.
+  mapper.columnName("posts");
+  // @ts-expect-error Provide entity properties, not physical column names.
+  posts.toRow({ user_id: 1 });
+  // @ts-expect-error Date inputs are strictly typed.
+  mapper.toRow({ createdAt: "2026-12-19" });
+  // @ts-expect-error This field is not nullable.
+  mapper.toRow({ name: null });
+  // @ts-expect-error A hydrated instance retains the declared property types.
+  ada.active = 1;
+  class RequiredArgument extends User {
+    constructor(name: string) {
+      super();
+      this.name = name;
+    }
+  }
+  // @ts-expect-error Hydration requires a no-argument constructor.
+  new EntityMapper(RequiredArgument);
+  type Fields = InferColumns<typeof User.columns>;
+  const valid: InferColumns<typeof Post.columns> = {
+    id: 1,
+    userId: 2,
+    content: null,
+  };
+  // @ts-expect-error The schema uses property names for relation keys.
+  Relation.hasMany(() => Post, "user_id");
+  // @ts-expect-error Relations are not stored columns.
+  user.columns.posts;
+  // @ts-expect-error Metadata is read-only.
+  user.columns.name.name = "renamed";
+  // @ts-expect-error Auto-increment is integer-only.
+  Column.string().autoIncrement();
+  // @ts-expect-error A timestamp expression requires datetime.
+  Column.boolean().defaultNow();
+  // @ts-expect-error Invalid literal default.
+  Column.boolean().default(1);
+  // @ts-expect-error Only nullable columns accept null.
+  Column.text().default(null);
+  // @ts-expect-error An entity date is a Date.
+  const date: Fields["createdAt"] = "2026-01-01";
+  // @ts-expect-error Required column.
+  const missing: Fields["name"] = null;
+  class Wrong extends Entity {
+    static readonly table = "wrong";
+    static readonly columns = { id: Column.integer().primary() };
+    declare id: string;
+  }
+  // @ts-expect-error Declared id and integer column disagree.
+  Wrong.metadata();
+  // @ts-expect-error Direct mapper creation checks declarations too.
+  new EntityMapper(Wrong);
+  class WrongNullability extends Entity {
+    static readonly table = "wrong";
+    static readonly columns = {
+      id: Column.integer().primary(),
+      title: Column.text().nullable(),
+    };
+    declare id: number;
+    declare title: string;
+  }
+  // @ts-expect-error A nullable column needs a nullable property.
+  WrongNullability.metadata();
+}
+
+class Users extends EntityRepository<User> {
+  readonly entity = User;
+  findByEmail(email: string) {
+    return this.findOneBy({ email });
+  }
+  deactivate(id: number) {
+    return this.update(id, { active: false });
+  }
+}
+class Country extends Entity {
+  static readonly table = "countries";
+  static readonly columns = {
+    code: Column.string(2).primary(),
+    name: Column.string(),
+  };
+  static readonly hooks = {
+    beforeDelete(code) {
+      const key: string = code;
+      assert.equal(key.length, 2);
+    },
+  } satisfies EntityHooks<typeof Country>;
+  declare code: string;
+  declare name: string;
+}
+class Countries extends EntityRepository<Country> {
+  readonly entity = Country;
+}
+class Consumer extends Service {
+  static readonly inject = [DatabaseService, Users] as const;
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly users: Users,
+  ) {
+    super();
+  }
+  override async start() {
+    for (const sql of plan.up) await this.db.query(sql);
+    const users = this.users;
+    const saved = await users.create({ name: "Ada", email: "Ada@example.com" });
+    assert.ok(saved instanceof User);
+    assert.equal(saved.email, "ada@example.com");
+    assert.equal(saved.label, "");
+    const found: User | undefined = await users.findById(saved.id);
+    assert.equal(found?.displayName(), "ADA");
+    assert.equal(found?.label, "ADA");
+    await this.db
+      .table("posts")
+      .insert({ id: 1, user_id: saved.id, content: "Hi" });
+    const list: User[] = await users.findAll({
+      with: ["posts.author", "profile"],
+    });
+    assert.ok(list[0]?.posts?.[0] instanceof Post);
+    assert.equal(list[0].posts[0].author?.displayName(), "ADA");
+    assert.equal(list[0].posts[0].author?.label, "ADA");
+    assert.equal(list[0].profile, null);
+    const page = await users.paginate(1, 10, { with: ["posts"] });
+    assert.equal(page.data[0]?.posts?.length, 1);
+    assert.equal(await users.load(saved, "posts"), saved);
+    assert.equal(saved.posts?.[0]?.content, "Hi");
+    await users.load(list, "posts.author", "profile");
+    saved.name = "Ada Lovelace";
+    await users.save(saved);
+    assert.equal((await users.findByEmail(saved.email))?.name, saved.name);
+    assert.equal((await users.deactivate(saved.id))?.active, false);
+    await this.db.table("posts").where("user_id", saved.id).delete();
+    assert.equal(await users.delete(saved.id), 1);
+    for (const sql of plan.down) await this.db.query(sql);
+    if (false) {
+      const invalid: EntityHooks<typeof User> = {
+        beforeInsert(values) {
+          // @ts-expect-error Relations are excluded from hook drafts.
+          values.posts = [];
+          // @ts-expect-error Datetimes are Date instances on drafts.
+          values.createdAt = "2026-03-01";
+        },
+        beforeUpdate(changes, context) {
+          // @ts-expect-error The primary key is immutable.
+          changes.id = 42;
+          // @ts-expect-error Context IDs use the column type.
+          const key: string = context.id;
+          // @ts-expect-error Hooks do not own the active session.
+          context.db.stop();
+        },
+        afterLoad(user) {
+          // @ts-expect-error The hook receives the declared entity.
+          user.name = 1;
+        },
+      };
+      // @ts-expect-error Unsupported lifecycle event.
+      const unknown: EntityHooks<typeof User> = { beforeSave() {} };
+      const countries = new Countries(this.db);
+      await countries.findById("GB");
+      await countries.update("FR", { name: "France" });
+      // @ts-expect-error numeric key
+      await users.findById("string");
+      // @ts-expect-error unknown criterion
+      await users.findBy({ foo: "bad" });
+      // @ts-expect-error cannot change ID
+      await users.update(3, { id: 5 });
+      // @ts-expect-error invalid name type
+      await users.update(3, { name: 4 });
+      // @ts-expect-error type of key
+      await countries.delete(2);
+      // @ts-expect-error unknown field
+      await countries.create({ wrong: "bad" });
+      // @ts-expect-error Relations are not stored columns.
+      await users.findBy({ posts: [] });
+      // @ts-expect-error Only declared relations are loadable.
+      await users.findById(1, { with: ["name"] });
+      // @ts-expect-error Validate nested relation names on the target.
+      await users.findBy({ active: true }, { with: ["posts", "posts.bad"] });
+      // @ts-expect-error Relations on unrelated classes do not leak.
+      await countries.findAll({ with: ["posts"] });
+      // @ts-expect-error Every path must be valid.
+      await users.load(list, "profile", "posts.author.id");
+      // @ts-expect-error A plain object is not a User.
+      await users.save({ name: "Ada" });
+    }
+  }
+}
+
+class App extends Application {
+  override readonly services = [Consumer];
+}
+const app = new App({
+  config: new ConfigService({ DATABASE_URL: "sqlite://:memory:" }),
+});
+await app.inspect();
+await app.start();
+await app.stop();

@@ -454,6 +454,7 @@ try {
       "package/package.json",
       "package/bin/create-stele.ts",
       "package/src/cli.ts",
+      "package/src/extensions.ts",
       "package/README.md",
       "package/LICENSE",
     ]) {
@@ -480,6 +481,7 @@ try {
     for (const [option, expected] of [
       ["--version", cli.version],
       ["--help", "--template"],
+      ["--help", "--with"],
     ] as const) {
       const result = spawnSync(cliBinary, [option], {
         cwd: consumer,

@@ -1,0 +1,51 @@
+import { strict as assert } from "node:assert";
+import { Application, ConfigService } from "stele-core";
+import { MongoAdapter, MongoService, MongoProbe, MongoRepository, ObjectId, type WithId, type MongoSession } from "stele-mongodb";
+
+type Note = { title: string; pinned: boolean };
+class Notes extends MongoRepository<Note> {
+  readonly collection = "notes";
+}
+class Labels extends MongoRepository<{_id: string; text: string}> {
+  readonly collection = "labels";
+}
+async function check(mongo: MongoService, repo: Notes) {
+  const id: ObjectId = await repo.create({ title: "Test", pinned: true });
+  const doc: WithId<Note> | undefined = await repo.findById(id);
+  await repo.update(id, { pinned: false });
+  await mongo.transaction(async (session: MongoSession) => {
+    const labels = new Labels(session);
+    const key: string = await labels.create({ _id: "en", text: "hello" });
+    await labels.delete(key);
+    await session.collection<Note>("notes").find({ title: "Test" }, { limit: 3 });
+    // @ts-expect-error Custom identifiers must be provided.
+    await labels.create({ text: "hello" });
+    // @ts-expect-error The driver cannot generate string identifiers.
+    await session.collection<{_id?:string; text:string}>("labels").insertOne({text:"hello"});
+    // @ts-expect-error A session cannot close the pool.
+    await session.stop();
+  });
+  // @ts-expect-error A string is not an ObjectId.
+  await repo.findById("bad");
+  // @ts-expect-error Missing required document field.
+  await repo.create({ title: "Incomplete" });
+  // @ts-expect-error Identifiers are immutable.
+  await repo.update(id, { _id: id });
+  // @ts-expect-error Unknown field.
+  await repo.update(id, { bad: 123 });
+  // @ts-expect-error Invalid filter value.
+  await repo.findBy({ pinned: 123 });
+  // @ts-expect-error Invalid collection input.
+  await mongo.collection<Note>("notes").insertOne({ title: false });
+  return doc;
+}
+
+class App extends Application {
+  override readonly services = [Notes];
+  override readonly probes = [MongoProbe];
+}
+const config = new ConfigService({});
+await new App({ config }).inspect();
+assert.throws(() => MongoAdapter.connect("mongodb://localhost"), /MONGODB_URL/);
+assert.equal(await new MongoProbe(new MongoService(config)).check(), false);
+assert.equal(new ObjectId().toHexString().length, 24);

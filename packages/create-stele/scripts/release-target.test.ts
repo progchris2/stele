@@ -1,19 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { ReleaseTarget } from "./release-target";
+import { ReleaseTarget, localManifests } from "./release-target";
 
 const core = { name: "stele-core", version: "1.0.1" };
 const cli = { name: "create-stele", version: "1.0.0" };
 const renderer = { name: "stele-view", version: "1.0.0" };
 const digest = "a".repeat(64);
+const manifests = {
+  ...localManifests,
+  core,
+  "create-stele": cli,
+  "stele-view": renderer,
+};
 
 describe("independent releases", () => {
+  it.each(["stele-database", "stele-orm", "stele-mongodb"] as const)(
+    "validates the %s tag and selected archive against the candidate commit",
+    (key) => {
+      const changed = { ...manifests, [key]: { name: key, version: "2.3.4" } };
+      const tag = key + "-v2.3.4";
+      expect(ReleaseTarget.select(tag, changed, key).archive).toEqual(
+        key + "-2.3.4.tgz",
+      );
+      expect(() => ReleaseTarget.select(tag, changed, "core")).toThrow();
+      expect(() => ReleaseTarget.select(tag + "-rc1", changed, key)).toThrow();
+    },
+  );
   it.each([
     ["core", core, "stele-core-1.0.1.tgz"],
     ["stele-view", renderer, "stele-view-1.0.0.tgz"],
     ["create-stele", cli, "create-stele-1.0.0.tgz"],
   ] as const)("selects only %s", (key, manifest, archive) => {
     const tag = key + "-v" + manifest.version;
-    const target = ReleaseTarget.select(tag, core, cli, key, renderer);
+    const target = ReleaseTarget.select(tag, manifests, key);
     expect(target.archive).toBe(archive);
     expect(target.name).toBe(manifest.name);
     expect(target.checksum(digest)).toBe(digest + "  " + archive + "\n");
@@ -32,20 +50,21 @@ describe("independent releases", () => {
     "core-v1.0.1;exit",
     "other-v1.0.0",
   ])("rejects %j", (tag) => {
-    expect(() =>
-      ReleaseTarget.select(tag, core, cli, undefined, renderer),
-    ).toThrow();
+    expect(() => ReleaseTarget.select(tag, manifests)).toThrow();
   });
 
   it("rejects a mismatched selection, package or checksum", () => {
     const tag = "core-v1.0.1";
     expect(() =>
-      ReleaseTarget.select(tag, core, cli, "create-stele"),
+      ReleaseTarget.select(tag, manifests, "create-stele"),
     ).toThrow();
     expect(() =>
-      ReleaseTarget.select(tag, { ...core, name: cli.name }, cli),
+      ReleaseTarget.select(tag, {
+        ...manifests,
+        core: { ...core, name: cli.name },
+      }),
     ).toThrow();
-    const target = ReleaseTarget.select(tag, core, cli);
+    const target = ReleaseTarget.select(tag, manifests);
     expect(() => target.checksum(digest + "  other.tgz")).toThrow();
     expect(() =>
       target.verify(digest, target.checksum(digest), "b".repeat(64)),

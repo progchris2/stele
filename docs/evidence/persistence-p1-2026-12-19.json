@@ -1,0 +1,162 @@
+{
+  "sqlite": {
+    "bun": "1.4.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "checks": {
+      "sqlite": "3.54.0",
+      "foreignKeys": 1,
+      "constraints": 1,
+      "storedTime": "2026-12-19T12:59:33.769Z",
+      "boundTime": "2026-12-19T12:59:33.769Z",
+      "defaultMatches": 1,
+      "explicitMatches": 1,
+      "orphanAccepted": false,
+      "orphans": 0,
+      "beforeIndex": [
+        "SCAN children"
+      ],
+      "afterIndex": [
+        "SEARCH children USING COVERING INDEX child_fk (parentId=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ]
+    },
+    "timings": [
+      {
+        "name": "SQL id",
+        "calls": 1,
+        "p50_us": 9.58,
+        "p95_us": 21.92
+      },
+      {
+        "name": "Builder id",
+        "calls": 1,
+        "p50_us": 10.63,
+        "p95_us": 24.92
+      },
+      {
+        "name": "Repository id",
+        "calls": 1,
+        "p50_us": 8.79,
+        "p95_us": 14.58
+      },
+      {
+        "name": "ORM id",
+        "calls": 1,
+        "p50_us": 11.54,
+        "p95_us": 19.46
+      },
+      {
+        "name": "Repository 100",
+        "calls": 1,
+        "p50_us": 22.46,
+        "p95_us": 33.83
+      },
+      {
+        "name": "ORM 100",
+        "calls": 1,
+        "p50_us": 93.62,
+        "p95_us": 146.58
+      },
+      {
+        "name": "load 100 no index",
+        "calls": 1,
+        "p50_us": 636.83,
+        "p95_us": 674.63
+      },
+      {
+        "name": "load 100 indexed",
+        "calls": 1,
+        "p50_us": 87,
+        "p95_us": 96.21
+      },
+      {
+        "name": "ORM with 100",
+        "calls": 2,
+        "p50_us": 170.21,
+        "p95_us": 204.37
+      },
+      {
+        "name": "ORM with 501",
+        "calls": 3,
+        "p50_us": 737.04,
+        "p95_us": 1753.33
+      },
+      {
+        "name": "ORM loop 100",
+        "calls": 101,
+        "p50_us": 839.37,
+        "p95_us": 1791
+      }
+    ]
+  },
+  "servers": [
+    {
+      "dialect": "postgres",
+      "childKey": "Stele",
+      "sqlMatches": 1,
+      "loaded": 1,
+      "timings": [
+        {
+          "name": "ORM id",
+          "calls": 1,
+          "p50_us": 174.96,
+          "p95_us": 248.83
+        },
+        {
+          "name": "ORM 100",
+          "calls": 1,
+          "p50_us": 177.63,
+          "p95_us": 233.04
+        },
+        {
+          "name": "ORM with 100",
+          "calls": 2,
+          "p50_us": 423.96,
+          "p95_us": 484.58
+        },
+        {
+          "name": "ORM loop 100",
+          "calls": 101,
+          "p50_us": 12287.67,
+          "p95_us": 15367.83
+        }
+      ],
+      "integerDefault": "rejected before generating SQL"
+    },
+    {
+      "dialect": "mysql",
+      "collation": "utf8mb4_0900_ai_ci",
+      "childKey": "stele",
+      "sqlMatches": 1,
+      "loaded": 0,
+      "timings": [
+        {
+          "name": "ORM id",
+          "calls": 1,
+          "p50_us": 119.04,
+          "p95_us": 146.79
+        },
+        {
+          "name": "ORM 100",
+          "calls": 1,
+          "p50_us": 169.33,
+          "p95_us": 209.92
+        },
+        {
+          "name": "ORM with 100",
+          "calls": 2,
+          "p50_us": 636.67,
+          "p95_us": 705.83
+        },
+        {
+          "name": "ORM loop 100",
+          "calls": 101,
+          "p50_us": 15251.88,
+          "p95_us": 16813.71
+        }
+      ],
+      "integerDefault": "rejected before generating SQL"
+    }
+  ]
+}

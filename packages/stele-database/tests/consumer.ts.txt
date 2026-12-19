@@ -1,0 +1,110 @@
+import { strict as assert } from "node:assert";
+import { Application, ConfigService, Controller, RouteGroup, type Router } from "stele-core";
+import { DatabaseProbe, DatabaseService, Repository, type DatabaseAdapter, type DatabaseSession, type QueryBuilder } from "stele-database";
+
+type User = { id: number; name: string };
+function users(session: DatabaseSession): QueryBuilder<User> {
+  return session.table<User>("users");
+}
+
+class UserRepository extends Repository<User> {
+  readonly table = "users";
+
+  findByName(name: string) {
+    return this.findOneBy({ name });
+  }
+}
+
+class Labels extends Repository<{ code: string; label: string }, "code"> {
+  readonly table = { name: "labels", primaryKey: "code" } as const;
+}
+
+class Users extends Controller {
+  static readonly inject = [DatabaseService, UserRepository] as const;
+  constructor(private readonly db: DatabaseService, private readonly repository: UserRepository) {
+    super();
+  }
+
+  async show() {
+    return this.db.transaction(async (tx) => {
+      await tx.query("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)");
+      const table = users(tx);
+      assert.equal(await this.repository.create({ name: "Ada" }), 1);
+      const ada: User | undefined = await this.repository.findByName("Ada");
+      assert.equal(ada?.id, 1);
+      const user = await users(this.db).where("id", 1).select("name").first();
+      assert.ok(user);
+      const name: string = user.name;
+      assert.equal(name, "Ada");
+      const saved: User = await this.repository.createReturning({ name: "Ben" });
+      assert.equal(saved.id, 2);
+      const third = await this.db.withTransaction((session) =>
+        users(session).insertReturning({ name: "Cara" }, "id"),
+      );
+      assert.equal(third.id, 3);
+      if (false) {
+        const labels = new Labels(tx);
+        await labels.findById("en");
+        // @ts-expect-error The key type comes from the chosen column.
+        await labels.delete(1);
+        // @ts-expect-error The default key must exist on the row.
+        class NoKey extends Repository<{ code: string }> { readonly table = "labels"; }
+        // @ts-expect-error Invalid identifier type.
+        await this.repository.findById("1");
+        // @ts-expect-error Unknown criteria column.
+        await this.repository.findBy({ email: "Ada" });
+        // @ts-expect-error The primary key is immutable.
+        await this.repository.update(1, { id: 2 });
+        // @ts-expect-error Invalid value for the name column.
+        await this.repository.create({ name: 7 });
+        // @ts-expect-error Only selected columns remain.
+        user.id;
+        // @ts-expect-error Invalid column for a typed table.
+        table.select("email");
+        // @ts-expect-error Values must correspond to the chosen column.
+        table.where("id", "1");
+        // @ts-expect-error Unknown equality filter.
+        table.where({ email: "Ada" });
+        // @ts-expect-error Invalid write value.
+        await table.insert({ name: 7 });
+        // @ts-expect-error The primary key must name a column on this table.
+        await table.insertReturning({ name: "Ada" }, "unknown");
+        // @ts-expect-error Returned inserts also check column values.
+        await this.repository.createReturning({ name: 7 });
+        // @ts-expect-error Updates only accept known columns.
+        await table.where("id", 1).update({ email: "x" });
+        // @ts-expect-error Invalid numeric aggregate.
+        await table.sum("name");
+        // @ts-expect-error Invalid ordering direction.
+        table.orderBy("name", "backwards");
+        // @ts-expect-error Invalid comparison.
+        table.where("id", "matches", 1);
+        // @ts-expect-error Undefined is not a bound SQL value.
+        await tx.query("SELECT ?", [undefined]);
+        // @ts-expect-error Transaction handles cannot close the pool.
+        await tx.close();
+        // @ts-expect-error A driver must return a complete connection.
+        const adapter: DatabaseAdapter = { connect: () => ({}) };
+      }
+      return user;
+    });
+  }
+}
+class Routes extends RouteGroup {
+  register(router: Router) {
+    router.get("/user", Users, "show");
+  }
+}
+class App extends Application {
+  override readonly groups = [Routes];
+  override readonly probes = [DatabaseProbe];
+}
+const app = new App({ config: new ConfigService({ DATABASE_URL: "sqlite://:memory:" }) });
+await app.start();
+try {
+  assert.equal(await app.ready(), true);
+  const response = await app.fetch(new Request("http://test/user"));
+  assert.deepEqual(await response.json(), { name: "Ada" });
+} finally {
+  await app.stop();
+}

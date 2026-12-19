@@ -1,0 +1,40 @@
+{
+  "name": "stele-database",
+  "version": "0.1.0",
+  "description": "Typed SQL queries, repositories and transactions for Stele on Bun with SQLite, PostgreSQL and MySQL",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/progchris2/stele.git",
+    "directory": "packages/stele-database"
+  },
+  "engines": {
+    "bun": ">=1.4.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": ["stele", "bun", "sql", "sqlite", "postgresql", "mysql", "query-builder", "repository"],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src/*.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "bun ../core/scripts/lint.ts",
+    "test": "bun --bun vitest run tests"
+  },
+  "peerDependencies": {
+    "stele-core": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "stele-core": "workspace:*",
+    "typescript": "^5.9.3"
+  }
+}

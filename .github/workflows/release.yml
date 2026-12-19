@@ -66,7 +66,17 @@ jobs:
           persist-credentials: false
           ref: ${{ github.sha }}
       - uses: ./.github/actions/setup
+      - run: bun run test:persistence
       - run: bun run release:local
+      - name: Check Database against the published Core package
+        if: contains(needs.plan.outputs.targets, '"stele-database"')
+        run: bun packages/create-stele/scripts/verify-extensions.ts database
+      - name: Require published extensions before releasing create-stele
+        if: github.event_name == 'pull_request' && contains(needs.plan.outputs.targets, '"create-stele"')
+        run: bun packages/create-stele/scripts/verify-extensions.ts registry
+      - name: Require published SQL peers before creating an ORM release
+        if: github.event_name == 'pull_request' && contains(needs.plan.outputs.targets, '"stele-orm"')
+        run: bun packages/create-stele/scripts/verify-orm-peers.ts
       - name: Verify deployment and standalone pilots
         run: |
           docker pull oven/bun@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895

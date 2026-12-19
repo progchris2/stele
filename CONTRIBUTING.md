@@ -2,6 +2,8 @@
 
 Use Bun 1.4.2 for the reference run. From the repository root, install with `bun install --frozen-lockfile`. Use `bun run test:app` for application work and `bun run test:tooling` for qualification scripts. Run `bun run verify` and `git diff --check` before proposing a change. Archive verification needs local ports and registry access.
 
+Run `bun run test:persistence` with Docker for the same SQLite, PostgreSQL, MySQL and MongoDB checks as Linux CI. The script starts disposable servers on loopback, creates separate SQL catalogs for migration tests and stops its containers on exit. Pass `--measure` to rerun the persistence review diagnostics as well.
+
 ## Branches
 
 Start work from `origin/develop` and open a pull request against `develop`. Leave the release checkboxes empty. Writers can merge after Linux and macOS quality checks pass. Both permanent branches require pull requests and disallow force pushes and deletion.
@@ -27,7 +29,9 @@ For Stele View, run `bun run view:prepare` before importing Twig directly from a
 
 The contributor provides the reproduction and change. A reviewer checks the public contract and failure cases. The release maintainer verifies the candidate checksums, rollback and compatibility. The repository owner designates these people before opening public support.
 
-The packages have independent versions and tags (`core-vX.Y.Z`, `create-stele-vX.Y.Z` and `stele-view-vX.Y.Z`). Within 1.x, patch releases fix compatible behavior and minor releases add compatible APIs. Breaking changes require a major version and migration instructions. The public contract consists of the root exports, documented package subpaths, documented CLI and documented behavior. Internal paths and historical qualification scripts can change.
+The packages have independent versions and tags (`core-vX.Y.Z`, `create-stele-vX.Y.Z`, `stele-view-vX.Y.Z`, `stele-database-vX.Y.Z`, `stele-orm-vX.Y.Z` and `stele-mongodb-vX.Y.Z`). Within 1.x, patch releases fix compatible behavior and minor releases add compatible APIs. Breaking changes require a major version and migration instructions. The public contract consists of the root exports, documented package subpaths, documented CLI and documented behavior. Internal paths and historical qualification scripts can change.
+
+For the first persistence release, ship `stele-database` before selecting `stele-orm` in a later release PR. The ORM requires compatible Core and Database versions already available from npm. MongoDB can ship independently. Release `create-stele` 1.2.0 once all three extensions can be installed from npm. The [qualification checks](docs/publication.md#qualifier-les-paquets-de-persistance) test generated projects with local archives during rehearsals. Check the [first publication procedure](docs/publication.md#initialisation-dun-nouveau-nom) for each new name.
 
 Use `bun run release:local` for a local candidate. It checks dependency advisories, runs the test pipeline, verifies consumers and measures an installed application. Use `bun run qualify:deployment` with the pinned Docker image for the loopback rollback test. See the [qualification protocol](docs/qualification-1.0.md). The [release workflow](docs/publication.md) supports manual rehearsals. After a release pull request merges, a successful qualification creates a new tag and GitHub release for each selected package. GitHub Actions submits each package for review via OIDC. A maintainer approves each version separately on npm with 2FA.
 

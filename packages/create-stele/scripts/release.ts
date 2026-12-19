@@ -11,22 +11,20 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { ReleaseTarget } from "./release-target";
-import core from "../../core/package.json";
-import cli from "../package.json";
-import view from "../../stele-view/package.json";
+import { localManifests, releaseKeys, ReleaseTarget } from "./release-target";
+import { verifyOrmPeers } from "./verify-orm-peers";
+import { verifyExtensions } from "./verify-extensions";
 
 const root = resolve(import.meta.dir, "../../..");
-const framework = new ReleaseTarget("core", core);
-const generator = new ReleaseTarget("create-stele", cli);
+const targets = releaseKeys.map(
+  (key) => new ReleaseTarget(key, localManifests[key]),
+);
 if (process.env.GITHUB_REF_TYPE === "tag")
-  ReleaseTarget.select(process.env.GITHUB_REF_NAME ?? "", core, cli);
+  ReleaseTarget.select(process.env.GITHUB_REF_NAME ?? "", localManifests);
 
 const stage = await mkdtemp(join(tmpdir(), "stele-candidate-"));
 const files = [
-  framework.archive,
-  generator.archive,
-  new ReleaseTarget("stele-view", view).archive,
+  ...targets.map((target) => target.archive),
   "load.json",
   "pilot/main.js",
   "pilot/Dockerfile",
@@ -47,29 +45,35 @@ function run(args: string[], cwd = root) {
 try {
   run(["audit"]);
   run(["run", "verify"]);
-  // Also check the transitive dependencies resolved for all three archives.
+  await verifyOrmPeers(stage);
+  await verifyExtensions(stage, "local");
+  // Bun resolves peers against the registry even for unpublished local archives.
+  // The separate npm consumer above checks the peer contract without overrides.
+  const dependencies = Object.fromEntries(
+    targets.map((t) => [t.name, "file:./" + t.archive]),
+  );
   await writeFile(
     join(stage, "package.json"),
     JSON.stringify({
       name: "stele-artifact-check",
       private: true,
-      dependencies: {
-        "stele-core": "file:./" + files[0],
-        "create-stele": "file:./" + files[1],
-        "stele-view": "file:./" + files[2],
+      dependencies,
+      overrides: {
+        "stele-core": dependencies["stele-core"],
+        "stele-database": dependencies["stele-database"],
       },
     }),
   );
   run(["install", "--ignore-scripts"], stage);
   run(["audit"], stage);
-  for (const { name, version } of [core, cli, view]) {
+  for (const { name, version } of Object.values(localManifests)) {
     const installed = await Bun.file(
       join(stage, "node_modules", name, "package.json"),
     ).json();
     if (installed.name !== name || installed.version !== version)
       throw new Error("Wrong installed package " + name);
   }
-  const output = join(root, "dist", core.version);
+  const output = join(root, "dist", localManifests.core.version);
   await mkdir(join(output, "pilot"), { recursive: true });
   const checksums = [];
   for (const name of files) {

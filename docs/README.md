@@ -8,6 +8,8 @@
 |---|---|
 | Premiers pas | [Français](../apps/website/src/content/docs/fr/getting-started.md) · [English](getting-started.md) |
 | Développement | [API du cœur](../packages/core/README.md) · [Générateur](../packages/create-stele/README.md) · [Stele View](../packages/stele-view/README.md) |
+| Persistance en préparation | [SQL](../packages/stele-database/README.md) · [ORM](../packages/stele-orm/README.md) · [MongoDB](../packages/stele-mongodb/README.md) · [Revue initiale](revue-persistance-2026-12-19.md) · [Vérification des P1](qualification-persistance-p1-2026-12-19.md) · [Collations et index P2](qualification-persistance-p2-2026-12-19.md) |
+| Première livraison SQL | [Candidat stele-database 0.1.0](preparation-stele-database-0.1.0.md) · [Options de create-stele 1.2.0](../packages/create-stele/README.md#optional-packages-in-120) |
 | Interfaces web | [Guide Stele View](../apps/website/src/content/docs/fr/view.mdx) · [API du paquet](../packages/stele-view/README.md) · [Qualification locale](qualification-stele-view-1.0.md) |
 | Mise à niveau | [Depuis 0.1](migration-0.2.0.md) · [Depuis 0.2](migration-1.0.md) · [Changements](../CHANGELOG.md) |
 | Applications pilotes | [Installer Atelier, Vigie et Atlas](../pilots/README.md) · [Pagination et lectures JSON](atlas-1.1.0.md) · [Incidents, corrections et résultats](pilotes-1.0.0.md) · [Charge et endurance](charge-pilotes-1.0.0.md) |

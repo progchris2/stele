@@ -1,0 +1,26 @@
+import { Column, Entity, type OrmConfig } from "stele-orm";
+
+class Contact extends Entity {
+  static readonly table = "contacts";
+  static readonly columns = {
+    id: Column.integer().primary().autoIncrement(),
+    email: Column.string(255).unique(),
+    companyId: Column.integer().name("company_id").nullable().index(),
+  };
+  declare id: number;
+  declare email: string;
+  declare companyId: number | null;
+}
+
+export default {
+  entities: [Contact],
+  dialect: "sqlite",
+  directory: "./migrations",
+} satisfies OrmConfig;
+
+if (false) {
+  // @ts-expect-error The CLI requires a configured migrations directory.
+  const missing: OrmConfig = { entities: [Contact], dialect: "sqlite" };
+  // @ts-expect-error The CLI expects entity classes.
+  const invalid: OrmConfig = { entities: [new Contact()], dialect: "sqlite", directory: "." };
+}

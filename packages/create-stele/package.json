@@ -1,6 +1,6 @@
 {
   "name": "create-stele",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Scaffold a new Stele application",
   "type": "module",
   "repository": {
@@ -13,7 +13,11 @@
   },
   "stele": {
     "coreRange": "^1.0.1",
-    "viewRange": "^1.0.0"
+    "viewRange": "^1.0.0",
+    "persistenceCoreRange": "^1.1.1",
+    "databaseRange": "^0.1.0",
+    "ormRange": "^0.1.0",
+    "mongodbRange": "^0.1.0"
   },
   "files": [
     "bin/*.ts",

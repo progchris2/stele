@@ -57,8 +57,11 @@ await app.listen();
 
 [Copyable examples](https://progchris2.github.io/stele/examples/) run in CI against the published core. CI compiles the examples and compares responses with the outputs displayed in both languages.
 
-- [Getting started](docs/getting-started.md) and [CLI options](packages/create-stele/README.md)
+- [Getting started](docs/getting-started.md) and [CLI options](packages/create-stele/README.md). The [local 1.2.0 candidate](packages/create-stele/README.md#optional-packages-in-120) adds optional SQL, ORM, MongoDB and View packages to new projects.
 - [Core guide](packages/core/README.md), [API reference](https://progchris2.github.io/stele/api/) and [migration](docs/migration-1.0.md)
+- [Stele Database](packages/stele-database/README.md) (local candidate) adds injectable repositories, a typed query builder, SQL transactions and readiness checks.
+- [Stele MongoDB](packages/stele-mongodb/README.md) (local candidate) provides typed collections, repositories, transactions and readiness alongside SQL or on its own.
+- [Stele ORM](packages/stele-orm/README.md) (local candidate) provides typed entities, injectable repositories, [batched relation loading](packages/stele-orm/README.md#load-relations), [lifecycle hooks](packages/stele-orm/README.md#entity-lifecycle-hooks) and a [migration CLI](packages/stele-orm/README.md#migration-cli) with database history.
 - [Version policy and limits](apps/website/src/content/docs/limits.md) and [security reporting](SECURITY.md)
 
 ## Three complete applications

@@ -21,6 +21,34 @@ async function temporaryDirectory(): Promise<string> {
 }
 
 describe("CLI arguments", () => {
+  it("accepts only known extension names and combines selections", () => {
+    expect(
+      parseCliArguments([
+        "demo",
+        "--with",
+        "orm,stele-mongodb",
+        "--with",
+        "view",
+      ]),
+    ).toEqual({
+      projectName: "demo",
+      extensions: ["orm", "mongodb", "view"],
+    });
+    for (const value of [
+      "",
+      "other",
+      "orm,,view",
+      "orm,",
+      "--install",
+      "constructor",
+      "stele-core",
+      "orm@latest",
+    ]) {
+      expect(() => parseCliArguments(["--with", value])).toThrow("--with");
+    }
+    expect(() => parseCliArguments(["--with"])).toThrow("--with");
+  });
+
   it("parses a complete non-interactive invocation", () => {
     expect(
       parseCliArguments([
@@ -43,9 +71,7 @@ describe("CLI arguments", () => {
     expect(() => parseCliArguments(["--template", "other"])).toThrow(
       "--template doit valoir base, module, twig, inertia-vue, inertia-react, inertia-svelte",
     );
-    expect(() => parseCliArguments(["--unknown"])).toThrow(
-      "Option inconnue",
-    );
+    expect(() => parseCliArguments(["--unknown"])).toThrow("Option inconnue");
   });
 
   it("exits non-zero and preserves generated files when install fails", async () => {
@@ -62,7 +88,10 @@ describe("CLI arguments", () => {
     );
     await chmod(fakeNpm, 0o755);
 
-    const cliEntry = join(import.meta.dirname ?? import.meta.dir, "../bin/create-stele.ts");
+    const cliEntry = join(
+      import.meta.dirname ?? import.meta.dir,
+      "../bin/create-stele.ts",
+    );
     const child = Bun.spawn(
       [
         process.execPath,
@@ -95,8 +124,8 @@ describe("CLI arguments", () => {
 
     expect(exitCode).not.toBe(0);
     expect(`${stdout}\n${stderr}`).toContain("synthetic install failure");
-    expect(
-      await Bun.file(join(cwd, "failing-app/package.json")).exists(),
-    ).toBe(true);
+    expect(await Bun.file(join(cwd, "failing-app/package.json")).exists()).toBe(
+      true,
+    );
   });
 });

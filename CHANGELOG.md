@@ -1,5 +1,46 @@
 # Stele changelog
 
+## Unreleased · create-stele 1.2.0
+
+- Choose [optional packages](packages/create-stele/README.md#optional-packages-in-120) interactively or with `--with orm,mongodb,view`. SQL and MongoDB can coexist. ORM includes Database. The API templates can use View without adding frontend tooling.
+- Generate connection examples and setup instructions only for selected packages. Existing complete commands stay non-interactive. The CLI release requires the optional packages to be installable from npm.
+
+## Unreleased · stele-mongodb 0.1.0
+
+- Add an optional [MongoDB package](packages/stele-mongodb/README.md) with its own driver, injectable service, readiness probe, typed collections and CRUD repositories. Transactions propagate across repositories using the same service.
+
+## Unreleased · stele-orm 0.1.0
+
+- Match batched MySQL text relations with the target column's collation. Equivalent keys share hydrated instances across batches. Multi-key text lookups use MySQL 8.0.19+.
+- [Index foreign keys and individual columns](packages/stele-orm/README.md#relation-indexes) with `.references()` and `.index()`. Review index changes on existing tables before applying the generated up and down SQL.
+
+- Generate canonical UTC timestamps on SQLite and [flag older defaults for review](packages/stele-orm/README.md#upgrade-an-earlier-sqlite-candidate). Execute complete SQLite migration scripts atomically and report historical foreign key violations during status checks.
+- Reject defaults and mapped writes outside the signed `INTEGER` range on PostgreSQL and MySQL.
+
+- Use the [`stele-orm` CLI](packages/stele-orm/README.md#migration-cli) to generate, inspect, apply and revert migrations. The reserved `stele_migrations` table tracks versions and file checksums. Rollbacks require `--yes`.
+
+- [Generate SQL migrations offline](packages/stele-orm/README.md#generate-sql-migrations) for SQLite, PostgreSQL and MySQL. Compare against a versioned JSON snapshot, review both SQL directions and complete risky changes by hand. Only explicit `.references()` declarations create foreign keys.
+
+- Declare typed [entity lifecycle hooks](packages/stele-orm/README.md#entity-lifecycle-hooks) with `static readonly hooks`. Write hooks share the active transaction. Read hooks run after requested relations load, children first.
+
+- [Load relations](packages/stele-orm/README.md#load-relations) with `hasMany`, `hasOne` and `belongsTo`. Pass nested paths to repository reads or call `load` on existing entities. Shared paths and grouped key lookups avoid a query per parent.
+
+- Read, paginate and persist entities through [`EntityRepository`](packages/stele-orm/README.md#entity-repositories). Writes return hydrated instances with database defaults. Saving a tracked instance updates only changed columns.
+
+- [Map SQL rows to entity instances](packages/stele-orm/README.md#map-rows-and-entities) and convert typed fields back to database values with `EntityMapper`. Handle renamed columns, nullable fields, numeric and boolean encodings and UTC timestamps on SQLite, PostgreSQL and MySQL.
+
+- Add [static entity definitions](packages/stele-orm/README.md) with typed columns, lazy `hasMany` declarations and immutable metadata. Inspection requires no database connection and leaves existing schemas unchanged.
+
+## Unreleased · stele-database 0.1.0
+
+- Enable and verify SQLite foreign keys before the first statement or transaction on each connection. [Review existing data](packages/stele-database/README.md#migration-and-tests) before upgrading.
+
+- Retrieve a single inserted row with `insertReturning` or `createReturning`. Use `withTransaction` to join a caller's transaction or start one.
+
+- Inject a [generic repository](packages/stele-database/README.md#repositories) for typed reads and writes, pagination and custom queries. Repositories share the current transaction and support a single configurable primary key.
+- Build typed queries on the service or transaction with `table<Row>()`. Reuse filters, join tables, paginate and aggregate results, and run parameterized writes. Updates and deletes require a filter.
+- Add an optional workspace package for SQLite, PostgreSQL and MySQL. [Stele Database](packages/stele-database/README.md) provides a replaceable adapter, parameterized queries, transactions shared across injected services and a readiness probe. Existing applications require no migration.
+
 ## 2026-12-18 · stele-core 1.1.1, stele-view 1.0.1 and create-stele 1.1.1
 
 - Automate the npm review request for each selected GitHub release. GitHub Actions verifies the archive and submits it using a separate OIDC trusted publisher for each package. Maintainers still approve each version on npm with 2FA.
