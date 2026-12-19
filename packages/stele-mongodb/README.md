@@ -1,6 +1,12 @@
 # Stele MongoDB
 
-An optional **local candidate** for Bun 1.4.2 or newer and `stele-core@^1.1.1`. Build the archive at the repository root, then install it in your application with `bun add /path/to/stele/dist/stele-mongodb-0.1.0.tgz`.
+An optional MongoDB integration for Bun 1.4.2 or newer. It requires no SQL packages.
+
+## Installation
+
+Install the published version with `bun add stele-core@^1.1.1 stele-mongodb@0.1.0`.
+
+To test a local build before publication, build the archive at the repository root, then install it in your application with `bun add /path/to/stele/dist/stele-mongodb-0.1.0.tgz`.
 
 ```sh
 mkdir -p dist

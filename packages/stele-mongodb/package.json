@@ -9,6 +9,9 @@
     "url": "git+https://github.com/progchris2/stele.git",
     "directory": "packages/stele-mongodb"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "bun": ">=1.4.2"
   },

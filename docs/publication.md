@@ -40,15 +40,15 @@ Chaque paquet suit sa propre version stable `X.Y.Z`.
 1. Créer une branche à partir de `origin/develop`. Pour une version déjà livrée, augmenter la version du paquet concerné et actualiser le journal des changements. Lancer `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI indique la compatibilité des applications générées, indépendamment de la version du CLI.
 2. Exécuter `bun install --frozen-lockfile` puis `bun run verify`. Pour une qualification complète, `bun run release:local` dépose les archives dans `dist/<version-du-cœur>/`. Chaque nom d’archive contient la version de son propre paquet. Consulter le [guide des pilotes](../pilots/README.md).
 3. Ouvrir la PR de travail vers `develop`. Laisser les cases de livraison décochées. Après la CI, un collaborateur en écriture peut fusionner.
-4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Pour la [première livraison de l’ORM](preparation-stele-orm-0.1.0.md), sélectionner uniquement `stele-orm`.
+4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Pour la [première livraison de MongoDB](preparation-stele-mongodb-0.1.0.md), sélectionner uniquement `stele-mongodb`.
 
 ```markdown
 - [ ] Release stele-core
 - [ ] Release stele-view
 - [ ] Release create-stele
 - [ ] Release stele-database
-- [x] Release stele-orm
-- [ ] Release stele-mongodb
+- [ ] Release stele-orm
+- [x] Release stele-mongodb
 ```
 
 Le contrôle **Release plan** relit la sélection à chaque modification de la description. Il exige au moins une sélection et refuse toute ligne de livraison cochée inconnue ou dupliquée, toute version invalide ou tout tag sélectionné déjà présent. Chaque case cochée nécessite son propre tag disponible.
