@@ -59,6 +59,23 @@
         "stele-core": "^1.1.1",
       },
     },
+    "packages/stele-orm": {
+      "name": "stele-orm",
+      "version": "0.1.0",
+      "bin": {
+        "stele-orm": "./bin/stele-orm.ts",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "stele-core": "workspace:*",
+        "stele-database": "workspace:*",
+        "typescript": "^5.9.3",
+      },
+      "peerDependencies": {
+        "stele-core": "^1.1.1",
+        "stele-database": "^0.1.0",
+      },
+    },
     "packages/stele-view": {
       "name": "stele-view",
       "version": "1.0.1",
@@ -504,6 +521,8 @@
     "stele-core": ["stele-core@workspace:packages/core"],
 
     "stele-database": ["stele-database@workspace:packages/stele-database"],
+
+    "stele-orm": ["stele-orm@workspace:packages/stele-orm"],
 
     "stele-view": ["stele-view@workspace:packages/stele-view"],
 
