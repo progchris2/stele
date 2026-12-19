@@ -1,4 +1,4 @@
-import { Controller, type HttpContext, HttpException, RouteGroup, type Router, Service } from "stele-core";
+import { Controller, type HttpContext, HttpException, type Inject, RouteGroup, type Router, Service } from "stele-core";
 
 export class Users extends Service {
   find(id: string) {
@@ -9,7 +9,7 @@ export class Users extends Service {
 }
 
 export class UserController extends Controller {
-  static readonly inject = [Users] as const;
+  static readonly inject = [Users] as const satisfies Inject<typeof UserController>;
 
   constructor(private readonly users: Users) {
     super();

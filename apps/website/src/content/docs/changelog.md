@@ -1,28 +1,30 @@
 ---
 title: "Release notes"
-description: "Choose a Stele release and understand changes to the framework and generator."
+description: "Track changes to Stele Core, Stele View and create-stele."
 ---
 
-## 1.1.0 · Core candidate
+## December 18, 2026 · Publishing fixes
 
-The [injection checks](../services/) reject incompatible dependency tuples when registering a route. The new `Inject` type also checks declarations independently. Add `as const` to multi-service lists before upgrading. See [migration steps](../migration/). This site still uses the published 1.0.1 package for its API reference.
+[stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1), [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) and [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) are available on npm. GitHub Actions submits each package via OIDC. A maintainer approves each version on npm with two-factor authentication. The APIs, templates and dependency ranges are unchanged from the previous releases.
 
-The [HTTP comparison](../benchmarks/) measures the candidate against the earlier pipeline. [Atlas](../examples/#atlas) demonstrates how to keep two hotels’ JSON reports separate and when to paginate a list. See [versions and limits](../limits/) for the compatibility policy.
+## Stele Core 1.1.0
 
-## Stele View 1.0.0 and create-stele 1.1.0 candidates
+The [injection checks](../services/) reject incompatible dependency tuples when registering a route. The new `Inject` type also checks declarations independently. Add `as const` to multi-service lists before upgrading. See [migration steps](../migration/).
 
-The [web templates](../view/) add a Twig notebook and Inertia agendas for Vue, React and Svelte. They use the optional `stele-view` package. Try the local archives while the npm quickstart remains on 1.0.1.
+The [HTTP comparison](../benchmarks/) compares the pipeline before and after optimization. [Atlas](../examples/#atlas) demonstrates how to keep two hotels’ JSON reports separate and when to paginate a list. See [versions and limits](../limits/) for the compatibility policy.
+
+## Stele View 1.0.0 and create-stele 1.1.0
+
+The [web templates](../view/) add a Twig notebook and Inertia agendas for Vue, React and Svelte. They use the optional `stele-view` package.
 
 ## 1.0.1 · Public npm packages
 
 - [stele-core 1.0.1](https://github.com/progchris2/stele/releases/tag/core-v1.0.1) uses the unscoped npm name. Update the dependency and imports. The class API stays the same.
 - [create-stele 1.0.1](https://github.com/progchris2/stele/releases/tag/create-stele-v1.0.1) generates both templates with `stele-core@^1.0.1`. Projects already generated retain their existing files.
 
-The two packages have independent versions. This documentation covers the pair above. Read the [migration guide](../migration/) before upgrading.
-
 ## 1.0.0 · First stable API
 
-Introduced route inspection, OpenAPI 3.1.1 export, explicit required bodies, cooperative draining and injectable configuration. Loopback became the default listening address. The original CLI pointed to the earlier scoped dependency. Use 1.0.1 for new applications.
+Introduced route inspection, OpenAPI 3.1.1 export, explicit required bodies, cooperative draining and injectable configuration. Loopback became the default listening address. The original CLI pointed to the earlier scoped dependency.
 
 ## 0.2.0 · Class-based components
 

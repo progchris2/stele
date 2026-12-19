@@ -9,7 +9,7 @@ Stele is a class-based TypeScript HTTP framework for Bun. Route requests to type
 Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
 ```bash
-bunx create-stele@1.0.1 demo --template module --package-manager bun --install
+bunx create-stele@1.1.1 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
@@ -22,7 +22,7 @@ curl http://127.0.0.1:4444/hello/Stele
 
 Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
-The published packages are [create-stele 1.0.1](https://www.npmjs.com/package/create-stele/v/1.0.1) and [stele-core 1.0.1](https://www.npmjs.com/package/stele-core/v/1.0.1). The generator uses `^1.0.1` for the core. To reproduce this edition exactly, run `bun add --exact stele-core@1.0.1` in the generated project and commit `bun.lock`.
+These examples use [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Generated projects accept `stele-core@^1.0.1` and, for web apps, `stele-view@^1.0.0`. Commit `bun.lock` to keep the resolved versions.
 
 ## Follow a request
 
@@ -65,17 +65,25 @@ await app.listen();
 
 - [Atelier](pilots/atelier/README.md) handles room bookings, conflicts and cancellations with SQLite.
 - [Vigie](pilots/vigie/README.md) stores sensor readings in Redis and streams updates to subscribers.
-- [Atlas](pilots/atlas/README.md) separates two hotels’ report archives, checks file integrity and serves paginated results or full exports. The [local measurements](docs/atlas-1.1.0.md) cover 10,000 synthetic reports with the Core 1.1.0 candidate.
+- [Atlas](pilots/atlas/README.md) separates two hotels’ report archives, checks file integrity and serves paginated results or full exports. The [local measurements](docs/atlas-1.1.0.md) cover 10,000 synthetic reports on Core 1.1.0.
 
 Each pilot has its own manifest, lockfile and HTTP tests. Follow the [pilot guide](pilots/README.md) to run them against a local build.
 
-## Core 1.1.0 candidate
+## Check your injection declarations
 
-The candidate adds [TypeScript injection checks](apps/website/src/content/docs/services.md) and [HTTP optimizations](benchmarks/http/pipeline-1.1.0.md). See the [comparison with NestJS and Hono](apps/website/src/content/docs/why-stele.md) and [upgrade steps](apps/website/src/content/docs/migration.md). The CLI and core have separate releases.
+Core 1.1.1 checks concrete `inject` tuples when TypeScript checks your route registrations. Run `bun run typecheck` to catch incompatible constructor arguments and `bun test` to verify the response. See [injection checks](apps/website/src/content/docs/services.md), [upgrade steps](apps/website/src/content/docs/migration.md) and the [comparison with NestJS and Hono](apps/website/src/content/docs/why-stele.md).
 
-## Stele View 1.0.0 and create-stele 1.1.0 candidates
+## Build a web application
 
-[Stele View](packages/stele-view/README.md) adds Twig, Inertia and Web Components through one optional package. To try the four new generator templates before npm publication, run `bun install --frozen-lockfile` and `bun run view:verify --keep` from the repository root. Open the directory printed after `Generated projects`. In `demo-twig` or `demo-inertia-vue`, run `bun start` and visit [the local app](http://127.0.0.1:4444/). Stop it before trying another template on the same port.
+[Stele View](packages/stele-view/README.md) adds server-rendered Twig pages, Inertia and Web Components. Stop the API on port 4444 before running the notebook example.
+
+```sh
+bunx create-stele@1.1.1 notes --template twig --package-manager bun --install
+cd notes
+bun run dev
+```
+
+Open [the notebook](http://127.0.0.1:4444/). For an Inertia app, choose `inertia-vue`, `inertia-react` or `inertia-svelte` in place of `twig`. See the [CLI guide](packages/create-stele/README.md) for all six templates.
 
 ## Contribute
 

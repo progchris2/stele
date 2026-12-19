@@ -1,6 +1,6 @@
-# Stele View 1.0.0
+# Stele View 1.0.1
 
-One optional package for Bun 1.4.2+ and `stele-core@^1.0.1`. Existing API projects can keep their routes and add just one page at a time. No core upgrade is needed for projects already using 1.0.1.
+Stele View is an optional package for Bun 1.4.2+ and `stele-core@^1.0.1`. The examples below use [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1), [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) and [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1).
 
 | Import | Use |
 | --- | --- |
@@ -14,24 +14,15 @@ The root export contains server classes only. Use the individual entry points to
 
 ## Try a project
 
-From a repository checkout, use the candidate archives before npm publication.
-
 ```sh
-bun install --frozen-lockfile
-bun run view:verify --keep
-```
-
-Open the printed folder. Choose `demo-twig`, `demo-inertia-vue`, `demo-inertia-react` or `demo-inertia-svelte`. Run `bun start` in one project and open http://127.0.0.1:4444/. The four projects contain their own lockfiles, client builds, tests and copies of the installed packages. Keep their adjacent archives for reinstalls.
-
-After both packages are published, generate a fresh project or add the library to a server.
-
-```sh
-bunx create-stele@1.1.0 notes --template twig --package-manager bun --install
+bunx create-stele@1.1.1 notes --template twig --package-manager bun --install
 cd notes
 bun run dev
 ```
 
-In an existing application, use `bun add stele-view@^1.0.0` and keep a single compatible installation of `stele-core`. Register methods of a controller through a route group as usual. Controllers and services are reused. Keep request-specific data on the request context.
+Open [the notebook](http://127.0.0.1:4444/). For Inertia, replace `twig` with `inertia-vue`, `inertia-react` or `inertia-svelte`. Run `bun run typecheck` and `bun run test` inside the generated project. The test script builds the browser assets first.
+
+To add View to an existing Stele application, run `bun add --exact stele-view@1.0.1`. Keep a single compatible installation of `stele-core`. Register controller methods through a route group and keep request-specific data on the request context.
 
 ## Twig
 
@@ -120,6 +111,6 @@ Register `WebForms` as middleware on both the GET and the matching mutation rout
 - Extend `Form<T>` and implement `validate(fields)`, returning `{data}` or `{errors}`. Call `submit(ctx)` for URL-encoded bodies up to 64 KiB. For JSON, keep using Stele's class-based `Validator` with a CSRF header.
 - Call `session.regenerate()` at sign-in and `session.regenerate(true)` to rotate and clear data at sign-out. The default store is process-local, bounded to 10,000 sessions, expiring after 30 minutes of inactivity. A restart loses sessions. Each request reads an isolated copy. Store structured-cloneable values with `set`, including after editing a nested object. The store merges changes to distinct keys, keeps the last save for a given key and rejects late saves after rotation or expiry with 409. For multiple processes, extend `Sessions` and override `read` and `save` using a shared store. Rehydrate with `new Session(state)`, save `session.snapshot(latestState)` atomically, enforce expiry and rotate the key on `session.rotated`. Treat the whole snapshot as private server data.
 
-## Verification
+## Repository verification
 
-Run `bun run verify` for type checks, tests, lint, packaging and isolated installs. `BROWSER_CHANNEL=chrome bun run view:browser` checks the four clients in Chrome. `bun run view:bench` exercises local HTTP with twelve concurrent clients per project. These measurements depend on the machine and include the server and client on the same host.
+From the Stele repository root, run `bun run verify` for type checks, tests, lint, packaging and isolated installs. `BROWSER_CHANNEL=chrome bun run view:browser` checks the four clients in Chrome. `bun run view:bench` exercises local HTTP with twelve concurrent clients per project. These measurements depend on the machine and include the server and client on the same host.

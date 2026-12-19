@@ -4,6 +4,9 @@ import { join } from "node:path";
 import { load } from "cheerio";
 import { ExampleChecks } from "./check-examples.mjs";
 
+const playground = JSON.parse(readFileSync("../playground/package.json", "utf8"));
+const core = playground.dependencies["stele-core"];
+const cli = JSON.parse(readFileSync("node_modules/create-stele/package.json", "utf8")).version;
 const local = process.argv.includes("--local");
 const dir = local ? "dist-local" : "dist";
 const origin = local ? "http://127.0.0.1:4545" : "https://progchris2.github.io";
@@ -16,7 +19,7 @@ const read = path => readFileSync(join(dir, path), "utf8");
 if (!local) {
   assert.ok(!paths.some(path => /playground/i.test(path)), "Local playground leaked into public build");
   const spec = JSON.parse(read("api/openapi.json"));
-  assert.equal(spec.info.version, "1.0.1");
+  assert.equal(spec.info.version, core);
   assert.deepEqual(Object.keys(spec.paths).sort(), ["/api/hello/{name}", "/api/messages", "/api/users/{id}"]);
   const sitemap = read("sitemap-0.xml");
   assert.ok(sitemap.includes(origin + base + "fr/examples/"));
@@ -51,12 +54,15 @@ for (const path of paths.filter(p => p.endsWith("index.html"))) {
       const excerpt = ExampleChecks.read($, id, "source");
       assert.ok(excerpt.length > 50 && source.includes(excerpt), "Invalid registration excerpt " + id);
     }
-    const showView = process.env.STELE_VIEW_VERSION === "1.0.0" &&
-      built.has("view/index.html") && built.has("fr/view/index.html");
-    assert.equal($("[data-stele-view]").length, Number(showView));
+    assert.equal($(".version span").text(), "Core v" + core, url);
+    assert.equal($("stele-install code").text(), "bunx create-stele@" + cli + " demo --template module --package-manager bun --install", url);
+    assert.equal($("[data-stele-view] a").attr("href"), url + "view/", url);
+    assert.ok($("[data-stele-view] h2").text().includes(playground.devDependencies["stele-view"]), url);
   }
   if (url.endsWith("/api/")) {
-    assert.equal($("[data-symbol]").length, 37);
+    assert.equal($("[data-symbol]").length, 38);
+    assert.ok($("#Inject").length, url);
+    assert.ok($('a[href*="/blob/core-v' + core + '/packages/core/"]').length, url);
     assert.ok($("#Application").text().includes("listen("));
     assert.ok($("#RouteCatalog").text().includes("openApi("));
     assert.ok($("#StandardSchemaV1").text().includes("StandardSchemaV1"));
@@ -66,7 +72,7 @@ for (const path of paths.filter(p => p.endsWith("index.html"))) {
     for (const [id, file] of Object.entries({
       notes: "twig/index.twig", counter: "twig/app.ts", agenda: "inertia/Page.ts",
     })) {
-      const expected = readFileSync(join("../../packages/create-stele/templates", file), "utf8")
+      const expected = readFileSync(join("node_modules/create-stele/templates", file), "utf8")
         .replaceAll("__ENTRY__", "client/app.ts").trim();
       assert.equal(ExampleChecks.read($, id, "source"), expected, url + " " + file);
     }

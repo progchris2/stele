@@ -1,29 +1,34 @@
 ---
 title: Stele View
-description: Try a Twig notebook, its Web Component and an Inertia agenda with Vue, React or Svelte using local Stele View archives.
+description: Build a Twig notebook with a Web Component or an Inertia agenda using Stele View 1.0.1.
 ---
 
 import ViewExample from '../../components/ViewExample.astro';
 
-**Release candidate 1.0.0.** You can add an HTML page to an existing Stele 1.0.1 API. With Twig, the server renders the whole page. With Inertia, the controller selects a Vue, React or Svelte page and provides its data. Both approaches use a single optional package, `stele-view`.
+With **Stele View 1.0.1**, one API can serve JSON and HTML pages. Twig renders the page on the server. With Inertia, a controller selects a Vue, React or Svelte page and provides its data.
 
-## Run an example
+## Run the Twig notebook
 
-From the [Stele repository](https://github.com/progchris2/stele/tree/develop) root, use Bun 1.4.2 or newer. The command builds local archives and checks each application in its own directory. This lets you try the 1.1.0 generator and Stele View before npm publication.
+Use Bun 1.4.2 or newer to create a project from npm. The examples use `stele-core@1.1.1`.
 
-```bash
-bun install --frozen-lockfile
-bun run view:verify --keep
+```sh
+bunx create-stele@1.1.1 notes --template twig --package-manager bun --install
+cd notes
+bun run dev
 ```
 
-Open the directory printed after `Generated projects`. Enter one of the four applications, run `bun start` and open [127.0.0.1:4444](http://127.0.0.1:4444/). Stop the server before switching applications.
+Open [the notebook](http://127.0.0.1:4444/). To try another template, stop the server, choose a new project name and replace `twig` with a value from the table.
 
-| Directory | Try this |
+| `--template` | Try this |
 | --- | --- |
-| `demo-twig` | Add a note containing HTML tags and check that the text remains visible. |
-| `demo-inertia-vue` | Save a workshop and return to the list without reloading the document. |
-| `demo-inertia-react` | Open your selection before and after saving a workshop. |
-| `demo-inertia-svelte` | Inspect JSON responses for subsequent visits in the network panel. |
+| `twig` | Add a note containing HTML tags and check that the text remains visible. |
+| `inertia-vue` | Save a workshop and return to the list without reloading the document. |
+| `inertia-react` | Open your selection before and after saving a workshop. |
+| `inertia-svelte` | Inspect JSON responses for subsequent visits in the network panel. |
+
+## Add View to an existing API
+
+Run `bun add --exact stele-view@1.0.1` in an app compatible with `stele-core@^1.0.1`. Import the renderer from `stele-view/twig` or `stele-view/inertia`. In both cases, register a controller method through a route group.
 
 ## Render the notebook with Twig
 
@@ -52,4 +57,4 @@ The React template uses `client/app.tsx` as its entry point. Inertia renders in 
 - Run `bun run dev` to change the server and `bun run dev:assets` in a second terminal to rebuild the client. Refresh your browser after a build.
 - In production, set `APP_ORIGIN` to the exact HTTPS origin, run `bun run build` and then `bun start`. The `Vite` service serves files listed in the manifest.
 - Keep the `WebForms` middleware on both read and write routes. Twig sends the CSRF token in `_token`. The Inertia client sends it as a header.
-- In-memory sessions expire after 30 minutes of inactivity and disappear on restart. Use shared storage across multiple processes. See the [package reference](https://github.com/progchris2/stele/tree/develop/packages/stele-view) for session and rendering options.
+- In-memory sessions expire after 30 minutes of inactivity and disappear on restart. Use shared storage across multiple processes. See the [package reference](https://github.com/progchris2/stele/tree/stele-view-v1.0.1/packages/stele-view) for session and rendering options.

@@ -1,7 +1,7 @@
 {
   "name": "stele-website",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.1",
   "type": "module",
   "scripts": {
     "dev": "STELE_LOCAL=1 astro dev",
@@ -24,6 +24,7 @@
     "@astrojs/check": "0.9.12",
     "@playwright/test": "^1.60.0",
     "cheerio": "^1.2.0",
+    "create-stele": "1.1.1",
     "typescript": "5.9.3"
   },
   "overrides": {

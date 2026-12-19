@@ -1,6 +1,6 @@
 ---
 title: "Bien démarrer"
-description: "Créez un projet Stele 1.0.1, envoyez une requête et vérifiez votre installation."
+description: "Créez un projet Stele 1.1.1, envoyez une requête et vérifiez votre installation."
 ---
 
 Stele est un framework HTTP pour **Bun et TypeScript**. Chaque route désigne une méthode de contrôleur. Les classes déclarent leurs dépendances et l’application en gère le cycle de vie. Parcourez les [exemples avec leurs résultats](../examples/) pour découvrir le framework avant de l’installer.
@@ -10,12 +10,12 @@ Stele est un framework HTTP pour **Bun et TypeScript**. Chaque route désigne un
 Installez [Bun](https://bun.sh/) 1.4.2 ou une version ultérieure. Exécutez ces commandes dans un répertoire où `demo` n’existe pas encore. Les options évitent les questions interactives.
 
 ```bash
-bunx create-stele@1.0.1 demo --template module --package-manager bun --install
+bunx create-stele@1.1.1 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
 
-Les deux paquets sont publiés sur npm en 1.0.1. Le manifeste généré accepte les versions compatibles avec `stele-core@^1.0.1`. Pour reproduire cette édition à l’identique, lancez `bun add --exact stele-core@1.0.1` et versionnez `bun.lock`.
+Ce guide utilise [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) et [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) depuis npm. Les [modèles web](../view/) ajoutent [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Le générateur accepte `stele-core@^1.0.1` et, pour le web, `stele-view@^1.0.0`. Versionnez `bun.lock` pour conserver les versions installées.
 
 ## Envoyer une requête
 
@@ -29,7 +29,7 @@ Vous devez recevoir `{"message":"Hello, Stele!"}`. Modifiez le nom dans l’URL 
 
 ## Partir d’un projet Bun existant
 
-Exécutez `bun add --exact stele-core@1.0.1` et passez à [Votre première API](../first-api/). Toutes les classes publiques sont exportées à la racine du paquet.
+Exécutez `bun add --exact stele-core@1.1.1` et passez à [Votre première API](../first-api/). Toutes les classes publiques sont exportées à la racine du paquet.
 
 ## Résoudre les problèmes courants
 

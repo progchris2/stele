@@ -1,6 +1,6 @@
 ---
 title: Exemples de code
-description: Quatre exemples TypeScript exécutables de Stele 1.0.1, leurs résultats vérifiés et les pilotes Atelier, Vigie et Atlas.
+description: Quatre exemples TypeScript exécutables de Stele 1.1.1, leurs résultats vérifiés et les pilotes Atelier, Vigie et Atlas.
 ---
 
 import SignupTest from '../../../components/SignupTest.astro';
@@ -13,7 +13,7 @@ Les trois premiers programmes traitent chacun une requête en mémoire. Le quatr
 Dans un dossier vide, installez les dépendances avec Bun 1.4.2 ou une version ultérieure. Les deux derniers exemples utilisent Zod.
 
 ```bash
-bun add --exact stele-core@1.0.1 zod@4.6.7
+bun add --exact stele-core@1.1.1 zod@4.6.7
 ```
 
 Copiez chaque programme dans le fichier indiqué. Aucun port réseau ni serveur externe n’est nécessaire.
@@ -64,15 +64,15 @@ Ouvrez ensuite `http://127.0.0.1:4545/fr/playground/`. Les trois requêtes sont 
 
 ## Atelier · Réservations SQLite
 
-[Atelier](https://github.com/progchris2/stele/tree/core-v1.0.1/pilots/atelier) coordonne les réservations de salles. Suivez une réservation du contrôleur au calendrier. Comparez une répétition avec la même clé d’idempotence et une seconde réservation du créneau occupé. Un conflit est une réponse métier attendue. Le pilote regroupe les écritures concurrentes en transactions bornées.
+[Atelier](https://github.com/progchris2/stele/tree/core-v1.1.1/pilots/atelier) coordonne les réservations de salles. Suivez une réservation du contrôleur au calendrier. Comparez une répétition avec la même clé d’idempotence et une seconde réservation du créneau occupé. Un conflit est une réponse métier attendue. Le pilote regroupe les écritures concurrentes en transactions bornées.
 
 ## Vigie · Flux d’événements Redis
 
-[Vigie](https://github.com/progchris2/stele/tree/core-v1.0.1/pilots/vigie) conserve des mesures et diffuse des événements envoyés par le serveur. Lisez ensemble les services d’historique et de flux. Observez la reprise par `Last-Event-ID`, sa limite liée à la rétention et la fermeture du flux à l’arrêt.
+[Vigie](https://github.com/progchris2/stele/tree/core-v1.1.1/pilots/vigie) conserve des mesures et diffuse des événements envoyés par le serveur. Lisez ensemble les services d’historique et de flux. Observez la reprise par `Last-Event-ID`, sa limite liée à la rétention et la fermeture du flux à l’arrêt.
 
 ## Atlas
 
-[Atlas](https://github.com/progchris2/stele/tree/develop/pilots/atlas) est une API de lecture construite avec la **version candidate de Core 1.1.0**. Chacun des deux hôtels fictifs dispose de son propre jeton Bearer et de 5 000 rapports JSON. Suivez la requête depuis la garde dans `src/application.ts` jusqu’au service d’archives dans `src/archive.ts`, en passant par le validateur et le contrôleur dans `src/reports.ts`.
+[Atlas](https://github.com/progchris2/stele/tree/core-v1.1.1/pilots/atlas) est une API de lecture testée avec **Core 1.1.0**. Chacun des deux hôtels fictifs dispose de son propre jeton Bearer et de 5 000 rapports JSON. Suivez la requête depuis la garde dans `src/application.ts` jusqu’au service d’archives dans `src/archive.ts`, en passant par le validateur et le contrôleur dans `src/reports.ts`.
 
 Après avoir [démarré Atlas en local](https://github.com/progchris2/stele/blob/develop/pilots/atlas/README.md), demandez la deuxième page dans le même terminal.
 

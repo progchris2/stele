@@ -5,12 +5,17 @@ description: "Vérifiez la compatibilité des versions, la taille des requêtes,
 
 ## Choisir une version
 
-Les exemples et la [référence API](../api/) utilisent **stele-core 1.0.1**, publié sur npm. La [candidate 1.1.0](../migration/) ajoute des contrôles TypeScript sur l’injection et optimise le traitement HTTP. Le [comparatif](../benchmarks/) précise le code mesuré.
+| Paquet npm | Utilisation dans ce guide |
+| --- | --- |
+| [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) | Serveur HTTP, injection et [référence API](../api/) |
+| [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) | Rendu facultatif avec [Twig, Inertia et Web Components](../view/) |
+| [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) | [Générateur](../cli/) de projets API et web |
 
-Le générateur et le cœur évoluent indépendamment. Une release GitHub identifie une archive. Chaque paquet nécessite une approbation séparée sur npm. Vérifiez le registre avant toute mise à jour.
+Chaque paquet a sa propre version et nécessite une approbation séparée sur npm. Vérifiez les dernières versions du registre avant une [mise à jour](../migration/).
 
 ```bash
 npm view stele-core version
+npm view stele-view version
 npm view create-stele version
 ```
 
@@ -20,7 +25,7 @@ npm view create-stele version
 | Version mineure | Ajouts compatibles à l’API dans la même version majeure |
 | Version majeure | Ruptures du contrat documenté. Consultez d’abord le guide de migration. |
 
-Le contrat couvre les exports à la racine du paquet, le comportement documenté et les options du CLI. Les chemins internes et les scripts de vérification peuvent changer. Le générateur accepte `stele-core@^1.0.1`. Une nouvelle installation peut donc sélectionner une version 1.x ultérieure. Versionnez le verrou et utilisez `bun install --frozen-lockfile` pour reproduire une installation.
+Le contrat public couvre les exports à la racine, les points d’entrée documentés des paquets, les comportements décrits et les options du CLI. Les chemins internes et les scripts de vérification peuvent changer. Le générateur accepte `stele-core@^1.0.1` et les modèles web ajoutent `stele-view@^1.0.0`. Une nouvelle installation peut donc sélectionner une version 1.x ultérieure. Versionnez le verrou et utilisez `bun install --frozen-lockfile` pour reproduire une installation.
 
 ## Vérifier les besoins de votre projet
 

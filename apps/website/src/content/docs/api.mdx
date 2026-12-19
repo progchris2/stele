@@ -1,11 +1,11 @@
 ---
 title: "API reference"
-description: "Look up public classes, type definitions and signatures in stele-core 1.0.1."
+description: "Look up public classes, type definitions and signatures in stele-core 1.1.1."
 ---
 
 import Reference from '../../components/Reference.astro';
 
-Import components from `stele-core`. This page reads the installed **1.0.1** package at build time. Expand an entry to see its declared members and original source. Inherited methods are listed on the base class. Names inside signatures may refer to internal helper types.
+Import components from `stele-core`. This page reads the installed **1.1.1** package at build time. Expand an entry to see its declared members and original source. Inherited methods are listed on the base class. Names inside signatures may refer to internal helper types.
 
 ## Which class do I need?
 
@@ -30,5 +30,7 @@ Components are registered as classes. `Router`, `HttpContext` and `Next` are sup
 ## Type exports
 
 Use `import type` for these names. For example, `RouteCatalog` is the type of the object returned by `await app.inspect()`. See [OpenAPI](../openapi/) for a running example.
+
+Use [Inject](#Inject) to check that the [injected services](../services/) match the constructor parameters.
 
 <Reference types />
