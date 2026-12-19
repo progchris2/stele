@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { localManifests, ReleaseTarget } from "./release-target";
@@ -44,6 +44,7 @@ export async function verifyOrmPeers(stage?: string) {
     const manifest = (name: string) =>
       Bun.file(join(dir, "node_modules", name, "package.json")).json();
     const orm = await manifest("stele-orm");
+    assert.equal(orm.name, "stele-orm");
     assert.equal(orm.version, localManifests["stele-orm"].version);
     assert.deepEqual(orm.peerDependencies, peers);
     for (const [name, range] of Object.entries(peers)) {
@@ -64,6 +65,20 @@ export async function verifyOrmPeers(stage?: string) {
         stage ? "(local)" : "(npm)",
       );
     }
+
+    // Resolve imports from the isolated npm installation, including its peer
+    // instances. A matching manifest alone cannot verify service injection.
+    await copyFile(
+      new URL("../../stele-orm/tests/consumer.ts.txt", import.meta.url),
+      join(dir, "consumer.ts"),
+    );
+    execFileSync("bun", ["consumer.ts"], {
+      cwd: dir,
+      stdio: "pipe",
+      env: { ...process.env, DATABASE_URL: "sqlite://:memory:" },
+      timeout: 30_000,
+    });
+    console.log("Installed ORM SQLite consumer passed");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -74,7 +89,7 @@ if (import.meta.main) {
     await verifyOrmPeers();
   } catch (cause) {
     throw new Error(
-      `Cannot qualify stele-orm. Check access to npm and the published peers stele-database@${peers["stele-database"]} and stele-core@${peers["stele-core"]} before creating tags.`,
+      `Cannot qualify stele-orm. Check the installed SQLite consumer and npm peers stele-database@${peers["stele-database"]} and stele-core@${peers["stele-core"]} before creating tags.`,
       { cause },
     );
   }

@@ -1,29 +1,29 @@
-# Stele ORM
+# Stele ORM 0.1.0
 
-Stele ORM describes tables with TypeScript classes and static configuration. In this **local candidate**, inspection works without a database connection, environment variables or decorators. Inspection never calls the entity constructor. Hydration calls it once per valid row. The entity holds application data and methods. The mapper converts rows and the repository handles persistence.
+Define SQL tables with TypeScript classes and static configuration. Inspect entity metadata without a database connection, environment variables or decorators. Inspection never calls the entity constructor. Hydration calls it once per valid row. The mapper converts rows and the repository handles persistence.
 
-## Use the local package
+## Installation
 
-From the repository root, build both local archives.
+Use Bun 1.4.2 or newer. Install the ORM alongside [Stele Core](https://www.npmjs.com/package/stele-core) and [Stele Database](https://www.npmjs.com/package/stele-database) so the application and its repositories share the same service classes. The ORM supports SQLite, PostgreSQL and MySQL.
+
+For the npm release, run this command in the application directory.
+
+```sh
+bun add stele-core@^1.1.1 stele-database@^0.1.0 stele-orm@0.1.0
+```
+
+To try a candidate before publication, build just the ORM archive from the Stele repository root.
 
 ```sh
 mkdir -p dist
-(cd packages/stele-database && bun pm pack --destination ../../dist)
-(cd packages/stele-orm && bun pm pack --destination ../../dist)
+(cd packages/stele-orm && bun pm pack --ignore-scripts --destination ../../dist)
 ```
 
-In a Bun 1.4.2 or newer application using `stele-core@^1.1.1`, merge the following fields into `package.json`, adjust the paths and run `bun install`. The local override keeps Bun from looking up the unpublished `stele-database` peer on npm.
+Then install that file in your application with both peers from npm. Replace the archive path with your local path.
 
-```json
-{
-  "dependencies": {
-    "stele-database": "file:../stele/dist/stele-database-0.1.0.tgz",
-    "stele-orm": "file:../stele/dist/stele-orm-0.1.0.tgz"
-  },
-  "overrides": {
-    "stele-database": "file:../stele/dist/stele-database-0.1.0.tgz"
-  }
-}
+```sh
+bun add stele-core@^1.1.1 stele-database@^0.1.0 /path/to/stele/dist/stele-orm-0.1.0.tgz
+bun run stele-orm --help
 ```
 
 ## Declare entities
@@ -187,7 +187,7 @@ Timestamps without an offset are interpreted as UTC. Fractions beyond millisecon
 
 ## Entity repositories
 
-Use the `User` class above with a matching table and a [configured DatabaseService](../stele-database/README.md). Inject `UserRepository` into a service or controller through `static readonly inject = [UserRepository] as const`. It inherits its own `DatabaseService` dependency. For standalone use, construct it with a started service.
+Use the `User` class above with a matching table and a [configured DatabaseService](https://github.com/progchris2/stele/blob/stele-database-v0.1.0/packages/stele-database/README.md#inject-the-service). Inject `UserRepository` into a service or controller through `static readonly inject = [UserRepository] as const`. It inherits its own `DatabaseService` dependency. For standalone use, construct it with a started service.
 
 ```ts
 import { EntityRepository } from "stele-orm";
@@ -442,7 +442,7 @@ Omit `previous` for the first version. The plan contains complete statements in 
 
 ## Migration CLI
 
-The local package includes the `stele-orm` executable. In your application, create `stele-orm.config.ts` with a default export. Include all managed entity classes. The migration directory resolves relative to this file.
+The package includes the `stele-orm` executable. In your application, create `stele-orm.config.ts` with a default export. Include all managed entity classes. The migration directory resolves relative to this file.
 
 ```ts
 import type { OrmConfig } from "stele-orm";
