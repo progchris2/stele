@@ -1,0 +1,40 @@
+{
+  "name": "stele-mongodb",
+  "version": "0.1.0",
+  "description": "Injectable MongoDB collections, repositories, transactions and readiness for Stele",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/progchris2/stele.git",
+    "directory": "packages/stele-mongodb"
+  },
+  "engines": {
+    "bun": ">=1.4.2"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src/*.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "bun ../core/scripts/lint.ts",
+    "test": "bun --bun vitest run tests"
+  },
+  "peerDependencies": {
+    "stele-core": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "stele-core": "workspace:*",
+    "typescript": "^5.9.3",
+    "stele-database": "workspace:*"
+  },
+  "dependencies": {
+    "mongodb": "^7.10.1"
+  }
+}

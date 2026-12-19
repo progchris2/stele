@@ -1,0 +1,42 @@
+{
+  "name": "stele-orm",
+  "version": "0.1.0",
+  "description": "Static entities, injectable repositories and a SQL migration CLI for Stele",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/progchris2/stele.git",
+    "directory": "packages/stele-orm"
+  },
+  "engines": {
+    "bun": ">=1.4.2"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "stele-orm": "./bin/stele-orm.ts"
+  },
+  "files": [
+    "bin/*.ts",
+    "src/*.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "bun ../core/scripts/lint.ts",
+    "test": "bun --bun vitest run tests"
+  },
+  "peerDependencies": {
+    "stele-core": "^1.1.1",
+    "stele-database": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "stele-core": "workspace:*",
+    "stele-database": "workspace:*",
+    "typescript": "^5.9.3"
+  }
+}

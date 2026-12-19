@@ -23,6 +23,7 @@ class UserController extends Controller {
 
 class BrokenRoutes extends RouteGroup {
   register(router: Router) {
+    // @ts-expect-error Missing inject must fail type checking and Bun startup.
     router.get("/users", UserController, "show");
   }
 }

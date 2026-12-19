@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 type Job = {
   needs: string[] | string;
@@ -13,6 +13,7 @@ type Job = {
   strategy?: { matrix: { target: string } };
   steps: {
     id?: string;
+    if?: string;
     run?: string;
     uses?: string;
     env?: Record<string, string>;
@@ -85,6 +86,101 @@ const release = new Workflow("release");
 const publish = new Workflow("publish");
 
 describe("npm approval workflows", () => {
+  it("checks the published Core for Database and requires all extensions for a real CLI release", () => {
+    const checks = release.jobs.qualify.steps.filter((step) =>
+      step.run?.includes("verify-extensions.ts"),
+    );
+    expect(checks).toHaveLength(2);
+    const database = checks.find((step) => step.run?.endsWith(" database"))!;
+    const cli = checks.find((step) => step.run?.endsWith(" registry"))!;
+    expect(database.if).toContain('"stele-database"');
+    expect(database.if).not.toContain("stele-orm");
+    expect(cli.if).toContain('"create-stele"');
+    expect(cli.if).toContain("github.event_name == 'pull_request'");
+  });
+
+  it.each(["stele-database", "stele-orm", "stele-mongodb"])(
+    "keeps the first npm submission for %s out of the OIDC job",
+    (pkg) => {
+      const directory = mkdtempSync(join(tmpdir(), "stele-registry-"));
+      onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+      const step = publish.jobs.verify.steps.find((s) => s.id === "registry")!;
+      expect(publish.jobs.stage.if).toContain(
+        "needs.verify.outputs.stage == 'true'",
+      );
+      for (const status of ["200", "404", "503"]) {
+        const output = join(directory, status);
+        writeFileSync(output, "");
+        const result = spawnSync(
+          "bash",
+          ["-c", 'curl() { echo "$STATUS"; }\n' + step.run],
+          {
+            encoding: "utf8",
+            env: {
+              PATH: process.env.PATH,
+              PACKAGE: pkg,
+              STATUS: status,
+              TAG: pkg + "-v0.1.0",
+              DIGEST: "a".repeat(64),
+              GITHUB_OUTPUT: output,
+              GITHUB_STEP_SUMMARY: output,
+            },
+          },
+        );
+        const recorded = readFileSync(output, "utf8");
+        if (status === "503") {
+          expect(result.status).not.toBe(0);
+          expect(recorded).not.toContain("stage=true");
+        } else {
+          expect(result.status, result.stderr).toBe(0);
+          expect(recorded).toContain("stage=" + String(status === "200"));
+          if (status === "404") expect(recorded).toContain("No npm submission");
+        }
+      }
+    },
+  );
+  it.each(["stele-database", "stele-orm", "stele-mongodb"])(
+    "qualifies %s through the existing protected route",
+    (name) => {
+      const source = readFileSync(
+        new URL("../../../.github/workflows/publish.yml", import.meta.url),
+        "utf8",
+      );
+      const template = readFileSync(
+        new URL("../../../.github/PULL_REQUEST_TEMPLATE.md", import.meta.url),
+        "utf8",
+      );
+      expect(template).toContain("- [ ] Release " + name);
+      expect(
+        (
+          Bun.YAML.parse(source) as {
+            on: {
+              workflow_dispatch: { inputs: { package: { options: string[] } } };
+            };
+          }
+        ).on.workflow_dispatch.inputs.package.options,
+      ).toContain(name);
+      expect(
+        publish.jobs.verify.steps.find((s) => s.id === "identity")?.run,
+      ).toContain(name + ") key=" + name);
+      const { result } = publish.run("stage", name, name, { oidc: true });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain(
+        "npm stage publish ./" + name + "-1.2.3.tgz",
+      );
+    },
+  );
+  it("verifies live database engines during CI and qualification before release", () => {
+    for (const job of [new Workflow("ci").jobs.verify, release.jobs.qualify])
+      expect(
+        job.steps.some((s) => s.run?.includes("bun run test:persistence")),
+      ).toBe(true);
+    expect(
+      release.jobs.qualify.steps.some((s) =>
+        s.run?.includes("verify-orm-peers.ts"),
+      ),
+    ).toBe(true);
+  });
   it("only dispatches after the selected releases succeed", () => {
     const { dispatch, release: delivery } = release.jobs;
     expect(dispatch.needs).toContain("release");
@@ -103,6 +199,9 @@ describe("npm approval workflows", () => {
     ["stele-core", "core"],
     ["stele-view", "stele-view"],
     ["create-stele", "create-stele"],
+    ["stele-database", "stele-database"],
+    ["stele-orm", "stele-orm"],
+    ["stele-mongodb", "stele-mongodb"],
   ])("passes only the qualified %s archive to publish.yml", (pkg, key) => {
     const { result, digest } = release.run("dispatch", pkg, key);
     expect(result.status, result.stderr).toBe(0);

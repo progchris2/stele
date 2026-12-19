@@ -1,6 +1,6 @@
 ---
 title: Code examples
-description: Run four standalone Stele 1.0.1 TypeScript examples, compare verified outputs and explore Atelier, Vigie and Atlas.
+description: Run four standalone Stele 1.1.1 TypeScript examples, compare verified outputs and explore Atelier, Vigie and Atlas.
 ---
 
 import SignupTest from '../../components/SignupTest.astro';
@@ -13,7 +13,7 @@ The first three programs each send one in-memory request. The fourth tests a com
 In an empty directory, install the dependencies with Bun 1.4.2 or newer. The last two examples use Zod.
 
 ```bash
-bun add --exact stele-core@1.0.1 zod@4.6.7
+bun add --exact stele-core@1.1.1 zod@4.6.7
 ```
 
 Copy each program into the named file. No network port or external server is required.
@@ -64,15 +64,15 @@ Open `http://127.0.0.1:4545/playground/`. Requests go to your local Stele instan
 
 ## Atelier · SQLite reservations
 
-[Atelier](https://github.com/progchris2/stele/tree/core-v1.0.1/pilots/atelier) coordinates room bookings. Follow a booking through the controller into the calendar service. Compare the response to a retry with the same idempotency key and a second booking for an occupied slot. A conflict is a business outcome. The pilot groups concurrent writes into bounded transactions.
+[Atelier](https://github.com/progchris2/stele/tree/core-v1.1.1/pilots/atelier) coordinates room bookings. Follow a booking through the controller into the calendar service. Compare the response to a retry with the same idempotency key and a second booking for an occupied slot. A conflict is a business outcome. The pilot groups concurrent writes into bounded transactions.
 
 ## Vigie · Redis event stream
 
-[Vigie](https://github.com/progchris2/stele/tree/core-v1.0.1/pilots/vigie) stores readings and serves a stream of server-sent events. Read the history and feed services together. Observe how the consumer resumes with `Last-Event-ID`, how the retention window limits replay and how the stream ends on shutdown.
+[Vigie](https://github.com/progchris2/stele/tree/core-v1.1.1/pilots/vigie) stores readings and serves a stream of server-sent events. Read the history and feed services together. Observe how the consumer resumes with `Last-Event-ID`, how the retention window limits replay and how the stream ends on shutdown.
 
 ## Atlas
 
-[Atlas](https://github.com/progchris2/stele/tree/develop/pilots/atlas) is a read-only API built with the **Core 1.1.0 candidate**. Each of two fictional hotels has its own bearer token and 5,000 JSON reports. Follow the request from the guard in `src/application.ts` through the validator and controller in `src/reports.ts` to the archive service in `src/archive.ts`.
+[Atlas](https://github.com/progchris2/stele/tree/core-v1.1.1/pilots/atlas) is a read-only API tested with **Core 1.1.0**. Each of two fictional hotels has its own bearer token and 5,000 JSON reports. Follow the request from the guard in `src/application.ts` through the validator and controller in `src/reports.ts` to the archive service in `src/archive.ts`.
 
 After [starting Atlas locally](https://github.com/progchris2/stele/blob/develop/pilots/atlas/README.md), request the second page in the same terminal.
 

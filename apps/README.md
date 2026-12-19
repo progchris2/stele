@@ -1,14 +1,16 @@
-# Stele 1.0.1 developer site
+# Stele 1.1.1 developer site
 
 [English guide](website/src/content/docs/getting-started.md) · [Guide en français](website/src/content/docs/fr/getting-started.md) · [Examples](website/src/content/docs/examples.mdx) · [Local HTTP application](playground/src/application.ts)
 
-Astro and Starlight generate two independent builds. The static documentation uses the GitHub Pages project path `/stele/`. The local version adds the interactive playground and serves requests with the published `stele-core@1.0.1`. Pagefind indexes English and French separately in each build.
+Astro and Starlight generate two independent builds. The static documentation uses the GitHub Pages project path `/stele/`. The local version adds the interactive playground and serves requests with the published `stele-core@1.1.1`. Pagefind indexes English and French separately in each build.
 
 ## Release boundaries
 
-The runnable docs and generated API reference use the published 1.0.1 package. The guides explicitly mark the 1.1.0 candidate. The registration example uses a single [test file](playground/src/registration.test.ts) in both languages and the home page shows excerpts from that file. No public POST endpoint is added to Pages.
+The playground, examples and API reference use `stele-core@1.1.1`. The View examples use `stele-view@1.0.1`. Both homepages and the View guide show code from the published `create-stele@1.1.1` templates. The registration example uses a single [test file](playground/src/registration.test.ts) in both languages. The public site serves static files only.
 
-The manual Pages workflow checks for both Stele View guides and the public `stele-view@1.0.0` registry record matching the repository before enabling its homepage link. A missing package or an unavailable registry leaves the link hidden. To preview that state in a checkout with both guides, run `STELE_VIEW_VERSION=1.0.0 bun run site:verify` locally. Keep npm approval and site deployment independent.
+The [View README test](website/tests/view-readme.spec.ts) type-checks its three examples, serves the Twig and Inertia pages in memory and checks the Web Component in Chromium.
+
+The homepages link directly to the English and French View guides. The build checks both links. The manual Pages deployment is independent of npm approvals.
 
 ## Preview GitHub Pages
 
@@ -31,8 +33,8 @@ For live editing, stop both previews. Run `bun run --cwd apps/playground dev` in
 To run the same local site in Docker, stop any process using port 4545 and run
 
 ```sh
-docker build -f apps/Dockerfile -t stele-docs:1.0.1 .
-docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges -p 127.0.0.1:4545:4545 stele-docs:1.0.1
+docker build -f apps/Dockerfile -t stele-docs:1.1.1 .
+docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges -p 127.0.0.1:4545:4545 stele-docs:1.1.1
 ```
 
 The playground accepts a name, a user ID or a JSON message. Each route points to a controller method. The browser cannot supply executable code or a target host.
@@ -43,7 +45,7 @@ The playground accepts a name, a user ID or a JSON message. Each route points to
 - Keep the npm quickstart, minimum Bun version and expected greeting aligned across the READMEs and guides. The [guide checks](playground/scripts/guides.ts) also compare configuration defaults, the validation failure body and imports used by examples. The [quota check](../packages/core/scripts/verify-quota-guide.ts) exercises the published framework against a disposable Redis instance on Linux pull requests.
 - Keep runnable TypeScript fences identical across languages. CI checks their types against the published package and executes them with Bun.
 - The [examples component](website/src/components/VerifiedExample.astro) imports the actual route groups from `playground/src/`. CI compares visible code with the copy buttons in both languages, type-checks each program, executes it and checks the resulting status and response body. Review example changes as executable code.
-- The reference reads the installed package's exports with TypeScript at build time. Update the version pin, source tag links, public symbol count, examples and release notes together when moving to another version. The home walkthrough uses the repository CLI templates.
+- The reference reads the installed package's exports with TypeScript at build time. Update the version pin, source tag links, public symbol count, examples and release notes together when moving to another version. Update the CLI pin in `website/package.json` and the Core and View pins in `playground/package.json` along with their lockfiles.
 
 ## Verify both builds
 

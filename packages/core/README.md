@@ -1,4 +1,4 @@
-# stele-core 1.1.0
+# stele-core 1.1.1
 
 A class-based TypeScript HTTP framework for Bun. Routes select controller methods. Services use explicit constructor injection without decorators.
 
@@ -9,7 +9,7 @@ A class-based TypeScript HTTP framework for Bun. Routes select controller method
 Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
 ```bash
-bunx create-stele@1.0.1 demo --template module --package-manager bun --install
+bunx create-stele@1.1.1 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
@@ -22,13 +22,13 @@ curl http://127.0.0.1:4444/hello/Stele
 
 Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
-The published packages are [create-stele 1.0.1](https://www.npmjs.com/package/create-stele/v/1.0.1) and [stele-core 1.0.1](https://www.npmjs.com/package/stele-core/v/1.0.1). The generator uses `^1.0.1` for the core. To reproduce this edition exactly, run `bun add --exact stele-core@1.0.1` in the generated project and commit `bun.lock`.
+These examples use [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Generated projects accept `stele-core@^1.0.1` and, for web apps, `stele-view@^1.0.0`. Commit `bun.lock` to keep the resolved versions.
 
-This README describes the 1.1.0 core candidate. The public [English](https://progchris2.github.io/stele/) and [French](https://progchris2.github.io/stele/fr/) guides use 1.0.1. To try the candidate, follow the [migration guide](https://github.com/progchris2/stele/blob/develop/docs/migration-1.0.md) in a separate project.
+Read the [English](https://progchris2.github.io/stele/migration/) or [French](https://progchris2.github.io/stele/fr/migration/) migration guide before upgrading an existing API.
 
 ### First application
 
-Save as `users.ts` in the generated project. Run `bun users.ts` with the previous server stopped. A request to `GET /users/42` returns `{"id":"42"}`. This example runs on both 1.0.1 and the 1.1.0 candidate.
+Save as `users.ts` in the generated project. Run `bun users.ts` with the previous server stopped. A request to `GET /users/42` returns `{"id":"42"}`.
 
 ```ts
 import {
@@ -77,16 +77,16 @@ For a small API, put `override readonly groups = [UserRoutes]` on the applicatio
 
 ## Injection
 
-Declare service classes in constructor order. In 1.1.0, import `type Inject` from `stele-core` to check the declaration itself with `static readonly inject = [UserService] as const satisfies Inject<typeof UserController>;`. A service can depend on other services. List a service under `services` to start it even without a consumer. Keep constructors free of network and disk I/O. Inject `ConfigService` for application settings. The caller owns an explicitly supplied configuration instance.
+Declare service classes in constructor order. Import `type Inject` from `stele-core` to check the declaration itself with `static readonly inject = [UserService] as const satisfies Inject<typeof UserController>;`. A service can depend on other services. List a service under `services` to start it even without a consumer. Keep constructors free of network and disk I/O. Inject `ConfigService` for application settings. The caller owns an explicitly supplied configuration instance.
 
 | Check | What it catches |
 | --- | --- |
-| Strict TypeScript in 1.1.0 | At route registration, checks concrete tuples for the controller, nested services, route middleware, guards and validators. Missing, excess and incompatible entries fail. Optional parameters and compatible subclasses work. |
-| `satisfies Inject<typeof MyClass>` in 1.1.0 | Checks the declaration, including components registered outside routes. Keep `as const` on multi-service tuples. |
-| `app.start()` | Detects cycles, invalid classes and insufficient arguments for the runtime constructor arity. The candidate also rejects sparse lists. |
+| Strict TypeScript | At route registration, checks concrete tuples for the controller, nested services, route middleware, guards and validators. Missing, excess and incompatible entries fail. Optional parameters and compatible subclasses work. |
+| `satisfies Inject<typeof MyClass>` | Checks the declaration, including components registered outside routes. Keep `as const` on multi-service tuples. |
+| `app.start()` | Detects cycles, invalid classes and insufficient arguments for the runtime constructor arity. Sparse lists also fail at startup. |
 | A request test | Exercises the actual service methods and catches business mistakes that structurally identical types can hide. |
 
-**Common mistakes.** In 1.0.1, reversing two valid services can pass both compilation and startup. Bun executes TypeScript without checking the tuple. Run `bun run typecheck` and avoid widening a class to `Component<T>` or casting through `any`. A missing required service can produce `UserController: declare constructor dependencies in static inject` at startup.
+**Common mistakes.** Swapping two services with identical public types can pass compilation and startup. Bun executes TypeScript without checking the tuple. Run `bun run typecheck` and avoid widening a class to `Component<T>` or casting through `any`. A missing required service can produce `UserController: declare constructor dependencies in static inject` at startup.
 
 Stele shares one instance of each resolved component for the lifetime of a run. Put the current user or other request data in `ctx.state`. Storing them on a controller field can mix concurrent requests.
 
@@ -219,7 +219,7 @@ Use `const catalog = await app.inspect()` and `catalog.openApi({ title: "Users",
 | — | `NODE_ENV` | `development` | `production` enables filtered structured logs |
 | — | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 
-Supplying `security` replaces the environment policy. Keep credentials and personal information out of logs. Read `app.metrics` or use the loopback metrics listener. In 1.1.0, internal timing for private JSON and 204 results ends at handoff to Bun. Use client timings for complete delivery.
+Supplying `security` replaces the environment policy. Keep credentials and personal information out of logs. Read `app.metrics` or use the loopback metrics listener. Since 1.1.0, internal timing for private JSON and 204 results ends at handoff to Bun. Use client timings for complete delivery.
 
 By default counters live in one process. A shared `QuotaStore.consume(client, rule)` must atomically return zero or a retry delay in milliseconds. Use only controlled proxy addresses. Exemptions cover only GET on the built-in health paths. Protect those paths at the edge. See [configuration and quotas](https://progchris2.github.io/stele/configuration/).
 

@@ -6,7 +6,7 @@ description: "Share a service across components and close its resources safely."
 A service is a class extending `Service`. To inject it, list its constructor in `static readonly inject` on the receiving class. Match that list to the constructor parameters in the same order. See the [complete user lookup](../examples/).
 
 ```ts
-import { Controller, type HttpContext, HttpException, RouteGroup, type Router, Service } from "stele-core";
+import { Controller, type HttpContext, HttpException, type Inject, RouteGroup, type Router, Service } from "stele-core";
 
 export class Users extends Service {
   find(id: string) {
@@ -17,7 +17,7 @@ export class Users extends Service {
 }
 
 export class UserController extends Controller {
-  static readonly inject = [Users] as const;
+  static readonly inject = [Users] as const satisfies Inject<typeof UserController>;
 
   constructor(private readonly users: Users) {
     super();
@@ -51,11 +51,9 @@ Open sockets and pools in `override async start()`. Release them in `override as
 
 ## Check the order of injected services
 
-**Published version 1.0.1.** If the constructor expects a clock followed by a directory, swapping two valid services can pass type checking and startup. The first call to a missing method can return 500. Exercise the action with [an in-memory test](../testing/).
+In Core 1.1.1, `bun run typecheck` checks dependencies at route registration. Strict TypeScript checks the controller, nested services, guards, middleware and validators on that route. Missing required arguments, extra entries or incompatible types fail compilation.
 
-**1.1.0 candidate.** Run `tsc --noEmit` in strict mode. With concrete classes and `as const`, route registration checks the controller and its declared dependencies, including nested services and route-level guards, middleware and validators. Missing required entries, extra tuple entries and incompatible types fail compilation. For multiple dependencies preserve the tuple with `as const`.
-
-To check a declaration even outside a route, import `type Inject` from `stele-core` and write `static readonly inject = [Clock, Directory] as const satisfies Inject<typeof Accounts>;` in the `Accounts` class. This form requires the candidate. Keep the arguments in constructor order.
+In `UserController` above, `satisfies Inject<typeof UserController>` also checks the declaration itself. This works even for a class used outside routes. Keep `as const` to preserve the type of each position and list services in constructor order.
 
 Bun erases parameter types at runtime. TypeScript also treats structurally identical services as interchangeable. Give each a distinct private field if they must remain separate. Avoid `any` and premature widening to `Component<T>`. Startup still checks service classes, missing slots and dependency cycles.
 
@@ -65,4 +63,4 @@ Extend the original service, override the method and pass `new ServiceOverride(U
 
 ## Startup pitfalls
 
-Omitting `Users` from the controller above leaves a required constructor parameter unresolved. Starting the registered application then fails with `UserController: declare constructor dependencies in static inject`. A successful startup alone cannot prove that the correct service was supplied. Exercise a request that uses it. Store user-specific values in `ctx.state`, since concurrent requests share the same controller.
+Omitting `Users` from the controller above leaves a required constructor parameter unresolved. TypeScript flags this error. If you run Bun without checking types, startup fails with `UserController: declare constructor dependencies in static inject`. A successful startup alone cannot prove that the correct service was supplied. Exercise a request that uses it. Store user-specific values in `ctx.state`, since concurrent requests share the same controller.

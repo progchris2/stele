@@ -1,6 +1,6 @@
 ---
 import { Icon, Code } from '@astrojs/starlight/components';
-import { renderTemplate } from '../../../../packages/create-stele/src/template';
+import { renderTemplate } from 'create-stele/src/template';
 
 const fr = Astro.locals.starlightRoute.lang === 'fr';
 const root = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -15,7 +15,7 @@ const steps = [
   {
     key: 'controller',
     label: fr ? 'Contrôleur' : 'Controller',
-    help: fr ? 'Le contrôleur lit le nom puis appelle le service injecté. En 1.0.1, vérifiez l’ordre de inject avec un test. La version 1.1.0 candidate contrôle les types avec TypeScript.' : 'The controller reads the name and calls the injected service. In 1.0.1, test the order of inject. The 1.1.0 candidate checks the types with TypeScript.',
+    help: fr ? 'Le contrôleur appelle le service injecté. TypeScript vérifie que les types déclarés dans inject correspondent aux paramètres du constructeur.' : 'The controller calls the injected service. TypeScript checks that the types in inject match the constructor parameters.',
     href: 'services/',
   },
   {

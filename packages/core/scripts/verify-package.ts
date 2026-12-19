@@ -73,9 +73,11 @@ function run(
   args: string[],
   cwd: string,
   capture = false,
+  env = process.env,
 ): string {
   const result = spawnSync(command, args, {
     cwd,
+    env,
     encoding: "utf8",
     stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit",
     timeout: 120_000,
@@ -277,6 +279,74 @@ for (const subpath of ["kernel", "server", "testing", "router", "http", "DI/appl
 console.log("class-only package smoke passed");
 `;
 
+// Keep the core-only consumer independent of optional extensions.
+async function verifyPersistencePackage(
+  tempRoot: string,
+  name: "stele-database" | "stele-orm" | "stele-mongodb",
+) {
+  const root = join(packageRoot, "..", name);
+  const manifest = JSON.parse(
+    await readFile(join(root, "package.json"), "utf8"),
+  );
+  if (manifest.name !== name || !/^\d+\.\d+\.\d+$/.test(manifest.version))
+    throw new Error("Unexpected persistence package identity: " + name);
+  const archive = join(tempRoot, name + ".tgz");
+  run(
+    "bun",
+    ["pm", "pack", "--filename", archive, "--ignore-scripts", "--quiet"],
+    root,
+  );
+  verifyArchive(
+    run("tar", ["-tzf", archive], root, true).split("\n"),
+    parseManifest(await readFile(join(root, "package.json"), "utf8")),
+  );
+  const dir = join(tempRoot, name);
+  await mkdir(dir);
+  // Bun also resolves peer ranges against the registry. Pin them to the
+  // archives under test, including peers that have no published version.
+  const overrides: Record<string, string> = {
+    ...consumerPackage.dependencies,
+  };
+  if (name === "stele-orm")
+    overrides["stele-database"] = "file:../stele-database.tgz";
+  const dependencies = { ...overrides, [name]: "file:../" + name + ".tgz" };
+  await writeFile(
+    join(dir, "package.json"),
+    JSON.stringify({ ...consumerPackage, dependencies, overrides }),
+  );
+  await writeFile(join(dir, "tsconfig.json"), JSON.stringify(consumerTsconfig));
+  await writeFile(
+    join(dir, "consumer.ts"),
+    await readFile(join(root, "tests/consumer.ts.txt")),
+  );
+  if (name === "stele-orm") {
+    await writeFile(
+      join(dir, "stele-orm.config.ts"),
+      await readFile(join(root, "tests/config.ts.txt")),
+    );
+  }
+  run("bun", ["install", "--ignore-scripts"], dir);
+  run("bun", ["run", "typecheck"], dir);
+  run("bun", ["run", "consumer.ts"], dir);
+  if (name === "stele-orm") {
+    const bin = join(dir, "node_modules", ".bin", "stele-orm");
+    const env = { ...process.env, DATABASE_URL: "sqlite://./smoke.sqlite" };
+    run(bin, ["migration:generate", "init"], dir, false, env);
+    run(bin, ["migration:up"], dir, false, env);
+    const status = run(bin, ["migration:status"], dir, true, env);
+    if (!/applied.*000001_init/.test(status))
+      throw new Error("Installed stele-orm CLI did not record its migration");
+    run(bin, ["migration:down", "--yes"], dir, false, env);
+  }
+  const stage = process.env.STELE_CANDIDATE_DIR;
+  if (stage)
+    await writeFile(
+      join(stage, name + "-" + manifest.version + ".tgz"),
+      await readFile(archive),
+      { flag: "wx" },
+    );
+}
+
 const tempRoot = await mkdtemp(join(tmpdir(), "stele-package-"));
 try {
   const archivePath = join(tempRoot, "stele-core.tgz");
@@ -355,6 +425,9 @@ try {
   run("bun", ["run", "validation.ts"], consumerRoot);
   run("bun", ["run", "doc-http-runtime.ts"], consumerRoot);
   run("bun", ["run", "doc-testing.ts"], consumerRoot);
+  await verifyPersistencePackage(tempRoot, "stele-database");
+  await verifyPersistencePackage(tempRoot, "stele-orm");
+  await verifyPersistencePackage(tempRoot, "stele-mongodb");
   const stage = process.env.STELE_CANDIDATE_DIR;
   if (stage) {
     const load = run("bun", ["run", "load.ts"], consumerRoot, true);

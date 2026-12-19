@@ -45,6 +45,9 @@ jobs:
       - uses: ./.github/actions/setup
       - run: bun audit
       - run: bun run verify
+      - name: Test persistence with disposable databases
+        if: runner.os == 'Linux'
+        run: bun run test:persistence
       - name: Check HTTP comparison sources and published figures
         if: runner.os == 'Linux'
         working-directory: benchmarks/http

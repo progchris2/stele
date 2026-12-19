@@ -1,0 +1,91 @@
+{
+  "bun": "1.4.2",
+  "platform": "darwin",
+  "arch": "arm64",
+  "checks": {
+    "sqlite": "3.54.0",
+    "foreignKeys": 0,
+    "constraints": 1,
+    "storedTime": "2026-12-19 12:46:08",
+    "boundTime": "2026-12-19T12:46:08.000Z",
+    "defaultMatches": 0,
+    "explicitMatches": 1,
+    "orphanAccepted": true,
+    "orphans": 1,
+    "beforeIndex": [
+      "SCAN children"
+    ],
+    "afterIndex": [
+      "SEARCH children USING COVERING INDEX child_fk (parentId=?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ]
+  },
+  "timings": [
+    {
+      "name": "SQL id",
+      "calls": 1,
+      "p50_us": 10.5,
+      "p95_us": 22.42
+    },
+    {
+      "name": "Builder id",
+      "calls": 1,
+      "p50_us": 9.96,
+      "p95_us": 24.12
+    },
+    {
+      "name": "Repository id",
+      "calls": 1,
+      "p50_us": 8.71,
+      "p95_us": 15.67
+    },
+    {
+      "name": "ORM id",
+      "calls": 1,
+      "p50_us": 11.58,
+      "p95_us": 19.58
+    },
+    {
+      "name": "Repository 100",
+      "calls": 1,
+      "p50_us": 22.42,
+      "p95_us": 31.17
+    },
+    {
+      "name": "ORM 100",
+      "calls": 1,
+      "p50_us": 93.71,
+      "p95_us": 140.96
+    },
+    {
+      "name": "load 100 no index",
+      "calls": 1,
+      "p50_us": 657.08,
+      "p95_us": 784.33
+    },
+    {
+      "name": "load 100 indexed",
+      "calls": 1,
+      "p50_us": 89.54,
+      "p95_us": 171.71
+    },
+    {
+      "name": "ORM with 100",
+      "calls": 2,
+      "p50_us": 190.92,
+      "p95_us": 359.67
+    },
+    {
+      "name": "ORM with 501",
+      "calls": 3,
+      "p50_us": 783.58,
+      "p95_us": 1904.71
+    },
+    {
+      "name": "ORM loop 100",
+      "calls": 101,
+      "p50_us": 846,
+      "p95_us": 1821.67
+    }
+  ]
+}

@@ -9,7 +9,7 @@ On December 18, 2026, we measured the same `GET /users/:id` route before and aft
 
 | Server | Requests/s before → after | p95 before → after |
 | --- | ---: | ---: |
-| Stele Core 1.1.0 candidate | 41,691 → 108,137 | 0.650 → 0.229 ms |
+| Stele Core 1.1.0 | 41,691 → 108,137 | 0.650 → 0.229 ms |
 | Hono 5.0.3 | 128,103 → 129,538 | 0.173 → 0.157 ms |
 | NestJS 12.7.3 with Express | 89,057 → 88,193 | 0.288 → 0.291 ms |
 
@@ -19,9 +19,9 @@ Stele hands its own serialized JSON directly to Bun when no middleware has acces
 
 Each column reports the median of three trials per server in each campaign, rotating the server order. Each server ran alone on Bun 1.4.2 with a separate client process on the same Apple M5 Pro, macOS ARM64. The 16 clients sent 8,000 warmup requests and 192,000 measured requests per trial. All 3,456,000 measured responses passed status, media type and body checks.
 
-Both campaigns used the same Hono and NestJS code. The HTTP stacks and default processing differ. This route has no database, TLS or application validation. In a separate load test of the same candidate, Atelier (SQLite) and Vigie (Redis) each completed 29,750 requests with zero failures or drops, including a five-second burst at 2,400 requests/s. The burst does not establish a sustained rate.
+Both campaigns used the same Hono and NestJS code. The HTTP stacks and default processing differ. This route has no database, TLS or application validation. In a separate load test of the same build, Atelier (SQLite) and Vigie (Redis) each completed 29,750 requests with zero failures or drops, including a five-second burst at 2,400 requests/s. The burst does not establish a sustained rate.
 
-The benchmark ran from source. The corresponding core archive weighed 45,294 bytes. After the README update, the candidate archive was **44,366 compressed bytes**. This excludes dependencies and says nothing about runtime memory. The [report and raw measurements](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) identify both revisions. For each one, start at the repository root on a quiet machine.
+The benchmark ran from source. The corresponding core archive weighed 45,294 bytes. The published **stele-core 1.1.1** archive is **44,365 compressed bytes**. Archive sizes exclude dependencies and do not measure runtime memory. The throughput table covers the 1.1.0 builds only. The [report and raw measurements](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) identify both revisions. For each one, start at the repository root on a quiet machine.
 
 ```bash
 bun install --frozen-lockfile
@@ -47,7 +47,7 @@ Should a dashboard request all 5,000 summaries for a hotel? With [Atlas](../exam
 
 Pagination helped typical requests more than the slowest ones. In mixed traffic p95 fell by 48% and p99 by 4%. Choose a page for a screen that displays 50 rows. For a download of every row, compare a single export with 100 consecutive page requests before deciding. This test measures one page at a time.
 
-On December 18, 2026, the Core 1.1.0 candidate ran on Bun 1.4.2 under OrbStack on Linux ARM64. The server, client and file cache shared 1 vCPU and 240 MiB. The table shows medians across four runs of 4.5 seconds per profile using 10,000 synthetic reports. All 852,240 measured responses passed status and SHA-256 checks. A separate 60-second mixed run verified another 121,520 responses. Longer tests are needed to assess memory stability.
+On December 18, 2026, Core 1.1.0 ran on Bun 1.4.2 under OrbStack on Linux ARM64. The server, client and file cache shared 1 vCPU and 240 MiB. The table shows medians across four runs of 4.5 seconds per profile using 10,000 synthetic reports. All 852,240 measured responses passed status and SHA-256 checks. A separate 60-second mixed run verified another 121,520 responses. Longer tests are needed to assess memory stability.
 
 From the root of `develop` on Apple Silicon with OrbStack running, use these commands to repeat the two local tests. See the [report and raw data](https://github.com/progchris2/stele/blob/develop/docs/atlas-1.1.0.md) for limitations.
 

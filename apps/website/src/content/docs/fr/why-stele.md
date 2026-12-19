@@ -31,6 +31,6 @@ Avec [Hono sur Bun](https://hono.dev/docs/getting-started/bun), une route peut r
 
 ## Que vérifie TypeScript ?
 
-Le chemin typé détermine les noms de paramètres disponibles dans le contexte. En 1.0.1, vérifiez l’ordre des services injectés par un test. La [version 1.1.0 candidate](../services/) contrôle les listes d’injection dont TypeScript connaît les positions. Exécutez aussi les tests, surtout quand deux services ont la même structure.
+Le chemin typé détermine les paramètres accessibles dans le contexte. Lancez `bun run typecheck` pour [vérifier les types des services injectés](../services/) à chaque position du constructeur. Un test de requête permet de repérer une inversion entre deux services de même structure.
 
 Consultez le [comparatif local et ses limites](../benchmarks/) avant de choisir sur le seul critère du débit.

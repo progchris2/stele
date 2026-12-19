@@ -31,6 +31,6 @@ With [Hono on Bun](https://hono.dev/docs/getting-started/bun), a route can take 
 
 ## What does TypeScript catch?
 
-A typed path constrains the parameter names available on the context. In 1.0.1, test the order of the injected services yourself. The [1.1.0 candidate](../services/) checks concrete injection tuples when you type-check the project. Run the tests as well, especially for services with the same shape.
+A typed path constrains the parameter names available on the context. Run `bun run typecheck` to [check injected service types](../services/) at each constructor position. A request test can catch a swap between services with identical shapes.
 
 See the [local comparison and its limits](../benchmarks/) before choosing on throughput alone.

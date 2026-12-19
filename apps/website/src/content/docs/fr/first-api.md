@@ -3,7 +3,7 @@ title: "Votre première API"
 description: "Écrivez et lancez une route GET complète dans un seul fichier TypeScript."
 ---
 
-Dans un projet Bun qui contient `stele-core@1.0.1`, créez `books.ts` à côté de `package.json`. Cet exemple recherche un livre par son identifiant et renvoie une réponse JSON.
+Dans un projet Bun qui contient `stele-core@1.1.1`, créez `books.ts` à côté de `package.json`. Cet exemple recherche un livre par son identifiant et renvoie une réponse JSON.
 
 ```ts
 import { Application, Controller, type HttpContext, HttpException, RouteGroup, type Router } from "stele-core";
