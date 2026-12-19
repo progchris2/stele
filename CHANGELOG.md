@@ -11,6 +11,7 @@
 
 ## Unreleased · stele-orm 0.1.0
 
+- Install the [ORM and migration CLI](packages/stele-orm/README.md#installation) with `stele-core@^1.1.1` and `stele-database@^0.1.0` from npm. The release check runs the installed ORM against both peers using SQLite.
 - Match batched MySQL text relations with the target column's collation. Equivalent keys share hydrated instances across batches. Multi-key text lookups use MySQL 8.0.19+.
 - [Index foreign keys and individual columns](packages/stele-orm/README.md#relation-indexes) with `.references()` and `.index()`. Review index changes on existing tables before applying the generated up and down SQL.
 
@@ -31,7 +32,9 @@
 
 - Add [static entity definitions](packages/stele-orm/README.md) with typed columns, lazy `hasMany` declarations and immutable metadata. Inspection requires no database connection and leaves existing schemas unchanged.
 
-## Unreleased · stele-database 0.1.0
+## 2026-12-19 · stele-database 0.1.0
+
+- [Published on npm](https://www.npmjs.com/package/stele-database/v/0.1.0) from the [first SQL release](https://github.com/progchris2/stele/releases/tag/stele-database-v0.1.0). Install with `bun add stele-core@^1.1.1 stele-database@0.1.0`.
 
 - Enable and verify SQLite foreign keys before the first statement or transaction on each connection. [Review existing data](packages/stele-database/README.md#migration-and-tests) before upgrading.
 

@@ -35,19 +35,19 @@ Chaque paquet suit sa propre version stable `X.Y.Z`.
 | `stele-orm` | [stele-orm](../packages/stele-orm/package.json) | `stele-orm-v0.1.0` | `npm-stele-orm` |
 | `stele-mongodb` | [stele-mongodb](../packages/stele-mongodb/package.json) | `stele-mongodb-v0.1.0` | `npm-stele-mongodb` |
 
-Les trois paquets de persistance sont des candidats locaux. Avant leur première livraison, vérifier les protections des tags, les environnements limités à `main` et la procédure d’[initialisation d’un nouveau nom](#initialisation-dun-nouveau-nom). Les fichiers du dépôt ne créent pas ces protections distantes.
+[`stele-database@0.1.0` est disponible sur npm](https://www.npmjs.com/package/stele-database/v/0.1.0). L’ORM et MongoDB restent des candidats locaux. Avant la première livraison de chacun, vérifier la protection du tag, l’environnement limité à `main` et la procédure d’[initialisation d’un nouveau nom](#initialisation-dun-nouveau-nom).
 
 1. Créer une branche à partir de `origin/develop`. Pour une version déjà livrée, augmenter la version du paquet concerné et actualiser le journal des changements. Lancer `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI indique la compatibilité des applications générées, indépendamment de la version du CLI.
 2. Exécuter `bun install --frozen-lockfile` puis `bun run verify`. Pour une qualification complète, `bun run release:local` dépose les archives dans `dist/<version-du-cœur>/`. Chaque nom d’archive contient la version de son propre paquet. Consulter le [guide des pilotes](../pilots/README.md).
 3. Ouvrir la PR de travail vers `develop`. Laisser les cases de livraison décochées. Après la CI, un collaborateur en écriture peut fusionner.
-4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Pour la première livraison SQL, sélectionner uniquement `stele-database`.
+4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Pour la [première livraison de l’ORM](preparation-stele-orm-0.1.0.md), sélectionner uniquement `stele-orm`.
 
 ```markdown
 - [ ] Release stele-core
 - [ ] Release stele-view
 - [ ] Release create-stele
-- [x] Release stele-database
-- [ ] Release stele-orm
+- [ ] Release stele-database
+- [x] Release stele-orm
 - [ ] Release stele-mongodb
 ```
 
@@ -68,7 +68,7 @@ Après la qualification locale, exécuter les contrôles selon la cible. Un éch
 | Ordre | Cible | Contrôle |
 | --- | --- | --- |
 | 1 | `stele-database` | `bun packages/create-stele/scripts/verify-extensions.ts database` installe l’archive SQL avec le Core public et exécute le consommateur SQLite. |
-| 2 | `stele-orm` | Attendre la disponibilité de Database sur npm. `bun packages/create-stele/scripts/verify-orm-peers.ts` installe les dépendances déclarées de l’ORM depuis npm. |
+| 2 | `stele-orm` | Après `bun run release:local`, exécuter `bun packages/create-stele/scripts/verify-orm-peers.ts`. Le script installe l’archive ORM avec Core et Database depuis npm, vérifie les versions, puis exécute le consommateur SQLite dans ce projet isolé. |
 | Indépendant de l’ORM | `stele-mongodb` | Qualifier séparément la connexion authentifiée avec TLS et la bascule entre primaires. |
 | Dernier | `create-stele` 1.2.0 | Attendre les trois paquets sur npm. `bun packages/create-stele/scripts/verify-extensions.ts registry` vérifie le projet généré sans substitution des versions. |
 

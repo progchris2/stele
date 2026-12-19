@@ -1,18 +1,18 @@
 # Première livraison de stele-database 0.1.0
 
-**État du 19 décembre 2026 — candidat local et réglages GitHub vérifiés.** La première PR de livraison doit sélectionner uniquement `stele-database`. Les contrôles sur PR et l’autorisation du propriétaire restent à obtenir. Aucun tag, aucune release GitHub et aucune version npm n’ont été créés.
+**Publication confirmée le 19 décembre 2026.** La [PR #15](https://github.com/progchris2/stele/pull/15) a livré uniquement [`stele-database@0.1.0`](https://www.npmjs.com/package/stele-database/v/0.1.0). Le registre public a renvoyé `latest = 0.1.0`. L’archive téléchargée depuis npm est identique à la [release GitHub](https://github.com/progchris2/stele/releases/tag/stele-database-v0.1.0) et au candidat ci-dessous. L’installation sans cache ni identifiants, avec `stele-core@1.1.1`, a passé le contrôle TypeScript et le consommateur SQLite en mémoire.
 
-## Archive à contrôler
+## Archive vérifiée
 
 | Élément | Valeur |
 | --- | --- |
-| Tag prévu | `stele-database-v0.1.0` |
+| Tag | `stele-database-v0.1.0` |
 | Fichier local | `dist/candidates/stele-database-v0.1.0/stele-database-0.1.0.tgz` |
 | SHA-256 local | `0859cb571f5d6b524780a50e9d098f6f099313bae4da65c9ece2f8282a55d476` |
 | Prérequis | Bun 1.4.2 ou ultérieur et `stele-core@^1.1.1` |
 | Contenu | Manifeste, licence MIT, README et sept fichiers TypeScript sous `src/` |
 
-Cette empreinte identifie la répétition locale. Pour la soumission, utiliser l’archive reconstruite et validée par les workflows du commit fusionné, ainsi que l’empreinte de cette exécution. Le [guide SQL](../packages/stele-database/README.md) couvre SQLite, PostgreSQL, MySQL et la reprise des fichiers SQLite existants.
+La [qualification du commit fusionné](https://github.com/progchris2/stele/actions/runs/50496819263) et la [vérification avant soumission](https://github.com/progchris2/stele/actions/runs/50497163763) ont réussi. Le [guide SQL](../packages/stele-database/README.md) couvre SQLite, PostgreSQL, MySQL et la reprise des fichiers SQLite existants.
 
 ## Vérifications réalisées
 
@@ -30,10 +30,8 @@ Le 19 décembre, une relecture via l’API GitHub a confirmé les deux réglages
 - La [règle des tags de livraison](https://github.com/progchris2/stele/settings/rules/29859427) est active. Elle interdit de déplacer ou de supprimer les tags `stele-database-v*`, `stele-orm-v*` et `stele-mongodb-v*`, en plus de ceux de Core, View et du CLI. Elle ne contient aucune exclusion ni dérogation.
 - Les [environnements GitHub](https://github.com/progchris2/stele/settings/environments) `npm-stele-database`, `npm-stele-orm` et `npm-stele-mongodb` autorisent chacun uniquement la branche `main`. Aucune règle n’autorise un tag. Comme pour `npm-core`, l’option de contournement par les administrateurs est activée.
 
-## Étapes restantes
+## Déroulement de la première publication
 
-Le contrôle en lecture seule du 19 décembre a trouvé Core 1.1.1, View 1.0.1 et create-stele 1.1.1 sur npm. Le registre ne connaissait aucun des trois noms de persistance. Le dépôt ne contenait aucun tag de livraison SQL. Vérifier de nouveau ces éléments le jour de la livraison.
-
-1. Faire vérifier les sources via la PR de travail vers `develop`. Pour la PR de livraison vers `main`, utiliser la [sélection SQL seule](publication.md#préparer-une-release) et vérifier les résultats de la CI, des pilotes et de la qualification de livraison.
-2. Si le nom est toujours absent sur npm, le workflow vérifie l’archive puis laisse la première soumission au propriétaire. Suivre la [procédure d’initialisation](publication.md#initialisation-dun-nouveau-nom) après autorisation. La [première soumission différée](https://docs.npmjs.com/staged-publishing/) rend immédiatement publique une version de réservation `0.0.0-stage`. L’approbation de la version 0.1.0 est distincte.
-3. Vérifier la disponibilité de Database sur npm avant de sélectionner l’ORM. Pour MongoDB, qualifier séparément TLS avec authentification et la bascule entre primaires. Publier le CLI 1.2.0 seulement lorsque les trois paquets sont disponibles et que le [contrôle des extensions](../packages/create-stele/scripts/verify-extensions.ts) en mode `registry` réussit.
+1. La [PR #14](https://github.com/progchris2/stele/pull/14) a intégré les sources dans `develop`. Après les contrôles de la CI, du plan de livraison et des pilotes, la PR #15 a livré Database seul depuis `main`.
+2. Le nom était absent du registre. Le workflow a vérifié l’archive et a laissé la première soumission au propriétaire. La [soumission différée](https://docs.npmjs.com/staged-publishing/) a créé la réservation publique `0.0.0-stage`. Le propriétaire a ensuite approuvé `0.1.0`.
+3. La vérification publique de Database permet de poursuivre la [préparation de l’ORM](preparation-stele-orm-0.1.0.md). MongoDB et le générateur restent à livrer séparément.
