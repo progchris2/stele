@@ -1,6 +1,6 @@
 # Préparation de create-stele 1.2.0
 
-**19 décembre 2026 — candidat local vérifié.** [Database](preparation-stele-database-0.1.0.md), [ORM](preparation-stele-orm-0.1.0.md) et [MongoDB](preparation-stele-mongodb-0.1.0.md) sont disponibles sur npm en version 0.1.0. Les exemples du [README du paquet](../packages/create-stele/README.md) ciblent la future version 1.2.0. Les guides publics conservent la version 1.1.1 jusqu’à la publication du CLI.
+**19 décembre 2026 — candidat local vérifié.** [Database](preparation-stele-database-0.1.0.md), [ORM](preparation-stele-orm-0.1.0.md) et [MongoDB](preparation-stele-mongodb-0.1.0.md) sont disponibles sur npm en version 0.1.0. Les exemples de démarrage `demo` et `notes` du [README du paquet](../packages/create-stele/README.md) suivent les guides publics en 1.1.1. La sélection des extensions avec `--with` nécessite le CLI 1.2.0.
 
 ## Reproduire le contrôle de livraison
 
@@ -39,7 +39,7 @@ Pour le projet mixte, pnpm 11.22.0 a installé View 1.0.0, npm et Bun ont instal
 
 ## Archive et livraison
 
-- `dist/1.1.1/create-stele-1.2.0.tgz` contient 22 fichiers, dont le binaire exécutable. Taille compressée de 15 297 octets. SHA-256 `a6fccbb98b1dd82318648d04e5f26c6fa9b98a1371f9a78a0250d70521deff44`.
+- `dist/1.1.1/create-stele-1.2.0.tgz` contient 22 fichiers, dont le binaire exécutable. Taille compressée de 15 409 octets. SHA-256 `cfecd967e3860d9939fe22c62519ca3d6a90033c256547a90d67a5deff86bc53`.
 - Les neuf empreintes de livraison concordent. La suite générale compte 793 réussites et trois tests MongoDB ignorés, couverts par la suite dédiée de 158 tests. Les décomptes se recoupent. Le mode `database` et la simulation hors ligne `npm stage publish --dry-run` ont réussi.
 - Au contrôle, le tag `create-stele-v1.2.0` était absent et la règle de protection active. L’environnement `npm-create-stele` autorisait uniquement la branche `main`. npm indiquait `latest` en 1.1.1 et aucune soumission en attente. La consultation du lien de publication npm exigeait une double authentification. La simulation ne valide pas ce lien.
 
