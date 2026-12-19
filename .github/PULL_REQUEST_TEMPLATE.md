@@ -5,6 +5,9 @@ Check each package to release. Leave all unchecked for contributions to develop.
 - [ ] Release stele-core
 - [ ] Release create-stele
 - [ ] Release stele-view
+- [ ] Release stele-database
+- [ ] Release stele-orm
+- [ ] Release stele-mongodb
 
 ## Change and rationale
 

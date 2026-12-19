@@ -36,10 +36,11 @@
     "test": "bun run view:prepare && bun --bun vitest run",
     "test:app": "bun run view:prepare && bun --bun vitest run --exclude='**/scripts/**'",
     "test:tooling": "bun --bun vitest run packages/core/scripts",
+    "test:persistence": "bash packages/create-stele/scripts/verify-persistence.sh",
     "bench:router": "bun run packages/core/scripts/bench-router.ts",
     "test:watch": "bun run view:prepare && bun --bun vitest",
     "typecheck": "tsc --noEmit && bun run --filter='*' typecheck",
-    "lint": "bun run --cwd packages/core lint && bun run --cwd packages/stele-view lint"
+    "lint": "bun run --cwd packages/core lint && bun run --cwd packages/stele-view lint && bun run --cwd packages/stele-database lint && bun run --cwd packages/stele-orm lint && bun run --cwd packages/stele-mongodb lint"
   },
   "devDependencies": {
     "@types/node": "26.6.4",

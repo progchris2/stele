@@ -6,8 +6,22 @@ import { resolve } from "node:path";
 import core from "../../core/package.json";
 import cli from "../package.json";
 import view from "../../stele-view/package.json";
+import database from "../../stele-database/package.json";
+import orm from "../../stele-orm/package.json";
+import mongodb from "../../stele-mongodb/package.json";
 
 type Manifest = { name: string; version: string };
+export const localManifests = {
+  core,
+  "create-stele": cli,
+  "stele-view": view,
+  "stele-database": database,
+  "stele-orm": orm,
+  "stele-mongodb": mongodb,
+};
+type Key = keyof typeof localManifests;
+export type ReleaseManifests = Record<Key, Manifest>;
+export const releaseKeys = Object.keys(localManifests) as Key[];
 
 export class ReleaseTarget {
   readonly tag: string;
@@ -15,7 +29,7 @@ export class ReleaseTarget {
   readonly name: string;
 
   constructor(
-    readonly key: "core" | "create-stele" | "stele-view",
+    readonly key: Key,
     manifest: Manifest,
   ) {
     this.name = key === "core" ? "stele-core" : key;
@@ -28,20 +42,10 @@ export class ReleaseTarget {
     this.archive = this.name + "-" + manifest.version + ".tgz";
   }
 
-  static select(
-    tag: string,
-    framework: Manifest,
-    generator: Manifest,
-    selection?: string,
-    renderer: Manifest = view,
-  ) {
-    const key = tag.startsWith("core-v")
-      ? "core"
-      : tag.startsWith("stele-view-v")
-        ? "stele-view"
-        : "create-stele";
-    const manifest =
-      key === "core" ? framework : key === "stele-view" ? renderer : generator;
+  static select(tag: string, manifests: ReleaseManifests, selection?: string) {
+    const key = releaseKeys.find((k) => tag.startsWith(k + "-v"));
+    assert.ok(key, "Unknown release package");
+    const manifest = manifests[key];
     assert.equal(
       tag,
       key + "-v" + manifest.version,
@@ -95,7 +99,7 @@ export class ReleaseTarget {
 
 if (import.meta.main) {
   const [tag, selection, approved] = Bun.argv.slice(2);
-  const target = ReleaseTarget.select(tag, core, cli, selection);
+  const target = ReleaseTarget.select(tag, localManifests, selection);
   if (selection !== undefined) {
     assert.ok(approved, "Missing approved digest");
     await target.verifyDownload(approved);

@@ -6,7 +6,7 @@ on:
       package:
         description: Single package to stage for npm review
         type: choice
-        options: [stele-core, create-stele, stele-view]
+        options: [stele-core, create-stele, stele-view, stele-database, stele-orm, stele-mongodb]
         required: true
       tag:
         description: Exact qualifying release tag
@@ -37,6 +37,7 @@ jobs:
       key: ${{ steps.identity.outputs.key }}
       archive: ${{ steps.target.outputs.archive }}
       artifact: ${{ steps.bundle.outputs.artifact-id }}
+      stage: ${{ steps.registry.outputs.stage }}
     env:
       TAG: ${{ inputs.tag }}
       PACKAGE: ${{ inputs.package }}
@@ -56,6 +57,9 @@ jobs:
             stele-core) key=core ;;
             create-stele) key=create-stele ;;
             stele-view) key=stele-view ;;
+            stele-database) key=stele-database ;;
+            stele-orm) key=stele-orm ;;
+            stele-mongodb) key=stele-mongodb ;;
             *) exit 1 ;;
           esac
           echo "key=$key" >> "$GITHUB_OUTPUT"
@@ -110,10 +114,28 @@ jobs:
           path: dist/release/${{ steps.target.outputs.archive }}
           if-no-files-found: error
           retention-days: 1
+      - name: Identify new persistence packages before requesting OIDC
+        id: registry
+        run: |
+          set -euo pipefail
+          case "$PACKAGE" in
+            stele-database|stele-orm|stele-mongodb)
+              status=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "https://registry.npmjs.org/$PACKAGE")
+              case "$status" in
+                200) ;;
+                404)
+                  echo "stage=false" >> "$GITHUB_OUTPUT"
+                  echo "::notice::New name $PACKAGE requires owner approval for the initial npm submission."
+                  echo "No npm submission for $TAG. Follow docs/publication.md to initialize the name using the verified release archive. SHA-256 $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+                  exit 0 ;;
+                *) echo "Unexpected registry status $status" >&2; exit 1 ;;
+              esac ;;
+          esac
+          echo "stage=true" >> "$GITHUB_OUTPUT"
 
   stage:
     needs: verify
-    if: github.repository == 'progchris2/stele' && github.ref == 'refs/heads/main'
+    if: github.repository == 'progchris2/stele' && github.ref == 'refs/heads/main' && needs.verify.outputs.stage == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npm-${{ needs.verify.outputs.key }}

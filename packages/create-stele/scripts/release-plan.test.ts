@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ReleasePlan } from "./release-plan";
+import { localManifests } from "./release-target";
 
 const repository = "progchris2/stele";
 const source = { ref: "develop", repo: { full_name: repository } };
@@ -8,14 +9,43 @@ const cli = { name: "create-stele", version: "1.0.0" };
 const renderer = { name: "stele-view", version: "1.0.0" };
 const both = "- [x] Release stele-core\r\n- [X] Release create-stele";
 const pr = { head: source, base: { ref: "main" }, body: both };
-const plan = new ReleasePlan(core, cli, [], renderer);
+const manifests = {
+  ...localManifests,
+  core,
+  "create-stele": cli,
+  "stele-view": renderer,
+};
+const plan = new ReleasePlan(manifests, []);
 
 describe("release pull requests", () => {
+  it.each(["stele-database", "stele-orm", "stele-mongodb"] as const)(
+    "selects %s independently",
+    (name) => {
+      const body = "- [x] Release " + name;
+      const [target] = plan.fromPullRequest({ ...pr, body });
+      const version = manifests[name].version;
+      expect(target).toMatchObject({
+        key: name,
+        name,
+        tag: name + "-v" + version,
+        archive: name + "-" + version + ".tgz",
+      });
+      expect(() =>
+        new ReleasePlan(manifests, [target.tag]).fromPullRequest({
+          ...pr,
+          body,
+        }),
+      ).toThrow(/already exists/);
+      expect(() =>
+        plan.fromPullRequest({ ...pr, body: body + "\n" + body }),
+      ).toThrow(/duplicate/i);
+    },
+  );
   it("keeps the original tags while preparing both replacement packages", () => {
-    const next = new ReleasePlan(core, { ...cli, version: "1.0.1" }, [
-      "core-v1.0.0",
-      "create-stele-v1.0.0",
-    ]);
+    const next = new ReleasePlan(
+      { ...manifests, "create-stele": { ...cli, version: "1.0.1" } },
+      ["core-v1.0.0", "create-stele-v1.0.0"],
+    );
     expect(next.fromPullRequest(pr)).toEqual([
       {
         key: "core",
@@ -49,10 +79,8 @@ describe("release pull requests", () => {
       "stele-view-v1.0.0",
     ]);
     const next = new ReleasePlan(
-      core,
-      { ...cli, version: "1.1.0" },
+      { ...manifests, "create-stele": { ...cli, version: "1.1.0" } },
       [],
-      renderer,
     );
     expect(
       next
@@ -63,12 +91,7 @@ describe("release pull requests", () => {
       plan.fromPullRequest({ ...pr, body: both + "\n" + body }),
     ).toHaveLength(3);
     expect(() =>
-      new ReleasePlan(
-        core,
-        cli,
-        ["stele-view-v1.0.0"],
-        renderer,
-      ).fromPullRequest({
+      new ReleasePlan(manifests, ["stele-view-v1.0.0"]).fromPullRequest({
         ...pr,
         body,
       }),
@@ -109,14 +132,17 @@ describe("release pull requests", () => {
     ).toHaveLength(2);
   });
   it("blocks the whole request if a selected tag already exists", () => {
-    const next = new ReleasePlan(core, cli, ["core-v1.0.1"]);
+    const next = new ReleasePlan(manifests, ["core-v1.0.1"]);
     expect(() => next.fromPullRequest(pr)).toThrow("core-v1.0.1");
     expect(
       next.fromPullRequest({ ...pr, body: "- [x] Release create-stele" }),
     ).toHaveLength(1);
   });
   it("rejects invalid manifest versions", () => {
-    const next = new ReleasePlan({ ...core, version: "1.0.1-rc.0" }, cli, []);
+    const next = new ReleasePlan(
+      { ...manifests, core: { ...core, version: "1.0.1-rc.0" } },
+      [],
+    );
     expect(() => next.fromPullRequest(pr)).toThrow();
   });
 });
