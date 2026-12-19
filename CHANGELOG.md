@@ -9,7 +9,9 @@
 
 - Add an optional [MongoDB package](packages/stele-mongodb/README.md) with its own driver, injectable service, readiness probe, typed collections and CRUD repositories. Transactions propagate across repositories using the same service.
 
-## Unreleased · stele-orm 0.1.0
+## 2026-12-19 · stele-orm 0.1.0
+
+- [Published on npm](https://www.npmjs.com/package/stele-orm/v/0.1.0) from the [first ORM release](https://github.com/progchris2/stele/releases/tag/stele-orm-v0.1.0).
 
 - Install the [ORM and migration CLI](packages/stele-orm/README.md#installation) with `stele-core@^1.1.1` and `stele-database@^0.1.0` from npm. The release check runs the installed ORM against both peers using SQLite.
 - Match batched MySQL text relations with the target column's collation. Equivalent keys share hydrated instances across batches. Multi-key text lookups use MySQL 8.0.19+.
