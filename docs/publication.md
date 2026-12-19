@@ -35,7 +35,7 @@ Chaque paquet suit sa propre version stable `X.Y.Z`.
 | `stele-orm` | [stele-orm](../packages/stele-orm/package.json) | `stele-orm-v0.1.0` | `npm-stele-orm` |
 | `stele-mongodb` | [stele-mongodb](../packages/stele-mongodb/package.json) | `stele-mongodb-v0.1.0` | `npm-stele-mongodb` |
 
-[`stele-database@0.1.0` est disponible sur npm](https://www.npmjs.com/package/stele-database/v/0.1.0). L’ORM et MongoDB restent des candidats locaux. Avant la première livraison de chacun, vérifier la protection du tag, l’environnement limité à `main` et la procédure d’[initialisation d’un nouveau nom](#initialisation-dun-nouveau-nom).
+Les trois extensions de persistance sont disponibles sur npm en version 0.1.0. Les rapports de [Database](preparation-stele-database-0.1.0.md), de [l’ORM](preparation-stele-orm-0.1.0.md) et de [MongoDB](preparation-stele-mongodb-0.1.0.md) documentent leurs premières livraisons.
 
 1. Créer une branche à partir de `origin/develop`. Pour une version déjà livrée, augmenter la version du paquet concerné et actualiser le journal des changements. Lancer `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI indique la compatibilité des applications générées, indépendamment de la version du CLI.
 2. Exécuter `bun install --frozen-lockfile` puis `bun run verify`. Pour une qualification complète, `bun run release:local` dépose les archives dans `dist/<version-du-cœur>/`. Chaque nom d’archive contient la version de son propre paquet. Consulter le [guide des pilotes](../pilots/README.md).
