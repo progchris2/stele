@@ -16,7 +16,7 @@ Une branche de fork nommée `develop` est refusée pour `main`. Seule la fusion 
 | [CI](../.github/workflows/ci.yml) | Push de branche, PR vers `develop` ou `main`, lancement manuel | Audit, types, lint, tests et installation des archives sous Linux et macOS. Sur Linux, les PR vérifient aussi les archives autonomes d’Atelier, Vigie et Atlas, avec un Redis éphémère pour Vigie. |
 | [Performance](../.github/workflows/performance.yml) | PR de livraison, lundi à 03 h 17 UTC sur `develop`, lancement manuel sur `develop` ou `main` | Le contrôle obligatoire `Pilot load` teste Atelier et Vigie jusqu’à 400 req/s chacun avec une file bornée. Rapports conservés 30 jours. |
 | [Release](../.github/workflows/release.yml) | PR vers `main`, fusion de la PR ou simulation depuis `main` | Validation de la sélection, puis qualification du commit fusionné et création d’un tag et d’une release publique par paquet retenu. |
-| [Prepare npm approval](../.github/workflows/publish.yml) | Automatiquement sur `main` après création des releases sélectionnées, ou manuellement pour une reprise | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Un mainteneur décide de sa publication. |
+| [Prepare npm approval](../.github/workflows/publish.yml) | Automatiquement sur `main` après création des releases sélectionnées, ou manuellement pour une reprise | Vérification de la release puis dépôt d’une seule version en attente sur npm avec OIDC. Pour un nouveau nom de persistance, le workflow signale l’initialisation manuelle. |
 
 La charge s’exécute sous Linux ARM64 avec `bun run pilots:load --queue --smoke`. Atelier et Vigie reçoivent chacun 5 750 demandes en 20 secondes. Une perte, une erreur inattendue, un p95 supérieur à 50 ms, un p99 supérieur à 100 ms ou une incohérence des données bloque la livraison. Les [benchmarks OrbStack](../pilots/README.md#benchmarks-locaux-avec-orbstack) de stress et d’endurance restent locaux et facultatifs. Atlas a son propre profil de charge local, lancé avec `bun run benchmark:atlas`. Ces mesures n’ont aucun accès aux secrets de publication.
 
@@ -29,35 +29,61 @@ Chaque paquet suit sa propre version stable `X.Y.Z`.
 | Paquet | Manifeste | Exemple de tag | Environnement GitHub |
 | --- | --- | --- | --- |
 | `stele-core` | [core](../packages/core/package.json) | `core-v1.1.0` | `npm-core` |
-| `create-stele` | [create-stele](../packages/create-stele/package.json) | `create-stele-v1.1.0` | `npm-create-stele` |
+| `create-stele` | [create-stele](../packages/create-stele/package.json) | `create-stele-v1.2.0` | `npm-create-stele` |
 | `stele-view` | [stele-view](../packages/stele-view/package.json) | `stele-view-v1.0.0` | `npm-stele-view` |
+| `stele-database` | [stele-database](../packages/stele-database/package.json) | `stele-database-v0.1.0` | `npm-stele-database` |
+| `stele-orm` | [stele-orm](../packages/stele-orm/package.json) | `stele-orm-v0.1.0` | `npm-stele-orm` |
+| `stele-mongodb` | [stele-mongodb](../packages/stele-mongodb/package.json) | `stele-mongodb-v0.1.0` | `npm-stele-mongodb` |
+
+Les trois paquets de persistance sont des candidats locaux. Avant leur première livraison, vérifier les protections des tags, les environnements limités à `main` et la procédure d’[initialisation d’un nouveau nom](#initialisation-dun-nouveau-nom). Les fichiers du dépôt ne créent pas ces protections distantes.
 
 1. Créer une branche à partir de `origin/develop`. Pour une version déjà livrée, augmenter la version du paquet concerné et actualiser le journal des changements. Lancer `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI indique la compatibilité des applications générées, indépendamment de la version du CLI.
 2. Exécuter `bun install --frozen-lockfile` puis `bun run verify`. Pour une qualification complète, `bun run release:local` dépose les archives dans `dist/<version-du-cœur>/`. Chaque nom d’archive contient la version de son propre paquet. Consulter le [guide des pilotes](../pilots/README.md).
 3. Ouvrir la PR de travail vers `develop`. Laisser les cases de livraison décochées. Après la CI, un collaborateur en écriture peut fusionner.
-4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Cet exemple prépare Stele View et le CLI. La version du cœur reste inchangée.
+4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Pour la première livraison SQL, sélectionner uniquement `stele-database`.
 
 ```markdown
 - [ ] Release stele-core
-- [x] Release stele-view
-- [x] Release create-stele
+- [ ] Release stele-view
+- [ ] Release create-stele
+- [x] Release stele-database
+- [ ] Release stele-orm
+- [ ] Release stele-mongodb
 ```
 
 Le contrôle **Release plan** relit la sélection à chaque modification de la description. Il exige au moins une sélection et refuse toute ligne de livraison cochée inconnue ou dupliquée, toute version invalide ou tout tag sélectionné déjà présent. Chaque case cochée nécessite son propre tag disponible.
 
 Après réussite des contrôles, `progchris2` peut fusionner. Le workflow qualifie à nouveau le commit fusionné, vérifie le déploiement Docker et les pilotes puis crée les tags et les releases avec une archive et un fichier `SHA256SUMS` par paquet. Un échec de qualification ne crée aucun tag. En cas d’interruption ultérieure, relancer les jobs en échec de la même exécution. Le workflow vérifie que tout tag repris pointe sur le même commit.
 
-Les règles GitHub interdisent de déplacer et de supprimer les tags `core-v*`, `stele-view-v*` et `create-stele-v*`. Ne pas créer ces tags manuellement. Un tag seul ne lance aucun workflow. Pour répéter la qualification sans livraison ni demande npm, choisir **Release → Run workflow**, sélectionner **main** et fournir un tag candidat correspondant à son manifeste.
+La [règle GitHub des tags de livraison](https://github.com/progchris2/stele/settings/rules/29859427) interdit de déplacer et de supprimer les tags `core-v*`, `stele-view-v*`, `create-stele-v*`, `stele-database-v*`, `stele-orm-v*` et `stele-mongodb-v*`. Ne pas créer ces tags manuellement. Un tag seul ne lance aucun workflow. Pour répéter la qualification sans livraison ni demande npm, choisir **Release → Run workflow**, sélectionner **main** et fournir un tag candidat correspondant à son manifeste.
+
+### Qualifier les paquets de persistance
+
+La CI Linux et la qualification de livraison lancent `bun run test:persistence`. Le [script Docker](../packages/create-stele/scripts/verify-persistence.sh) attend que les serveurs et le primaire MongoDB soient prêts. Les tests de migration disposent de bases distinctes. Les ports éphémères écoutent uniquement sur la boucle locale. Exécuter `bun run test:persistence --measure` pour reproduire les contrôles de la [revue](revue-persistance-2026-12-19.md) et les mesures.
+
+La commande `bun run release:local` fabrique les six archives, vérifie leurs versions, les installe et les audite. Elle teste une installation npm de l’ORM avec les archives locales de Core et Database, sans `overrides`. Le CLI empaqueté crée aussi une application avec `--with orm,mongodb,view`. Le contrôle vérifie les plages de versions, installe les archives locales dans une copie temporaire, exécute les tests sans serveur de base de données et compile les imports des quatre extensions. Les simulations GitHub suivent ce parcours sans distribution.
+
+Après la qualification locale, exécuter les contrôles selon la cible. Un échec du contrôle de livraison bloque la création des tags de la sélection.
+
+| Ordre | Cible | Contrôle |
+| --- | --- | --- |
+| 1 | `stele-database` | `bun packages/create-stele/scripts/verify-extensions.ts database` installe l’archive SQL avec le Core public et exécute le consommateur SQLite. |
+| 2 | `stele-orm` | Attendre la disponibilité de Database sur npm. `bun packages/create-stele/scripts/verify-orm-peers.ts` installe les dépendances déclarées de l’ORM depuis npm. |
+| Indépendant de l’ORM | `stele-mongodb` | Qualifier séparément la connexion authentifiée avec TLS et la bascule entre primaires. |
+| Dernier | `create-stele` 1.2.0 | Attendre les trois paquets sur npm. `bun packages/create-stele/scripts/verify-extensions.ts registry` vérifie le projet généré sans substitution des versions. |
+
+Le [contrôle des extensions](../packages/create-stele/scripts/verify-extensions.ts) utilise npm avec vérification stricte des dépendances homologues et scripts d’installation désactivés. Le mode `registry` ne s’applique qu’à une livraison réelle du CLI. Les simulations peuvent donc tester le CLI avec les trois archives avant leur publication.
 
 ## De la fusion à la demande npm
 
 1. Une fois toutes les releases sélectionnées créées, le job `dispatch` relit les archives qualifiées et contrôle leurs empreintes. Il appelle `publish.yml` sur `main` une fois par paquet avec le nom, le tag et le SHA-256. GitHub [autorise cet événement explicite](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow) avec `GITHUB_TOKEN`. Ce job est le seul à recevoir `actions: write`. Il ne récupère pas le code du dépôt.
 2. Dans **Prepare npm approval**, `verify` vérifie le tag, le commit de fusion, la PR, le compte qui l’a fusionnée, le workflow de release, le manifeste et les empreintes. Il reconstruit le paquet et compare les octets à ceux de la release. Il ne dispose pas de l’autorisation OIDC.
-3. Le job `stage` télécharge uniquement l’archive vérifiée. Il contrôle à nouveau le SHA-256 et exécute `npm stage publish` sans scripts. Seul ce job dispose de `id-token: write`. Vérifier le résultat de **chaque** exécution de **Prepare npm approval**. Le succès de **Release** confirme l’envoi des déclenchements.
+3. Pour les trois paquets de persistance, `verify` consulte le registre npm après avoir validé l’archive. Une réponse HTTP 404 laisse l’archive disponible, signale la [première soumission manuelle](#initialisation-dun-nouveau-nom) dans le résumé et ignore `stage`. Une erreur réseau ou un autre statut que 200 ou 404 interrompt le workflow.
+4. Pour un paquet existant, le job `stage` télécharge uniquement l’archive vérifiée. Il contrôle à nouveau le SHA-256 et exécute `npm stage publish` sans scripts. Seul ce job dispose de `id-token: write`. Vérifier le résultat de **chaque** exécution de **Prepare npm approval**. Le succès de **Release** confirme l’envoi des déclenchements.
 
 ## Configuration OIDC
 
-Les trois environnements GitHub du tableau acceptent uniquement la branche `main`. L’approbation finale est assurée par la [publication différée de npm](https://docs.npmjs.com/staged-publishing/), avec double authentification. Aucun jeton npm permanent n’est requis dans GitHub.
+Chaque environnement GitHub du tableau doit accepter uniquement la branche `main`. L’approbation finale est assurée par la [publication différée de npm](https://docs.npmjs.com/staged-publishing/), avec double authentification. Aucun jeton npm permanent n’est requis dans GitHub.
 
 Dans **Settings → Trusted publishing** de chaque paquet, vérifier le propriétaire `progchris2`, le dépôt `stele`, le nom de fichier `publish.yml` sans répertoire et l’environnement du tableau. Autoriser uniquement `npm stage publish`. Laisser désactivées la publication directe et la gestion des dist-tags. La configuration doit correspondre exactement au nom de l’environnement GitHub, y compris pour `npm-core`.
 
@@ -67,13 +93,16 @@ Avec npm 12.0.1 et un compte mainteneur, consulter les liens existants avec `npm
 npm trust github stele-core --repository=progchris2/stele --file=publish.yml --environment=npm-core --allow-stage-publish --no-allow-publish
 npm trust github stele-view --repository=progchris2/stele --file=publish.yml --environment=npm-stele-view --allow-stage-publish --no-allow-publish
 npm trust github create-stele --repository=progchris2/stele --file=publish.yml --environment=npm-create-stele --allow-stage-publish --no-allow-publish
+npm trust github stele-database --repository=progchris2/stele --file=publish.yml --environment=npm-stele-database --allow-stage-publish --no-allow-publish
+npm trust github stele-orm --repository=progchris2/stele --file=publish.yml --environment=npm-stele-orm --allow-stage-publish --no-allow-publish
+npm trust github stele-mongodb --repository=progchris2/stele --file=publish.yml --environment=npm-stele-mongodb --allow-stage-publish --no-allow-publish
 ```
 
 [Chaque nouvelle configuration expire après deux jours sans première utilisation réussie](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry). La créer au plus près de la livraison correspondante. Un lien expiré doit être supprimé puis recréé. Une exécution locale et une simulation ne valident pas la relation avec GitHub Actions.
 
 ### Initialisation d’un nouveau nom
 
-**Un nom npm encore inexistant nécessite une initialisation explicite.** npm crée immédiatement une version publique de réservation `0.0.0-stage` lors du premier dépôt. Attendre l’autorisation du propriétaire, télécharger depuis GitHub la seule archive visée et `SHA256SUMS` dans un dossier vide, comparer le SHA-256 avec le résumé du workflow, puis exécuter les commandes suivantes avec un compte habilité et npm 11.15 ou supérieur.
+**Un nom npm encore inexistant nécessite une initialisation explicite.** [npm crée immédiatement une version publique de réservation](https://docs.npmjs.com/staged-publishing/) `0.0.0-stage` lors du premier dépôt. Attendre l’autorisation du propriétaire, télécharger depuis GitHub la seule archive visée et `SHA256SUMS` dans un dossier vide, comparer le SHA-256 avec le résumé du workflow, puis exécuter les commandes suivantes avec un compte habilité et npm 11.15 ou supérieur.
 
 ```sh
 shasum -a 256 -c SHA256SUMS &&

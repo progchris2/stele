@@ -1,0 +1,73 @@
+[
+  {
+    "dialect": "postgres",
+    "childKey": "Stele",
+    "sqlMatches": 1,
+    "loaded": 1,
+    "timings": [
+      {
+        "name": "ORM id",
+        "calls": 1,
+        "p50_us": 192.71,
+        "p95_us": 373.79
+      },
+      {
+        "name": "ORM 100",
+        "calls": 1,
+        "p50_us": 251.46,
+        "p95_us": 602.37
+      },
+      {
+        "name": "ORM with 100",
+        "calls": 2,
+        "p50_us": 676.71,
+        "p95_us": 1355.79
+      },
+      {
+        "name": "ORM loop 100",
+        "calls": 101,
+        "p50_us": 15305.33,
+        "p95_us": 19451.12
+      }
+    ],
+    "manual": [],
+    "ddl": "accepted",
+    "integerDefault": "integer out of range"
+  },
+  {
+    "dialect": "mysql",
+    "collation": "utf8mb4_0900_ai_ci",
+    "childKey": "stele",
+    "sqlMatches": 1,
+    "loaded": 0,
+    "timings": [
+      {
+        "name": "ORM id",
+        "calls": 1,
+        "p50_us": 159.29,
+        "p95_us": 199.42
+      },
+      {
+        "name": "ORM 100",
+        "calls": 1,
+        "p50_us": 196.96,
+        "p95_us": 246.25
+      },
+      {
+        "name": "ORM with 100",
+        "calls": 2,
+        "p50_us": 718.75,
+        "p95_us": 858.25
+      },
+      {
+        "name": "ORM loop 100",
+        "calls": 101,
+        "p50_us": 16139.25,
+        "p95_us": 28616.71
+      }
+    ],
+    "manual": [],
+    "ddl": "rejected",
+    "integerDefault": "Invalid default value for 'value'"
+  }
+]
