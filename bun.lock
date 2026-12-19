@@ -34,7 +34,7 @@
     },
     "packages/create-stele": {
       "name": "create-stele",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "bin": {
         "create-stele": "./bin/create-stele.ts",
       },
