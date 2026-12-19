@@ -1,6 +1,6 @@
 # Première livraison de stele-orm 0.1.0
 
-**19 décembre 2026 — candidat vérifié en local.** La [version publique de Database](preparation-stele-database-0.1.0.md) permet de qualifier l’ORM sans remplacer les dépendances de l’application. La prochaine PR de livraison de `develop` vers `main` doit sélectionner uniquement `stele-orm`. La PR de travail vers `develop` garde toutes les cases de livraison décochées.
+**19 décembre 2026 — [version publiée sur npm](https://www.npmjs.com/package/stele-orm/v/0.1.0)** à 14 h 41 UTC sous `latest`. L’archive publique de 34 303 octets est identique au candidat et à la [livraison GitHub](https://github.com/progchris2/stele/releases/tag/stele-orm-v0.1.0). Les installations depuis le registre avec Bun et npm ont passé le typage strict, le consommateur SQLite et le cycle de migration décrit ci-dessous.
 
 ## Candidat local
 
@@ -31,11 +31,3 @@ bun packages/create-stele/scripts/verify-orm-peers.ts
 - Les neuf empreintes du lot local ont été vérifiées. L’archive SQL est restée identique à la version publique.
 - Le [contrôle des dépendances de l’ORM](../packages/create-stele/scripts/verify-orm-peers.ts) a installé le candidat avec `stele-core@1.1.1` et `stele-database@0.1.0` depuis npm. Le [consommateur SQLite](../packages/stele-orm/tests/consumer.ts.txt) vérifie notamment l’injection, le CRUD, les relations et les hooks. Le [test de régression](../packages/create-stele/scripts/verify-orm-peers.test.ts) vérifie le rejet d’un paquet dont le manifeste est valide mais dont les exports sont absents.
 - Deux applications isolées, installées respectivement avec Bun et npm sans `overrides`, ont passé le contrôle TypeScript strict et le consommateur SQLite. Pour chacune, la [CLI installée](../packages/stele-orm/README.md#migration-cli) a généré une migration, puis son état est passé de `pending` à `applied` et de nouveau à `pending` après annulation sur une base jetable.
-
-## Avant la première soumission
-
-1. Recontrôler le nom npm, la file des demandes et le tag avant la livraison. Au 19 décembre, le registre répondait HTTP 404 pour l’ORM, la file était vide et aucun tag ORM n’existait. La règle des tags était active. L’environnement `npm-stele-orm` autorisait uniquement la branche `main`, avec la même option de contournement administrateur que `npm-core`.
-2. Après les contrôles de la PR de travail, vérifier la [sélection ORM seule](publication.md#préparer-une-release), la CI, le plan de livraison et les tests de charge sur la PR vers `main`.
-3. Après la fusion, attendre **Release** et **Prepare npm approval**. Pour la première soumission, télécharger l’archive GitHub du commit fusionné et son `SHA256SUMS`. Comparer les empreintes avec celles des workflows. Suivre la [procédure d’initialisation](publication.md#initialisation-dun-nouveau-nom) après autorisation du propriétaire. La réservation publique et l’approbation de `0.1.0` sont deux opérations distinctes.
-
-MongoDB reste indépendant. Sa première livraison nécessitera notamment des essais de connexion authentifiée avec TLS et de bascule entre primaires. Le générateur `create-stele@1.2.0` attend la disponibilité des trois paquets sur npm et le succès de la vérification en mode `registry`.
