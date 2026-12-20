@@ -93,14 +93,14 @@ for (const fr of [false, true]) {
       expect(await token.evaluate(el => el.getClientRects().length)).toBe(1);
     }
     await page.locator("stele-install button").click();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("bunx create-stele@1.1.1 demo --template module --package-manager bun --install");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("bunx create-stele@1.2.0 demo --template module --package-manager bun --install");
     await page.locator("button.menu").click();
     await page.locator('#site-menu a[href$="/examples/"]').click();
     await expect(page).toHaveURL(pages + base + "examples/");
     const copy = page.locator('[data-example-id="hello"] [data-source] button[data-code]');
     await copy.click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("class Demo extends Application");
-    for (const path of ["", "getting-started/", "api/", "validation/", "examples/", "view/", "cli/", "configuration/", "limits/", "openapi/", "middleware/"]) {
+    for (const path of ["", "getting-started/", "api/", "validation/", "examples/", "view/", "cli/", "persistence/", "configuration/", "limits/", "openapi/", "middleware/"]) {
       await page.goto(pages + base + path);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);

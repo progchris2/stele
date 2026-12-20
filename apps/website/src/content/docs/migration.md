@@ -3,9 +3,11 @@ title: "Migrating Stele applications"
 description: "Upgrade to Stele Core 1.1.1 and Stele View 1.0.1 and check constructor injection."
 ---
 
+Add [persistence](../persistence/) to a new project with `--with`. For an existing application, install only the packages you need. The generator leaves existing files untouched.
+
 ## Upgrade from Core 1.0.1 or 1.1.0 to 1.1.1
 
-Commit `package.json` and `bun.lock`, then run `bun add --exact stele-core@1.1.1`. If the project already uses View, also run `bun add --exact stele-view@1.0.1`. Use `bunx create-stele@1.1.1` for new projects.
+Commit `package.json` and `bun.lock`, then run `bun add --exact stele-core@1.1.1`. If the project already uses View, also run `bun add --exact stele-view@1.0.1`. Use `bunx create-stele@1.2.0` for new projects.
 
 Core 1.1.0 introduced stricter injection checks. When upgrading from 1.0.1, follow these steps.
 

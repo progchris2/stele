@@ -3,9 +3,11 @@ title: "Migrer une application Stele"
 description: "Passez à Stele Core 1.1.1 et Stele View 1.0.1 et vérifiez l’injection par constructeur."
 ---
 
+Pour un nouveau projet, ajoutez la [persistance](../persistence/) avec `--with`. Dans une application existante, installez uniquement les paquets nécessaires. Le générateur laisse les fichiers existants intacts.
+
 ## Passer de Core 1.0.1 ou 1.1.0 à 1.1.1
 
-Versionnez `package.json` et `bun.lock`, puis lancez `bun add --exact stele-core@1.1.1`. Si le projet utilise déjà View, lancez aussi `bun add --exact stele-view@1.0.1`. Le générateur `bunx create-stele@1.1.1` sert aux nouveaux projets.
+Versionnez `package.json` et `bun.lock`, puis lancez `bun add --exact stele-core@1.1.1`. Si le projet utilise déjà View, lancez aussi `bun add --exact stele-view@1.0.1`. Le générateur `bunx create-stele@1.2.0` sert aux nouveaux projets.
 
 Depuis Core 1.1.0, les contrôles d’injection sont plus stricts. Si vous venez de la version 1.0.1, vérifiez les points suivants.
 
