@@ -10,12 +10,12 @@ Stele is an HTTP framework for **Bun and TypeScript**. You wire a route to a con
 Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands in a directory where `demo` does not exist. The explicit flags skip all prompts.
 
 ```bash
-bunx create-stele@1.1.1 demo --template module --package-manager bun --install
+bunx create-stele@1.2.0 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
 
-This guide uses [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The [web templates](../view/) add [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). The generator accepts `stele-core@^1.0.1` and, for web projects, `stele-view@^1.0.0`. Commit `bun.lock` to keep the installed versions.
+This guide uses [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The [web templates](../view/) add [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Templates use `stele-core@^1.0.1` by default and `stele-core@^1.1.1` with [SQL, ORM or MongoDB](../persistence/). View uses the range `stele-view@^1.0.0`. Commit `bun.lock` to keep the installed versions.
 
 ## Send a request
 

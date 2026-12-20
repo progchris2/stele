@@ -1,6 +1,8 @@
 # Stele changelog
 
-## Unreleased · create-stele 1.2.0
+## 2026-12-19 · create-stele 1.2.0
+
+- [Published on npm](https://www.npmjs.com/package/create-stele/v/1.2.0) from the [CLI release](https://github.com/progchris2/stele/releases/tag/create-stele-v1.2.0).
 
 - Choose [optional packages](packages/create-stele/README.md#optional-packages-in-120) interactively or with `--with orm,mongodb,view`. SQL and MongoDB can coexist. ORM includes Database. The API templates can use View without adding frontend tooling.
 - Generate connection examples and setup instructions only for selected packages. Existing complete commands stay non-interactive. Before tagging the CLI, the release workflow tests separate SQL, ORM and MongoDB projects and a combined project with View against the public npm registry.

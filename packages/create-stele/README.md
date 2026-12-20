@@ -4,12 +4,12 @@ Generate a class-based TypeScript API or web application for Bun. The CLI runs o
 
 ## Quickstart
 
-Install [Bun](https://bun.sh/) 1.4.2 or newer. The module and Twig quickstarts match the public guides for [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1), [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) and [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). For database support, see [optional packages in 1.2.0](#optional-packages-in-120).
+Install [Bun](https://bun.sh/) 1.4.2 or newer. The module and Twig quickstarts match the public guides for [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0), [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) and [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). For database support, see [optional packages in 1.2.0](#optional-packages-in-120).
 
 Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
 ```bash
-bunx create-stele@1.1.1 demo --template module --package-manager bun --install
+bunx create-stele@1.2.0 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
@@ -68,7 +68,7 @@ Run `bun run typecheck` and `bun test`. Both templates expose `GET /health/live`
 To try the notebook, stop any other server using port 4444 and run these commands from a new directory.
 
 ```sh
-bunx create-stele@1.1.1 notes --template twig --package-manager bun --install
+bunx create-stele@1.2.0 notes --template twig --package-manager bun --install
 cd notes
 bun run dev
 ```

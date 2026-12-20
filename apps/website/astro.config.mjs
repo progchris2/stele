@@ -39,7 +39,7 @@ export default defineConfig({
       customCss: ['./src/styles/site.css'],
       sidebar: [
         { label: 'Start here', translations: { fr: 'Premiers pas' },
-          items: ['getting-started', 'first-api', 'architecture', 'cli', 'examples', 'view', ...(local ? ['playground'] : [])] },
+          items: ['getting-started', 'first-api', 'architecture', 'cli', 'persistence', 'examples', 'view', ...(local ? ['playground'] : [])] },
         { label: 'Build an API', translations: { fr: 'Construire une API' },
           items: ['routing', 'services', 'validation', 'middleware', 'errors', 'configuration'] },
         { label: 'Test and deploy', translations: { fr: 'Tester et déployer' },

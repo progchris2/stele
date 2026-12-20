@@ -1,6 +1,6 @@
 # Stele View 1.0.1
 
-Stele View is an optional package for Bun 1.4.2+ and `stele-core@^1.0.1`. The examples below use [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1), [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) and [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1).
+Stele View is an optional package for Bun 1.4.2+ and `stele-core@^1.0.1`. The examples below use [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1), [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) and [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0).
 
 | Import | Use |
 | --- | --- |
@@ -15,7 +15,7 @@ The root export contains server classes only. Use the individual entry points to
 ## Try a project
 
 ```sh
-bunx create-stele@1.1.1 notes --template twig --package-manager bun --install
+bunx create-stele@1.2.0 notes --template twig --package-manager bun --install
 cd notes
 bun run dev
 ```

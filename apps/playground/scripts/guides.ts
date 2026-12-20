@@ -51,6 +51,21 @@ export class Guides {
       }
     }
 
+    for (const locale of ["", "fr/"]) {
+      const prefix = this.docs + locale;
+      const command = `bunx create-stele@${versions["create-stele"]} inventory --template module --with orm,mongodb,view --package-manager bun --install`;
+      for (const page of ["cli.md", "persistence.md"]) {
+        assert.ok(this.read(prefix + page).includes(command), prefix + page);
+      }
+      for (const page of ["persistence.md", "limits.md", "changelog.md"]) {
+        const text = this.read(prefix + page);
+        for (const name of ["stele-database", "stele-orm", "stele-mongodb"]) {
+          const link = `https://www.npmjs.com/package/${name}/v/0.1.0`;
+          assert.ok(text.includes(link), prefix + page + " needs " + link);
+        }
+      }
+    }
+
     for (const path of paths) {
       const text = this.read(path);
       const shell = text.match(/^```(?:bash|sh)\n([\s\S]*?)^```/m)?.[1];

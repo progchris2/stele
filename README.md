@@ -9,7 +9,7 @@ Stele is a class-based TypeScript HTTP framework for Bun. Route requests to type
 Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
 ```bash
-bunx create-stele@1.1.1 demo --template module --package-manager bun --install
+bunx create-stele@1.2.0 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
@@ -22,7 +22,7 @@ curl http://127.0.0.1:4444/hello/Stele
 
 Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
-These examples use [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Generated projects accept `stele-core@^1.0.1` and, for web apps, `stele-view@^1.0.0`. Commit `bun.lock` to keep the resolved versions.
+These examples use [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). The generator uses `stele-core@^1.0.1` by default, `stele-core@^1.1.1` with persistence and `stele-view@^1.0.0` with View. Commit `bun.lock` to keep the resolved versions.
 
 ## Follow a request
 
@@ -57,7 +57,7 @@ await app.listen();
 
 [Copyable examples](https://progchris2.github.io/stele/examples/) run in CI against the published core. CI compiles the examples and compares responses with the outputs displayed in both languages.
 
-- [Getting started](docs/getting-started.md) and [CLI options](packages/create-stele/README.md). The [local 1.2.0 candidate](packages/create-stele/README.md#optional-packages-in-120) adds optional SQL, ORM, MongoDB and View packages to new projects. [Test the candidate](docs/preparation-create-stele-1.2.0.md) against the published packages.
+- [Getting started](docs/getting-started.md) and [CLI options](packages/create-stele/README.md). Add SQL, ORM, MongoDB and View together with `--with orm,mongodb,view`. See the [persistence guide](https://progchris2.github.io/stele/persistence/).
 - [Core guide](packages/core/README.md), [API reference](https://progchris2.github.io/stele/api/) and [migration](docs/migration-1.0.md)
 - [Stele Database](packages/stele-database/README.md) ([0.1.0 on npm](https://www.npmjs.com/package/stele-database/v/0.1.0)) adds injectable repositories, a typed query builder, SQL transactions and readiness checks.
 - [Stele MongoDB](packages/stele-mongodb/README.md) ([0.1.0 on npm](https://www.npmjs.com/package/stele-mongodb/v/0.1.0)) provides typed collections, repositories, transactions and readiness alongside SQL or on its own.
@@ -81,7 +81,7 @@ Core 1.1.1 checks concrete `inject` tuples when TypeScript checks your route reg
 [Stele View](packages/stele-view/README.md) adds server-rendered Twig pages, Inertia and Web Components. Stop the API on port 4444 before running the notebook example.
 
 ```sh
-bunx create-stele@1.1.1 notes --template twig --package-manager bun --install
+bunx create-stele@1.2.0 notes --template twig --package-manager bun --install
 cd notes
 bun run dev
 ```
