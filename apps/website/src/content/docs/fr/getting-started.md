@@ -10,12 +10,12 @@ Stele est un framework HTTP pour **Bun et TypeScript**. Chaque route désigne un
 Installez [Bun](https://bun.sh/) 1.4.2 ou une version ultérieure. Exécutez ces commandes dans un répertoire où `demo` n’existe pas encore. Les options évitent les questions interactives.
 
 ```bash
-bunx create-stele@1.1.1 demo --template module --package-manager bun --install
+bunx create-stele@1.2.0 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
 
-Ce guide utilise [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) et [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) depuis npm. Les [modèles web](../view/) ajoutent [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Le générateur accepte `stele-core@^1.0.1` et, pour le web, `stele-view@^1.0.0`. Versionnez `bun.lock` pour conserver les versions installées.
+Ce guide utilise [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) et [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) depuis npm. Les [modèles web](../view/) ajoutent [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Les modèles utilisent `stele-core@^1.0.1` par défaut et `stele-core@^1.1.1` avec [SQL, ORM ou MongoDB](../persistence/). La plage de versions de View est `stele-view@^1.0.0`. Versionnez `bun.lock` pour conserver les versions installées.
 
 ## Envoyer une requête
 

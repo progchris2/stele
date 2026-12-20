@@ -40,7 +40,7 @@ Les trois extensions de persistance sont disponibles sur npm en version 0.1.0. L
 1. Créer une branche à partir de `origin/develop`. Pour une version déjà livrée, augmenter la version du paquet concerné et actualiser le journal des changements. Lancer `bun install --lockfile-only` à la racine et vérifier le diff de `bun.lock`. La plage `stele.coreRange` du CLI indique la compatibilité des applications générées, indépendamment de la version du CLI.
 2. Exécuter `bun install --frozen-lockfile` puis `bun run verify`. Pour une qualification complète, `bun run release:local` dépose les archives dans `dist/<version-du-cœur>/`. Chaque nom d’archive contient la version de son propre paquet. Consulter le [guide des pilotes](../pilots/README.md).
 3. Ouvrir la PR de travail vers `develop`. Laisser les cases de livraison décochées. Après la CI, un collaborateur en écriture peut fusionner.
-4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. Pour la [livraison de create-stele 1.2.0](preparation-create-stele-1.2.0.md), sélectionner uniquement `create-stele`.
+4. Ouvrir une nouvelle PR depuis le `develop` de Stele vers `main`. Cocher dans la description les paquets à livrer. La [livraison de create-stele 1.2.0](preparation-create-stele-1.2.0.md) a ainsi sélectionné uniquement `create-stele`.
 
 ```markdown
 - [ ] Release stele-core

@@ -1,14 +1,22 @@
 ---
 title: "CLI reference"
-description: "Build an API, Twig notebook or Inertia agenda with create-stele 1.1.1."
+description: "Build an API, Twig notebook or Inertia agenda with create-stele 1.2.0."
 ---
 
-Use `bunx create-stele@1.1.1` to answer prompts interactively. To automate creation, provide the project name and all three choices.
+Use `bunx create-stele@1.2.0` to answer prompts interactively. To automate creation, provide the project name, template, package manager and installation flag.
 
 ```bash
-bunx create-stele@1.1.1 inventory --template base --package-manager bun --no-install
-cd inventory
+bunx create-stele@1.2.0 starter --template base --package-manager bun --no-install
+cd starter
 bun install
+```
+
+## Optional packages
+
+ORM includes Database. Combine it with MongoDB and View in a new project. See [persistence](../persistence/) to configure connections.
+
+```bash
+bunx create-stele@1.2.0 inventory --template module --with orm,mongodb,view --package-manager bun --install
 ```
 
 ## Options
@@ -22,6 +30,7 @@ bun install
 | `--template inertia-vue` | Inertia agenda with Vue 3 |
 | `--template inertia-react` | Inertia agenda with React 19 |
 | `--template inertia-svelte` | Inertia agenda with Svelte 5 |
+| `--with` | Select `database`, `orm`, `mongodb` or `view`. Repeat the flag or separate names with commas |
 | `--package-manager` | Select `bun`, `npm` or `pnpm` to install dependencies |
 | `--install` / `--no-install` | Install now or only generate files |
 | `--help` / `-h` | Print usage without creating a directory |
@@ -48,7 +57,7 @@ The application and CLI have independent versions. Updating the generator leaves
 All four web templates add [Stele View](../view/) to Core. The examples use `stele-core@1.1.1` and `stele-view@1.0.1`. Try the Vue agenda with these commands.
 
 ```sh
-bunx create-stele@1.1.1 agenda --template inertia-vue --package-manager bun --install
+bunx create-stele@1.2.0 agenda --template inertia-vue --package-manager bun --install
 cd agenda
 bun run dev
 ```
