@@ -4,18 +4,20 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 export class ExampleChecks {
-  static read($, id, type, attr = "data-example-id") {
-    const block = $('[' + attr + '="' + id + '"] [data-' + type + ']');
-    assert.equal(block.length, 1, id + " " + type);
-    const text = block.find(".ec-line .code")
-      .map((_, line) => $(line).text().replace(/^\n$/, "")).get().join("\n");
+  static read(document: Document, id: string, type: string, attr = "data-example-id") {
+    const blocks = document.querySelectorAll('[' + attr + '="' + id + '"] [data-' + type + ']');
+    assert.equal(blocks.length, 1, id + " " + type);
+    const block = blocks[0];
+    const text = Array.from(block.querySelectorAll(".ec-line .code"), line =>
+      line.textContent.replace(/^\n$/, ""),
+    ).join("\n");
     // Expressive Code stores copied lines separated by U+007F.
-    const copy = block.find("button[data-code]").attr("data-code")?.replaceAll("\x7f", "\n");
+    const copy = block.querySelector("button[data-code]")?.getAttribute("data-code")?.replaceAll("\x7f", "\n");
     assert.equal(copy, text, id + " copy button differs from visible " + type);
     return text;
   }
 
-  static verify(en, fr) {
+  static verify(en: Document, fr: Document) {
     const root = resolve("../playground");
     const dir = mkdtempSync(join(root, ".examples-"));
     try {
