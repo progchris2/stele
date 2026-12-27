@@ -45,6 +45,32 @@ Register `UserRoutes` in the `groups` of an application or module. Stele constru
 
 Each class resolves to a shared instance for that application start. A service can inject another service. Cycles, missing required arguments and non-service dependencies fail startup. Stele cannot infer the semantic order of your parameters.
 
+## Ports and adapters
+
+Define the port and use case in plain TypeScript. A unit test can supply the adapter directly.
+
+```ts
+interface Directory {
+  name(id: string): string;
+}
+
+class Greet {
+  constructor(private readonly users: Directory, private readonly greeting: string) {}
+  run(id: string) {
+    return this.greeting + ", " + this.users.name(id);
+  }
+}
+
+const greet = new Greet({ name: () => "Ada" }, "Bonjour");
+if (greet.run("1") !== "Bonjour, Ada") throw new Error("Unexpected greeting");
+```
+
+**Core 1.2.0 preview.** The example above can run with the published 1.1.1. In the candidate, use the same `Token<Directory>` and `Token<string>` instances at registration and injection. With tokens named `directory` and `greeting`, add `bind(directory, MemoryDirectory)`, `value(greeting, "Bonjour")` and `bind(Greet, Greet, [directory, greeting])` to `Application.providers`. The controller declares `static readonly inject = [Greet] as const`.
+
+Bindings are shared at startup by default. Use `.transient()` for one instance per injection or `.request()` to share an instance inside one request. For example, a greeting factory can read the Accept-Language header from an injected HttpContext. A request dependency makes its consumers request-scoped too. Components used during startup must be independent of the current request.
+
+Keep mutable state local to the request. Pass streaming work to `ctx.track(response, producer)` so that cleanup waits for the producer. See the [complete task example](../patterns/) for a stateless presenter.
+
 ## Resource ownership
 
 Open sockets and pools in `override async start()`. Release them in `override async stop()`, including after a partially successful start. Constructors also run during inspection. Keep them free of network and filesystem side effects.

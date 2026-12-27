@@ -1,5 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { WebProject, type Template } from "./web";
+import manifest from "../package.json";
+import { addHexagonal, hexagonalOptions } from "./hexagonal";
+import { WebProject, isWebTemplate, type Template } from "./web";
 import { addExtensions, resolveExtensions, type Extension } from "./extensions";
 import { dirname, join, resolve, sep } from "node:path";
 import { renderTemplate } from "./template";
@@ -56,12 +58,19 @@ export async function scaffold(
     await createDirectories(targetDir, options.template);
 
     options.onStep("Génération des fichiers...");
+    const storage = hexagonalOptions(options.extensions ?? []);
     const context: ProjectTemplate = {
       projectName: options.projectName,
       pkgManager: options.pkgManager,
-      ...(options.coreDependency
-        ? { coreDependency: options.coreDependency }
-        : {}),
+      architecture: isWebTemplate(options.template) ? "base" : options.template,
+      persistence: storage.drivers[0] ?? "memory",
+      drivers: storage.drivers,
+      hexagonal: options.template === "hexagonal" ? storage : undefined,
+      coreDependency:
+        options.coreDependency ??
+        (options.template === "hexagonal"
+          ? manifest.stele.hexagonalCoreRange
+          : undefined),
     };
     await writeFiles(targetDir, options.template, context, extensions);
   } catch (error) {
@@ -116,6 +125,7 @@ async function writeFiles(
   const files: Record<string, string> = {
     "package.json": renderTemplate("package.json", context),
     "tsconfig.json": renderTemplate("tsconfig.json", context),
+    "stele.config.ts": renderTemplate("stele.config.ts", context),
     "bunfig.toml": renderTemplate("bunfig.toml", context),
     ".gitignore": renderTemplate("gitignore", context),
     ".env.example": renderTemplate("env.example", context),
@@ -123,7 +133,7 @@ async function writeFiles(
     "inspect.ts": renderTemplate("inspect.ts", context),
     "application.test.ts": renderTemplate("application.test.ts", context),
     "src/Application.ts": renderTemplate(
-      template === "module" ? "app-module.ts" : "app-base.ts",
+      isWebTemplate(template) ? "app-base.ts" : `app-${template}.ts`,
       context,
     ),
     "README.md": renderTemplate("README.md", context),
@@ -136,9 +146,9 @@ async function writeFiles(
     }
   }
 
-  if (template !== "base" && template !== "module")
-    await new WebProject(template).addTo(files);
-  addExtensions(files, extensions, context.coreDependency);
+  if (context.hexagonal) await addHexagonal(files, context.hexagonal.drivers);
+  if (isWebTemplate(template)) await new WebProject(template).addTo(files);
+  addExtensions(files, extensions, context.coreDependency, template);
 
   for (const [filePath, content] of Object.entries(files)) {
     const destination = join(root, filePath);

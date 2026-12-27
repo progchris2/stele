@@ -1,6 +1,9 @@
+import type { Logger } from "../services/logger/logger";
+import { HttpException } from "../http/http.exception";
 import type { RouteParams } from "../router/definitions";
 import type { ValidationSchemas, ValidatedInputs } from "../http/validation";
 import { trackResponseWork } from "../http/response-work";
+import type { Dependencies, Dependency, FrameworkComponent } from "./providers";
 import type { Router } from "./router";
 
 // Private brands keep TypeScript's structural typing from accepting object literals.
@@ -11,22 +14,18 @@ export abstract class Service {
 }
 
 export type Component<T> = (new (...args: any[]) => T) & {
-  readonly inject?: readonly Component<Service>[];
-};
-
-type ServiceTuple<Args extends readonly unknown[]> = {
-  readonly [K in keyof Args]: Component<Exclude<Args[K], undefined> & Service>;
+  readonly inject?: readonly Dependency[];
 };
 
 /** Check constructor dependencies at the declaration with satisfies Inject<typeof MyClass>. */
 export type Inject<T extends abstract new (...args: any[]) => object> =
-  ServiceTuple<ConstructorParameters<T>>;
+  Dependencies<ConstructorParameters<T>>;
 
 // A single-service array is common in 1.0 applications. For multiple
 // dependencies, require a tuple: widening [A, B] to (A | B)[] loses order.
 type Matches<
   T extends Component<object>,
-  D extends readonly Component<Service>[],
+  D extends readonly Dependency[],
 > = number extends D["length"]
   ? [D[number]] extends [never]
     ? [] extends Inject<T>
@@ -41,6 +40,19 @@ type Matches<
     ? true
     : false;
 
+// Plain classes are wired externally. Only services can be injected directly
+// among framework components, and their static declarations still need checking.
+type DependencyIssue<D, Seen> = D extends new (
+  ...args: any[]
+) => FrameworkComponent
+  ? D extends Component<Service>
+    // The application supplies the built-in logger adapter.
+    ? D extends typeof Logger
+      ? typeof Logger extends D ? never : InjectionIssue<D, Seen>
+      : InjectionIssue<D, Seen>
+    : D
+  : never;
+
 // Follow constructor declarations before the registry erases their concrete
 // types. The runtime resolver diagnoses cycles and reports the full path.
 type InjectionIssue<T, Seen = never> =
@@ -48,21 +60,26 @@ type InjectionIssue<T, Seen = never> =
     ? T extends Seen
       ? never
       : T extends {
-            readonly inject: infer D extends readonly Component<Service>[];
+            readonly inject: infer D extends readonly Dependency[];
           }
         ? Matches<T, D> extends true
-          ? InjectionIssue<D[number], Seen | T>
+          ? DependencyIssue<D[number], Seen | T>
           : T
         : [] extends ConstructorParameters<T>
           ? never
           : T
     : never;
 
-export type CheckedInjection<T> = [InjectionIssue<T>] extends [never]
+type Checked<Issue> = [Issue] extends [never]
   ? unknown
   : {
-      readonly "Check static inject order and use as const": InjectionIssue<T>;
+      readonly "Check static inject order and use as const": Issue;
     };
+
+export type CheckedInjection<T> = Checked<InjectionIssue<T>>;
+export type CheckedDependencies<D extends readonly Dependency[]> = Checked<
+  DependencyIssue<D[number], never>
+>;
 
 export abstract class Controller {
   declare private readonly controllerBrand: void;
@@ -128,6 +145,8 @@ export class HttpContext<
     readonly pathname: string,
     /** Cooperative shutdown, independent of client cancellation. */
     readonly draining: AbortSignal = new AbortController().signal,
+    /** Remote socket IP address provided by the HTTP transport, when available. */
+    readonly clientIp?: string,
   ) {
     this.validated = Object.create(null);
   }
@@ -144,5 +163,30 @@ export class HttpContext<
 
   track(response: Response, producer: Promise<unknown>): Response {
     return trackResponseWork(response, producer);
+  }
+
+  streamBody(limit?: number): ReadableStream<Uint8Array> {
+    const body = this.request.body;
+    if (body === null) {
+      return new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
+    }
+    if (limit === undefined) {
+      return body;
+    }
+    let counted = 0;
+    return body.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          counted += chunk.byteLength;
+          if (counted > limit) {
+            controller.error(
+              new HttpException({ status: 413, code: "PAYLOAD_TOO_LARGE" }),
+            );
+          } else {
+            controller.enqueue(chunk);
+          }
+        },
+      }),
+    );
   }
 }

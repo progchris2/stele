@@ -1,3 +1,5 @@
+import { Service } from "../application/components";
+
 const methods = new Set([
   "GET",
   "HEAD",
@@ -20,7 +22,8 @@ function escapeLabel(label: string): string {
 const fallbackLabels = ["other", "unmatched", "rejected", "preflight"];
 const maxPatterns = 1024;
 
-export class Metrics {
+export class Metrics extends Service {
+  static inject = [] as const;
   readonly databasePools = new Set<
     () => { total: number; idle: number; waiting: number }
   >();

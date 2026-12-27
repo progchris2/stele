@@ -53,3 +53,7 @@ Controllers and services may handle concurrent calls. Never store a current user
 ## When registration ends
 
 The router closes after `register` completes. An invalid action, conflicting route or dependency cycle fails startup. Run `bun run routes` in the generated project to inspect the assembled graph before opening a port.
+
+## Hexagonal architecture
+
+Define the operation and its ports in plain TypeScript. Keep HTTP, SQL and document adapters at the edge of the module. The [task example](../patterns/) goes from input DTO to HTTP response. The [hexagonal template](../cli/) generates an application that uses this organization.

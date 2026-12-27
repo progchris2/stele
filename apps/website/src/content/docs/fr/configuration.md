@@ -21,11 +21,18 @@ console.log(config.getNumber("PORT"), (await app.inspect()).routes.length);
 
 ## Options et variables d’environnement
 
+Ce tableau décrit la version locale du Core 1.2.0. En 1.1.1, la limite réseau est de 16 Kio et les nouvelles options de transport, de formatage d’erreur et de désactivation des contrôles CORS sont indisponibles.
+
 | Option | Variable | Défaut | Valeurs |
 | --- | --- | --- | --- |
 | `listen(port)` | `PORT` | 4444 | 0 à 65535, 0 choisit un port libre |
 | — | `HOST` | `127.0.0.1` | Adresse d’écoute |
-| — | `MAX_REQUEST_BODY_BYTES` | 16384 | 1 à 16384 octets sur le réseau |
+| `transport.maxRequestBodyBytes` | `MAX_REQUEST_BODY_BYTES` | 16384 | Entier positif en octets, dans la plage sûre |
+| `transport.bodyTimeoutMs` | — | 5000 | Délai en ms pour lire le corps en mémoire |
+| `transport.idleTimeoutSeconds` | — | 10 | De 0 à 255 s pour le serveur et les connexions |
+| `transport.bufferRequestBody` | — | `true` | Avec `false`, le gestionnaire lit directement le flux |
+| `transport.tls` | — | — | Options TLS transmises à `Bun.serve` |
+| `formatError` | — | — | `(problem, headers) => Response`, format par défaut `application/problem+json` |
 | — | `METRICS_PORT` | 0 | 0 désactive, 1 à 65535 en boucle locale |
 | `health` | — | `true` | Booléen, active les deux routes de santé |
 | `probeBudgetMs` | — | 750 | 1 à 2147483647 ms par sonde |
@@ -36,6 +43,8 @@ console.log(config.getNumber("PORT"), (await app.inspect()).routes.length);
 | `rateLimit.maxClients` | — | 10000 | Entier sûr positif, stockage local uniquement |
 | `rateLimit.excludeHealth` | — | `false` | Booléen, sondes GET intégrées uniquement |
 | `rateLimit.trustedProxies` | — | `[]` | Adresses IP littérales |
+| `security.cors` | — | `true` | Avec `false`, désactive le contrôle CORS intégré, les requêtes préliminaires et la réécriture des en-têtes |
+| `security.rejectDisallowedOrigins` | — | `true` | Avec `false`, omet `Access-Control-Allow-Origin` pour une origine refusée et poursuit le traitement |
 | `security.allowedOrigins` | `CORS_ALLOWED_ORIGINS` | `[]` | Origines HTTP(S) séparées par des virgules ou `*` seul |
 | `security.credentials` | `CORS_ALLOW_CREDENTIALS` | `false` | Booléen, origines explicites pour les requêtes avec identifiants |
 | `security.allowedMethods` | `CORS_ALLOWED_METHODS` | `GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS` | Méthodes séparées par des virgules |

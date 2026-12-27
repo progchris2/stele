@@ -40,7 +40,7 @@
     "bench:router": "bun run packages/core/scripts/bench-router.ts",
     "test:watch": "bun run view:prepare && bun --bun vitest",
     "typecheck": "tsc --noEmit && bun run --filter='*' typecheck",
-    "lint": "bun run --cwd packages/core lint && bun run --cwd packages/stele-view lint && bun run --cwd packages/stele-database lint && bun run --cwd packages/stele-orm lint && bun run --cwd packages/stele-mongodb lint"
+    "lint": "bun run --filter='stele-*' --filter='@progchris/stele-cli' lint"
   },
   "devDependencies": {
     "@types/node": "26.6.4",

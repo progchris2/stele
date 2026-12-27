@@ -4,6 +4,7 @@ import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { localManifests, ReleaseTarget } from "./release-target";
+import { toolingArchives } from "../../core/scripts/tooling-archives";
 
 type Mode = "local" | "database" | "registry";
 
@@ -55,6 +56,7 @@ export function verifyRegistrySource(
 // Test independent installs so a mixed project cannot mask a missing dependency.
 const mixed = "orm,mongodb,view";
 const selections = {
+  hexagonal: [],
   database: ["stele-database"],
   orm: ["stele-database", "stele-orm"],
   mongodb: ["stele-mongodb"],
@@ -62,9 +64,9 @@ const selections = {
 } as const;
 type Selection = keyof typeof selections;
 const cases: Record<Mode, Selection[]> = {
-  local: [mixed],
+  local: [mixed, "hexagonal"],
   database: ["database"],
-  registry: ["database", "orm", "mongodb", mixed],
+  registry: ["database", "orm", "mongodb", mixed, "hexagonal"],
 };
 
 function archiveRef(stage: string, key: keyof typeof localManifests) {
@@ -84,9 +86,8 @@ async function verifyProject(
     join(dir, "cli/node_modules/.bin/create-stele"),
     project,
     "--template",
-    selection === "mongodb" ? "base" : "module",
-    "--with",
-    selection,
+    selection === "hexagonal" ? "hexagonal" : selection === "mongodb" ? "base" : "module",
+    ...(selection === "hexagonal" ? [] : ["--with", selection]),
     "--package-manager",
     "npm",
     "--no-install",
@@ -95,10 +96,13 @@ async function verifyProject(
   const path = join(app, "package.json");
   const pkg = await Bun.file(path).json();
   const names = ["stele-core", ...selections[selection]] as const;
-  const expected = Object.fromEntries(names.map((name) => [name, ranges[name]]));
+  const required = { ...ranges, "stele-core": selection === "hexagonal"
+    ? versions.hexagonalCoreRange : versions.persistenceCoreRange };
+  const expected = Object.fromEntries(names.map((name) => [name, required[name]]));
   assert.deepEqual(pkg.dependencies, expected);
   assert.equal(pkg.overrides, undefined);
   if (mode !== "registry") {
+    if (mode === "local") Object.assign(pkg.dependencies, toolingArchives(stage));
     for (const name of names) {
       if (mode === "local" || name === "stele-database") {
         const key = name === "stele-core" ? "core" : name;
@@ -116,7 +120,7 @@ async function verifyProject(
     assert.equal(installed.name, name);
     assert.equal(installed.repository?.url, localManifests.core.repository.url);
     assert(
-      Bun.semver.satisfies(installed.version, ranges[name]),
+      Bun.semver.satisfies(installed.version, required[name]),
       "Incompatible version for " + name,
     );
     if (mode === "registry") {
@@ -126,6 +130,10 @@ async function verifyProject(
     console.log("Verified generated dependency", name, installed.version, mode, selection);
   }
   run(app, process.execPath, "test");
+  if (selection === "hexagonal") {
+    run(app, process.execPath, "run", "typecheck");
+    return;
+  }
   if (selection !== mixed) {
     await copyFile(
       join(import.meta.dir, `../../stele-${selection}/tests/consumer.ts.txt`),

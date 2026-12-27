@@ -42,9 +42,11 @@ endpoint() {
 
 wait_for_database PostgreSQL docker exec "$pg" pg_isready -h 127.0.0.1 -U postgres -d stele
 docker exec "$pg" createdb -U postgres stele_cli
+docker exec "$pg" createdb -U postgres stele_users
 wait_for_database MySQL docker exec -e MYSQL_PWD=stele_test "$mysql" mysql -h127.0.0.1 -ustele stele -e 'SELECT 1'
 docker exec -e MYSQL_PWD=stele_root "$mysql" mysql -uroot -e \
-  "CREATE DATABASE stele_cli; GRANT ALL ON stele_cli.* TO 'stele'@'%';"
+  "CREATE DATABASE stele_cli; GRANT ALL ON stele_cli.* TO 'stele'@'%';
+   CREATE DATABASE stele_users; GRANT ALL ON stele_users.* TO 'stele'@'%';"
 wait_for_database MongoDB docker exec "$mongo" mongosh --quiet --eval 'db.adminCommand({ping:1})'
 docker exec "$mongo" mongosh --quiet --eval 'rs.initiate({_id:"rs0", members:[{_id:0,host:"localhost:27017"}]})' >/dev/null
 wait_for_database primary docker exec "$mongo" mongosh --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)'
@@ -59,6 +61,14 @@ export STELE_TEST_MIGRATION_MYSQL_URL="mysql://stele:stele_test@$mysql_host/stel
 export STELE_TEST_MONGODB_URL="mongodb://$mongo_host/stele?replicaSet=rs0&directConnection=true&serverSelectionTimeoutMS=5000"
 
 bun --bun vitest run packages/stele-database packages/stele-orm packages/stele-mongodb
+bun packages/create-stele/scripts/verify-hexagonal.ts \
+  "postgres://postgres:stele_test@$pg_host/stele_users" \
+  "mysql://stele:stele_test@$mysql_host/stele_users?sslmode=require" \
+  "mongodb://$mongo_host/stele_users?replicaSet=rs0&directConnection=true&serverSelectionTimeoutMS=5000"
+# These servers only contain the databases of this test run.
+[[ "$(docker exec "$pg" psql -U postgres -Atc "SELECT count(*) FROM pg_database WHERE datname LIKE 'stele_sim_%'")" == 0 ]]
+[[ "$(docker exec -e MYSQL_PWD=stele_root "$mysql" mysql -uroot -Nse "SELECT count(*) FROM information_schema.schemata WHERE schema_name LIKE 'stele_sim_%'")" == 0 ]]
+docker exec "$mongo" mongosh --quiet --eval 'quit(db.adminCommand({listDatabases:1}).databases.some(d=>d.name.startsWith("stele_sim_")) ? 1 : 0)'
 if [[ "${1:-}" == "--measure" ]]; then
   bun benchmarks/persistence/review.ts
   bun benchmarks/persistence/server-checks.ts

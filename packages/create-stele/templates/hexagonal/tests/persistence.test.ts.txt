@@ -1,0 +1,81 @@
+import { expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ConfigService } from "stele-core";
+import { Application } from "../src/Application";
+import { drivers } from "../src/bootstrap/persistence";
+
+test("unknown drivers never fall back to memory", () => {
+  const config = new ConfigService({ PERSISTENCE_DRIVER: "unknown" });
+  expect(() => new Application({ config })).toThrow("PERSISTENCE_DRIVER");
+});
+
+if (drivers.includes("mongodb")) {
+  test("MongoDB requires a connection URL at startup", async () => {
+    const app = new Application({
+      config: new ConfigService({ PERSISTENCE_DRIVER: "mongodb", DATABASE_URL: ":memory:" }),
+    });
+    await app.inspect();
+    await expect(app.start()).rejects.toThrow("MONGODB_URL");
+  });
+}
+
+const mongoUrl = process.env.STELE_TEST_MONGODB_URL;
+for (const driver of drivers) {
+  test.skipIf(driver === "mongodb" && !mongoUrl)(
+    driver + " enforces uniqueness and persists across restarts",
+    async () => {
+      const dir = await mkdtemp(join(tmpdir(), "users-"));
+      // Other registered resources can pin their own driver with --persistence.
+      const config = new ConfigService({
+        PERSISTENCE_DRIVER: driver,
+        DATABASE_URL:
+          process.env.STELE_TEST_DATABASE_URL ?? "sqlite://" + join(dir, "test.sqlite"),
+        MONGODB_URL: mongoUrl,
+      });
+      const username = "user_" + crypto.randomUUID().slice(0, 8);
+      const create = () =>
+        new Request("http://local/users", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username }),
+        });
+      try {
+        const first = new Application({ config });
+        await first.start();
+        let location: string;
+        try {
+          const responses = await Promise.all([
+            first.fetch(create()),
+            first.fetch(create()),
+          ]);
+          expect(responses.map((r) => r.status).sort()).toEqual([201, 409]);
+          const created = responses.find((r) => r.status === 201)!;
+          location = created.headers.get("location")!;
+          expect(location).toStartWith("/users/");
+          expect(
+            await responses.find((r) => r.status === 409)!.json(),
+          ).toMatchObject({ code: "USERNAME_TAKEN" });
+        } finally {
+          await first.stop();
+        }
+        const second = new Application({ config });
+        await second.start();
+        try {
+          const response = await second.fetch(
+            new Request("http://local" + location),
+          );
+          expect(response.status).toBe(200);
+          expect(await response.json()).toMatchObject({
+            user: { username, id: location.slice(7) },
+          });
+        } finally {
+          await second.stop();
+        }
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
+}

@@ -19,6 +19,30 @@ const dialect = "sqlite";
 const initial = () => generateMigration({ dialect, entities: [User] });
 
 describe("migration generation", () => {
+  it("protects the scheduler's checkpoint table from application migrations", () => {
+    class Task extends Entity {
+      static readonly table = "stele_cleanup_schedule";
+      static readonly columns = { id };
+    }
+    expect(() =>
+      generateMigration({ dialect: "postgres", entities: [Task] }),
+    ).toThrow(/reserved for scheduled cleanup/);
+  });
+  it("reads legacy scheduler table names for manual migration without generating a DROP", () => {
+    const previous = JSON.parse(JSON.stringify(initial().schema));
+    previous.tables[0].name = "stele_cleanup_schedule";
+    class Historical extends Entity {
+      static readonly table = "stele_cleanup_schedule";
+      static readonly columns = User.columns;
+    }
+    const unchanged = generateMigration({ dialect, entities: [Historical], previous });
+    expect(unchanged.up).toEqual([]);
+    expect(unchanged.down).toEqual([]);
+    expect(unchanged.manual).toEqual([]);
+    const change = generateMigration({ dialect, entities: [User], previous });
+    expect(change.manual.join(" ")).toContain("stele_cleanup_schedule");
+    expect(change.up.join(" ")).not.toContain("DROP TABLE");
+  });
   it("keeps historical out-of-range defaults readable while generating a corrective migration", () => {
     class Counter extends Entity {
       static readonly table = "counters";

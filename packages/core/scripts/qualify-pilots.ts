@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { strict as assert } from "node:assert";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -222,6 +223,12 @@ try {
     let report;
     try {
       const redisUrl = await redis.start();
+      execFileSync(process.execPath, ["--bun", "vitest", "run", "packages/stele-redis/tests/redis.integration.test.ts"], {
+        cwd: join(import.meta.dirname, "../../.."),
+        env: { ...process.env, STELE_TEST_REDIS_URL: redisUrl },
+        timeout: 30_000,
+        stdio: "inherit",
+      });
       for (const name of names) await distribution.install(name, redisUrl);
       report = await new Exercise(stage, redisUrl, redis).run();
     } finally {
@@ -236,6 +243,7 @@ try {
       checksums,
       isolatedProjects: names,
       checks: [
+        "shared Redis quotas and expiration",
         "frozen install",
         "audit",
         "installed sources",

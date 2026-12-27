@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { preProcessFile } from "typescript";
 
 const packageRoot = join(import.meta.dirname ?? import.meta.dir, "..");
 const sourceEntries = [
   "application",
+  "bin",
+  "cli",
   "DI",
   "http",
   "modules",
@@ -47,7 +50,11 @@ describe("package autonomy", () => {
 
     expect(modules).toHaveLength(entryPoints.length);
     const root = modules[0]!;
-    expect(entryPoints).toEqual(["stele-core"]);
+    expect(entryPoints).toEqual(["stele-core", "stele-core/cli", "stele-core/scheduler"]);
+    expect(modules[1]?.defineConfig).toBeTypeOf("function");
+    expect(modules[2]?.CleanupScheduler).toBeTypeOf("function");
+    expect(root).not.toHaveProperty("CleanupScheduler");
+    expect(root).not.toHaveProperty("defineConfig");
     for (const component of ["Application", "Module", "Controller", "Router", "RouteGroup", "Middleware", "Guard", "Service", "HttpContext"]) {
       expect(root[component]).toBeTypeOf("function");
     }
@@ -69,7 +76,9 @@ describe("package autonomy", () => {
     const violations: string[] = [];
     for (const file of files) {
       const source = await readFile(file, "utf8");
-      if (/from\s+["'](?:@\/|@stele\/|stele-core(?:\/|["']))/.test(source)) {
+      // Component templates contain imports for the generated application.
+      const { importedFiles } = preProcessFile(source);
+      if (importedFiles.some(({fileName}) => /^(?:@\/|@stele\/|stele-core(?:\/|$))/.test(fileName))) {
         violations.push(file.slice(packageRoot.length + 1));
       }
     }

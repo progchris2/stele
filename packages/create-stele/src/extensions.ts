@@ -1,5 +1,5 @@
 import manifest from "../package.json";
-import type { Template } from "./web";
+import { isWebTemplate, type Template } from "./web";
 
 const choices = [
   {
@@ -28,8 +28,7 @@ export type Extension = (typeof choices)[number]["value"];
 
 export function extensionChoices(template: Template) {
   return choices.filter(
-    ({ value }) =>
-      value !== "view" || template === "base" || template === "module",
+    ({ value }) => value !== "view" || !isWebTemplate(template),
   );
 }
 
@@ -61,15 +60,18 @@ export function addExtensions(
   files: Record<string, string>,
   selected: ReadonlySet<Extension>,
   coreDependency?: string,
+  template?: Template,
 ) {
   if (!selected.size) return;
   const pkg = JSON.parse(files["package.json"]!);
   const versions = manifest.stele;
+  const hexagonal = template === "hexagonal";
   if (selected.has("database") || selected.has("mongodb")) {
     pkg.dependencies["stele-core"] =
       coreDependency ?? versions.persistenceCoreRange;
-    files["README.md"] +=
-      "\n## Persistance\n\nLe projet démarre sans connexion. Pour activer la persistance, copie les variables utiles de `.env.example` dans `.env` et garde les identifiants hors du dépôt.\n";
+    if (!hexagonal)
+      files["README.md"] +=
+        "\n## Persistance\n\nLe projet démarre sans connexion. Pour activer la persistance, copie les variables utiles de `.env.example` dans `.env` et garde les identifiants hors du dépôt.\n";
   }
   for (const { value, label } of choices) {
     if (!selected.has(value) || Object.hasOwn(pkg.dependencies, label))
@@ -79,18 +81,21 @@ export function addExtensions(
       case "database":
         files[".env.example"] += "DATABASE_URL=sqlite://./app.sqlite\n";
         files[".gitignore"] += "app.sqlite\napp.sqlite-*\n";
-        files["README.md"] +=
-          "\n- **stele-database** · Configure `DATABASE_URL` pour SQLite, PostgreSQL ou MySQL. Injecte `DatabaseService` dans un service pour accéder aux tables. Ajoute `DatabaseProbe` aux sondes pour vérifier la connexion.\n";
+        if (!hexagonal)
+          files["README.md"] +=
+            "\n- **stele-database** · Configure `DATABASE_URL` pour SQLite, PostgreSQL ou MySQL. Injecte `DatabaseService` dans un service pour accéder aux tables. Ajoute `DatabaseProbe` aux sondes pour vérifier la connexion.\n";
         break;
       case "orm":
-        files["README.md"] +=
-          "- **stele-orm** · Déclare tes entités, puis crée `stele-orm.config.ts` avec `entities`, `dialect` et `directory`. Lance `bun run stele-orm migration:generate init`, relis le SQL et vérifie la base cible avant `bun run stele-orm migration:up`.\n";
+        if (!hexagonal)
+          files["README.md"] +=
+            "- **stele-orm** · Déclare tes entités, puis crée `stele-orm.config.ts` avec `entities`, `dialect` et `directory`. Avec Stele Core 1.2 ou supérieur, lance `bun run stele migration:generate init --persistence orm`, relis le SQL et vérifie la base cible avant `bun run stele migration:up --persistence orm`.\n";
         break;
       case "mongodb":
         files[".env.example"] +=
           "MONGODB_URL=mongodb://127.0.0.1:27017/stele\n";
-        files["README.md"] +=
-          "- **stele-mongodb** · Renseigne `MONGODB_URL` avec le nom de la base et injecte `MongoService` pour accéder aux collections. La sonde `MongoProbe` peut vérifier la connexion.\n";
+        if (!hexagonal)
+          files["README.md"] +=
+            "- **stele-mongodb** · Renseigne `MONGODB_URL` avec le nom de la base et injecte `MongoService` pour accéder aux collections. La sonde `MongoProbe` peut vérifier la connexion.\n";
         break;
       case "view": {
         // View exports Fetch types. Match the web templates without adding Vite.

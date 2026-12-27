@@ -1,3 +1,4 @@
+import { bufferedSize } from "../http/request-body";
 import type { Route, RouteContext } from "../router/definitions";
 import { HttpException } from "../http/http.exception";
 import { requestIdFor } from "../http/http-error.interceptor";
@@ -27,6 +28,8 @@ export type RouteOptions<V extends Validator = Validator> = Readonly<{
   guards?: readonly Component<Guard>[];
   validator?: Component<V>;
   docs?: OperationInfo;
+  /** Maximum request body size in bytes for this route (default: 16_384, capped by server maxRequestBodyBytes). */
+  maxBodyBytes?: number;
 }>;
 
 type CheckedOptions<O extends RouteOptions> = CheckedInjection<
@@ -181,8 +184,8 @@ export class GroupRouter extends Router {
   }
 
   static validateScope(graph: Injection, scope: Module | RouteGroup) {
-    for (const type of scope.middleware) graph.get(type, Middleware);
-    for (const type of scope.guards) graph.get(type, Guard);
+    for (const type of scope.middleware) graph.prepare(type, Middleware);
+    for (const type of scope.guards) graph.prepare(type, Guard);
   }
 
   constructor(
@@ -192,6 +195,7 @@ export class GroupRouter extends Router {
     private readonly scopes: (Module | RouteGroup)[],
     private readonly prefix: string,
     private readonly draining: AbortSignal,
+    private readonly serverMaxBodyBytes: number,
   ) {
     super();
     GroupRouter.validateScope(graph, scopes[scopes.length - 1]!);
@@ -212,17 +216,18 @@ export class GroupRouter extends Router {
       throw new TypeError("Expected a route path starting with /");
     if (!options || typeof options !== "object" || Array.isArray(options))
       throw new TypeError("Invalid route options");
-    const controller = this.graph.get(type, Controller);
-    const invoke = Injection.method(controller, action) as (
-      ctx: HttpContext,
-    ) => unknown;
+    const controller = this.graph.prepare(type, Controller);
+    const invoke = Injection.method(
+      controller.instance ?? Object.create(type.prototype),
+      action,
+    ) as (ctx: HttpContext) => unknown;
     const scopes = [...this.scopes, options];
     const middleware = scopes
       .flatMap((scope) => scope.middleware ?? [])
-      .map((t) => this.graph.get(t, Middleware));
+      .map((t) => this.graph.prepare(t, Middleware));
     const guards = scopes
       .flatMap((scope) => scope.guards ?? [])
-      .map((t) => this.graph.get(t, Guard));
+      .map((t) => this.graph.prepare(t, Guard));
     const validator =
       options.validator === undefined
         ? undefined
@@ -261,45 +266,65 @@ export class GroupRouter extends Router {
       throw new TypeError(
         "bodyRequired needs a body schema and a boolean flag",
       );
+    const maxBodyBytes = options.maxBodyBytes ?? Math.min(16_384, this.serverMaxBodyBytes);
+    if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes < 1) {
+      throw new RangeError("maxBodyBytes must be a positive safe integer");
+    }
     const draining = this.draining;
-    const docs = structuredClone(options.docs ?? {});
+    const { responseSchema, ...metadata } = options.docs ?? {};
+    const docs: OperationInfo = {
+      ...structuredClone(metadata),
+      ...(responseSchema ? { responseSchema } : {}),
+    };
     this.entries.push({
       info: Object.freeze({
         method,
         path: fullPath,
         controller: type.name,
         action,
-        middleware: Object.freeze(
-          middleware.map((layer) => layer.constructor.name),
-        ),
-        guards: Object.freeze(guards.map((guard) => guard.constructor.name)),
+        middleware: Object.freeze(middleware.map((layer) => layer.type.name)),
+        guards: Object.freeze(guards.map((guard) => guard.type.name)),
         validated: Object.freeze(Object.keys(schemas ?? {})),
+        ...(options.maxBodyBytes !== undefined ? { maxBodyBytes } : {}),
       }),
       docs,
       ...(schemas ? { schemas, bodyRequired } : {}),
     });
-    const direct = middleware.length === 0 && guards.length === 0 && !schemas;
+    const scoped =
+      controller.plan.request ||
+      middleware.some((item) => item.plan.request) ||
+      guards.some((item) => item.plan.request);
+    const graph = this.graph;
+    const direct =
+      !scoped && middleware.length === 0 && guards.length === 0 && !schemas;
     this.routes.push({
       method,
       path: fullPath,
+      ...(options.maxBodyBytes !== undefined
+        ? { maxBodyBytes: options.maxBodyBytes }
+        : {}),
       async handle(request: Request, raw: RouteContext) {
+        const boundedRequest = enforceRouteBodyLimit(request, maxBodyBytes);
         const ctx = new HttpContext(
-          request,
+          boundedRequest,
           raw.params,
           raw.query,
           requestIdFor(request),
           raw.pathname,
           draining,
+          raw.clientIp,
         );
         if (direct) {
           return BufferedResponse.encode(
-            await invoke.call(controller, ctx),
+            await invoke.call(controller.instance, ctx),
             request,
           );
         }
+        const scope = scoped ? graph.request(ctx) : undefined;
         const dispatch = async (index: number): Promise<Response> => {
-          const layer = middleware[index];
-          if (layer) {
+          const binding = middleware[index];
+          if (binding) {
+            const layer = binding.instance ?? (await scope!.get(binding));
             const next = new Continuation(() => dispatch(index + 1));
             try {
               const response = await layer.handle(ctx, next);
@@ -315,22 +340,101 @@ export class GroupRouter extends Router {
               throw error;
             }
           }
-          for (const guard of guards) {
+          for (const item of guards) {
+            const guard = item.instance ?? (await scope!.get(item));
             if ((await guard.allows(ctx)) !== true)
               throw HttpException.forbidden();
           }
           if (schemas)
             Object.assign(
               ctx.validated,
-              await validateInputs(schemas, request, raw, bodyRequired),
+              await validateInputs(
+                schemas,
+                boundedRequest,
+                raw,
+                bodyRequired,
+                maxBodyBytes,
+              ),
             );
+          const instance =
+            controller.instance ?? (await scope!.get(controller));
+          if (!controller.instance) Injection.method(instance, action);
           return BufferedResponse.encode(
-            await invoke.call(controller, ctx),
+            await invoke.call(instance, ctx),
             middleware.length === 0 ? request : undefined,
           );
         };
-        return dispatch(0);
+        return scope ? scope.run(() => dispatch(0)) : dispatch(0);
       },
     });
   }
+}
+
+function enforceRouteBodyLimit(
+  request: Request,
+  maxBodyBytes: number,
+): Request {
+  const size = bufferedSize(request);
+  const declared = Number(request.headers.get("content-length"));
+  if (
+    (size !== undefined && size > maxBodyBytes) ||
+    (Number.isSafeInteger(declared) && declared > maxBodyBytes)
+  ) {
+    throw HttpException.payloadTooLarge({
+      code: "PAYLOAD_TOO_LARGE",
+      detail: "The request body exceeds the route limit.",
+    });
+  }
+  // Leave native JSON, text and multipart readers intact for admitted bytes.
+  if (size !== undefined) return request;
+  const body = request.body;
+  if (!body) return request;
+  const reader = body.getReader();
+  const { signal } = request;
+  let total = 0;
+  let detach = () => {};
+  const limited = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const abort = () => {
+        controller.error(signal.reason);
+        void reader.cancel(signal.reason).catch(() => undefined);
+      };
+      if (signal.aborted) return abort();
+      signal.addEventListener("abort", abort, { once: true });
+      detach = () => signal.removeEventListener("abort", abort);
+    },
+    async pull(controller) {
+      try {
+        const chunk = await reader.read();
+        if (signal.aborted) return;
+        if (chunk.done) {
+          detach();
+          controller.close();
+          return;
+        }
+        total += chunk.value.byteLength;
+        if (total > maxBodyBytes) {
+          throw HttpException.payloadTooLarge({
+            code: "PAYLOAD_TOO_LARGE",
+            detail: "The request body exceeds the route limit.",
+          });
+        }
+        controller.enqueue(chunk.value);
+      } catch (error) {
+        detach();
+        controller.error(error);
+        void reader.cancel(error).catch(() => undefined);
+      }
+    },
+    cancel(reason) {
+      detach();
+      return reader.cancel(reason);
+    },
+  });
+  return new Request(request.url, {
+    method: request.method,
+    headers: request.headers,
+    signal: request.signal,
+    body: limited,
+  });
 }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HttpErrorInterceptor } from "../http-error.interceptor";
 import { InMemoryLoggerAdapter, LogEntry, Logger } from "../../services/logger";
 import { HttpException } from "../http.exception";
@@ -16,6 +16,31 @@ function createInterceptor(
     () => requestId,
   );
 }
+
+describe("HTTP log preparation", () => {
+  it("skips correlation work for suppressed info lines but still logs errors", async () => {
+    const entries: LogEntry[] = [];
+    const interceptor = createInterceptor(entries);
+    const prepare = vi.spyOn(interceptor as unknown as { logContext: () => void }, "logContext");
+    const request = new Request("http://local", { headers: { "x-request-id": "opaque" } });
+    const ok = await interceptor.middleware(request, async () => new Response(null));
+    expect(ok.headers.get("x-request-id")).toBe("opaque");
+    expect(prepare).not.toHaveBeenCalled();
+    await interceptor.middleware(request, async () => { throw new Error("failure"); });
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(entries[0]?.context?.requestIdHash).toBe(createHash("sha256").update("opaque").digest("hex"));
+  });
+
+  it("respects info overrides even when the base adapter filters info", async () => {
+    const info = vi.fn();
+    class Custom extends InMemoryLoggerAdapter {
+      override info = info;
+    }
+    const interceptor = new HttpErrorInterceptor(new Logger(new Custom("error")));
+    await interceptor.middleware(new Request("http://local"), async () => new Response(null));
+    expect(info).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("HttpException", () => {
   it("rejects non-error HTTP statuses", () => {
@@ -323,6 +348,65 @@ describe("HttpErrorInterceptor", () => {
       status: 500,
       code: "INTERNAL_SERVER_ERROR",
       requestId: "bun-error-id",
+    });
+  });
+
+  it("invokes onError with the original error and requestId without leaking details or letting hook failures alter the response", async () => {
+    const adapter = new InMemoryLoggerAdapter("error");
+    const observed: Array<{ error: unknown; requestId: string }> = [];
+    const boom = new Error("secret-db-password");
+    const interceptor = new HttpErrorInterceptor(
+      new Logger(adapter),
+      () => "diag-id",
+      undefined,
+      (error, requestId) => {
+        observed.push({ error, requestId });
+        throw new Error("hook-boom");
+      },
+    );
+
+    const response = await interceptor.middleware(
+      new Request("http://localhost/boom"),
+      async () => {
+        throw boom;
+      },
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      type: "about:blank",
+      title: "Internal Server Error",
+      status: 500,
+      instance: "/boom",
+      code: "INTERNAL_SERVER_ERROR",
+      requestId: "diag-id",
+    });
+    expect(observed).toEqual([{ error: boom, requestId: "diag-id" }]);
+    expect(JSON.stringify(adapter.entries)).not.toContain("secret-db-password");
+    expect(JSON.stringify(adapter.entries)).not.toContain("hook-boom");
+  });
+
+  it("swallows async rejections from onError without changing the 500 response", async () => {
+    const interceptor = new HttpErrorInterceptor(
+      new Logger(new InMemoryLoggerAdapter("error")),
+      () => "async-diag-id",
+      undefined,
+      async () => {
+        throw new Error("async-hook-failure");
+      },
+    );
+
+    const response = await interceptor.middleware(
+      new Request("http://localhost/async-boom"),
+      async () => {
+        throw new Error("private-failure");
+      },
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+      requestId: "async-diag-id",
     });
   });
 });

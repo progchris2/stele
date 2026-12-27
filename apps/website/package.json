@@ -7,10 +7,10 @@
     "dev": "STELE_LOCAL=1 astro dev",
     "build": "astro build && bun ../playground/inspect.ts > dist/api/openapi.json",
     "build:local": "STELE_LOCAL=1 astro build",
-    "test:local": "node scripts/verify.mjs --local",
+    "test:local": "node scripts/verify.ts --local",
     "check": "astro check",
     "preview": "node scripts/preview.mjs",
-    "test": "node scripts/verify.mjs",
+    "test": "node scripts/verify.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -23,11 +23,12 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@playwright/test": "^1.60.0",
-    "cheerio": "^1.2.0",
     "create-stele": "1.2.0",
+    "linkedom": "0.18.15",
     "typescript": "5.9.3"
   },
   "overrides": {
-    "css-what": "8.1.0"
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
   }
 }

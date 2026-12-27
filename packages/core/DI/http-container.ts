@@ -1,4 +1,8 @@
-import { HttpErrorInterceptor } from "../http/http-error.interceptor";
+import {
+  HttpErrorInterceptor,
+  type ErrorFormatter,
+  type ErrorHook,
+} from "../http/http-error.interceptor";
 import { withoutResponseBody } from "../http/response-work";
 import {
   HttpSecurityPolicy,
@@ -12,6 +16,7 @@ import { Router } from "../router/router";
 export type DispatchOptions = {
   onMatch?: (pattern: string) => void;
   rejection?: Error;
+  clientIp?: string;
 };
 
 export type HttpApplication = {
@@ -32,6 +37,8 @@ export type HttpOptions = Readonly<{
   configService?: ConfigService;
   logger?: Logger;
   problemDetails?: boolean;
+  formatError?: ErrorFormatter;
+  onError?: ErrorHook;
   httpSecurityPolicy?: HttpSecurityPolicy;
   httpSecurityPolicyOptions?: HttpSecurityPolicyOptions;
 }>;
@@ -101,7 +108,12 @@ export function createHttpContainer(options: HttpOptions) {
     async (currentContainer) => {
       const logger =
         await currentContainer.resolve<HttpServices["logger"]>("logger");
-      return new HttpErrorInterceptor(logger);
+      return new HttpErrorInterceptor(
+        logger,
+        undefined,
+        options.formatError,
+        options.onError,
+      );
     },
   );
   container.register<HttpServices["app"]>("app", async (currentContainer) => {
@@ -117,15 +129,15 @@ export function createHttpContainer(options: HttpOptions) {
 
     async function dispatch(req: Request, context: DispatchOptions = {}) {
       // Enclose middleware, preflight and early quota errors in the same boundary.
-      const intercepted = await interceptor.middleware(req, async () => {
+      const intercepted = await interceptor.middleware(req, () => {
         if (context.rejection) throw context.rejection;
-        return (
-          securityPolicy.admit(req) ??
-          router.handleRequest(req, {
-            ...(context.onMatch ? { onMatch: context.onMatch } : {}),
-            problemDetails: options.problemDetails ?? false,
-          })
-        );
+        const preflight = securityPolicy.admit(req);
+        if (preflight) return Promise.resolve(preflight);
+        return router.handleRequest(req, {
+          onMatch: context.onMatch,
+          clientIp: context.clientIp,
+          problemDetails: options.problemDetails ?? false,
+        });
       });
       const response = securityPolicy.decorateResponse(req, intercepted);
       return req.method.toUpperCase() === "HEAD"

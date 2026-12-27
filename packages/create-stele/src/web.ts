@@ -12,10 +12,15 @@ const clients = {
   "inertia-svelte": { "@inertiajs/svelte": "3.12.0", svelte: "5.61.1" },
 };
 type WebTemplate = keyof typeof clients;
-export type Template = "base" | "module" | WebTemplate;
+const apiTemplates = ["base", "module", "hexagonal"] as const;
+export type Template = (typeof apiTemplates)[number] | WebTemplate;
+
+export function isWebTemplate(template: Template): template is WebTemplate {
+  return Object.hasOwn(clients, template);
+}
 
 export class WebProject {
-  static readonly names = ["base", "module", ...Object.keys(clients)];
+  static readonly names = [...apiTemplates, ...Object.keys(clients)];
   static readonly choices = Object.keys(clients).map((value) => ({
     value,
     label: value,

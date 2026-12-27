@@ -5,12 +5,17 @@ import {
 import { CompositeApplicationModule } from "../modules/composite-application-module";
 import type { Route } from "../router/definitions";
 import { Router as HttpRouter } from "../router/router";
-import { HttpTransport } from "../transport";
+import {
+  HttpTransport,
+  type HttpTransportOptions,
+} from "../transport";
+import type { ErrorFormatter, ErrorHook } from "../http/http-error.interceptor";
 import { ConfigService } from "../services/config.service";
 import {
   Logger,
   InMemoryLoggerAdapter as MemoryLog,
   PinoLoggerAdapter,
+  createLogger,
   type LogLevel,
 } from "../services/logger";
 import { Metrics } from "../services/metrics-registry";
@@ -19,6 +24,7 @@ import { withDeadline } from "../services/deadline";
 import { BufferedResponse, getResponseWork } from "../http/response-work";
 import type { HttpSecurityPolicyOptions } from "../http/security-policy";
 import type { RateLimitOptions, RateLimitRule } from "../http/rate-limit";
+import type { Provider } from "./providers";
 import { Injection, type ServiceOverride } from "./injection";
 import { RouteCatalog, type Registration } from "./catalog";
 import { GroupRouter } from "./router";
@@ -52,6 +58,9 @@ export type ApplicationOptions = Readonly<{
   probeCacheMs?: number;
   startupTimeoutMs?: number;
   shutdownTimeoutMs?: number;
+  transport?: HttpTransportOptions;
+  formatError?: ErrorFormatter;
+  onError?: ErrorHook;
   security?: HttpSecurityPolicyOptions;
   rateLimit?: Omit<RateLimitOptions, "store"> & {
     store?: Component<QuotaStore>;
@@ -70,6 +79,11 @@ type Runtime = {
 };
 
 export abstract class Application extends Module {
+  readonly providers: readonly Provider[] = [];
+  /** Configuration for selecting providers while initializing a subclass. */
+  protected get providerConfig(): ConfigService {
+    return this.options.config ?? new ConfigService();
+  }
   readonly modules: readonly Component<Module>[] = [];
   private readonly registry = new Metrics();
   get metrics(): string {
@@ -222,8 +236,19 @@ export abstract class Application extends Module {
     Injection.method(this, "acceptsTraffic");
     const entries: Registration[] = [];
     const configService = this.options.config ?? new ConfigService();
-    const graph = new Injection(configService, this.options.overrides);
+    const logger = this.options.logger
+      ? new Logger(this.options.logger)
+      : createLogger(configService);
+    const graph = new Injection(
+      configService,
+      this.options.overrides,
+      this.providers,
+      { logger, metrics: this.registry },
+    );
     const drain = new AbortController();
+    const serverMaxBodyBytes =
+      this.options.transport?.maxRequestBodyBytes ??
+      configService.getNumber("MAX_REQUEST_BODY_BYTES", 16_384);
     const routes: Route[] = [];
     const probes: Probe[] = [];
     const modules: Module[] = [
@@ -234,7 +259,7 @@ export abstract class Application extends Module {
       if (module !== this && module instanceof Application)
         throw new TypeError("Expected a Module, received an Application");
       GroupRouter.validateScope(graph, module);
-      for (const type of module.services) graph.get(type, Service);
+      for (const type of module.services) graph.prepare(type, Service);
       for (const type of module.probes) probes.push(graph.get(type, Probe));
       for (const type of module.groups) {
         const group = graph.get(type, RouteGroup);
@@ -246,6 +271,7 @@ export abstract class Application extends Module {
           scopes,
           group.prefix,
           drain.signal,
+          serverMaxBodyBytes,
         );
         try {
           await group.register(router);
@@ -284,8 +310,19 @@ export abstract class Application extends Module {
         });
       }
     }
+    for (const route of routes) {
+      if (
+        route.maxBodyBytes !== undefined &&
+        route.maxBodyBytes > serverMaxBodyBytes
+      ) {
+        throw new RangeError(
+          `Route ${route.method} ${route.path} maxBodyBytes (${route.maxBodyBytes}) exceeds server limit (${serverMaxBodyBytes})`,
+        );
+      }
+    }
     return {
       configService,
+      logger,
       drain,
       graph,
       readiness,
@@ -295,7 +332,7 @@ export abstract class Application extends Module {
   }
 
   private async build(port?: number): Promise<Runtime> {
-    const { configService, drain, graph, readiness, router, catalog } =
+    const { configService, logger, drain, graph, readiness, router, catalog } =
       await this.compile();
     const requestedPort = port ?? configService.getNumber("PORT", 4444);
     if (
@@ -307,9 +344,11 @@ export abstract class Application extends Module {
     const container = createHttpContainer({
       configService,
       problemDetails: true,
-      ...(this.options.logger
-        ? { logger: new Logger(this.options.logger) }
+      logger,
+      ...(this.options.formatError
+        ? { formatError: this.options.formatError }
         : {}),
+      ...(this.options.onError ? { onError: this.options.onError } : {}),
       ...(this.options.security
         ? { httpSecurityPolicyOptions: this.options.security }
         : {}),
@@ -329,6 +368,7 @@ export abstract class Application extends Module {
       };
       const kernel = new HttpTransport(
         {
+          ...(this.options.transport ?? {}),
           metrics: this.registry,
           port: requestedPort,
           ...(rateLimit ? { rateLimit } : {}),
@@ -363,7 +403,10 @@ export abstract class Application extends Module {
     if (!this.runtime || !this.running || this.stopping)
       throw new Error("Application is not running");
     const abort = new AbortController();
+    // Bun tees the body on an implicit copy. Keep a single owner so a
+    // cancelled read reaches the original stream, even if it is stalled.
     const input = new Request(request, {
+      body: request.body,
       signal: AbortSignal.any([request.signal, abort.signal]),
     });
     this.memory.add(abort);

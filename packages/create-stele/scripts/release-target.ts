@@ -4,16 +4,28 @@ import { createHash } from "node:crypto";
 import { appendFile, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import core from "../../core/package.json";
-import cli from "../package.json";
+import create from "../package.json";
+import cli from "../../stele-cli/package.json";
+import migrations from "../../stele-migrations/package.json";
+import scheduler from "../../stele-scheduler/package.json";
 import view from "../../stele-view/package.json";
 import database from "../../stele-database/package.json";
 import orm from "../../stele-orm/package.json";
 import mongodb from "../../stele-mongodb/package.json";
 
 type Manifest = { name: string; version: string };
+import auth from "../../stele-auth/package.json";
+import upload from "../../stele-upload/package.json";
+import redis from "../../stele-redis/package.json";
 export const localManifests = {
+  "stele-auth": auth,
+  "stele-upload": upload,
+  "stele-redis": redis,
+  "stele-scheduler": scheduler,
+  "stele-migrations": migrations,
+  "stele-cli": cli,
   core,
-  "create-stele": cli,
+  "create-stele": create,
   "stele-view": view,
   "stele-database": database,
   "stele-orm": orm,
@@ -22,6 +34,12 @@ export const localManifests = {
 type Key = keyof typeof localManifests;
 export type ReleaseManifests = Record<Key, Manifest>;
 export const releaseKeys = Object.keys(localManifests) as Key[];
+
+export function packageName(key: Key): string {
+  if (key === "core") return "stele-core";
+  if (key === "stele-cli") return "@progchris/stele-cli";
+  return key;
+}
 
 export class ReleaseTarget {
   readonly tag: string;
@@ -32,14 +50,14 @@ export class ReleaseTarget {
     readonly key: Key,
     manifest: Manifest,
   ) {
-    this.name = key === "core" ? "stele-core" : key;
+    this.name = packageName(key);
     assert.equal(manifest.name, this.name);
     assert.match(
       manifest.version,
       /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
     );
     this.tag = key + "-v" + manifest.version;
-    this.archive = this.name + "-" + manifest.version + ".tgz";
+    this.archive = this.name.replace("@progchris/", "progchris-") + "-" + manifest.version + ".tgz";
   }
 
   static select(tag: string, manifests: ReleaseManifests, selection?: string) {

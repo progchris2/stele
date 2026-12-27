@@ -6,15 +6,33 @@
 export class BufferedResponse {
   private static readonly owners = new WeakMap<Response, Request>();
 
+  // Bind the template to the exact request and the serialized JSON response.
+  // Never reuse a response's mutable Headers as another response's template.
+  private static readonly templates = new WeakMap<Request | Response, ResponseInit>();
+
+  static prepare(request: Request, init: ResponseInit): void {
+    this.templates.set(request, init);
+  }
+
+  static expose(response: Response): void {
+    this.templates.delete(response);
+  }
+
+  static prepared(response: Response, init: ResponseInit): boolean {
+    return this.templates.get(response) === init;
+  }
+
   static encode(value: unknown, owner?: Request): Response {
     if (value instanceof Response) return value;
     // Direct delivery would make Bun infer a new Content-Type for plain
     // strings on the wire and diverge from HEAD and in-memory responses.
     if (typeof value === "string") return new Response(value);
+    const init = owner && value !== undefined ? this.templates.get(owner) : undefined;
     const response =
       value === undefined
         ? new Response(null, { status: 204 })
-        : Response.json(value);
+        : Response.json(value, init);
+    if (init) this.templates.set(response, init);
     if (owner && owner.method !== "HEAD") this.owners.set(response, owner);
     return response;
   }

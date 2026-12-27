@@ -21,11 +21,18 @@ console.log(config.getNumber("PORT"), (await app.inspect()).routes.length);
 
 ## Options and environment variables
 
+The following table covers the local Core 1.2.0 candidate. For 1.1.1, the network body limit cannot exceed 16 KiB and the new transport, error formatting and CORS switches are unavailable.
+
 | Option | Environment | Default | Values |
 | --- | --- | --- | --- |
 | `listen(port)` | `PORT` | 4444 | 0–65535, 0 selects a free port |
 | — | `HOST` | `127.0.0.1` | Bind address |
-| — | `MAX_REQUEST_BODY_BYTES` | 16384 | 1–16384 bytes on the network |
+| `transport.maxRequestBodyBytes` | `MAX_REQUEST_BODY_BYTES` | 16384 | Positive safe integer bytes on the network |
+| `transport.bodyTimeoutMs` | — | 5000 | Positive safe integer ms when buffering request bodies |
+| `transport.idleTimeoutSeconds` | — | 10 | 0–255 s for Bun.serve and request sockets |
+| `transport.bufferRequestBody` | — | `true` | Boolean; `false` streams bodies directly to handlers |
+| `transport.tls` | — | — | TLS options forwarded to `Bun.serve` |
+| `formatError` | — | — | `(problem, headers) => Response`; defaults to `application/problem+json` |
 | — | `METRICS_PORT` | 0 | 0 disables, 1–65535 on loopback |
 | `health` | — | `true` | Boolean, enables both health routes |
 | `probeBudgetMs` | — | 750 | 1–2147483647 ms per probe |
@@ -36,6 +43,8 @@ console.log(config.getNumber("PORT"), (await app.inspect()).routes.length);
 | `rateLimit.maxClients` | — | 10000 | Positive safe integer, local store only |
 | `rateLimit.excludeHealth` | — | `false` | Boolean, built-in GET probes only |
 | `rateLimit.trustedProxies` | — | `[]` | Literal IP addresses |
+| `security.cors` | — | `true` | Boolean; `false` disables built-in CORS checks, preflight and `Access-Control-*` rewriting |
+| `security.rejectDisallowedOrigins` | — | `true` | Boolean; `false` omits `Access-Control-Allow-Origin` instead of returning `403` |
 | `security.allowedOrigins` | `CORS_ALLOWED_ORIGINS` | `[]` | Comma-separated HTTP(S) origins or `*` alone |
 | `security.credentials` | `CORS_ALLOW_CREDENTIALS` | `false` | Boolean, requires explicit origins for credentialed CORS |
 | `security.allowedMethods` | `CORS_ALLOWED_METHODS` | `GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS` | Comma-separated methods |
