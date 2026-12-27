@@ -10,6 +10,9 @@ out/
 *.tsbuildinfo
 
 # Test and coverage artifacts
+.stele/reports/
+.stele/scheduler/
+.stele/baselines/migrations/.cleanup/
 coverage/
 .nyc_output/
 *.lcov

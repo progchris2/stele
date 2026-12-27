@@ -1,0 +1,28 @@
+import { expect, test } from "bun:test";
+import {
+  CreateUser,
+  UsernameTaken,
+} from "../src/application/use-cases/CreateUser";
+import { GetUser, UserNotFound } from "../src/application/use-cases/GetUser";
+import { InvalidUsername } from "../src/domain/entities/User";
+import { InMemoryUserRepository } from "../src/infrastructure/persistence/InMemoryUserRepository";
+
+test("create and find a user without starting an HTTP application", async () => {
+  const repository = new InMemoryUserRepository();
+  const create = new CreateUser(repository, { next: () => "u1" });
+  const get = new GetUser(repository);
+
+  await expect(get.execute("u1")).rejects.toBeInstanceOf(UserNotFound);
+  await expect(create.execute("!")).rejects.toBeInstanceOf(InvalidUsername);
+  const user = await create.execute(" Ada ");
+  expect(user.username).toBe("ada");
+  expect(await get.execute("u1")).toEqual(user);
+});
+
+test("a different adapter can refuse a duplicate username", async () => {
+  const create = new CreateUser(
+    { insert: async () => false, findById: async () => undefined },
+    { next: () => "u2" },
+  );
+  await expect(create.execute("Ada")).rejects.toBeInstanceOf(UsernameTaken);
+});

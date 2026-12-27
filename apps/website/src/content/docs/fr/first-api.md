@@ -55,3 +55,7 @@ Le premier appel renvoie `{"id":"7","title":"The Odyssey"}`. Le second produit u
 ## Pour aller plus loin
 
 Ajoutez une action qui liste les livres sur `/` dans le même groupe. Déplacez ensuite la recherche dans un [service](../services/) et couvrez les deux réponses par un [test en mémoire](../testing/). Pour un serveur permanent, conservez la gestion des signaux du point d’entrée généré par le CLI.
+
+## Extraire un cas d’utilisation
+
+Déplacez la recherche du livre dans un cas d’utilisation quand un autre point d’entrée en a besoin. Gardez la réponse 404 dans l’adaptateur HTTP. L’[exemple de tâche](../patterns/) illustre cette séparation.

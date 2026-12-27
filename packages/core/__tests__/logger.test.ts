@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
@@ -24,6 +25,36 @@ function captureDestination() {
 }
 
 describe("Logger", () => {
+  it("only loads the logger and formatter when selected", () => {
+    // Use a clean module cache, independent of adapters used by other tests.
+    const result = execFileSync("bun", ["-e", `
+      import { InMemoryLoggerAdapter, PinoLoggerAdapter } from "./index.ts";
+      const loaded = () => ["pino", "pino-pretty"].map(
+        name => !!require.cache[require.resolve(name)]
+      );
+      new InMemoryLoggerAdapter();
+      const memory = loaded();
+      new PinoLoggerAdapter({ safe: true });
+      const production = loaded();
+      new PinoLoggerAdapter({ pretty: true });
+      console.log(JSON.stringify([memory, production, loaded()]));
+    `], { cwd: new URL("../", import.meta.url), encoding: "utf8" });
+    expect(JSON.parse(result)).toEqual([[false, false], [true, false], [true, true]]);
+  });
+
+  it("skips preparing disabled log entries without affecting enabled levels", () => {
+    const { destination, chunks } = captureDestination();
+    const adapter = new PinoLoggerAdapter({ level: "warn", safe: true, destination });
+    const unused = {
+      get requestId(): string { throw new Error("disabled context was read"); },
+    };
+    adapter.debug("HTTP request", unused);
+    adapter.info("HTTP request", unused);
+    adapter.warn("HTTP request rejected", { status: 403 });
+    expect(chunks).toHaveLength(1);
+    expect(JSON.parse(chunks[0]!)).toMatchObject({ msg: "http_rejected", status: 403 });
+  });
+
   describe.each(["safe adapter", "production factory"] as const)(
     "%s message mapping",
     (source) => {

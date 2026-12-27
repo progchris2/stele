@@ -49,6 +49,12 @@ export function generateMigration({
   const down: string[] = [];
   const manual: string[] = [];
   const old = named<SchemaTable>(previous?.tables ?? []);
+  // A pre-scheduler snapshot can retain an existing application table.
+  for (const { name } of schema.tables) {
+    if (name.toLowerCase() === "stele_cleanup_schedule" && !old.has(name)) {
+      throw new TypeError("stele_cleanup_schedule is reserved for scheduled cleanup");
+    }
+  }
   const current = named(schema.tables);
   const removed = [...old.keys()].filter((name) => !current.has(name));
   const created = schema.tables.filter((table) => !old.has(table.name));

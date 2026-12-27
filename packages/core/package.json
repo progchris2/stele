@@ -1,6 +1,6 @@
 {
   "name": "stele-core",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Class-based HTTP framework for Bun with constructor injection and typed route groups",
   "type": "module",
   "repository": {
@@ -9,7 +9,12 @@
     "directory": "packages/core"
   },
   "main": "./index.ts",
+  "bin": {
+    "stele": "./bin/stele.ts"
+  },
   "files": [
+    "bin/*.ts",
+    "cli/*.ts",
     "application/*.ts",
     "DI/container.ts",
     "DI/http-container.ts",
@@ -17,6 +22,7 @@
     "http/http.exception.ts",
     "http/rate-limit.ts",
     "http/response-work.ts",
+    "http/request-body.ts",
     "http/security-policy.ts",
     "http/validation.ts",
     "modules/application-module.ts",
@@ -35,7 +41,9 @@
     "LICENSE"
   ],
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./cli": "./cli/config.ts",
+    "./scheduler": "./cli/scheduler.ts"
   },
   "scripts": {
     "test:unit": "bun test --watch",
@@ -44,7 +52,8 @@
   },
   "dependencies": {
     "pino": "^10.4.0",
-    "pino-pretty": "^13.2.0"
+    "pino-pretty": "^13.2.0",
+    "@progchris/stele-cli": "workspace:*"
   },
   "engines": {
     "bun": ">=1.4.2"

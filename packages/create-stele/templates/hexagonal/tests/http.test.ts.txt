@@ -1,0 +1,59 @@
+import { expect, test } from "bun:test";
+import { TestApplication } from "./TestApplication";
+
+function post(body: unknown) {
+  return new Request("http://local/users", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+test("requests share the repository and have distinct correlation IDs", async () => {
+  const app = new TestApplication();
+  await app.start();
+  try {
+    const created = await app.fetch(post({ username: "Ada" }));
+    expect(created.status).toBe(201);
+    const first = (await created.json()) as {
+      user: { id: string; username: string };
+      requestId: string;
+    };
+    expect(created.headers.get("x-request-id")).toBe(first.requestId);
+    expect(first.user.username).toBe("ada");
+    const path = "/users/" + first.user.id;
+    expect(created.headers.get("location")).toBe(path);
+
+    const found = await app.fetch(new Request("http://local" + path));
+    expect(found.status).toBe(200);
+    expect(await found.json()).toEqual({
+      user: first.user,
+      requestId: found.headers.get("x-request-id"),
+    });
+    expect(found.headers.get("x-request-id")).not.toBe(first.requestId);
+
+    const duplicate = await app.fetch(post({ username: "ADA" }));
+    expect(duplicate.status).toBe(409);
+    expect(await duplicate.json()).toMatchObject({ code: "USERNAME_TAKEN" });
+  } finally {
+    await app.stop();
+  }
+});
+
+test("HTTP validation and domain errors produce distinct problem codes", async () => {
+  const app = new TestApplication();
+  await app.start();
+  try {
+    for (const [request, status, code] of [
+      [post({}), 400, "VALIDATION_ERROR"],
+      [post({ username: "!" }), 422, "INVALID_USERNAME"],
+      [new Request("http://local/users/unknown"), 404, "USER_NOT_FOUND"],
+    ] as const) {
+      const response = await app.fetch(request);
+      expect(response.status).toBe(status);
+      expect(await response.json()).toMatchObject({ code });
+    }
+  } finally {
+    await app.stop();
+  }
+});

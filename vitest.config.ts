@@ -14,6 +14,11 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "stele-core/cli": resolve(import.meta.dirname, "packages/core/cli/config.ts"),
+      "stele-core/scheduler": resolve(import.meta.dirname, "packages/core/cli/scheduler.ts"),
+      "stele-upload": resolve(import.meta.dirname, "packages/stele-upload/src/index.ts"),
+      "stele-auth": resolve(import.meta.dirname, "packages/stele-auth/src/index.ts"),
+      "stele-redis": resolve(import.meta.dirname, "packages/stele-redis/src/index.ts"),
       "stele-core": resolve(import.meta.dirname, "packages/core/index.ts"),
     },
   },

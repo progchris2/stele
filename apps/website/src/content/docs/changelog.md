@@ -1,7 +1,11 @@
 ---
 title: "Release notes"
-description: "Track changes to Stele Core, Stele View and create-stele."
+description: "Releases of Stele Core, View, Database, ORM, MongoDB and create-stele."
 ---
+
+## December 19, 2026 · Persistence
+
+[create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) adds an optional package prompt and `--with`. Choose from [stele-database 0.1.0](https://www.npmjs.com/package/stele-database/v/0.1.0), [stele-orm 0.1.0](https://www.npmjs.com/package/stele-orm/v/0.1.0) and [stele-mongodb 0.1.0](https://www.npmjs.com/package/stele-mongodb/v/0.1.0). The [persistence guide](../persistence/) shows how to combine SQL and MongoDB. View is now optional on API templates.
 
 ## December 18, 2026 · Publishing fixes
 

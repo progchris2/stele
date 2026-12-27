@@ -4,6 +4,7 @@ import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { localManifests, ReleaseTarget } from "./release-target";
+import { toolingArchives } from "../../core/scripts/tooling-archives";
 
 const peers = localManifests["stele-orm"].peerDependencies;
 
@@ -19,6 +20,7 @@ export async function verifyOrmPeers(stage?: string) {
       "file:" +
       join(source, new ReleaseTarget(key, localManifests[key]).archive);
     const dependencies = {
+      ...(stage ? toolingArchives(stage) : {}),
       "stele-orm": archive("stele-orm"),
       "stele-database": stage
         ? archive("stele-database")

@@ -82,3 +82,23 @@ it("cancels before scaffolding when selection is interrupted", async () => {
     exit.mockRestore();
   }
 });
+
+it("offers the hexagonal API and all optional packages", async () => {
+  vi.mocked(p.select).mockResolvedValueOnce("hexagonal");
+  vi.mocked(p.multiselect).mockResolvedValueOnce(["view", "orm"]);
+  await run(["demo", "--package-manager", "bun", "--no-install"]);
+  expect(vi.mocked(p.select).mock.calls[0]![0].options).toContainEqual(
+    expect.objectContaining({ value: "hexagonal" }),
+  );
+  expect(
+    vi
+      .mocked(p.multiselect)
+      .mock.calls[0]![0].options.map((option) => option.value),
+  ).toEqual(["database", "orm", "mongodb", "view"]);
+  expect(scaffold).toHaveBeenCalledWith(
+    expect.objectContaining({
+      template: "hexagonal",
+      extensions: ["view", "orm"],
+    }),
+  );
+});

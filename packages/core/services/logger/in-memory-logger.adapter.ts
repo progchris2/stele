@@ -1,3 +1,4 @@
+import { infoEnabled } from "./logger.contract";
 import type {
   LogContext,
   LogEntry,
@@ -26,6 +27,11 @@ export class InMemoryLoggerAdapter implements LoggerContract {
 
   debug(message: string, context?: LogContext): void {
     this.write("debug", message, context);
+  }
+
+  [infoEnabled](): boolean {
+    if (this.info !== InMemoryLoggerAdapter.prototype.info) return true;
+    return LOG_LEVEL_PRIORITY[this.minimumLevel] <= LOG_LEVEL_PRIORITY.info;
   }
 
   info(message: string, context?: LogContext): void {

@@ -53,3 +53,7 @@ Une même instance de contrôleur ou de service peut traiter plusieurs appels si
 ## Fin de l’enregistrement
 
 Le routeur se ferme à la fin de `register`. Une action invalide, deux routes en conflit ou un cycle de dépendances font échouer le démarrage. Dans un projet généré, `bun run routes` permet de vérifier les routes avant d’ouvrir un port.
+
+## Architecture hexagonale
+
+Définissez l’opération et ses ports en TypeScript. Placez les adaptateurs HTTP, SQL et documentaires à la périphérie du module. L’[exemple de tâche](../patterns/) relie le DTO d’entrée à la réponse HTTP. Le [modèle hexagonal](../cli/) génère une application qui suit cette organisation.

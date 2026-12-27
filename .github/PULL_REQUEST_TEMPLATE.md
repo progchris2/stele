@@ -2,6 +2,12 @@
 
 Check each package to release. Leave all unchecked for contributions to develop.
 
+- [ ] Release stele-scheduler
+- [ ] Release stele-migrations
+- [ ] Release @progchris/stele-cli
+- [ ] Release stele-auth
+- [ ] Release stele-upload
+- [ ] Release stele-redis
 - [ ] Release stele-core
 - [ ] Release create-stele
 - [ ] Release stele-view

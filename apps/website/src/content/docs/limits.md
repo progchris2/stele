@@ -9,7 +9,10 @@ description: "Check version compatibility, request limits, streaming behavior an
 | --- | --- |
 | [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) | HTTP server, injection and [API reference](../api/) |
 | [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) | Optional rendering with [Twig, Inertia and Web Components](../view/) |
-| [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) | [Generating](../cli/) API and web projects |
+| [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) | [Generating](../cli/) API and web projects |
+| [stele-database 0.1.0](https://www.npmjs.com/package/stele-database/v/0.1.0) | [SQL queries and transactions](../persistence/) |
+| [stele-orm 0.1.0](https://www.npmjs.com/package/stele-orm/v/0.1.0) | [Entities and migrations](../persistence/) |
+| [stele-mongodb 0.1.0](https://www.npmjs.com/package/stele-mongodb/v/0.1.0) | [Collections and document repositories](../persistence/) |
 
 Each package has an independent version and requires separate approval on npm. Check the latest versions in the registry before [upgrading](../migration/).
 
@@ -17,6 +20,9 @@ Each package has an independent version and requires separate approval on npm. C
 npm view stele-core version
 npm view stele-view version
 npm view create-stele version
+npm view stele-database version
+npm view stele-orm version
+npm view stele-mongodb version
 ```
 
 | Change | Policy |

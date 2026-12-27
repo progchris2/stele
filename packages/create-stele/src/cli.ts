@@ -7,6 +7,7 @@ import {
   type Extension,
 } from "./extensions";
 import { scaffold, type PackageManager } from "./scaffold";
+import { hexagonalOptions } from "./hexagonal";
 import { validateProjectName } from "./validate";
 
 export type CliArguments = Readonly<{
@@ -96,6 +97,7 @@ export async function run(argv = process.argv.slice(2)): Promise<void> {
           WebProject.names.join("|") +
           "] [--with database,orm,mongodb,view] [--package-manager bun|npm|pnpm] [--install|--no-install]",
         "  create-stele demo --template module --with orm,mongodb --package-manager bun --install",
+        "  create-stele people --template hexagonal --with orm,mongodb --package-manager bun --install",
         "L’ORM inclut stele-database. Twig et Inertia incluent stele-view.",
       ].join("\n"),
     );
@@ -144,6 +146,7 @@ export async function run(argv = process.argv.slice(2)): Promise<void> {
     [
       `${pc.cyan("cd")} ${projectName}`,
       shouldInstall ? "" : `${pc.cyan(pkgManager)} install`,
+      template === "hexagonal" ? hexagonalOptions(extensions).beforeStart : "",
       `${pc.cyan(pkgManager)} run dev`,
     ]
       .filter(Boolean)
@@ -189,6 +192,11 @@ async function promptForTemplate(): Promise<Template> {
         value: "module",
         label: "Module",
         hint: "Base + un module exemple avec handler",
+      },
+      {
+        value: "hexagonal",
+        label: "Architecture hexagonale",
+        hint: "API utilisateurs, ports, adaptateurs et scopes · Core 1.2+",
       },
       ...WebProject.choices,
     ],

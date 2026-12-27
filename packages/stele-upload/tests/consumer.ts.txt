@@ -1,0 +1,3 @@
+import { Middleware } from "stele-core";
+import { UploadMiddleware } from "stele-upload";
+if (!(UploadMiddleware.prototype instanceof Middleware)) throw new Error("Broken extension contract for stele-upload");

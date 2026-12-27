@@ -6,7 +6,7 @@ Astro and Starlight generate two independent builds. The static documentation us
 
 ## Release boundaries
 
-The playground, examples and API reference use `stele-core@1.1.1`. The View examples use `stele-view@1.0.1`. Both homepages and the View guide show code from the published `create-stele@1.1.1` templates. The registration example uses a single [test file](playground/src/registration.test.ts) in both languages. The public site serves static files only.
+The playground, examples and API reference use `stele-core@1.1.1`. The View examples use `stele-view@1.0.1`. Both homepages and the View guide show code from the published `create-stele@1.2.0` templates. The registration example uses a single [test file](playground/src/registration.test.ts) in both languages. The public site serves static files only.
 
 The [View README test](website/tests/view-readme.spec.ts) type-checks its three examples, serves the Twig and Inertia pages in memory and checks the Web Component in Chromium.
 

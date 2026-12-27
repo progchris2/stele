@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
+import { toolingArchives } from "../../core/scripts/tooling-archives";
 import { localManifests, releaseKeys, ReleaseTarget } from "./release-target";
 import { verifyOrmPeers } from "./verify-orm-peers";
 import { verifyExtensions } from "./verify-extensions";
@@ -61,6 +62,7 @@ try {
       overrides: {
         "stele-core": dependencies["stele-core"],
         "stele-database": dependencies["stele-database"],
+        ...toolingArchives("."),
       },
     }),
   );

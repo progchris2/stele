@@ -6,17 +6,43 @@ import { withDeadline } from "./services/deadline";
 import { Metrics } from "./services/metrics-registry";
 import type { Router } from "./router/router";
 import { RateLimiter, type RateLimitOptions } from "./http/rate-limit";
+import { bufferedBlob, bufferedRequest, largeBodyBytes } from "./http/request-body";
 import { HttpException } from "./http/http.exception";
 import { BufferedResponse, getResponseWork } from "./http/response-work";
-import type { HttpApplication } from "./DI/http-container";
+import type { DispatchOptions, HttpApplication } from "./DI/http-container";
 
-export type TransportOptions = {
+export type HttpTransportOptions = Readonly<{
+  /** Maximum accepted request body size in bytes (default: MAX_REQUEST_BODY_BYTES env or 16_384). */
+  maxRequestBodyBytes?: number;
+  /** Deadline in ms when buffering a request body (default: 5_000). */
+  bodyTimeoutMs?: number;
+  /** Connection idle timeout in seconds for Bun.serve and request sockets (default: 10, 0..255). */
+  idleTimeoutSeconds?: number;
+  /** TLS configuration forwarded to Bun.serve. */
+  tls?: Bun.Serve.Options<unknown>["tls"];
+  /** Buffer incoming request bodies before dispatch (default: true). Set false to stream directly to handlers. */
+  bufferRequestBody?: boolean;
+}>;
+
+export type TransportOptions = HttpTransportOptions & {
   port?: number;
   metrics?: Metrics;
   rateLimit?: RateLimitOptions;
   excludeHealth?: boolean;
   shutdownTimeoutMs?: number;
 };
+
+// Unlike a stream, a fixed frame needs only one read. Keep a single timer
+// and observe late failures even after the read deadline has expired.
+function readFrame<T>(pending: Promise<T>, timeout: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Body read timed out")), timeout);
+    pending.then(
+      (bytes) => { clearTimeout(timer); resolve(bytes); },
+      (error) => { clearTimeout(timer); reject(error); },
+    );
+  });
+}
 
 export class HttpTransport {
   private instance: ReturnType<typeof Bun.serve> | undefined;
@@ -41,6 +67,11 @@ export class HttpTransport {
   private readonly limiter: RateLimiter | undefined;
   private readonly requestedPort: number | undefined;
   private readonly shutdownTimeoutMs: number;
+  private readonly maxRequestBodyBytes: number | undefined;
+  private readonly bodyTimeoutMs: number;
+  private readonly idleTimeoutSeconds: number;
+  private readonly tls: Bun.Serve.Options<unknown>["tls"];
+  private readonly bufferRequestBody: boolean;
   get port(): number | undefined {
     return this.instance?.port;
   }
@@ -62,6 +93,33 @@ export class HttpTransport {
     ) {
       throw new Error("shutdownTimeoutMs must be a positive safe integer");
     }
+    this.maxRequestBodyBytes = options.maxRequestBodyBytes;
+    if (
+      this.maxRequestBodyBytes !== undefined &&
+      (!Number.isSafeInteger(this.maxRequestBodyBytes) ||
+        this.maxRequestBodyBytes < 1)
+    ) {
+      throw new Error("maxRequestBodyBytes must be a positive safe integer");
+    }
+    this.bodyTimeoutMs = options.bodyTimeoutMs ?? 5_000;
+    if (
+      !Number.isSafeInteger(this.bodyTimeoutMs) ||
+      this.bodyTimeoutMs < 1
+    ) {
+      throw new Error("bodyTimeoutMs must be a positive safe integer");
+    }
+    this.idleTimeoutSeconds = options.idleTimeoutSeconds ?? 10;
+    if (
+      !Number.isSafeInteger(this.idleTimeoutSeconds) ||
+      this.idleTimeoutSeconds < 0 ||
+      this.idleTimeoutSeconds > 255
+    ) {
+      throw new Error(
+        "idleTimeoutSeconds must be an integer between 0 and 255",
+      );
+    }
+    this.tls = options.tls;
+    this.bufferRequestBody = options.bufferRequestBody ?? true;
   }
 
   async start(): Promise<void> {
@@ -124,19 +182,15 @@ export class HttpTransport {
       metrics.registerRoute(pattern);
     const hostname = configService.get("HOST", "127.0.0.1");
     const port = this.requestedPort ?? configService.getNumber("PORT", 4444);
-    const maxRequestBodySize = configService.getNumber(
-      "MAX_REQUEST_BODY_BYTES",
-      16_384,
-    );
+    const maxRequestBodySize =
+      this.maxRequestBodyBytes ??
+      configService.getNumber("MAX_REQUEST_BODY_BYTES", 16_384);
 
     if (
       !Number.isSafeInteger(maxRequestBodySize) ||
-      maxRequestBodySize < 1 ||
-      maxRequestBodySize > 16_384
+      maxRequestBodySize < 1
     ) {
-      throw new Error(
-        "MAX_REQUEST_BODY_BYTES must be an integer between 1 and 16384",
-      );
+      throw new Error("MAX_REQUEST_BODY_BYTES must be a positive safe integer");
     }
 
     const metricsPort = configService.getNumber("METRICS_PORT", 0);
@@ -157,7 +211,8 @@ export class HttpTransport {
         hostname,
         port,
         maxRequestBodySize,
-        idleTimeout: 10,
+        idleTimeout: this.idleTimeoutSeconds,
+        ...(this.tls !== undefined ? { tls: this.tls } : {}),
         fetch: async (request, bunServer) => {
           if (this.draining) return new Response(null, { status: 503 });
           this.active += 1;
@@ -186,14 +241,15 @@ export class HttpTransport {
             );
           };
           const signal = AbortSignal.any([request.signal, cancellation.signal]);
-          bunServer.timeout(request, 10);
+          bunServer.timeout(request, this.idleTimeoutSeconds);
+          const clientIp = bunServer.requestIP(request)?.address;
 
           try {
             if (this.limiter && !this.isExempt(request)) {
               let rejection: HttpException | undefined;
               try {
                 const delay = await this.limiter.retryAfter(
-                  bunServer.requestIP(request)?.address,
+                  clientIp,
                   request.headers,
                 );
                 if (delay > 0) {
@@ -216,29 +272,45 @@ export class HttpTransport {
                   rejection.headers.set("Connection", "close");
                   bunServer.timeout(request, 1);
                 }
-                return await app.dispatch(request, { rejection });
+                return await app.dispatch(request, {
+                  rejection,
+                  ...(clientIp !== undefined ? { clientIp } : {}),
+                });
               }
             }
-            const body = request.body;
-            const input = body
-              ? await this.admitRequest(
-                  request,
-                  body,
-                  bunServer,
-                  maxRequestBodySize,
-                  signal,
-                )
-              : new Request(request, { signal });
+            const length =
+              this.bufferRequestBody && request.method !== "GET" && request.method !== "HEAD"
+                ? Number(request.headers.get("content-length"))
+                : 0;
+            const framed =
+              Number.isSafeInteger(length) &&
+              length > 0 &&
+              length <= maxRequestBodySize &&
+              !request.headers.has("transfer-encoding") &&
+              !request.headers.has("content-encoding");
+            // Reading .body first forces Bun to create a JS stream. For a
+            // bounded fixed-length frame, keep its native reader instead.
+            const body = framed ? null : request.body;
+            const input = framed || (body && this.bufferRequestBody)
+              ? await this.admitRequest(request, body, bunServer, maxRequestBodySize, signal, length)
+              : body
+                ? new Request(request, { body, signal })
+                : new Request(request, { signal });
             if (input instanceof HttpException) {
               status = input.status;
-              return await app.dispatch(request, { rejection: input });
+              return await app.dispatch(request, {
+                rejection: input,
+                ...(clientIp !== undefined ? { clientIp } : {}),
+              });
             }
 
-            const response = await app.dispatch(input, {
+            const options: DispatchOptions = {
               onMatch: (pattern) => {
                 route = pattern;
               },
-            });
+            };
+            if (clientIp !== undefined) options.clientIp = clientIp;
+            const response = await app.dispatch(input, options);
             status = response.status;
             if (route === "rejected") {
               if (status === 404 || status === 405) route = "unmatched";
@@ -376,15 +448,26 @@ export class HttpTransport {
 
   private async admitRequest(
     request: Request,
-    body: NonNullable<Request["body"]>,
+    body: Request["body"],
     server: Bun.Server<unknown>,
     maxRequestBodySize: number,
     signal: AbortSignal,
+    length: number,
   ): Promise<Request | HttpException> {
-    const reader = body.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
+    const reader = body?.getReader();
     try {
+      if (!reader) {
+        if (length < largeBodyBytes && request.headers.has("content-type")) {
+          const blob = await readFrame(request.blob(), this.bodyTimeoutMs);
+          if (blob.size > maxRequestBodySize) throw new RangeError("Body limit exceeded");
+          return bufferedBlob(request, blob, signal);
+        }
+        const bytes = await readFrame(request.bytes(), this.bodyTimeoutMs);
+        if (bytes.byteLength > maxRequestBodySize) throw new RangeError("Body limit exceeded");
+        return bufferedRequest(request, bytes, signal, "owned");
+      }
+      const chunks: Uint8Array[] = [];
+      let size = 0;
       await withDeadline(async () => {
         while (true) {
           const chunk = await reader.read();
@@ -395,9 +478,17 @@ export class HttpTransport {
           }
           chunks.push(chunk.value);
         }
-      }, 5_000);
+      }, this.bodyTimeoutMs);
+      if (chunks.length === 1) return bufferedRequest(request, chunks[0]!, signal);
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return bufferedRequest(request, bytes, signal, "owned");
     } catch (error) {
-      void reader.cancel().catch(() => {});
+      void reader?.cancel().catch(() => {});
       const status = error instanceof RangeError ? 413 : 408;
       server.timeout(request, 1);
       return new HttpException({
@@ -406,19 +497,6 @@ export class HttpTransport {
         headers: { Connection: "close" },
       });
     }
-
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return new Request(request.url, {
-      method: request.method,
-      headers: request.headers,
-      signal,
-      body: bytes,
-    });
   }
 
   private handleMetricsRequest(request: Request): Response {

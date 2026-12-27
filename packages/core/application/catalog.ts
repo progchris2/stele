@@ -5,6 +5,8 @@ export type OperationInfo = Readonly<{
   tags?: readonly string[];
   /** HTTP status to response description. No response type is inferred. */
   responses?: Readonly<Record<number, string>>;
+  /** When present, the generated OpenAPI operation includes a JSON Schema on the response object. */
+  responseSchema?: StandardSchemaV1;
 }>;
 
 export type RouteInfo = Readonly<{
@@ -15,9 +17,18 @@ export type RouteInfo = Readonly<{
   middleware: readonly string[];
   guards: readonly string[];
   validated: readonly string[];
+  maxBodyBytes?: number;
 }>;
 
 export type ApiInfo = Readonly<{ title: string; version: string }>;
+export type SecuritySchemeObject = {
+  type: string;
+  scheme?: string;
+  bearerFormat?: string;
+  flows?: unknown;
+  in?: string;
+  name?: string;
+};
 type Schema = Record<string, unknown>;
 type Parameter = {
   name: string;
@@ -27,9 +38,10 @@ type Parameter = {
 };
 type Operation = {
   parameters: Parameter[];
-  responses: Record<string, { description: string }>;
+  responses: Record<string, { description: string; content?: { "application/json": { schema: Schema } } }>;
   summary?: string;
   tags?: string[];
+  security?: Array<Record<string, string[]>>;
   requestBody?: {
     required?: boolean;
     content: { "application/json": { schema: Schema } };
@@ -41,6 +53,9 @@ export type OpenApiDocument = {
   openapi: "3.1.1";
   info: ApiInfo;
   paths: Record<string, Record<string, Operation>>;
+  components?: {
+    securitySchemes?: Record<string, SecuritySchemeObject>;
+  };
 };
 
 export type Registration = {
@@ -92,11 +107,12 @@ function property(schema: Schema, name: string): Schema {
   return value;
 }
 
-function describe(entry: Registration, parts: string[]) {
+function describe(entry: Registration, parts: string[], securitySchemes?: Record<string, SecuritySchemeObject>) {
   const { docs, schemas } = entry;
   const operation: Operation = { parameters: [], responses: {} };
   if (docs.summary) operation.summary = docs.summary;
   if (docs.tags) operation.tags = [...docs.tags];
+  const responseSchema = docs.responseSchema ? inputOf(docs.responseSchema) : undefined;
   for (const [status, description] of Object.entries(docs.responses ?? {})) {
     if (
       !/^[1-5]\d\d$/.test(status) ||
@@ -105,10 +121,26 @@ function describe(entry: Registration, parts: string[]) {
     ) {
       throw new TypeError("Invalid response description for " + status);
     }
-    operation.responses[status] = { description };
+    operation.responses[status] = responseSchema
+      ? { description, content: { "application/json": { schema: responseSchema } } }
+      : { description };
   }
   if (!Object.keys(operation.responses).length) {
-    operation.responses.default = { description: "Application response" };
+    operation.responses.default = responseSchema
+      ? { description: "Application response", content: { "application/json": { schema: responseSchema } } }
+      : { description: "Application response" };
+  }
+  if (securitySchemes) {
+    const schemes = entry.info.guards.filter((name) =>
+      Object.hasOwn(securitySchemes, name),
+    );
+    if (schemes.length && schemes.length !== entry.info.guards.length) {
+      const missing = entry.info.guards.filter((name) => !Object.hasOwn(securitySchemes, name));
+      throw new TypeError("Missing security schemes for " + entry.info.path + ": " + missing.join(", "));
+    }
+    // OpenAPI combines schemes in one object with AND, just like router guards.
+    if (schemes.length)
+      operation.security = [Object.fromEntries(schemes.map((name) => [name, []]))];
   }
   if (entry.info.validated.length)
     operation["x-stele-validation"] = entry.info.validated;
@@ -165,14 +197,15 @@ export class RouteCatalog {
     this.routes = Object.freeze(entries.map((entry) => entry.info));
   }
 
-  openApi(info: ApiInfo): OpenApiDocument {
+  openApi(info: ApiInfo, options?: { securitySchemes?: Record<string, SecuritySchemeObject> }): OpenApiDocument {
     if (!info.title.trim() || !info.version.trim())
       throw new TypeError("Expected API title and version");
+    const { securitySchemes } = options ?? {};
     const paths: OpenApiDocument["paths"] = Object.create(null);
     const templates = new Map<string, string>();
     for (const entry of this.#entries) {
       for (const parts of variants(entry.info.path)) {
-        const { path, operation } = describe(entry, parts);
+        const { path, operation } = describe(entry, parts, securitySchemes);
         const method = entry.info.method.toLowerCase();
         const key = path.replace(/\{[^}]+\}/g, "{}");
         const other = templates.get(key);
@@ -183,10 +216,14 @@ export class RouteCatalog {
         (paths[path] ??= {})[method] = operation;
       }
     }
-    return {
+    const doc: OpenApiDocument = {
       openapi: "3.1.1",
       info: { title: info.title, version: info.version },
       paths,
     };
+    if (securitySchemes) {
+      doc.components = { securitySchemes };
+    }
+    return doc;
   }
 }

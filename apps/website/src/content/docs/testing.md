@@ -51,3 +51,22 @@ test("GET /time", async () => {
 ## Isolate state
 
 Create one app per concurrent test. Place cleanup in `finally`. Stop the app before switching modes. Include a denied request, malformed JSON, an unknown record and a shutdown test alongside the success path. Compare status and stable codes instead of snapshotting generated request IDs.
+
+## Test a use case without HTTP
+
+Start with the business rule. The [task example](../patterns/) also verifies a repository round trip. Exercise real adapters separately, using a disposable database.
+
+```ts
+import { expect, test } from "bun:test";
+
+function titleOf(input: { title: string }) {
+  const title = input.title.trim();
+  if (!title) throw new Error("Missing title");
+  return title;
+}
+
+test("a task needs a non-empty title", () => {
+  expect(titleOf({ title: "  Ship  " })).toBe("Ship");
+  expect(() => titleOf({ title: "  " })).toThrow("Missing title");
+});
+```

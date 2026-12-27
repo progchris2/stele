@@ -1,7 +1,11 @@
 ---
 title: "Notes de version"
-description: "Suivez les évolutions de Stele Core, Stele View et create-stele."
+description: "Versions de Stele Core, View, Database, ORM, MongoDB et create-stele."
 ---
+
+## 19 décembre 2026 · Persistance
+
+[create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) ajoute une sélection facultative de paquets et l’option `--with`. Choisissez entre [stele-database 0.1.0](https://www.npmjs.com/package/stele-database/v/0.1.0), [stele-orm 0.1.0](https://www.npmjs.com/package/stele-orm/v/0.1.0) et [stele-mongodb 0.1.0](https://www.npmjs.com/package/stele-mongodb/v/0.1.0). Le [guide de persistance](../persistence/) explique comment associer SQL et MongoDB. View devient disponible en option sur les modèles API.
 
 ## 18 décembre 2026 · Correctifs de publication
 

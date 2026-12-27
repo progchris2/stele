@@ -242,7 +242,7 @@ describe("generated shutdown owner", () => {
     },
   );
 
-  it.each(["base", "module"])(
+  it.each(["base", "module", "hexagonal"])(
     "%s delegates signals to the application without forcing exit",
     (template) => {
       const source = renderTemplate("app-" + template + ".ts", {

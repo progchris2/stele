@@ -3,7 +3,7 @@
 Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
 ```bash
-bunx create-stele@1.1.1 demo --template module --package-manager bun --install
+bunx create-stele@1.2.0 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
@@ -16,7 +16,9 @@ curl http://127.0.0.1:4444/hello/Stele
 
 Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
-These examples use [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Generated projects accept `stele-core@^1.0.1` and, for web apps, `stele-view@^1.0.0`. Commit `bun.lock` to keep the resolved versions.
+These examples use [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). The generator uses `stele-core@^1.0.1` by default, `stele-core@^1.1.1` with persistence and `stele-view@^1.0.0` with View. Commit `bun.lock` to keep the resolved versions.
+
+To include SQL, the ORM, MongoDB and View, add `--with orm,mongodb,view` to the creation command. The [persistence guide](https://progchris2.github.io/stele/persistence/) also covers existing applications.
 
 Run `bun run typecheck` and `bun test` inside `demo`. Check `/health/live` and `/health/ready` on the same origin.
 

@@ -11,7 +11,8 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
+import { packTooling, tooling, toolingArchives } from "./tooling-archives";
 import {
   createDocSnippetConsumers,
   readLiteralSnippet,
@@ -164,6 +165,7 @@ const consumerPackage = {
   dependencies: {
     "stele-core": "file:../stele-core.tgz",
   },
+  overrides: toolingArchives(".."),
   devDependencies: {
     "@types/bun": "latest",
     typescript: "^5.0.0",
@@ -186,17 +188,56 @@ const consumerTsconfig = {
 
 const consumerSource = `
 import * as stele from "stele-core";
+import { defineConfig, type SteleConfig } from "stele-core/cli";
+import { CleanupScheduler } from "stele-core/scheduler";
+if (!(CleanupScheduler.prototype instanceof stele.Service)) throw new Error("Missing scheduler service");
+defineConfig({simulation:{comparison:{cleanupSchedule:{dailyAtUtc:"03:15"}}}});
+defineConfig({simulation:{comparison:{cleanupSchedule:{everyMinutes:60, persistence:"all", allDialects:true}}}});
+defineConfig({simulation:{comparison:{cleanupSchedule:{everyMinutes:60, distributedLock:{namespace:"api-prod",backend:"postgres",scope:"per-server"}}}}});
+const settings: SteleConfig = defineConfig({architecture:"module", persistence:"memory",templates:".stele/templates"});
+defineConfig({ persistence: "orm", drivers: ["orm", "mongodb"] });
+defineConfig({simulation:{required:true,fixtures:"tests/migration-fixtures.json",servers:{postgres:"postgres://localhost/test"}}});
+defineConfig({simulation:{sampling:{sources:{sqlite:"sqlite://sample.sqlite"},rules:{users:{id:"uuid",email:"email"}},references:{"posts.owner":"users._id"}}}});
+defineConfig({simulation:{comparison:{baseline:"baseline.json",maxUnresolvedReferences:0,severity:{schema:"critical"},engines:{postgres:{durationIncreasePercent:15}}}}});
+defineConfig({drivers:["database"], mappings:[{source:"src/Inventory.ts", entity:"Stock", table:"stocks", drivers:["database"], columns:{quantity:"stock_count"}}]});
+if (settings.architecture !== "module") throw new Error("Missing CLI config");
+if (false) {
+  // @ts-expect-error Unknown architecture
+  defineConfig({ architecture:"unsupported" });
+  // @ts-expect-error Unknown storage driver
+  defineConfig({ persistence:"invalid" });
+  // @ts-expect-error Choose a single cleanup cadence
+  defineConfig({ simulation:{comparison:{cleanupSchedule:{dailyAtUtc:"03:15", everyMinutes:60}}} });
+  // @ts-expect-error A distributed lock requires a stable namespace
+  defineConfig({simulation:{comparison:{cleanupSchedule:{everyMinutes:60, distributedLock:{backend:"mongodb"}}}}});
+  // @ts-expect-error SQLite is local only
+  defineConfig({simulation:{comparison:{cleanupSchedule:{everyMinutes:60, distributedLock:{namespace:"api-prod",backend:"sqlite"}}}}});
+  // @ts-expect-error Only persistent drivers can be selected here
+  defineConfig({ drivers:["invalid"] });
+}
 import {
   Application, Controller, HttpContext, RouteGroup, Router, Service, Module,
   type RouteParams, type Component, type Middleware, type Guard,
 } from "stele-core";
-const exported = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Middleware","Module","Next","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","Validator"];
+const classes = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Logger","Metrics","Middleware","Module","Next","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","Token","Validator"] as const;
+const helpers = ["assertCoreCompatibility", "isCompatibleCoreVersion", "bind", "factory", "value"] as const;
+const exported = [...classes, ...helpers, "STELE_EXTENSION_API_VERSION"];
+if (stele.STELE_EXTENSION_API_VERSION !== 1) throw new Error("Unexpected extension API version");
 if (Object.keys(stele).sort().join() !== exported.sort().join() ||
-    !Object.values(stele).every(value => Function.prototype.toString.call(value).startsWith("class "))) {
-  throw new Error("The runtime surface must contain only the reviewed classes");
+    !classes.every(name => Function.prototype.toString.call(stele[name]).startsWith("class ")) ||
+    !helpers.every(name => typeof stele[name] === "function")) {
+  throw new Error("The runtime surface must contain only the reviewed classes, helpers and extension API version");
+}
+const prefix = new stele.Token<string>("prefix");
+const label = new stele.Token<string>("label");
+class FormatId {
+  constructor(readonly label: string) {}
+  get(id: string) { return { id: this.label + id }; }
 }
 class UserService extends Service {
-  get(id: string) { return { id }; }
+  static readonly inject = [FormatId] as const;
+  constructor(private readonly format: FormatId) { super(); }
+  get(id: string) { return this.format.get(id); }
 }
 class Users extends Controller {
   static readonly inject = [UserService] as const;
@@ -225,7 +266,7 @@ class Routes extends RouteGroup {
       // @ts-expect-error A controller must extend Controller
       router.get("/", class Plain { show(){return "invalid";} }, "show");
       // @ts-expect-error An instance is not a class
-      router.get("/", new Users(new UserService()), "show");
+      router.get("/", new Users(new UserService(new FormatId(""))), "show");
       // @ts-expect-error Missing mandatory parameter
       const missing: RouteParams<"/users/:id"> = {};
       // @ts-expect-error No object modules
@@ -259,7 +300,15 @@ class Routes extends RouteGroup {
 }
 function awaitImport(value: Promise<unknown>) { return value; }
 class UsersModule extends Module {override readonly groups = [Routes];}
-class App extends Application {override readonly modules = [UsersModule];}
+class App extends Application {
+  get selectedDriver() { return this.providerConfig.get("PERSISTENCE_DRIVER", "memory"); }
+  override readonly modules = [UsersModule];
+  override readonly providers = [
+    stele.bind(FormatId, FormatId, [label]).transient(),
+    stele.factory(label, (text, ctx) => ctx.method === "GET" ? text.toUpperCase() : text, [prefix, HttpContext]).request(),
+    stele.value(prefix, "id-"),
+  ];
+}
 class Fake extends UserService {}
 const app = new App({overrides: [new stele.ServiceOverride(UserService, Fake)]});
 const catalog = await app.inspect();
@@ -267,7 +316,7 @@ if (catalog.routes[0]?.controller !== "Users") throw new Error("Missing controll
 await app.start();
 try {
   const response = await app.fetch(new Request("http://test/users/one"));
-  if ((await response.json() as {id: string}).id !== "one") throw new Error("Typed action failed");
+  if ((await response.json() as {id: string}).id !== "ID-one") throw new Error("Typed action failed");
 } finally {await app.stop();}
 for (const name of ["Kernel","Server","defineRoute","withValidation","createKernelApp","createTestApplication","Container"]) {
   if (name in stele) throw new Error("Unexpected public API " + name);
@@ -280,16 +329,16 @@ console.log("class-only package smoke passed");
 `;
 
 // Keep the core-only consumer independent of optional extensions.
-async function verifyPersistencePackage(
+async function verifyExtensionPackage(
   tempRoot: string,
-  name: "stele-database" | "stele-orm" | "stele-mongodb",
+  name: "stele-database" | "stele-orm" | "stele-mongodb" | "stele-auth" | "stele-upload" | "stele-redis",
 ) {
   const root = join(packageRoot, "..", name);
   const manifest = JSON.parse(
     await readFile(join(root, "package.json"), "utf8"),
   );
   if (manifest.name !== name || !/^\d+\.\d+\.\d+$/.test(manifest.version))
-    throw new Error("Unexpected persistence package identity: " + name);
+    throw new Error("Unexpected extension package identity: " + name);
   const archive = join(tempRoot, name + ".tgz");
   run(
     "bun",
@@ -312,7 +361,11 @@ async function verifyPersistencePackage(
   const dependencies = { ...overrides, [name]: "file:../" + name + ".tgz" };
   await writeFile(
     join(dir, "package.json"),
-    JSON.stringify({ ...consumerPackage, dependencies, overrides }),
+    JSON.stringify({
+      ...consumerPackage,
+      dependencies,
+      overrides: { ...consumerPackage.overrides, ...overrides },
+    }),
   );
   await writeFile(join(dir, "tsconfig.json"), JSON.stringify(consumerTsconfig));
   await writeFile(
@@ -347,6 +400,35 @@ async function verifyPersistencePackage(
     );
 }
 
+// Exercise the exact package graph, including transitives, outside the
+// workspace. Local overrides must never mask an invalid published version.
+async function verifyTooling(tempRoot: string, core: string) {
+  const stage = process.env.STELE_CANDIDATE_DIR;
+  const archives = packTooling(tempRoot);
+  let dependency: { name: string; version: string } | undefined;
+  for (const item of [...tooling, { name: "stele-core", version: "" }]) {
+    const isCore = item.name === "stele-core";
+    const path = isCore ? core : archives[item.name]!.slice(5);
+    const json = run("tar", ["-xOf", path, "package/package.json"], packageRoot, true);
+    const manifest = JSON.parse(json);
+    if (manifest.name !== item.name || (!isCore && manifest.version !== item.version))
+      throw new Error("Incorrect tooling package " + item.name);
+    if (dependency && manifest.dependencies?.[dependency.name] !== dependency.version)
+      throw new Error(item.name + " must pin " + dependency.name + " at pack time");
+    const files = run("tar", ["-tzf", path], packageRoot, true).split("\n");
+    verifyArchive(files, parseManifest(json));
+    if (isCore && files.some((path) => /^package\/cli\/(?!config\.ts$|scheduler\.ts$)/.test(path)))
+      throw new Error("Core must only ship CLI compatibility adapters");
+    if (item.name === "@progchris/stele-cli" && (!files.includes("package/bin/stele.ts") ||
+      !files.some((file) => file.endsWith(".tpl"))))
+      throw new Error("Missing CLI executable or resource templates");
+    if (!isCore && stage)
+      await writeFile(join(stage, basename(path)),
+        await readFile(path), { flag: "wx" });
+    dependency = item;
+  }
+}
+
 const tempRoot = await mkdtemp(join(tmpdir(), "stele-package-"));
 try {
   const archivePath = join(tempRoot, "stele-core.tgz");
@@ -365,6 +447,7 @@ try {
     throw new Error("bun pm pack did not produce a tarball");
   }
   await rename(join(tempRoot, generatedArchive), archivePath);
+  await verifyTooling(tempRoot, archivePath);
 
   const archiveFiles = run("tar", ["-tzf", archivePath], packageRoot, true)
     .split("\n")
@@ -373,6 +456,8 @@ try {
     await readFile(join(packageRoot, "package.json"), "utf8"),
   );
   verifyArchive(archiveFiles, manifest);
+  if (!archiveFiles.includes("package/bin/stele.ts"))
+    throw new Error("Missing stele executable in the Core archive");
 
   // Read the README shipped in the archive, not an independently maintained example.
   const archivedReadme = run(
@@ -390,6 +475,14 @@ try {
   docConsumers["doc-start.ts"] = readLiteralSnippet(
     archivedReadme,
     "First application",
+  );
+  docConsumers["doc-providers.ts"] = readLiteralSnippet(
+    archivedReadme,
+    "Application providers",
+  );
+  docConsumers["doc-cli.ts"] = readLiteralSnippet(
+    archivedReadme,
+    "Project configuration and templates",
   );
   docConsumers["doc-guards.ts"] = readLiteralSnippet(
     archivedReadme,
@@ -417,6 +510,14 @@ try {
 
   run("bun", ["install"], consumerRoot);
   run("bun", ["install", "--frozen-lockfile"], consumerRoot);
+  const binary = join(consumerRoot, "node_modules/.bin/stele");
+  if (!run(binary, ["--help"], consumerRoot, true).includes("controller"))
+    throw new Error("Missing installed stele command");
+  if (
+    run(binary, ["--version"], consumerRoot, true).trim() !==
+    (await Bun.file(join(packageRoot, "package.json")).json()).version
+  )
+    throw new Error("Incorrect stele version");
   run("bun", ["run", "typecheck"], consumerRoot);
   run("bun", ["run", "smoke.ts"], consumerRoot);
   run("bun", ["run", "readiness.ts"], consumerRoot);
@@ -425,9 +526,48 @@ try {
   run("bun", ["run", "validation.ts"], consumerRoot);
   run("bun", ["run", "doc-http-runtime.ts"], consumerRoot);
   run("bun", ["run", "doc-testing.ts"], consumerRoot);
-  await verifyPersistencePackage(tempRoot, "stele-database");
-  await verifyPersistencePackage(tempRoot, "stele-orm");
-  await verifyPersistencePackage(tempRoot, "stele-mongodb");
+
+  // OpenAPI structural validation: generate a document from a synthetic fixture,
+  // assert the top-level structure has openapi, info, paths keys, and that no
+  // operation contains a $ref (the inputOf() check already throws at runtime,
+  // but we verify the shape of a well-formed document here as well).
+  const openApiFixtureSource = `
+import { Application, RouteGroup, Router, Controller, Guard } from "stele-core";
+class Items extends Controller { list() { return []; } }
+class BearerAuth extends Guard { allows() { return true; } }
+class Routes extends RouteGroup {
+  register(r) {
+    r.get("/items", Items, "list", { guards: [BearerAuth] });
+  }
+}
+class App extends Application { override readonly groups = [Routes]; }
+const catalog = await new App({ health: false }).inspect();
+const doc = catalog.openApi({ title: "Smoke", version: "1" }, {
+  securitySchemes: { BearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
+});
+// Assert top-level structure
+if (!("openapi" in doc)) throw new Error("OpenAPI doc missing 'openapi' key");
+if (!("info" in doc)) throw new Error("OpenAPI doc missing 'info' key");
+if (!("paths" in doc)) throw new Error("OpenAPI doc missing 'paths' key");
+// Assert components.securitySchemes is present when option provided
+if (!doc.components?.securitySchemes?.BearerAuth) throw new Error("Missing components.securitySchemes.BearerAuth");
+// Assert the guarded operation has a security array
+const op = doc.paths["/items"]?.get;
+if (!op) throw new Error("Missing /items GET operation");
+if (!Array.isArray(op.security) || op.security.length === 0) throw new Error("Missing security array on guarded operation");
+// Assert no $ref in the document (inline schemas only)
+const docJson = JSON.stringify(doc);
+if (docJson.includes('"$ref"') || docJson.includes('"$dynamicRef"')) throw new Error("OpenAPI doc must not contain \\$ref");
+console.log("OpenAPI structural validation passed");
+`;
+  await writeFile(join(consumerRoot, "openapi-structural.ts"), openApiFixtureSource);
+  run("bun", ["run", "openapi-structural.ts"], consumerRoot);
+  await verifyExtensionPackage(tempRoot, "stele-database");
+  await verifyExtensionPackage(tempRoot, "stele-orm");
+  await verifyExtensionPackage(tempRoot, "stele-mongodb");
+  await verifyExtensionPackage(tempRoot, "stele-auth");
+  await verifyExtensionPackage(tempRoot, "stele-upload");
+  await verifyExtensionPackage(tempRoot, "stele-redis");
   const stage = process.env.STELE_CANDIDATE_DIR;
   if (stage) {
     const load = run("bun", ["run", "load.ts"], consumerRoot, true);

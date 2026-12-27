@@ -6,6 +6,7 @@ export type RouteContext<T = unknown> = {
   params: Record<string, string>;
   query: URLSearchParams;
   body?: T;
+  clientIp?: string;
 };
 
 type SegmentParams<S extends string> = S extends `:${infer K}?`
@@ -44,6 +45,7 @@ export type Route = {
   method: string;
   path: string;
   handle: Handler;
+  maxBodyBytes?: number;
 };
 
 export abstract class IRouter {

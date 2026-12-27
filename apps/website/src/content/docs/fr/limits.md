@@ -9,7 +9,10 @@ description: "Vérifiez la compatibilité des versions, la taille des requêtes,
 | --- | --- |
 | [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) | Serveur HTTP, injection et [référence API](../api/) |
 | [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) | Rendu facultatif avec [Twig, Inertia et Web Components](../view/) |
-| [create-stele 1.1.1](https://www.npmjs.com/package/create-stele/v/1.1.1) | [Générateur](../cli/) de projets API et web |
+| [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) | [Générateur](../cli/) de projets API et web |
+| [stele-database 0.1.0](https://www.npmjs.com/package/stele-database/v/0.1.0) | [Requêtes et transactions SQL](../persistence/) |
+| [stele-orm 0.1.0](https://www.npmjs.com/package/stele-orm/v/0.1.0) | [Entités et migrations](../persistence/) |
+| [stele-mongodb 0.1.0](https://www.npmjs.com/package/stele-mongodb/v/0.1.0) | [Collections et dépôts de documents](../persistence/) |
 
 Chaque paquet a sa propre version et nécessite une approbation séparée sur npm. Vérifiez les dernières versions du registre avant une [mise à jour](../migration/).
 
@@ -17,6 +20,9 @@ Chaque paquet a sa propre version et nécessite une approbation séparée sur np
 npm view stele-core version
 npm view stele-view version
 npm view create-stele version
+npm view stele-database version
+npm view stele-orm version
+npm view stele-mongodb version
 ```
 
 | Changement | Politique |
