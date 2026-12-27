@@ -105,8 +105,13 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.2
-      - name: Install locked Twig build dependencies without lifecycle scripts
-        if: inputs.package == 'stele-view'
+      # Bun links workspace binaries during install, which affects their archived modes.
+      # Reproduce the release workspace for both stele binaries and the Twig build.
+      - name: Prepare the locked workspace without lifecycle scripts
+        if: >-
+          inputs.package == 'stele-view' ||
+          inputs.package == 'stele-core' ||
+          inputs.package == '@progchris/stele-cli'
         run: bun install --frozen-lockfile --ignore-scripts
       - id: target
         name: Repack and compare the selected package byte for byte

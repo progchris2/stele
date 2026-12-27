@@ -97,6 +97,21 @@ const extensions = [
 ];
 
 describe("npm approval workflows", () => {
+  it.each(["stele-core", "@progchris/stele-cli", "stele-view"])(
+    "prepares the locked workspace before repacking %s",
+    (name) => {
+      const { steps } = publish.jobs.verify;
+      const target = steps.findIndex((step) => step.id === "target");
+      expect(target).toBeGreaterThan(0);
+      const install = steps.slice(0, target).find(
+        (step) => step.run === "bun install --frozen-lockfile --ignore-scripts",
+      );
+      expect(install?.if?.split(/\s*\|\|\s*/)).toContain(
+        "inputs.package == '" + name + "'",
+      );
+    },
+  );
+
   it("checks the published Core for Database and requires all extensions for a real CLI release", () => {
     const checks = release.jobs.qualify.steps.filter((step) =>
       step.run?.includes("verify-extensions.ts"),
