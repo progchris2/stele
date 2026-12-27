@@ -7,7 +7,7 @@ Utilisez SQL pour vos requêtes et transactions, ajoutez l’ORM pour manipuler 
 
 ## Choisir les paquets
 
-Avec Bun 1.4.2 ou supérieur, lancez `bunx create-stele@1.2.0`. Après le choix du modèle, appuyez sur Espace pour sélectionner ou désélectionner chaque paquet, puis sur Entrée pour continuer. Laissez la sélection vide pour démarrer sans persistance.
+Avec Bun 1.4.2 ou supérieur, lancez `bunx create-stele@1.3.0`. Après le choix du modèle, appuyez sur Espace pour sélectionner ou désélectionner chaque paquet, puis sur Entrée pour continuer. Laissez la sélection vide pour démarrer sans persistance.
 
 | [Option du CLI](../cli/) | Paquet | Usage |
 | --- | --- | --- |
@@ -17,10 +17,10 @@ Avec Bun 1.4.2 ou supérieur, lancez `bunx create-stele@1.2.0`. Après le choix 
 
 ## Créer un projet
 
-Cet exemple installe les trois paquets et [Stele View](../view/). Sur `base` et `module`, `--with view` conserve vos routes et vous laisse choisir le moteur de rendu. Twig et les trois modèles Inertia incluent déjà View.
+Cet exemple installe les trois paquets et [Stele View](../view/). Sur `base`, `module` et `hexagonal`, `--with view` conserve vos routes et vous laisse choisir le moteur de rendu. Twig et les trois modèles Inertia incluent déjà View.
 
 ```bash
-bunx create-stele@1.2.0 inventory --template module --with orm,mongodb,view --package-manager bun --install
+bunx create-stele@1.3.0 inventory --template module --with orm,mongodb,view --package-manager bun --install
 cd inventory
 bun run typecheck
 bun test

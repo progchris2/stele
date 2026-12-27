@@ -6,7 +6,7 @@
 - stele-upload 0.1.0 handles bounded multipart uploads and removes temporary files after request failures. stele-redis 0.1.0 shares fixed-window quotas.
 - stele-orm 0.1.1 reserves stele_cleanup_schedule for new mappings. Historical snapshots remain readable. Review any existing table of that name and rename it before enabling distributed scheduling.
 
-## Unreleased · create-stele 1.3.0
+## December 27, 2026 · [create-stele 1.3.0](https://github.com/progchris2/stele/releases/tag/create-stele-v1.3.0)
 
 - Exclude local scheduler state in `.stele/scheduler/` and private cleanup recovery files in `.stele/baselines/migrations/.cleanup/` from Git in generated projects.
 - Generate `stele.config.ts` with the project architecture, default driver, explicit persistence selections and local template directory.

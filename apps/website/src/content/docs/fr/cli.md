@@ -1,12 +1,12 @@
 ---
 title: "Référence du CLI"
-description: "Créez une API, un carnet Twig ou un agenda Inertia avec create-stele 1.2.0."
+description: "Créez une API, un carnet Twig ou un agenda Inertia avec create-stele 1.3.0."
 ---
 
-Lancez `bunx create-stele@1.2.0` pour répondre aux questions interactives. Pour automatiser la création, indiquez le nom du projet, le modèle, le gestionnaire de paquets et le choix d’installation.
+Lancez `bunx create-stele@1.3.0` pour répondre aux questions interactives. Pour automatiser la création, indiquez le nom du projet, le modèle, le gestionnaire de paquets et le choix d’installation.
 
 ```bash
-bunx create-stele@1.2.0 starter --template base --package-manager bun --no-install
+bunx create-stele@1.3.0 starter --template base --package-manager bun --no-install
 cd starter
 bun install
 ```
@@ -16,7 +16,7 @@ bun install
 L’ORM inclut Database. Associez-le à MongoDB et View dans un nouveau projet. Consultez le [guide de persistance](../persistence/) pour configurer les connexions.
 
 ```bash
-bunx create-stele@1.2.0 inventory --template module --with orm,mongodb,view --package-manager bun --install
+bunx create-stele@1.3.0 inventory --template module --with orm,mongodb,view --package-manager bun --install
 ```
 
 ## Options
@@ -26,6 +26,7 @@ bunx create-stele@1.2.0 inventory --template module --with orm,mongodb,view --pa
 | `project` | Nouveau dossier de 1 à 64 caractères, lettres minuscules, chiffres et tirets internes |
 | `--template base` | Application, sondes HTTP, gestion des signaux et tests |
 | `--template module` | Ajoute HelloModule, routes, contrôleur et service |
+| `--template hexagonal` | API utilisateurs avec ports, adaptateurs et tests |
 | `--template twig` | Carnet Twig avec compteur Web Component |
 | `--template inertia-vue` | Agenda Inertia avec Vue 3 |
 | `--template inertia-react` | Agenda Inertia avec React 19 |
@@ -52,15 +53,13 @@ bun run dev
 
 Le générateur et le cœur ont des versions indépendantes. La mise à jour du générateur laisse les applications existantes intactes. Pour les faire évoluer, suivez le [guide de migration](../migration/).
 
-## Aperçu de l’API hexagonale
+## API hexagonale
 
-Le modèle `hexagonal` est en préversion dans `create-stele` 1.3.0. Le générateur 1.2.0 publié sur npm ne le propose pas. Pour l’essayer avec [Core 1.2.0](../services/), lancez ces commandes à la racine du dépôt sur la branche `develop`. Choisissez un nom de dossier disponible.
+Créez un projet avec [create-stele 1.3.0](https://www.npmjs.com/package/create-stele/v/1.3.0) depuis un dossier où `people` n’existe pas encore. Le modèle utilise [Core 1.2.0](../services/) et un dépôt en mémoire par défaut.
 
 ```sh
-bun install --frozen-lockfile
-bun run packages/create-stele/bin/create-stele.ts people --template hexagonal --package-manager bun --no-install
+bunx create-stele@1.3.0 people --template hexagonal --package-manager bun --install
 cd people
-bun add --exact stele-core@1.2.0
 bun run typecheck
 bun test
 bun run dev
@@ -89,7 +88,7 @@ Les tests unitaires et HTTP utilisent la mémoire. Les tests d’intégration ut
 
 ## Générer des composants avec stele
 
-Core 1.2.0 fournit la commande `stele`. Lancez-la sans installation globale dans un projet Core, y compris un projet créé avec `create-stele@1.2.0`. Pour une installation autonome, utilisez [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0). La première commande affiche les ajouts sans écrire de fichiers. La deuxième ajoute le contrôleur, le groupe de routes et la route `GET /book`.
+Core 1.2.0 fournit la commande `stele`. Lancez-la sans installation globale dans un projet Core, y compris un projet créé avec `create-stele@1.3.0`. Pour une installation autonome, utilisez [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0). La première commande affiche les ajouts sans écrire de fichiers. La deuxième ajoute le contrôleur, le groupe de routes et la route `GET /book`.
 
 ```sh
 bun run stele co Book --register --dry-run
@@ -119,7 +118,7 @@ Les cas d’utilisation sont enregistrés avec la portée `request`. Lancez `bun
 
 ### Configurer les générateurs
 
-La prochaine version de `create-stele` écrit `stele.config.ts` dans chaque projet. Le CLI charge ce fichier TypeScript, y compris pendant une prévisualisation. Utilisez un projet de confiance. Avec Core 1.2.0, vous pouvez passer cet objet à la fonction `defineConfig` de `stele-core/cli` pour vérifier les types.
+`create-stele` 1.3.0 écrit `stele.config.ts` dans chaque projet. Le CLI charge ce fichier TypeScript, y compris pendant une prévisualisation. Utilisez un projet de confiance. Avec Core 1.2.0, vous pouvez passer cet objet à la fonction `defineConfig` de `stele-core/cli` pour vérifier les types.
 
 ```ts
 export default {
@@ -882,7 +881,7 @@ Lancez `bun run stele generate event UserCreated`. Le projet hexagonal reçoit `
 Les quatre modèles web ajoutent [Stele View](../view/) à Core. Les exemples utilisent `stele-core@1.2.0` et `stele-view@1.0.1`. Pour essayer l’agenda Vue, lancez les commandes suivantes.
 
 ```sh
-bunx create-stele@1.2.0 agenda --template inertia-vue --package-manager bun --install
+bunx create-stele@1.3.0 agenda --template inertia-vue --package-manager bun --install
 cd agenda
 bun run dev
 ```

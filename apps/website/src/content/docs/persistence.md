@@ -7,7 +7,7 @@ Use SQL directly for queries and transactions, add the ORM to work with entity c
 
 ## Choose packages
 
-With Bun 1.4.2 or newer, run `bunx create-stele@1.2.0`. After choosing a template, press Space to toggle each package and Enter to continue. Leave the selection empty to skip persistence.
+With Bun 1.4.2 or newer, run `bunx create-stele@1.3.0`. After choosing a template, press Space to toggle each package and Enter to continue. Leave the selection empty to skip persistence.
 
 | [CLI option](../cli/) | Package | When to use it |
 | --- | --- | --- |
@@ -17,10 +17,10 @@ With Bun 1.4.2 or newer, run `bunx create-stele@1.2.0`. After choosing a templat
 
 ## Start a project
 
-This example installs all three packages and [Stele View](../view/). On `base` and `module`, `--with view` leaves your routes and choice of rendering engine intact. Twig and the three Inertia templates already include View.
+This example installs all three packages and [Stele View](../view/). On `base`, `module` and `hexagonal`, `--with view` leaves your routes and choice of rendering engine intact. Twig and the three Inertia templates already include View.
 
 ```bash
-bunx create-stele@1.2.0 inventory --template module --with orm,mongodb,view --package-manager bun --install
+bunx create-stele@1.3.0 inventory --template module --with orm,mongodb,view --package-manager bun --install
 cd inventory
 bun run typecheck
 bun test

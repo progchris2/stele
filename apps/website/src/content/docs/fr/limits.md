@@ -12,7 +12,7 @@ description: "Vérifiez la compatibilité des versions, la taille des requêtes,
 | [stele-migrations 0.1.0](https://www.npmjs.com/package/stele-migrations/v/0.1.0) | Simulation et suivi des migrations |
 | [stele-scheduler 0.1.0](https://www.npmjs.com/package/stele-scheduler/v/0.1.0) | Planification du nettoyage des archives |
 | [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) | Rendu facultatif avec [Twig, Inertia et Web Components](../view/) |
-| [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) | [Générateur](../cli/) de projets API et web |
+| [create-stele 1.3.0](https://www.npmjs.com/package/create-stele/v/1.3.0) | [Générateur](../cli/) de projets API et web |
 | [stele-database 0.1.0](https://www.npmjs.com/package/stele-database/v/0.1.0) | [Requêtes et transactions SQL](../persistence/) |
 | [stele-orm 0.1.0](https://www.npmjs.com/package/stele-orm/v/0.1.0) | [Entités et migrations](../persistence/) |
 | [stele-mongodb 0.1.0](https://www.npmjs.com/package/stele-mongodb/v/0.1.0) | [Collections et dépôts de documents](../persistence/) |
@@ -37,7 +37,7 @@ npm view stele-mongodb version
 | Version mineure | Ajouts compatibles à l’API dans la même version majeure |
 | Version majeure | Ruptures du contrat documenté. Consultez d’abord le guide de migration. |
 
-Le contrat public couvre les exports à la racine, les points d’entrée documentés des paquets, les comportements décrits et les options du CLI. Les chemins internes et les scripts de vérification peuvent changer. Le générateur utilise `stele-core@^1.0.1` par défaut ou `stele-core@^1.1.1` avec la persistance. Les modèles web ajoutent `stele-view@^1.0.0`. Une nouvelle installation peut donc sélectionner une version 1.x ultérieure. Versionnez le verrou et utilisez `bun install --frozen-lockfile` pour reproduire une installation.
+Le contrat public couvre les exports à la racine, les points d’entrée documentés des paquets, les comportements décrits et les options du CLI. Les chemins internes et les scripts de vérification peuvent changer. Le modèle hexagonal demande `stele-core@^1.2.0`, avec ou sans persistance. Les autres modèles utilisent `stele-core@^1.0.1` par défaut ou `stele-core@^1.1.1` avec la persistance. Les modèles web ajoutent `stele-view@^1.0.0`. Une nouvelle installation peut donc sélectionner une version 1.x ultérieure. Versionnez le verrou et utilisez `bun install --frozen-lockfile` pour reproduire une installation.
 
 ## Vérifier les besoins de votre projet
 
