@@ -28,7 +28,7 @@ Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port i
 
 These examples use [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) and [stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). The generator uses `stele-core@^1.0.1` by default, `stele-core@^1.1.1` with persistence and `stele-view@^1.0.0` with View. Commit `bun.lock` to keep the resolved versions.
 
-The [hexagonal API preview](packages/create-stele/README.md#hexagonal-api-preview) requires the development version of `create-stele` (1.3.0) and uses Core 1.2.0 to generate a users API with ports, adapters and request-scoped dependencies.
+The [hexagonal API preview](packages/create-stele/README.md#hexagonal-api) requires the development version of `create-stele` (1.3.0) and uses Core 1.2.0 to generate a users API with ports, adapters and request-scoped dependencies.
 
 ## Follow a request
 

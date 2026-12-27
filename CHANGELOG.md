@@ -10,7 +10,7 @@
 
 - Exclude local scheduler state in `.stele/scheduler/` and private cleanup recovery files in `.stele/baselines/migrations/.cleanup/` from Git in generated projects.
 - Generate `stele.config.ts` with the project architecture, default driver, explicit persistence selections and local template directory.
-- Generate a [hexagonal API](packages/create-stele/README.md#hexagonal-api-preview) from the template menu or with `--template hexagonal`. The project includes user creation and lookup, validation, an in-memory adapter, typed providers, three scopes and tests. It targets `stele-core@^1.2.0` with or without optional packages.
+- Generate a [hexagonal API](packages/create-stele/README.md#hexagonal-api) from the template menu or with `--template hexagonal`. The project includes user creation and lookup, validation, an in-memory adapter, typed providers, three scopes and tests. It targets `stele-core@^1.2.0` with or without optional packages.
 - Select SQL, ORM and MongoDB adapters for the hexagonal template with `--with`. SQL starts on SQLite with an initial migration. Mixed projects use `PERSISTENCE_DRIVER` to choose an adapter. MongoDB requires a connection URL.
 
 ## December 27, 2026 · [stele-core 1.2.0](https://github.com/progchris2/stele/releases/tag/core-v1.2.0)
@@ -56,7 +56,7 @@
 
 - [Published on npm](https://www.npmjs.com/package/create-stele/v/1.2.0) from the [CLI release](https://github.com/progchris2/stele/releases/tag/create-stele-v1.2.0).
 
-- Choose [optional packages](packages/create-stele/README.md#optional-packages-in-120) interactively or with `--with orm,mongodb,view`. SQL and MongoDB can coexist. ORM includes Database. The API templates can use View without adding frontend tooling.
+- Choose [optional packages](packages/create-stele/README.md#optional-packages) interactively or with `--with orm,mongodb,view`. SQL and MongoDB can coexist. ORM includes Database. The API templates can use View without adding frontend tooling.
 - Generate connection examples and setup instructions only for selected packages. Existing complete commands stay non-interactive. Before tagging the CLI, the release workflow tests separate SQL, ORM and MongoDB projects and a combined project with View against the public npm registry.
 
 ## 2026-12-19 · stele-mongodb 0.1.0
