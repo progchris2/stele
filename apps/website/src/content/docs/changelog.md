@@ -3,6 +3,10 @@ title: "Release notes"
 description: "Releases of Stele Core, View, Database, ORM, MongoDB and create-stele."
 ---
 
+## December 27, 2026 · create-stele 1.3.0
+
+[create-stele 1.3.0](https://www.npmjs.com/package/create-stele/v/1.3.0) adds the [hexagonal template](../cli/#hexagonal-api). Create and look up users with an in-memory, SQL, ORM or MongoDB repository. Every new project includes `stele.config.ts` and excludes local scheduler state and private cleanup recovery files from Git. Existing projects are unchanged.
+
 ## December 27, 2026 · Stele Core 1.2.0
 
 [stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) is available on npm. Follow the [migration guide](../migration/) to upgrade an existing project. Download the archive and checksums from [core-v1.2.0](https://github.com/progchris2/stele/releases/tag/core-v1.2.0).

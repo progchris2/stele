@@ -1,12 +1,12 @@
 ---
 title: "CLI reference"
-description: "Build an API, Twig notebook or Inertia agenda with create-stele 1.2.0."
+description: "Build an API, Twig notebook or Inertia agenda with create-stele 1.3.0."
 ---
 
-Use `bunx create-stele@1.2.0` to answer prompts interactively. To automate creation, provide the project name, template, package manager and installation flag.
+Use `bunx create-stele@1.3.0` to answer prompts interactively. To automate creation, provide the project name, template, package manager and installation flag.
 
 ```bash
-bunx create-stele@1.2.0 starter --template base --package-manager bun --no-install
+bunx create-stele@1.3.0 starter --template base --package-manager bun --no-install
 cd starter
 bun install
 ```
@@ -16,7 +16,7 @@ bun install
 ORM includes Database. Combine it with MongoDB and View in a new project. See [persistence](../persistence/) to configure connections.
 
 ```bash
-bunx create-stele@1.2.0 inventory --template module --with orm,mongodb,view --package-manager bun --install
+bunx create-stele@1.3.0 inventory --template module --with orm,mongodb,view --package-manager bun --install
 ```
 
 ## Options
@@ -26,6 +26,7 @@ bunx create-stele@1.2.0 inventory --template module --with orm,mongodb,view --pa
 | `project` | New directory, 1–64 lowercase letters, digits or internal hyphens |
 | `--template base` | Application, health checks, signal handling and tests |
 | `--template module` | Also adds HelloModule, routes, controller and service |
+| `--template hexagonal` | Users API with ports, adapters and tests |
 | `--template twig` | Twig notebook with a Web Component counter |
 | `--template inertia-vue` | Inertia agenda with Vue 3 |
 | `--template inertia-react` | Inertia agenda with React 19 |
@@ -52,15 +53,13 @@ bun run dev
 
 The application and CLI have independent versions. Updating the generator leaves existing apps untouched. To upgrade one, review the [migration guide](../migration/).
 
-## Hexagonal API preview
+## Hexagonal API
 
-The `hexagonal` template is a preview in the development version of `create-stele` (1.3.0). The published generator 1.2.0 does not include it. To try the template with [Core 1.2.0](../services/), run these commands from a checkout of the `develop` branch. Choose an unused directory name.
+Run [create-stele 1.3.0](https://www.npmjs.com/package/create-stele/v/1.3.0) in a directory where `people` does not yet exist. The template uses [Core 1.2.0](../services/) and an in-memory repository by default.
 
 ```sh
-bun install --frozen-lockfile
-bun run packages/create-stele/bin/create-stele.ts people --template hexagonal --package-manager bun --no-install
+bunx create-stele@1.3.0 people --template hexagonal --package-manager bun --install
 cd people
-bun add --exact stele-core@1.2.0
 bun run typecheck
 bun test
 bun run dev
@@ -69,6 +68,29 @@ bun run dev
 Create a user with `curl -i http://127.0.0.1:4444/users -H 'Content-Type: application/json' -d '{"username":"Ada"}'`. Fetch the path from the `Location` header to retrieve the user. Both responses refer to the same user and carry different request IDs.
 
 The domain and use cases have no Stele imports. The request-scoped creation use case receives a transient ID generator. The controller receives the current request ID from a factory using `HttpContext`.
+
+### Run a use case without a server
+
+From `people`, run this example in another terminal. It creates its own in-memory repository and prints `ada`. The running server will not see this user.
+
+```sh
+bun -e '
+import { CreateUser } from "./src/application/use-cases/CreateUser";
+import { InMemoryUserRepository } from "./src/infrastructure/persistence/InMemoryUserRepository";
+const users = new InMemoryUserRepository();
+const create = new CreateUser(users, { next: () => "u1" });
+const user = await create.execute("Ada");
+console.log((await users.findById(user.id))?.username);
+'
+```
+
+To follow the same request over HTTP, open these files under `src/`:
+
+1. `infrastructure/http/UserController.ts` passes the validated name to `CreateUser.execute`.
+2. `application/use-cases/CreateUser.ts` requests an ID from the generator and constructs a `User`. The constructor in `domain/entities/User.ts` checks the name and converts it to lowercase.
+3. `domain/ports/UserRepository.ts` defines the repository contract. If `insert` returns `false`, the use case throws `UsernameTaken` and the controller responds with `409`.
+
+To change the naming rule, edit `User` and run `bun test tests/users.test.ts`. To keep users across restarts, reuse the same use case and [connect the ORM to SQLite](../persistence/#orm-and-sqlite).
 
 ### Hexagonal storage
 
@@ -89,7 +111,7 @@ Unit and HTTP tests use memory. Integration tests use temporary SQLite files by 
 
 ## Generate components with stele
 
-Core 1.2.0 includes the `stele` command. Run it in an existing Core project, including one created with `create-stele@1.2.0`. No global installation is needed. For a standalone installation, use [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0). The first command previews additions without writing files. The second adds a controller, a route group and a `GET /book` route.
+Core 1.2.0 includes the `stele` command. Run it in an existing Core project, including one created with `create-stele@1.3.0`. No global installation is needed. For a standalone installation, use [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0). The first command previews additions without writing files. The second adds a controller, a route group and a `GET /book` route.
 
 ```sh
 bun run stele co Book --register --dry-run
@@ -119,7 +141,7 @@ Use cases get request scope. Run `bun run stele po Clock` followed by `bun run s
 
 ### Configure generators
 
-The next `create-stele` writes `stele.config.ts` in every project. The CLI loads this TypeScript file, including during previews. Use a trusted project. With Core 1.2.0, you can optionally wrap this object in `defineConfig` from `stele-core/cli` for type checking.
+`create-stele` 1.3.0 writes `stele.config.ts` in every project. The CLI loads this TypeScript file, including during previews. Use a trusted project. With Core 1.2.0, you can optionally wrap this object in `defineConfig` from `stele-core/cli` for type checking.
 
 ```ts
 export default {
@@ -882,7 +904,7 @@ Run `bun run stele generate event UserCreated`. The hexagonal project gets `src/
 All four web templates add [Stele View](../view/) to Core. The examples use `stele-core@1.2.0` and `stele-view@1.0.1`. Try the Vue agenda with these commands.
 
 ```sh
-bunx create-stele@1.2.0 agenda --template inertia-vue --package-manager bun --install
+bunx create-stele@1.3.0 agenda --template inertia-vue --package-manager bun --install
 cd agenda
 bun run dev
 ```

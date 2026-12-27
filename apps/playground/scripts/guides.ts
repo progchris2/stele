@@ -62,6 +62,8 @@ export class Guides {
 
     for (const locale of ["", "fr/"]) {
       const prefix = this.docs + locale;
+      const hexagonal = `bunx create-stele@${versions["create-stele"]} people --template hexagonal --package-manager bun --install`;
+      assert.ok(this.read(prefix + "cli.md").includes(hexagonal), prefix + "cli.md");
       const upgrade = "bun add --exact stele-core@" + versions["stele-core"];
       assert.ok(this.read(prefix + "migration.md").includes(upgrade), prefix + "migration.md");
       const command = `bunx create-stele@${versions["create-stele"]} inventory --template module --with orm,mongodb,view --package-manager bun --install`;

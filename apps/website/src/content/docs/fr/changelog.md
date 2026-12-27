@@ -3,6 +3,10 @@ title: "Notes de version"
 description: "Versions de Stele Core, View, Database, ORM, MongoDB et create-stele."
 ---
 
+## 27 décembre 2026 · create-stele 1.3.0
+
+[create-stele 1.3.0](https://www.npmjs.com/package/create-stele/v/1.3.0) ajoute le [modèle hexagonal](../cli/#api-hexagonale). Créez et retrouvez des utilisateurs avec un dépôt en mémoire, SQL, ORM ou MongoDB. Le générateur écrit `stele.config.ts` dans chaque nouveau projet et exclut de Git l’état local du planificateur et les fichiers privés de reprise. Les projets existants restent inchangés.
+
 ## 27 décembre 2026 · Stele Core 1.2.0
 
 [stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) est disponible sur npm. Pour mettre à jour un projet existant, suivez le [guide de migration](../migration/). Les archives et leurs empreintes sont disponibles sous le tag [core-v1.2.0](https://github.com/progchris2/stele/releases/tag/core-v1.2.0).

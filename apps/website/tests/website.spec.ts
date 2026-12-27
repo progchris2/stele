@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import site from "../package.json" with { type: "json" };
 import playground from "../../playground/package.json" with { type: "json" };
 
 const pages = "http://127.0.0.1:4647/stele";
@@ -94,7 +95,7 @@ for (const fr of [false, true]) {
       expect(await token.evaluate(el => el.getClientRects().length)).toBe(1);
     }
     await page.locator("stele-install button").click();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("bunx create-stele@1.2.0 demo --template module --package-manager bun --install");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("bunx create-stele@" + site.devDependencies["create-stele"] + " demo --template module --package-manager bun --install");
     await page.locator("button.menu").click();
     await page.locator('#site-menu a[href$="/examples/"]').click();
     await expect(page).toHaveURL(pages + base + "examples/");

@@ -12,7 +12,7 @@ description: "Check version compatibility, request limits, streaming behavior an
 | [stele-migrations 0.1.0](https://www.npmjs.com/package/stele-migrations/v/0.1.0) | Migration simulation and history |
 | [stele-scheduler 0.1.0](https://www.npmjs.com/package/stele-scheduler/v/0.1.0) | Scheduled archive cleanup |
 | [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1) | Optional rendering with [Twig, Inertia and Web Components](../view/) |
-| [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) | [Generating](../cli/) API and web projects |
+| [create-stele 1.3.0](https://www.npmjs.com/package/create-stele/v/1.3.0) | [Generating](../cli/) API and web projects |
 | [stele-database 0.1.0](https://www.npmjs.com/package/stele-database/v/0.1.0) | [SQL queries and transactions](../persistence/) |
 | [stele-orm 0.1.0](https://www.npmjs.com/package/stele-orm/v/0.1.0) | [Entities and migrations](../persistence/) |
 | [stele-mongodb 0.1.0](https://www.npmjs.com/package/stele-mongodb/v/0.1.0) | [Collections and document repositories](../persistence/) |
@@ -37,7 +37,7 @@ npm view stele-mongodb version
 | Minor | Compatible API additions within the current major version |
 | Major | Breaking changes to the documented contract. Review the migration guide first. |
 
-The public contract covers root exports, documented package subpaths, documented behavior and CLI options. Internal file paths and verification scripts may change. The generator uses `stele-core@^1.0.1` by default or `stele-core@^1.1.1` with persistence. Web templates add `stele-view@^1.0.0`, so a new install may select a later 1.x version. Commit the lockfile and use `bun install --frozen-lockfile` for repeatable builds.
+The public contract covers root exports, documented package subpaths, documented behavior and CLI options. Internal file paths and verification scripts may change. The hexagonal template requires `stele-core@^1.2.0` with or without persistence. Other templates use `stele-core@^1.0.1` by default or `stele-core@^1.1.1` with persistence. Web templates add `stele-view@^1.0.0`, so a new install may select a later 1.x version. Commit the lockfile and use `bun install --frozen-lockfile` for repeatable builds.
 
 ## Check the fit before building
 
