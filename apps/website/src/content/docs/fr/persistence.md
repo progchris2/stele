@@ -52,6 +52,42 @@ MONGODB_URL=mongodb://127.0.0.1:27017/stele
 - **ORM** — Déclarez les colonnes et les relations dans des propriétés statiques de classe, sans décorateurs. Utilisez `EntityRepository` pour lire et écrire les entités. Renseignez les entités, le dialecte et le répertoire des migrations dans `stele-orm.config.ts`. Relisez le SQL généré et lancez `bun run stele-orm migration:status` avant d’appliquer les [migrations](https://github.com/progchris2/stele/tree/main/packages/stele-orm).
 - **MongoDB** — Incluez le nom de la base dans l’URL. Injectez `MongoService` et vérifiez la connexion avec `MongoProbe`. Les [transactions](https://github.com/progchris2/stele/tree/main/packages/stele-mongodb) nécessitent un jeu de réplicas ou un cluster partitionné. Les transactions SQL et MongoDB sont indépendantes.
 
+## ORM et SQLite
+
+Arrêtez le serveur de l’[API hexagonale](../cli/#api-hexagonale) pour libérer le port 4444. Depuis un dossier où `people-orm` n’existe pas encore, créez un projet avec le même cas d’utilisation et un dépôt persistant.
+
+```sh
+bunx create-stele@1.3.0 people-orm --template hexagonal --with orm --package-manager bun --install
+cd people-orm
+bun run typecheck
+bun test
+bun run start
+```
+
+Au premier démarrage, l’application crée `app.sqlite` et applique la migration `000001_users`. Dans un second terminal, créez un utilisateur.
+
+```sh
+curl -i http://127.0.0.1:4444/users -H 'Content-Type: application/json' -d '{"username":"Ada"}'
+```
+
+La réponse `201` contient le nom `ada`. Copiez le chemin `Location`. Dans le premier terminal, arrêtez le serveur avec Ctrl+C, vérifiez que la migration porte la mention `applied`, puis redémarrez.
+
+```sh
+DATABASE_URL=sqlite://./app.sqlite bun run stele-orm migration:status
+bun run start
+```
+
+Dans le second terminal, lancez `curl -i http://127.0.0.1:4444/users/IDENTIFIANT` en remplaçant `/users/IDENTIFIANT` par le chemin copié. Vous devez retrouver le même utilisateur avec le statut `200`. Répétez le POST pour vérifier le refus du doublon (`409`).
+
+### Lire et écrire une entité
+
+Dans `src/infrastructure/persistence/entities/UserEntity.ts`, `UserEntity` associe la classe à la table `users`. La colonne `id` est la clé primaire et `username` est unique. Dans `OrmUserRepository.ts`, le dépôt `UserEntities` étend `EntityRepository<UserEntity>`.
+
+- **Écriture** — `await this.entities.create({ id: user.id, username: user.username })` insère la ligne. L’adaptateur traduit le conflit de nom en `false` pour le cas d’utilisation.
+- **Lecture** — `await this.entities.findById(id)` recherche la ligne par clé primaire. L’adaptateur reconstruit un `User` si elle existe.
+
+Après une modification de l’entité, [générez et relisez la migration](../cli/) avant de l’appliquer. Lancez `bun test tests/persistence.test.ts` pour vérifier la concurrence et le redémarrage sur une base SQLite temporaire.
+
 ## Autres adaptateurs
 
 Pour utiliser un client tel que Prisma, implémentez le [port du dépôt](../patterns/) dans un service applicatif. Convertissez les lignes en objets métier et gérez la connexion dans le cycle de vie du service. Confiez les migrations de chaque table à un seul outil. Le générateur Stele configure uniquement les adaptateurs décrits plus haut.

@@ -69,6 +69,29 @@ Créez un utilisateur avec `curl -i http://127.0.0.1:4444/users -H 'Content-Type
 
 Le domaine et les cas d’utilisation ne dépendent pas de Stele. Le cas d’utilisation de création reçoit un générateur d’identifiants transitoire à chaque requête. Le contrôleur reçoit l’identifiant de la requête via une factory qui utilise `HttpContext`.
 
+### Exécuter un cas d’utilisation sans serveur
+
+Depuis `people`, lancez cet exemple dans un autre terminal. Il crée son propre dépôt en mémoire et affiche `ada`. Le serveur ne verra pas cet utilisateur.
+
+```sh
+bun -e '
+import { CreateUser } from "./src/application/use-cases/CreateUser";
+import { InMemoryUserRepository } from "./src/infrastructure/persistence/InMemoryUserRepository";
+const users = new InMemoryUserRepository();
+const create = new CreateUser(users, { next: () => "u1" });
+const user = await create.execute("Ada");
+console.log((await users.findById(user.id))?.username);
+'
+```
+
+Pour suivre le même parcours en HTTP, ouvrez ces fichiers sous `src/` :
+
+1. `infrastructure/http/UserController.ts` transmet le nom validé à `CreateUser.execute`.
+2. `application/use-cases/CreateUser.ts` demande un identifiant au générateur et construit un `User`. Dans `domain/entities/User.ts`, le constructeur vérifie le nom et le convertit en minuscules.
+3. `domain/ports/UserRepository.ts` définit le contrat du dépôt. Si `insert` renvoie `false`, le cas d’utilisation lève `UsernameTaken` et le contrôleur répond `409`.
+
+Pour changer la règle de nommage, modifiez `User` puis lancez `bun test tests/users.test.ts`. Pour conserver les utilisateurs au redémarrage, gardez le même cas d’utilisation et [branchez l’ORM sur SQLite](../persistence/#orm-et-sqlite).
+
 ### Stockage du modèle hexagonal
 
 Ajoutez `--with` à la commande de génération. Le CLI configure les adaptateurs dans `src/bootstrap/persistence.ts`. Redémarrez après avoir modifié `.env`.

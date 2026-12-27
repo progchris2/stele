@@ -69,6 +69,29 @@ Create a user with `curl -i http://127.0.0.1:4444/users -H 'Content-Type: applic
 
 The domain and use cases have no Stele imports. The request-scoped creation use case receives a transient ID generator. The controller receives the current request ID from a factory using `HttpContext`.
 
+### Run a use case without a server
+
+From `people`, run this example in another terminal. It creates its own in-memory repository and prints `ada`. The running server will not see this user.
+
+```sh
+bun -e '
+import { CreateUser } from "./src/application/use-cases/CreateUser";
+import { InMemoryUserRepository } from "./src/infrastructure/persistence/InMemoryUserRepository";
+const users = new InMemoryUserRepository();
+const create = new CreateUser(users, { next: () => "u1" });
+const user = await create.execute("Ada");
+console.log((await users.findById(user.id))?.username);
+'
+```
+
+To follow the same request over HTTP, open these files under `src/`:
+
+1. `infrastructure/http/UserController.ts` passes the validated name to `CreateUser.execute`.
+2. `application/use-cases/CreateUser.ts` requests an ID from the generator and constructs a `User`. The constructor in `domain/entities/User.ts` checks the name and converts it to lowercase.
+3. `domain/ports/UserRepository.ts` defines the repository contract. If `insert` returns `false`, the use case throws `UsernameTaken` and the controller responds with `409`.
+
+To change the naming rule, edit `User` and run `bun test tests/users.test.ts`. To keep users across restarts, reuse the same use case and [connect the ORM to SQLite](../persistence/#orm-and-sqlite).
+
 ### Hexagonal storage
 
 Add `--with` when generating the project. The CLI writes the selected bindings in `src/bootstrap/persistence.ts`. Restart after changing `.env`.
