@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { Router } from "../../router/router";
+import { BufferedResponse } from "../response-work";
 import { HttpSecurityPolicy } from "../security-policy";
 
 const securityHeaders = {
@@ -16,6 +18,47 @@ function expectSecurityHeaders(response: Response): void {
 }
 
 describe("HttpSecurityPolicy", () => {
+  it("applies the final policy after router middleware can change a JSON response", async () => {
+    const policy = new HttpSecurityPolicy();
+    const router = new Router();
+    router.addRoute("GET", "/data", request => BufferedResponse.encode({ ok: true }, request));
+    router.use(async (_, next) => {
+      const result = await next();
+      result.headers.delete("content-security-policy");
+      result.headers.set("x-frame-options", "SAMEORIGIN");
+      return result;
+    });
+    const request = new Request("https://api.test/data");
+    policy.admit(request);
+    const result = policy.decorateResponse(request, await router.handleRequest(request));
+    expectSecurityHeaders(result);
+  });
+
+  it("copies configured headers on private JSON without sharing mutations across requests", () => {
+    const policy = new HttpSecurityPolicy({
+      allowedOrigins: ["https://client.test"],
+      strictTransportSecurity: "max-age=120",
+      contentSecurityPolicy: "default-src 'self'",
+    });
+    for (const id of ["one", "two"]) {
+      const request = new Request("https://api.test/" + id);
+      policy.admit(request);
+      const response = BufferedResponse.encode({ id }, request);
+      expect(response.headers.get("strict-transport-security")).toBe("max-age=120");
+      expect(response.headers.get("content-security-policy")).toBe("default-src 'self'");
+      expect(response.headers.has("x-request-id")).toBe(false);
+      expect(response.headers.has("access-control-allow-origin")).toBe(false);
+      response.headers.set("x-request-id", id);
+      if (id === "one") request.headers.set("origin", "https://client.test");
+      const result = policy.decorateResponse(request, response);
+      expect(result.headers.get("vary")).toBe("Origin");
+      expect(result.headers.get("access-control-allow-origin")).toBe(id === "one" ? "https://client.test" : null);
+      expect(result.headers.get("x-request-id")).toBe(id);
+      expect(result.headers.get("content-type")).toBe(Response.json({}).headers.get("content-type"));
+      result.headers.delete("strict-transport-security");
+    }
+  });
+
   it("normalizes configured URL origins and matches only the exact scheme, host, and port", async () => {
     const policy = new HttpSecurityPolicy({ allowedOrigins: ["https://EXAMPLE.test:443"] });
     const allowed = await policy.handle(
@@ -132,5 +175,63 @@ describe("HttpSecurityPolicy", () => {
       new Request("https://api.test/"), async () => new Response(),
     );
     expect(hardened.headers.get("strict-transport-security")).toBe("max-age=31536000");
+  });
+
+  it("lets the developer own CORS completely when cors is false", async () => {
+    const policy = new HttpSecurityPolicy({ cors: false });
+    const response = await policy.handle(
+      new Request("http://api.test/items", {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://other.test",
+          "Access-Control-Request-Method": "DELETE",
+        },
+      }),
+      async () =>
+        new Response("custom-preflight", {
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": "https://other.test",
+            "Access-Control-Allow-Methods": "DELETE",
+            "Access-Control-Expose-Headers": "X-Custom",
+          },
+        }),
+    );
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBe("https://other.test");
+    expect(response.headers.get("access-control-allow-methods")).toBe("DELETE");
+    expect(response.headers.get("access-control-expose-headers")).toBe("X-Custom");
+    expect(response.headers.has("vary")).toBe(false);
+    expectSecurityHeaders(response);
+  });
+
+  it("omits CORS headers instead of throwing 403 when rejectDisallowedOrigins is false", async () => {
+    const policy = new HttpSecurityPolicy({
+      allowedOrigins: ["https://app.test"],
+      rejectDisallowedOrigins: false,
+    });
+    const response = await policy.handle(
+      new Request("http://api.test/items", {
+        headers: { Origin: "https://other.test" },
+      }),
+      async () => new Response("ok"),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.has("access-control-allow-origin")).toBe(false);
+    expectSecurityHeaders(response);
+
+    const preflight = await policy.handle(
+      new Request("http://api.test/items", {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://other.test",
+          "Access-Control-Request-Method": "POST",
+        },
+      }),
+      async () => new Response("unreachable"),
+    );
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.has("access-control-allow-origin")).toBe(false);
+    expect(preflight.headers.has("access-control-allow-methods")).toBe(false);
   });
 });

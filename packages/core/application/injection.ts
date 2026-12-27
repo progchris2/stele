@@ -1,6 +1,15 @@
+import {
+  BufferedResponse,
+  getResponseWork,
+  trackResponseWork,
+} from "../http/response-work";
+import { Provider, Token, type Dependency } from "./providers";
 import { ConfigService } from "../services/config.service";
+import { Logger } from "../services/logger";
+import { Metrics } from "../services/metrics-registry";
 import {
   Guard,
+  HttpContext,
   Middleware,
   Probe,
   RouteGroup,
@@ -27,6 +36,106 @@ export class ServiceOverride<T extends Service = Service> {
   }
 }
 
+// The plan is compiled once. Request affinity and caching are independent:
+// a transient that reads HttpContext still creates one instance per injection.
+type Plan<T = unknown> = {
+  request: boolean;
+  read(owner: Resolution): T;
+};
+
+export type RouteBinding<T> = {
+  type: Component<T>;
+  plan: Plan<T>;
+  instance: T | undefined;
+};
+
+class Resolution {
+  private readonly cache = new Map<Dependency, unknown>();
+  readonly services: Service[] = [];
+  readonly managed = new Set<Service>();
+
+  constructor(
+    readonly borrowed: ReadonlySet<Service>,
+    readonly context?: HttpContext,
+    private readonly singletons?: ReadonlySet<Service>,
+  ) {}
+
+  cached<T>(key: Dependency, create: (owner: Resolution) => T): T {
+    if (!this.cache.has(key)) this.cache.set(key, create(this));
+    return this.cache.get(key) as T;
+  }
+
+  own<T>(instance: T): T {
+    if (
+      instance instanceof Service &&
+      !this.borrowed.has(instance) &&
+      !this.singletons?.has(instance) &&
+      !this.managed.has(instance)
+    ) {
+      Injection.method(instance, "start");
+      Injection.method(instance, "stop");
+      this.managed.add(instance);
+      this.services.push(instance);
+    }
+    return instance;
+  }
+}
+
+// A middleware, guard or action acquires its dependencies only when reached.
+export class RequestScope extends Resolution {
+  private started = 0;
+
+  async get<T>(binding: RouteBinding<T>): Promise<T> {
+    const instance = binding.plan.read(this);
+    // Include a service in rollback even if its own start() rejects.
+    while (this.started < this.services.length)
+      await this.services[this.started++]!.start();
+    return instance;
+  }
+
+  private async stop() {
+    const errors: unknown[] = [];
+    while (this.started) {
+      try {
+        await this.services[--this.started]!.stop();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length)
+      throw new AggregateError(errors, "Failed to stop request services");
+  }
+
+  async run(dispatch: () => Promise<Response>): Promise<Response> {
+    let response: Response;
+    try {
+      response = await dispatch();
+    } catch (error) {
+      try {
+        await this.stop();
+      } catch (cleanup) {
+        throw new AggregateError(
+          [error, cleanup],
+          "Request and cleanup failed",
+          { cause: cleanup },
+        );
+      }
+      throw error;
+    }
+    if (!this.started) return response;
+    const pending = BufferedResponse.owns(this.context!.request, response)
+      ? undefined
+      : getResponseWork(response);
+    if (pending)
+      return trackResponseWork(
+        response,
+        pending.then(() => this.stop()),
+      );
+    await this.stop();
+    return response;
+  }
+}
+
 // Graphs are scoped to one application run. Insertion order is dependency order.
 export class Injection {
   // Avoid accepting callback fields or executing a getter while inspecting a component.
@@ -50,19 +159,36 @@ export class Injection {
     );
   }
 
-  private readonly instances = new Map<Component<object>, object>();
-  private readonly resolving = new Set<Component<object>>();
-  readonly services: Service[] = [];
+  private readonly borrowed = new Set<Service>();
+  private readonly run = new Resolution(this.borrowed);
+  private readonly providers = new Map<Dependency, Provider>();
+  private readonly plans = new Map<Dependency, Plan>();
+  private readonly compiling = new Set<Dependency>();
   private readonly overrides = new Map<
     Component<Service>,
     Component<Service>
   >();
 
+  get services(): readonly Service[] {
+    return this.run.services;
+  }
+
+  request(ctx: HttpContext): RequestScope {
+    return new RequestScope(this.borrowed, ctx, this.run.managed);
+  }
+
   constructor(
     config: ConfigService,
     overrides: readonly ServiceOverride[] = [],
+    providers: readonly Provider[] = [],
+    defaults: { logger?: Logger; metrics?: Metrics } = {},
   ) {
-    this.instances.set(ConfigService, config);
+    this.borrowed.add(config);
+    this.plans.set(ConfigService, { request: false, read: () => config });
+    this.plans.set(HttpContext, {
+      request: true,
+      read: (owner) => owner.context!,
+    });
     for (const binding of overrides) {
       if (!(binding instanceof ServiceOverride))
         throw new TypeError("Expected a ServiceOverride");
@@ -70,66 +196,147 @@ export class Injection {
         throw new Error("Duplicate override for " + binding.service.name);
       this.overrides.set(binding.service, binding.replacement);
     }
+    for (const provider of providers) {
+      if (!(provider instanceof Provider))
+        throw new TypeError("Expected a provider");
+      if (this.providers.has(provider.key))
+        throw new Error("Duplicate provider for " + provider.key.name);
+      if ((provider.key === Logger && this.overrides.has(Logger)) ||
+          (provider.key === Metrics && this.overrides.has(Metrics)))
+        throw new TypeError("Duplicate override for " + provider.key.name);
+      this.providers.set(provider.key, provider);
+      if (
+        provider.source.kind === "value" &&
+        provider.source.instance instanceof Service
+      )
+        this.borrowed.add(provider.source.instance);
+    }
+    if (defaults.logger && !this.providers.has(Logger) && !this.overrides.has(Logger)) {
+      this.plans.set(Logger, { request: false, read: () => defaults.logger! });
+    }
+    if (defaults.metrics && !this.providers.has(Metrics) && !this.overrides.has(Metrics)) {
+      this.plans.set(Metrics, { request: false, read: () => defaults.metrics! });
+    }
+    for (const key of this.providers.keys()) this.compile(key);
+  }
+
+  private dependency(
+    name: string,
+    deps: readonly Dependency[],
+    index: number,
+  ): Plan {
+    const key = deps[index];
+    if (
+      !Object.hasOwn(deps, index) ||
+      !(key instanceof Token || (typeof key === "function" && key.prototype))
+    )
+      throw new TypeError(
+        `${name}[${index}]: expected a Service class, registered class or token`,
+      );
+    if (this.providers.has(key) || this.plans.has(key))
+      return this.compile(key);
+    if (typeof key === "function" && key.prototype instanceof Service)
+      return this.component(key as Component<Service>, Service);
+    throw new Error(`${name}[${index}]: missing provider for ${key.name}`);
+  }
+
+  private compile(key: Dependency): Plan {
+    const existing = this.plans.get(key);
+    if (existing) return existing;
+    if (this.compiling.has(key))
+      throw new Error(
+        "Circular dependency: " +
+          [...this.compiling, key].map((k) => k.name).join(" -> "),
+      );
+    this.compiling.add(key);
+    try {
+      const provider = this.providers.get(key);
+      const type = key as Component<object>;
+      const deps = provider ? provider.dependencies : (type.inject ?? []);
+      if (!Array.isArray(deps) || (!provider && type.length > deps.length))
+        throw new Error(
+          `${type.name}: declare constructor dependencies in static inject`,
+        );
+      const name = provider ? key.name : type.name + ".inject";
+      const inputs: Plan[] = [];
+      for (let i = 0; i < deps.length; i++)
+        inputs.push(this.dependency(name, deps, i));
+
+      const request =
+        provider?.scope === "request" || inputs.some((input) => input.request);
+      const create = (owner: Resolution) => {
+        const args = inputs.map((input) => input.read(owner));
+        return owner.own(
+          provider ? provider.instantiate(args) : this.construct(type, args),
+        );
+      };
+      let plan: Plan;
+      if (request && !provider) {
+        // Check prototype contracts at registration without constructing a fake context.
+        if (type.prototype instanceof Middleware)
+          Injection.method(Object.create(type.prototype), "handle");
+        if (type.prototype instanceof Guard)
+          Injection.method(Object.create(type.prototype), "allows");
+      }
+      if (provider?.scope === "transient") plan = { request, read: create };
+      else if (request)
+        plan = { request, read: (owner) => owner.cached(key, create) };
+      else {
+        const instance = create(this.run);
+        plan = { request, read: () => instance };
+      }
+      this.plans.set(key, plan);
+      return plan;
+    } finally {
+      this.compiling.delete(key);
+    }
+  }
+
+  private construct(type: Component<object>, args: unknown[]) {
+    const instance = new type(...args);
+    if (!(instance instanceof type))
+      throw new TypeError(`Invalid instance of ${type.name}`);
+    if (instance instanceof RouteGroup) Injection.method(instance, "register");
+    if (instance instanceof Middleware) Injection.method(instance, "handle");
+    if (instance instanceof Guard) Injection.method(instance, "allows");
+    if (instance instanceof Probe) Injection.method(instance, "check");
+    return instance;
+  }
+
+  private component<T extends object>(
+    type: Component<T>,
+    base: abstract new (...args: any[]) => T,
+  ): Plan<T> {
+    if (typeof type !== "function" || !(type.prototype instanceof base))
+      throw new TypeError(`Expected a class extending ${base.name}`);
+    if (type.prototype instanceof Service) {
+      const replacement = this.overrides.get(type as Component<Service>);
+      if (replacement) return this.component(replacement as Component<T>, base);
+    }
+    return this.compile(type) as Plan<T>;
+  }
+
+  prepare<T extends object>(
+    type: Component<T>,
+    base: abstract new (...args: any[]) => T,
+  ): RouteBinding<T> {
+    const plan = this.component(type, base);
+    return {
+      type,
+      plan,
+      instance: plan.request ? undefined : plan.read(this.run),
+    };
   }
 
   get<T extends object>(
     type: Component<T>,
     base: abstract new (...args: any[]) => T,
   ): T {
-    if (typeof type !== "function" || !(type.prototype instanceof base)) {
-      throw new TypeError(`Expected a class extending ${base.name}`);
-    }
-    if (type.prototype instanceof Service) {
-      const replacement = this.overrides.get(type as Component<Service>);
-      if (replacement) return this.get(replacement as Component<T>, base);
-    }
-    const cached = this.instances.get(type);
-    if (cached) return cached as T;
-    if (this.resolving.has(type)) {
+    const plan = this.component(type, base);
+    if (plan.request)
       throw new Error(
-        "Circular dependency: " +
-          [...this.resolving, type].map((t) => t.name).join(" -> "),
+        `${type.name} requires request scope but is needed at startup`,
       );
-    }
-    this.resolving.add(type);
-    try {
-      const deps = type.inject ?? [];
-      if (!Array.isArray(deps) || type.length > deps.length) {
-        throw new Error(
-          `${type.name}: declare constructor dependencies in static inject`,
-        );
-      }
-      const args: Service[] = [];
-      for (let i = 0; i < deps.length; i++) {
-        const dep = deps[i];
-        if (
-          !Object.hasOwn(deps, i) ||
-          typeof dep !== "function" ||
-          !(dep.prototype instanceof Service)
-        ) {
-          throw new TypeError(
-            `${type.name}.inject[${i}]: expected a Service class`,
-          );
-        }
-        args.push(this.get(dep, Service));
-      }
-      const instance = new type(...args);
-      if (!(instance instanceof type))
-        throw new TypeError(`Invalid instance of ${type.name}`);
-      if (instance instanceof RouteGroup)
-        Injection.method(instance, "register");
-      if (instance instanceof Middleware) Injection.method(instance, "handle");
-      if (instance instanceof Guard) Injection.method(instance, "allows");
-      if (instance instanceof Probe) Injection.method(instance, "check");
-      if (instance instanceof Service) {
-        Injection.method(instance, "start");
-        Injection.method(instance, "stop");
-      }
-      this.instances.set(type, instance);
-      if (instance instanceof Service) this.services.push(instance);
-      return instance;
-    } finally {
-      this.resolving.delete(type);
-    }
+    return plan.read(this.run);
   }
 }

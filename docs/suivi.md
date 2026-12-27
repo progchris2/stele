@@ -4,6 +4,15 @@
 
 > Rebaseline du 5 octobre 2026, actualisée le 25 octobre 2026. « Présent dans le code » n'est pas « livré ». G0, clôturé le 6 octobre puis rouvert après régression, est réaccepté sur a7654c7 après qualification complète depuis clone propre (Bun 1.4.2, macOS arm64). Cette acceptation porte sur l'autonomie locale des artefacts, pas sur la publication registry ni la production. Voir l'[évaluation de maturité et marché](./evaluation-marche.md) pour le verdict, les preuves et les critères de progression.
 
+## Mise à jour P0 du 22 décembre 2026 (`develop` / `stele-core` 1.1.1)
+
+- **GOV-01** : statuts `SEC-01`, `SEC-02`, `OBS-01`, `TYPE-01` et `G3` alignés ci-dessous sur le code publié en 1.0.0 / 1.1.1 (les décisions antérieures restent historiques).
+- **HTTP-03** : limite de corps configurable par route (`maxBodyBytes`, 16 Kio par défaut) avec plafond serveur explicite (`transport.maxRequestBodyBytes` ou `MAX_REQUEST_BODY_BYTES`), contrôle `Content-Length` + flux borné et rejet `413`.
+- **OBS-03** : hook `onError(error, requestId)` ajouté dans `HttpErrorInterceptor` / `ApplicationOptions` ; réponse 500 toujours expurgée, aucun message arbitraire dans les logs par défaut, erreurs du hook isolées.
+- **EXT-01** : contrat d’extension public formalisé (`STELE_EXTENSION_API_VERSION = 1`, `ExtensionManifest`, `isCompatibleCoreVersion`, `assertCoreCompatibility`), documenté dans `packages/core/README.md` et vérifié par `extension-contract.integration.test.ts` (composition complète sans import interne + contrôle `peerDependencies` SemVer des paquets `stele-*`).
+- **DI-03** : `Logger` et `Metrics` exposés dans l’API publique `stele-core` et pré-injectés par défaut dans `Injection` (`static inject`), avec surcharge possible via `providers: [value(Logger, ...), value(Metrics, ...)]`.
+- **Transport / CORS** : options `transport.bodyTimeoutMs`, `transport.idleTimeoutSeconds`, `transport.bufferRequestBody`, `transport.tls`, `clientIp` sur `HttpContext`, `formatError`, `security.cors` et `security.rejectDisallowedOrigins`.
+
 ## Version 1.0.0 du 17 décembre 2026
 
 **Décision locale** — Les deux paquets portent la version 1.0.0. Les résultats techniques sont consignés dans le [rapport](qualification-1.0.md). Les décisions externes restent ouvertes. Les statuts et tableaux qui suivent cette section documentent leurs révisions antérieures.
@@ -112,9 +121,9 @@ Le pire p95 sain est **4,304 ms**, le pire p99 sain **12,584 ms** ; warmup/nomin
 | Gate | Résultat utilisateur | Statut | Prérequis |
 |---|---|---|---|
 | G0 — Autonomie | Installer/importer core et CLI hors du dépôt | Accepté sur a7654c7 : clone propre, archives core/CLI et binaire qualifiés | Aucun |
-| G1 — Contrats HTTP | Construire et tester une API prévisible | Bloqué : HTTP-01/HTTP-02/TEST-02/VAL-01 acceptés étroitement ; SEC-01, SEC-02, OBS-01 et TYPE-01 restent ouverts | G0 |
-| G2 — Qualification | Déployer, diagnostiquer et arrêter sous panne | À qualifier | G1 |
-| G3 — Beta communauté | Contribuer et migrer sans aide privée | À faire | G0–G2 |
+| G1 — Contrats HTTP | Construire et tester une API prévisible | Localement couvert en 1.1.1 (`SEC-01`, `SEC-02`, `OBS-01`, `TYPE-01` revus ; revue indépendante externe recommandée) | G0 |
+| G2 — Qualification | Déployer, diagnostiquer et arrêter sous panne | Localement qualifié (environnement de production cible à qualifier) | G1 |
+| G3 — Beta communauté | Contribuer et migrer sans aide privée | En cours (`OSS-01`, `CI-01`, `DOC-01`, `REL-01`, `PILOT-01` présents localement ; actions externes/CI distante restantes) | G0–G2 |
 | G4 — Stable | Maintenir une API avec preuves et utilisateurs pilotes | Différé | G3 + retours |
 
 Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capacité avant estimation. Plusieurs tâches peuvent avancer ensemble, mais un gate ne peut pas être déclaré vert avant ses prérequis.
@@ -143,10 +152,10 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 | HTTP-02 | Stabiliser matching et composition middleware | Collisions, doublons, 404/405/HEAD, URL invalide, ordre et double `next` testés | Accepté sur périmètre étroit — 2026-10-25 : checklist exacte acceptée ; percent-encodings malformés, permutations de chevauchement, provenances de réponse et bodies 204 plus larges non qualifiés |
 | TEST-02 | Harnais d'application en mémoire et overrides DI | Même pipeline que serveur, ressources fermées en succès/échec, exemple testé | Accepté sur périmètre étroit — 2026-10-25 : pipeline applicatif partagé, overrides DI, cleanup et snippets littéraux empaquetés ; aucune parité transport revendiquée |
 | VAL-01 | Validation Standard Schema avec inférence | Body/query/params/headers ; JSON invalide, 413/415, coercitions et tests de types | Accepté sur périmètre étroit — 2026-10-25 : trois rounds d’audit indépendant sans blocker ; API racine + `stele-core/http`, sorties inférées et transformations async, normalisation sûre sans coercition, Problem Details 400/413/415 et 500 privé. Parent final : 507 tests / 53 fichiers à 23:08:22 en 3,25 s, deux typechecks, `verify-package` (README HTTP + VAL littéral et consommateur empaqueté), `verify-scaffold --packed-cli` et diff check pass ; 502/53 avant corrections finales reste historique. Limite route-level fixe 16 KiB ; pas transport/streaming JSON ni toutes bibliothèques |
-| SEC-01 | Request ID, CORS et headers de sécurité | Preflight, credentials, origine refusée, valeur ID invalide et réponses d'erreur testés | En revue |
-| SEC-02 | Quotas bornés et policy proxy explicite | Stockage expiré, IP non usurpable par header arbitraire, portée mémoire documentée | En revue |
-| OBS-01 | Métriques indépendantes d'OIDC | Patterns issus du router ; cardinalité bornée ; 404/refus/500 ; migration des noms | En revue |
-| TYPE-01 | Types routes TypeScript et API publique | Assertions de compilation pour params obligatoires/optionnels et handlers | En revue |
+| SEC-01 | Request ID, CORS et headers de sécurité | Preflight, credentials, origine refusée, valeur ID invalide et réponses d'erreur testés | Implémenté et testé localement (1.0.0 / 1.1.1) ; options `cors` et `rejectDisallowedOrigins` ajoutées |
+| SEC-02 | Quotas bornés et policy proxy explicite | Stockage expiré, IP non usurpable par header arbitraire, portée mémoire documentée | Implémenté et testé localement (1.0.0 / 1.1.1) ; magasin partagé Redis prévu (`REDIS-01`) |
+| OBS-01 | Métriques indépendantes d'OIDC | Patterns issus du router ; cardinalité bornée ; 404/refus/500 ; migration des noms | Implémenté et testé localement (1.0.0 / 1.1.1) ; revue externe ouverte |
+| TYPE-01 | Types routes TypeScript et API publique | Assertions de compilation pour params obligatoires/optionnels et handlers | Implémenté et vérifié par `typecheck` (1.0.0 / 1.1.1) ; revue externe ouverte |
 
 **Gate G1 :** une application exemple crée et teste une route validée, une erreur et un middleware avec un contrat documenté. La documentation n'importe aucune API cible non livrée.
 
@@ -188,11 +197,11 @@ Pas d'échéance engagée. Les mainteneurs doivent nommer responsables et capaci
 
 | ID | Travail | Acceptation vérifiable | Statut |
 |---|---|---|---|
-| OSS-01 | CONTRIBUTING, SECURITY, modèles PR/issues et rôles | Canaux vérifiés, mainteneurs nommés, parcours contributeur exécutable | À faire |
-| CI-01 | CI par PR et release candidate | Matrice Bun/plateformes annoncée ; unité/types/archive/scaffold ; intégrations séparées | À faire |
-| DOC-01 | Getting started anglais et référence publique | Exemples testés ; 3 utilisateurs externes sur 5 autonomes en moins de 15 min | À faire |
-| REL-01 | SemVer, changelog et migrations | Notes par package ; rupture explicitée ; archive candidate testée | À faire |
-| PILOT-01 | Deux applications indépendantes | Retours d'exploitation documentés et blocages triés | À faire |
+| OSS-01 | CONTRIBUTING, SECURITY, modèles PR/issues et rôles | Canaux vérifiés, mainteneurs nommés, parcours contributeur exécutable | En cours : guides et modèles fournis ; mainteneurs et canal privé à confirmer |
+| CI-01 | CI par PR et release candidate | Matrice Bun/plateformes annoncée ; unité/types/archive/scaffold ; intégrations séparées | En cours : workflows fournis ; exécution CI distante à valider |
+| DOC-01 | Getting started anglais et référence publique | Exemples testés ; 3 utilisateurs externes sur 5 autonomes en moins de 15 min | En cours : documentation FR/EN présente ; étude utilisateurs (5 personnes) à organiser |
+| REL-01 | SemVer, changelog et migrations | Notes par package ; rupture explicitée ; archive candidate testée | En cours : changelog et migrations publiés ; process release continue à pérenniser |
+| PILOT-01 | Deux applications indépendantes | Retours d'exploitation documentés et blocages triés | En cours : Atelier et Vigie validés localement ; retours d'équipes externes à recueillir |
 
 **Gate G3 :** beta publiable et supportable ; règles de maintenance effectivement appliquées, pas seulement rédigées dans un guide.
 

@@ -18,29 +18,37 @@ const manifests = {
 const plan = new ReleasePlan(manifests, []);
 
 describe("release pull requests", () => {
-  it.each(["stele-database", "stele-orm", "stele-mongodb"] as const)(
-    "selects %s independently",
-    (name) => {
-      const body = "- [x] Release " + name;
-      const [target] = plan.fromPullRequest({ ...pr, body });
-      const version = manifests[name].version;
-      expect(target).toMatchObject({
-        key: name,
-        name,
-        tag: name + "-v" + version,
-        archive: name + "-" + version + ".tgz",
-      });
-      expect(() =>
-        new ReleasePlan(manifests, [target.tag]).fromPullRequest({
-          ...pr,
-          body,
-        }),
-      ).toThrow(/already exists/);
-      expect(() =>
-        plan.fromPullRequest({ ...pr, body: body + "\n" + body }),
-      ).toThrow(/duplicate/i);
-    },
-  );
+  it.each([
+    "stele-database",
+    "stele-orm",
+    "stele-mongodb",
+    "stele-scheduler",
+    "stele-migrations",
+    "stele-cli",
+    "stele-auth",
+    "stele-redis",
+    "stele-upload",
+  ] as const)("selects %s independently", (name) => {
+    const pkg = name === "stele-cli" ? "@progchris/stele-cli" : name;
+    const body = "- [x] Release " + pkg;
+    const [target] = plan.fromPullRequest({ ...pr, body });
+    const version = manifests[name].version;
+    expect(target).toMatchObject({
+      key: name,
+      name: pkg,
+      tag: name + "-v" + version,
+      archive: (name === "stele-cli" ? "progchris-stele-cli" : name) + "-" + version + ".tgz",
+    });
+    expect(() =>
+      new ReleasePlan(manifests, [target.tag]).fromPullRequest({
+        ...pr,
+        body,
+      }),
+    ).toThrow(/already exists/);
+    expect(() =>
+      plan.fromPullRequest({ ...pr, body: body + "\n" + body }),
+    ).toThrow(/duplicate/i);
+  });
   it("keeps the original tags while preparing both replacement packages", () => {
     const next = new ReleasePlan(
       { ...manifests, "create-stele": { ...cli, version: "1.0.1" } },

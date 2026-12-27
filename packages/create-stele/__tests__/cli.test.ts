@@ -69,7 +69,7 @@ describe("CLI arguments", () => {
 
   it("rejects unsupported options and values", () => {
     expect(() => parseCliArguments(["--template", "other"])).toThrow(
-      "--template doit valoir base, module, twig, inertia-vue, inertia-react, inertia-svelte",
+      "--template doit valoir base, module, hexagonal, twig, inertia-vue, inertia-react, inertia-svelte",
     );
     expect(() => parseCliArguments(["--unknown"])).toThrow("Option inconnue");
   });

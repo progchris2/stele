@@ -1,8 +1,9 @@
 import type { ApiResponse, Handler, RouteContext } from "../router/definitions";
+import { bufferedSize, canReadNativeJson, hasJsonMediaType } from "./request-body";
 import { HttpException } from "./http.exception";
 
 const DEFAULT_MAX_BODY_BYTES = 16_384;
-const JSON_MEDIA_TYPE = /^application\/(?:[a-z0-9!#$&^_.+-]+\+)?json$/i;
+const utf8 = new TextDecoder("utf-8", { fatal: true });
 
 export namespace StandardSchemaV1 {
   export interface Props<Input, Output> {
@@ -81,11 +82,17 @@ export function withValidation<const Schemas extends ValidationSchemas>(
   };
 }
 
-export async function validateInputs(schemas: ValidationSchemas, request: Request, context: RouteContext, bodyRequired = false) {
+export async function validateInputs(
+  schemas: ValidationSchemas,
+  request: Request,
+  context: RouteContext,
+  bodyRequired = false,
+  maxBodyBytes = DEFAULT_MAX_BODY_BYTES,
+) {
   const validated: Partial<Record<keyof ValidationSchemas, unknown>> = {};
 
   if (schemas.body) {
-    const input = await readJsonBody(request);
+    const input = await readJsonBody(request, maxBodyBytes);
     if (bodyRequired && input === undefined) {
       throw new HttpException({
         status: 400,
@@ -133,12 +140,22 @@ async function validateSchema<Output>(
   throw new TypeError("Standard Schema validation returned an invalid result");
 }
 
-async function readJsonBody(request: Request): Promise<unknown> {
-  const bytes = await readBoundedBody(request);
+async function readJsonBody(
+  request: Request,
+  maxBodyBytes = DEFAULT_MAX_BODY_BYTES,
+): Promise<unknown> {
+  if (canReadNativeJson(request, maxBodyBytes)) {
+    try {
+      return await request.json();
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      throw invalidJson();
+    }
+  }
+  const bytes = await readBoundedBody(request, maxBodyBytes);
   if (bytes.byteLength === 0) return undefined;
 
-  const mediaType = request.headers.get("content-type")?.split(";", 1)[0]?.trim();
-  if (!mediaType || !JSON_MEDIA_TYPE.test(mediaType)) {
+  if (!hasJsonMediaType(request)) {
     throw new HttpException({
       status: 415,
       code: "UNSUPPORTED_MEDIA_TYPE",
@@ -147,17 +164,31 @@ async function readJsonBody(request: Request): Promise<unknown> {
   }
 
   try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    return JSON.parse(utf8.decode(bytes));
   } catch {
-    throw new HttpException({
-      status: 400,
-      code: "INVALID_JSON",
-      detail: "The request body is not valid JSON.",
-    });
+    throw invalidJson();
   }
 }
 
-async function readBoundedBody(request: Request): Promise<Uint8Array> {
+function invalidJson() {
+  return new HttpException({
+    status: 400,
+    code: "INVALID_JSON",
+    detail: "The request body is not valid JSON.",
+  });
+}
+
+async function readBoundedBody(
+  request: Request,
+  maxBodyBytes = DEFAULT_MAX_BODY_BYTES,
+): Promise<Uint8Array> {
+  // Only transport-owned, fully measured bodies can bypass the stream reader.
+  // Never infer that a body is bounded from a client-supplied Content-Length.
+  if (bufferedSize(request) !== undefined && !request.bodyUsed) {
+    const bytes = await request.bytes();
+    if (bytes.byteLength > maxBodyBytes) throw validationLimitExceeded();
+    return bytes;
+  }
   if (!request.body) return new Uint8Array();
 
   const reader = request.body.getReader();
@@ -168,12 +199,9 @@ async function readBoundedBody(request: Request): Promise<Uint8Array> {
       const chunk = await reader.read();
       if (chunk.done) break;
       size += chunk.value.byteLength;
-      if (size > DEFAULT_MAX_BODY_BYTES) {
+      if (size > maxBodyBytes) {
         void reader.cancel().catch(() => undefined);
-        throw HttpException.payloadTooLarge({
-          code: "PAYLOAD_TOO_LARGE",
-          detail: "The request body exceeds the validation limit.",
-        });
+        throw validationLimitExceeded();
       }
       chunks.push(chunk.value);
     }
@@ -181,6 +209,7 @@ async function readBoundedBody(request: Request): Promise<Uint8Array> {
     reader.releaseLock();
   }
 
+  if (chunks.length === 1) return chunks[0]!;
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) {
@@ -188,6 +217,13 @@ async function readBoundedBody(request: Request): Promise<Uint8Array> {
     offset += chunk.byteLength;
   }
   return bytes;
+}
+
+function validationLimitExceeded() {
+  return HttpException.payloadTooLarge({
+    code: "PAYLOAD_TOO_LARGE",
+    detail: "The request body exceeds the validation limit.",
+  });
 }
 
 function queryRecord(query: URLSearchParams): Record<string, string | string[]> {

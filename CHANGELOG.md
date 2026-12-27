@@ -1,5 +1,58 @@
 # Stele changelog
 
+## Unreleased · optional packages
+
+- Use the command `stele` through Core or the standalone `@progchris/stele-cli`. The CLI uses stele-migrations and stele-scheduler. The three tools target 0.1.0.
+- stele-auth 0.1.0 checks Bearer tokens against rotating JWKS and requires expiration. Configure the issuer and audience for your API.
+- stele-upload 0.1.0 handles bounded multipart uploads and removes temporary files after request failures. stele-redis 0.1.0 shares fixed-window quotas.
+- stele-orm 0.1.1 reserves stele_cleanup_schedule for new mappings. Historical snapshots remain readable. Review any existing table of that name and rename it before enabling distributed scheduling.
+
+## Unreleased · create-stele 1.3.0
+
+- Exclude local scheduler state in `.stele/scheduler/` and private cleanup recovery files in `.stele/baselines/migrations/.cleanup/` from Git in generated projects.
+- Generate `stele.config.ts` with the project architecture, default driver, explicit persistence selections and local template directory.
+- Generate a [hexagonal API](packages/create-stele/README.md#hexagonal-api-preview) from the template menu or with `--template hexagonal`. The project includes user creation and lookup, validation, an in-memory adapter, typed providers, three scopes and tests. It targets `stele-core@^1.2.0` with or without optional packages.
+- Select SQL, ORM and MongoDB adapters for the hexagonal template with `--with`. SQL starts on SQLite with an initial migration. Mixed projects use `PERSISTENCE_DRIVER` to choose an adapter. MongoDB requires a connection URL.
+
+## Unreleased · stele-core 1.2.0
+
+- Avoid redundant request logging work and literal route parsing. Reuse static security headers for private JSON responses and preserve final policy enforcement after middleware.
+- Reduce peak memory when validating large buffered JSON bodies while retaining strict UTF-8 checks and request size limits.
+- Reuse measured request bodies during strict JSON validation. Load Pino only when selected and its readable formatter only for pretty output.
+- Read bounded, fixed-length HTTP bodies with Bun’s native reader. Enforce route limits on the actual buffered bytes even when a handler ignores a chunked body.
+- Configure route limits and read bounded streams. Add optional transport, CORS and error hooks. Document response schemas and security schemes in OpenAPI.
+- Check external extensions against the installed Core. Inject Logger and Metrics, with value providers or service overrides in tests.
+
+- [Retry a cleanup safely](packages/core/README.md#retry-a-cleanup-safely) with a saved plan for manual, post-report and scheduled runs. Use `--idempotency-key` to retrieve a completed result after a lost response. Scheduled runs receive an automatic key per due time.
+- [Coordinate cleanup across servers](packages/core/README.md#coordinate-cleanup-across-servers) with an optional PostgreSQL, MySQL or MongoDB lock. Scheduled cleanup and manual maintenance share the lock. Track completion once for shared files or separately for each server.
+- [Schedule cleanup with Stele](packages/core/README.md#schedule-cleanup-with-stele) using `migration:schedule` or the opt-in `CleanupScheduler` application service. Run daily in UTC or at a fixed interval, preview the next cleanup and coordinate instances through local SQLite state.
+- [Automate migration cleanup](packages/core/README.md#automate-migration-cleanup) with `migration:cleanup` or `migration:review --cleanup`. Apply independent retention rules to baseline archives, restoration journals and audit records with one confirmation and a combined report. Optionally run after successful simulation reports. Permanent deletion of eligible expired trash requires a separate opt-in.
+- [Manage audit records](packages/core/README.md#manage-audit-records) with `migration:review --list-audits`, `--prune-audits`, `--restore-audits` and `--empty-audits-trash`. Filter by operation and persistence, configure independent retention, inspect `--trash` and include the results in HTML and JSON reports.
+- [Empty restoration journal trash](packages/core/README.md#empty-restoration-journal-trash) with `migration:review --empty-restorations-trash`. Preview eligible deletions by persistence and time in trash. Each confirmed purge verifies receipts and records the result without moving live journals or changing baselines.
+- [Recover restoration journals](packages/core/README.md#recover-restoration-journals) from trash with `migration:review --restore-restorations`. Recover verified journals individually or in batches by persistence, version, date and archive ID. Each completed recovery has its own audit record and leaves baselines and restored archives untouched.
+- [Inspect trashed restoration journals](packages/core/README.md#inspect-trashed-restoration-journals) with `migration:review --list-restorations --trash`. Filter by restoration or removal date, verify receipts, inspect purge eligibility across engines and include the results in HTML and JSON reports.
+- [Prune restoration journals](packages/core/README.md#prune-restoration-journals) with `migration:review --prune-restorations`. Preview per-engine retention, move eligible journals to separate trash and audit confirmed removals. A later cleanup verifies receipts before permanent deletion.
+- [List trash restorations](packages/core/README.md#list-trash-restorations) offline with `migration:review --list-restorations`. Filter by persistence, migration version, age or archive ID. Include activations from trash, verify current archive states and export the selected page in JSON and HTML.
+- [Restore trash to history](packages/core/README.md#restore-trash-to-history) with `migration:review --restore-trash` while keeping the active baseline unchanged. Recover verified archives by ID, interactive selection or scoped batch, with conflict checks and an audit journal.
+- [Empty baseline trash](packages/core/README.md#empty-baseline-trash) with `migration:review --empty-trash`. Preview eligible deletions, filter by time in trash and audit confirmed purges. Use `--force --reason` to skip only the grace period.
+- [Inspect baseline trash](packages/core/README.md#inspect-baseline-trash) with `migration:review --list-baselines --trash`. Verify archive receipts, sort by removal or expiration, check purge eligibility and copy scoped restore commands from verbose output or simulation reports.
+- [Prune simulation baselines](packages/core/README.md#prune-simulation-baselines) with `migration:review --prune-baselines`. Preview per-engine retention, move eligible archives to recoverable trash and record each confirmed cleanup. Combine with `--simulate --report` to require successful checks and include the result in both reports.
+- [List simulation baselines](packages/core/README.md#list-simulation-baselines) offline with `migration:review --list-baselines`. Filter by driver, dialect and version, check coverage, inspect past decisions or export a page as JSON. Add `--simulate --report` to include the history in both reports.
+- [Restore a simulation baseline](packages/core/README.md#restore-a-simulation-baseline) with `migration:review --simulate --report --restore-baseline [id]`. Select a snapshot interactively or by ID. Compare against both references, restore only the simulated targets and record a new dated snapshot.
+- [Save a simulation baseline](packages/core/README.md#update-the-simulation-baseline) with `migration:review --simulate --report --update-baseline`. Keep dated snapshots and update only the selected drivers, engines and migrations. Use `--yes` for automation and `--force --reason` to document an intentional comparison override. Failed simulations always block updates.
+- [Compare migration simulations](packages/core/README.md#compare-simulation-reports) with `--simulate --report --compare [baseline.json]`. Configure thresholds and severity per engine. Use `--strict` to block approvals on warnings.
+- Generate [HTML and JSON reports](packages/core/README.md#generate-a-simulation-report) with `stele migration:review --simulate --report`. Review changes, timings, cleanup and per-field masking counts across engines. Any failed simulation blocks the whole approval.
+- Use [masked samples](packages/core/README.md#sample-existing-data) with `stele migration:review --simulate --sample N`. Choose a dedicated source or explicitly read the application database with `--sample-from-app`. Customize field rules and MongoDB references in `stele.config.ts`.
+- Test [migrations on temporary databases](packages/core/README.md#simulate-a-migration) with `stele migration:review --simulate`. Exercise both directions with synthetic data or project fixtures. Optionally require simulation before approval.
+- Review pending [migration changes](packages/core/README.md#review-a-pending-migration) with `stele migration:review`. Inspect the SQL or validators, approve individual items interactively or by number, and promote the reviewed version without applying it.
+- Generate [migrations from entity changes](packages/core/README.md#generate-migrations-from-entity-changes) offline with `stele migration:generate [name]`. Compare ORM entities, registered resources and explicit mappings with the last version. Preview reversible changes and review potentially destructive ones before applying them.
+- Use `stele migration:status`, `migration:up` and `migration:down` for ORM, direct SQL and MongoDB. Inspect versioned histories, preview batches, select a driver or check all targets. Rollbacks require explicit confirmation and protect nonempty objects.
+- Generate offline migrations with `stele res Product --register`. Use the project's ORM history, standalone dialect-specific SQL or a MongoDB collection validator. Preview with `--dry-run`, select all SQL dialects with `--all-dialects` or skip generation with `--no-migration`. Apply migrations separately.
+- Generate [CRUD resources](packages/core/README.md#generate-a-crud-resource) with `stele res` or `stele generate resource`. Support typed fields, JSON definitions, pagination, OpenAPI, local templates and explicit registration for base, modular and hexagonal projects.
+- Use the [stele CLI](packages/core/README.md#component-generator-preview) for ten component generators, project templates and optional registration. Preview changes with `--dry-run` and configure the CLI through `stele-core/cli`.
+- Compose plain classes and typed ports in [Application.providers](packages/core/README.md#application-providers) with `Token<T>`, `bind`, `value` and synchronous `factory`. Inject them alongside existing services. Each application run has its own cache and checks missing and duplicate keys and dependency cycles.
+- Choose [request or transient scope](packages/core/README.md#request-and-transient-scopes) on `bind` and `factory`. Injecting `HttpContext` automatically scopes consumers to the request. Tracked response work delays request cleanup.
+
 ## 2026-12-19 · create-stele 1.2.0
 
 - [Published on npm](https://www.npmjs.com/package/create-stele/v/1.2.0) from the [CLI release](https://github.com/progchris2/stele/releases/tag/create-stele-v1.2.0).

@@ -1,7 +1,36 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Router } from "../router/router";
+import {
+  Application,
+  Controller,
+  HttpContext,
+  HttpException,
+  RouteGroup,
+  Router as AppRouter,
+  Service,
+  ConfigService,
+  InMemoryLoggerAdapter,
+} from "../index";
+
+const settings = {
+  config: new ConfigService({ HOST: "127.0.0.1" }),
+  logger: new InMemoryLoggerAdapter(),
+};
 
 describe("Router", () => {
+  it("dispatches canonical literal routes without splitting and rejoining their paths", async () => {
+    const router = new Router();
+    router.addRoute("GET", "/users/me", (_, ctx) => Response.json([ctx.pathname, ctx.query.get("q")]));
+    router.addRoute("GET", "/users/:id", (_, ctx) => Response.json(ctx.params));
+    const split = vi.spyOn(router as unknown as { splitPath: (path: string) => string[] }, "splitPath");
+    const get = (path: string) => router.handleRequest(new Request("http://local" + path));
+    expect(await (await get("/users/me?q=ok")).json()).toEqual(["/users/me", "ok"]);
+    expect(split).not.toHaveBeenCalled();
+    expect(await (await get("/users//me/")).json()).toEqual(["/users//me/", null]);
+    expect(await (await get("/users/a%2Fb")).json()).toEqual({ id: "a%2Fb" });
+    expect((await get("/users")).status).toBe(404);
+  });
+
   it("keeps required captures isolated across literal mismatches and normalized paths", async () => {
     const router = new Router();
     router.addRoute("GET", "/org/:id/a/:user", () => new Response("wrong"));
@@ -300,4 +329,108 @@ it("bounds optional matching and preserves backtracking for literals and paramet
   expect(miss.status).toBe(404);
   const match = await router.handleRequest(new Request("http://test/fixed/42"));
   expect(await match.json()).toEqual({id:"42"});
+});
+
+describe("HttpContext.streamBody()", () => {
+  function makeContext(body: Uint8Array | null): HttpContext {
+    const request = new Request("http://localhost/upload", {
+      method: "POST",
+      body,
+    });
+    return new HttpContext(request, {} as Record<string, string>, new URLSearchParams(), "req-1", "/upload");
+  }
+
+  it("streams all bytes within limit", async () => {
+    const data = new Uint8Array([1, 2, 3, 4, 5]);
+    const ctx = makeContext(data);
+    const stream = ctx.streamBody(100);
+    const reader = stream.getReader();
+    const chunks: Uint8Array[] = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+    }
+    const total = chunks.reduce((acc, c) => acc + c.byteLength, 0);
+    expect(total).toBe(5);
+  });
+
+  it("errors with 413 when body exceeds limit", async () => {
+    const data = new Uint8Array(10);
+    const ctx = makeContext(data);
+    const stream = ctx.streamBody(5);
+    const reader = stream.getReader();
+    let caughtError: unknown;
+    try {
+      while (true) {
+        const { done } = await reader.read();
+        if (done) break;
+      }
+    } catch (error) {
+      caughtError = error;
+    }
+    expect(caughtError).toBeInstanceOf(HttpException);
+    expect((caughtError as HttpException).status).toBe(413);
+    expect((caughtError as HttpException).code).toBe("PAYLOAD_TOO_LARGE");
+  });
+
+  it("returns an empty stream when request body is null", async () => {
+    const request = new Request("http://localhost/upload", { method: "GET" });
+    const ctx = new HttpContext(request, {} as Record<string, string>, new URLSearchParams(), "req-1", "/upload");
+    const stream = ctx.streamBody(100);
+    const reader = stream.getReader();
+    const { done } = await reader.read();
+    expect(done).toBe(true);
+  });
+});
+
+describe("RouteOptions maxBodyBytes validation", () => {
+  class Noop extends Controller {
+    handle(ctx: HttpContext) { return new Response("ok"); }
+  }
+  class Routes extends RouteGroup {
+    constructor(private readonly test: (router: AppRouter) => void) { super(); }
+    register(router: AppRouter) { this.test(router); }
+  }
+
+  it("accepts a valid positive integer maxBodyBytes", async () => {
+    class TestRoutes extends RouteGroup {
+      register(router: AppRouter) {
+        router.post("/upload", Noop, "handle", { maxBodyBytes: 1024 * 1024 });
+      }
+    }
+    class App extends Application {
+      override readonly groups = [TestRoutes];
+    }
+    const app = new App({ ...settings, transport: { maxRequestBodyBytes: 1024 * 1024 } });
+    const catalog = await app.inspect();
+    const route = catalog.routes.find((r) => r.path === "/upload");
+    expect(route?.maxBodyBytes).toBe(1024 * 1024);
+  });
+
+  it("rejects maxBodyBytes of 0", async () => {
+    class BadRoutes extends RouteGroup {
+      register(router: AppRouter) {
+        router.post("/upload", Noop, "handle", { maxBodyBytes: 0 });
+      }
+    }
+    class App extends Application {
+      override readonly groups = [BadRoutes];
+    }
+    const app = new App(settings);
+    await expect(app.inspect()).rejects.toThrow("maxBodyBytes must be a positive safe integer");
+  });
+
+  it("rejects negative maxBodyBytes", async () => {
+    class BadRoutes extends RouteGroup {
+      register(router: AppRouter) {
+        router.post("/upload", Noop, "handle", { maxBodyBytes: -1 });
+      }
+    }
+    class App extends Application {
+      override readonly groups = [BadRoutes];
+    }
+    const app = new App(settings);
+    await expect(app.inspect()).rejects.toThrow("maxBodyBytes must be a positive safe integer");
+  });
 });

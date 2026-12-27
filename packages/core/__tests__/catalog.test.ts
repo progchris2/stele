@@ -10,6 +10,7 @@ import {
   HttpContext,
   InMemoryLoggerAdapter,
   type StandardSchemaV1,
+  type SecuritySchemeObject,
 } from "../index";
 
 const info = { title: "Widgets", version: "1" };
@@ -194,5 +195,113 @@ describe("route catalogue and OpenAPI 3.1", () => {
       override readonly groups = [Routes];
     }
     await expect(new App().start()).rejects.toThrow("Standard Schema");
+  });
+
+  it("includes response schema in OpenAPI operation when responseSchema is set", async () => {
+    const responseSchema = {
+      "~standard": {
+        vendor: "test",
+        version: 1,
+        validate(value: unknown) {
+          return { value };
+        },
+        jsonSchema: {
+          input() {
+            return { type: "object", properties: { id: { type: "string" } } };
+          },
+        },
+      },
+    } satisfies StandardSchemaV1;
+    class Items extends Controller {
+      list() {
+        return [];
+      }
+    }
+    class Routes extends RouteGroup {
+      register(r: Router) {
+        r.get("/items", Items, "list", {
+          docs: {
+            responses: { 200: "OK" },
+            responseSchema,
+          },
+        });
+      }
+    }
+    class App extends Application {
+      override readonly groups = [Routes];
+    }
+    const catalog = await new App({ health: false }).inspect();
+    const doc = catalog.openApi(info);
+    expect(doc.paths["/items"]?.get?.responses["200"]).toMatchObject({
+      description: "OK",
+      content: { "application/json": { schema: { type: "object" } } },
+    });
+  });
+
+  it("includes components.securitySchemes when securitySchemes option is provided", async () => {
+    class Items extends Controller {
+      list() {
+        return [];
+      }
+    }
+    class Routes extends RouteGroup {
+      register(r: Router) {
+        r.get("/items", Items, "list");
+      }
+    }
+    class App extends Application {
+      override readonly groups = [Routes];
+    }
+    const catalog = await new App({ health: false }).inspect();
+    const securitySchemes: Record<string, SecuritySchemeObject> = {
+      bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+    };
+    const doc = catalog.openApi(info, { securitySchemes });
+    expect(doc.components?.securitySchemes).toEqual({
+      bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+    });
+  });
+
+  it("adds security array to operation when guard name matches a securitySchemes key", async () => {
+    class BearerAuth extends Guard {
+      allows() {
+        return true;
+      }
+    }
+    class SecondFactor extends BearerAuth {}
+    class NoAuth extends Guard {
+      allows() {
+        return true;
+      }
+    }
+    class Items extends Controller {
+      secure() {
+        return [];
+      }
+      open() {
+        return [];
+      }
+    }
+    class Routes extends RouteGroup {
+      register(r: Router) {
+        r.get("/both", Items, "secure", { guards: [BearerAuth, SecondFactor] });
+        r.get("/secure", Items, "secure", { guards: [BearerAuth] });
+        r.get("/open", Items, "open", { guards: [NoAuth] });
+      }
+    }
+    class App extends Application {
+      override readonly groups = [Routes];
+    }
+    const catalog = await new App({ health: false }).inspect();
+    const securitySchemes: Record<string, SecuritySchemeObject> = {
+      BearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+    };
+    expect(() => catalog.openApi(info, { securitySchemes })).toThrow(/SecondFactor/);
+    const both = catalog.openApi(info, {securitySchemes: {
+      ...securitySchemes, SecondFactor: {type:"apiKey", in:"header", name:"X-Code"},
+    }});
+    expect(both.paths["/secure"]?.get?.security).toEqual([{ BearerAuth: [] }]);
+    expect(both.paths["/open"]?.get?.security).toBeUndefined();
+    expect(both.paths["/both"]?.get?.security).toEqual([{BearerAuth: [], SecondFactor: []}]);
   });
 });

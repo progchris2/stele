@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { localManifests, ReleaseTarget } from "./release-target";
 import { verifyOrmPeers } from "./verify-orm-peers";
+import { packTooling } from "../../core/scripts/tooling-archives";
 
 it("rejects an installed ORM with matching metadata but no runtime exports", async () => {
   const stage = mkdtempSync(join(tmpdir(), "stele-orm-fixture-"));
@@ -17,7 +18,8 @@ it("rejects an installed ORM with matching metadata but no runtime exports", asy
   const dir = join(stage, "package");
   mkdirSync(dir);
 
-  // Keep the install offline. All three archives satisfy the version checks.
+  // Keep the install offline. All archives satisfy the version checks.
+  packTooling(stage);
   const entries = {
     core: "export class Application {} export class ConfigService {} export class Service {}",
     "stele-database": "export class DatabaseService {}",

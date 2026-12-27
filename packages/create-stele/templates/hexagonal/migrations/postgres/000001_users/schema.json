@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "dialect": "postgres",
+  "tables": [
+    {
+      "name": "users",
+      "columns": [
+        {
+          "name": "id",
+          "type": "string",
+          "nullable": false,
+          "primary": true,
+          "autoIncrement": false,
+          "unique": false,
+          "length": 36
+        },
+        {
+          "name": "username",
+          "type": "string",
+          "nullable": false,
+          "primary": false,
+          "autoIncrement": false,
+          "unique": true,
+          "length": 32
+        }
+      ]
+    }
+  ]
+}

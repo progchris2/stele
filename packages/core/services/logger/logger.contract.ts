@@ -8,7 +8,11 @@ export type LogEntry = Readonly<{
   context?: LogContext;
 }>;
 
+// Internal opt-in. Adapters outside the framework keep receiving every call.
+export const infoEnabled = Symbol("infoEnabled");
+
 export interface LoggerContract {
+  [infoEnabled]?(): boolean;
   log(message: string, context?: LogContext): void;
   debug(message: string, context?: LogContext): void;
   info(message: string, context?: LogContext): void;

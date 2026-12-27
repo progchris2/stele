@@ -35,6 +35,7 @@ describe("scaffold", () => {
   it.each([
     "base",
     "module",
+    "hexagonal",
     "twig",
     "inertia-react",
     "inertia-vue",
@@ -60,7 +61,7 @@ describe("scaffold", () => {
         };
       };
       const plain = await generate("plain", []);
-      const web = template !== "base" && template !== "module";
+      const web = template === "twig" || template.startsWith("inertia-");
       expect(plain.pkg.dependencies["stele-view"]).toBe(
         web ? "^1.0.0" : undefined,
       );
@@ -68,7 +69,7 @@ describe("scaffold", () => {
       const mixed = await generate("mixed", ["orm", "mongodb", "view"]);
       expect(mixed.pkg.dependencies).toEqual({
         ...plain.pkg.dependencies,
-        "stele-core": "^1.1.1",
+        "stele-core": template === "hexagonal" ? "^1.2.0" : "^1.1.1",
         "stele-view": "^1.0.0",
         "stele-database": "^0.1.0",
         "stele-orm": "^0.1.0",
@@ -138,19 +139,112 @@ describe("scaffold", () => {
     await scaffold(options(), { cwd });
   });
 
-  it.each(["base", "module"] as const)(
+  it.each(["base", "module", "hexagonal"] as const)(
     "generates the %s template with only the public stele-core dependency",
     async (template) => {
       const cwd = await temporaryDirectory();
       await scaffold(options({ template }), { cwd });
       const project = join(cwd, "my-app");
       const manifest = await Bun.file(join(project, "package.json")).json();
-      expect(manifest.dependencies).toEqual({ "stele-core": "^1.0.1" });
+      expect(manifest.dependencies).toEqual({
+        "stele-core": template === "hexagonal" ? "^1.2.0" : "^1.0.1",
+      });
       const application = await readFile(
         join(project, "src/Application.ts"),
         "utf8",
       );
       expect(application).toContain('from "stele-core"');
+    },
+  );
+
+  it("keeps the hexagonal core independent of Stele and HTTP adapters", async () => {
+    const cwd = await temporaryDirectory();
+    await scaffold(options({ template: "hexagonal" }), { cwd });
+    const read = (file: string) => readFile(join(cwd, "my-app", file), "utf8");
+    for (const file of [
+      "domain/entities/User",
+      "domain/ports/UserRepository",
+      "domain/ports/IdGenerator",
+      "application/use-cases/CreateUser",
+      "application/use-cases/GetUser",
+    ]) {
+      expect(await read("src/" + file + ".ts")).not.toMatch(
+        /stele-core|infrastructure|bootstrap|HttpContext|HttpException/,
+      );
+    }
+    const providers = await read("src/bootstrap/providers.ts");
+    for (const scope of ["singleton", "request", "transient"])
+      expect(providers).toContain("." + scope + "()");
+    expect(await read("README.md")).toContain("bun test tests/users.test.ts");
+  });
+
+  it.each([
+    [[], []],
+    [["view"], []],
+    [["database"], ["database"]],
+    [["orm"], ["orm"]],
+    [["mongodb"], ["mongodb"]],
+    [
+      ["mongodb", "database"],
+      ["database", "mongodb"],
+    ],
+    [
+      ["mongodb", "orm", "orm"],
+      ["orm", "mongodb"],
+    ],
+    [
+      ["database", "orm", "mongodb"],
+      ["orm", "database", "mongodb"],
+    ],
+  ] as const)(
+    "wires only the requested hexagonal drivers for %j",
+    async (extensions, expected) => {
+      const cwd = await temporaryDirectory();
+      await scaffold(options({ template: "hexagonal", extensions }), { cwd });
+      const read = (file: string) => Bun.file(join(cwd, "my-app", file));
+      const bindings = await read("src/bootstrap/persistence.ts").text();
+      const env = await read(".env.example").text();
+      const guide = await read("README.md").text();
+      const selected: readonly string[] = expected;
+      const [setup] = guide.split("bun run dev");
+      expect(setup.includes("MONGODB_URL")).toBe(selected[0] === "mongodb");
+      for (const [driver, name] of [
+        ["database", "Sql"],
+        ["orm", "Orm"],
+        ["mongodb", "Mongo"],
+      ] as const) {
+        expect(
+          await read(
+            "src/infrastructure/persistence/" + name + "UserRepository.ts",
+          ).exists(),
+        ).toBe(selected.includes(driver));
+        expect(bindings.includes('case "' + driver + '"')).toBe(
+          selected.includes(driver),
+        );
+      }
+      const orm = selected.includes("orm");
+      expect(await read("stele-orm.config.ts").exists()).toBe(orm);
+      expect(await read("migrations/001_users.sql").exists()).toBe(
+        selected.includes("database") && !orm,
+      );
+      for (const dialect of ["sqlite", "mysql", "postgres"]) {
+        for (const file of ["schema.json", "up.sql", "down.sql"])
+          expect(
+            await read(
+              "migrations/" + dialect + "/000001_users/" + file,
+            ).exists(),
+          ).toBe(orm);
+      }
+      expect(await read("tests/persistence.test.ts").exists()).toBe(
+        expected.length > 0,
+      );
+      expect(bindings).toContain(
+        'config.get("PERSISTENCE_DRIVER", "' + (expected[0] ?? "memory") + '")',
+      );
+      if (expected.length) {
+        expect(env).toContain("PERSISTENCE_DRIVER=" + expected[0]);
+        expect(guide).not.toContain("démarre sans connexion");
+      }
     },
   );
 
@@ -196,7 +290,7 @@ describe("scaffold", () => {
     expect(await Bun.file(join(target, "main.ts")).exists()).toBe(true);
   });
 
-  it.each(["base", "module"] as const)(
+  it.each(["base", "module", "hexagonal"] as const)(
     "generates the %s template with injectable archive dependency",
     async (template) => {
       const cwd = await temporaryDirectory();

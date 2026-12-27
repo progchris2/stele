@@ -1,4 +1,6 @@
+import { infoEnabled } from "./logger.contract";
 import { createHash } from "node:crypto";
+import { Service } from "../../application/components";
 import type { LogContext, LoggerContract } from "./logger.contract";
 
 // Only UUID-shaped correlation values are emitted as plaintext.
@@ -41,8 +43,11 @@ export function isSafeHttpMethod(value: unknown): value is string {
   );
 }
 
-export class Logger implements LoggerContract {
-  constructor(private readonly adapter: LoggerContract) {}
+export class Logger extends Service implements LoggerContract {
+  static inject = [] as const;
+  constructor(private readonly adapter: LoggerContract) {
+    super();
+  }
 
   log(message: string, context?: LogContext): void {
     this.adapter.log(message, context);
@@ -50,6 +55,11 @@ export class Logger implements LoggerContract {
 
   debug(message: string, context?: LogContext): void {
     this.adapter.debug(message, context);
+  }
+
+  [infoEnabled](): boolean {
+    if (this.info !== Logger.prototype.info) return true;
+    return this.adapter[infoEnabled]?.() ?? true;
   }
 
   info(message: string, context?: LogContext): void {

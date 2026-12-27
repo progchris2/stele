@@ -43,7 +43,7 @@ class Workflow {
   ) {
     const dir = mkdtempSync(join(tmpdir(), "stele-dispatch-"));
     try {
-      const archive = pkg + "-1.2.3.tgz";
+      const archive = pkg.replace("@progchris/", "progchris-") + "-1.2.3.tgz";
       const digest = createHash("sha256").update(pkg).digest("hex");
       writeFileSync(join(dir, archive), options.corrupt ? "changed" : pkg);
       writeFileSync(join(dir, "SHA256SUMS"), digest + "  " + archive + "\n");
@@ -84,6 +84,17 @@ class Workflow {
 
 const release = new Workflow("release");
 const publish = new Workflow("publish");
+const extensions = [
+  "stele-database",
+  "stele-orm",
+  "stele-mongodb",
+  "stele-scheduler",
+  "stele-migrations",
+  "@progchris/stele-cli",
+  "stele-auth",
+  "stele-upload",
+  "stele-redis",
+];
 
 describe("npm approval workflows", () => {
   it("checks the published Core for Database and requires all extensions for a real CLI release", () => {
@@ -99,7 +110,7 @@ describe("npm approval workflows", () => {
     expect(cli.if).toContain("github.event_name == 'pull_request'");
   });
 
-  it.each(["stele-database", "stele-orm", "stele-mongodb"])(
+  it.each(extensions)(
     "keeps the first npm submission for %s out of the OIDC job",
     (pkg) => {
       const directory = mkdtempSync(join(tmpdir(), "stele-registry-"));
@@ -139,7 +150,7 @@ describe("npm approval workflows", () => {
       }
     },
   );
-  it.each(["stele-database", "stele-orm", "stele-mongodb"])(
+  it.each(extensions)(
     "qualifies %s through the existing protected route",
     (name) => {
       const source = readFileSync(
@@ -162,11 +173,11 @@ describe("npm approval workflows", () => {
       ).toContain(name);
       expect(
         publish.jobs.verify.steps.find((s) => s.id === "identity")?.run,
-      ).toContain(name + ") key=" + name);
-      const { result } = publish.run("stage", name, name, { oidc: true });
+      ).toContain(name + ") key=" + name.replace("@progchris/", ""));
+      const { result } = publish.run("stage", name, name.replace("@progchris/", ""), { oidc: true });
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout).toContain(
-        "npm stage publish ./" + name + "-1.2.3.tgz",
+        "npm stage publish ./" + name.replace("@progchris/", "progchris-") + "-1.2.3.tgz",
       );
     },
   );
@@ -199,9 +210,7 @@ describe("npm approval workflows", () => {
     ["stele-core", "core"],
     ["stele-view", "stele-view"],
     ["create-stele", "create-stele"],
-    ["stele-database", "stele-database"],
-    ["stele-orm", "stele-orm"],
-    ["stele-mongodb", "stele-mongodb"],
+    ...extensions.map((name) => [name, name]),
   ])("passes only the qualified %s archive to publish.yml", (pkg, key) => {
     const { result, digest } = release.run("dispatch", pkg, key);
     expect(result.status, result.stderr).toBe(0);

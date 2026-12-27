@@ -24,14 +24,25 @@ export type {
   ApiInfo,
   OperationInfo,
   OpenApiDocument,
+  SecuritySchemeObject,
 } from "./application/catalog";
+export {
+  STELE_EXTENSION_API_VERSION,
+  assertCoreCompatibility,
+  isCompatibleCoreVersion,
+} from "./application/extension";
+export type { ExtensionManifest } from "./application/extension";
+export { Token, bind, factory, value } from "./application/providers";
+export type { Provider } from "./application/providers";
 export { ServiceOverride } from "./application/injection";
 export { Router } from "./application/router";
 export type { RouteOptions } from "./application/router";
 export type { RouteParams } from "./router/definitions";
 export { HttpException } from "./http/http.exception";
 export type { HttpErrorOptions, ProblemDetails } from "./http/http.exception";
+export type { ErrorFormatter, ErrorHook } from "./http/http-error.interceptor";
 export type { HttpSecurityPolicyOptions } from "./http/security-policy";
+export type { HttpTransportOptions } from "./transport";
 export type { RateLimitRule } from "./http/rate-limit";
 export type {
   StandardSchemaV1,
@@ -39,5 +50,6 @@ export type {
   ValidatedInputs,
 } from "./http/validation";
 export { ConfigService } from "./services/config.service";
-export { PinoLoggerAdapter } from "./services/logger";
+export { Logger, PinoLoggerAdapter } from "./services/logger";
+export { Metrics } from "./services/metrics-registry";
 export type { LogContext, LogEntry, LogLevel } from "./services/logger";

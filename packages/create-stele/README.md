@@ -1,4 +1,4 @@
-# create-stele 1.2.0
+# create-stele 1.3.0 · local candidate
 
 Generate a class-based TypeScript API or web application for Bun. The CLI runs on Bun even when you choose npm or pnpm to install dependencies.
 
@@ -35,6 +35,85 @@ Templates use `stele-core@^1.0.1` by default and `stele-core@^1.1.1` when you se
 
 Run `bunx create-stele@1.2.0` for interactive setup. The CLI prompts for missing choices and refuses an existing directory. If installation fails, it keeps the generated files. Fix registry access and rerun the installer in the project directory. Use `--help` or `--version` alone.
 
+## Component generation preview
+
+The next generator writes `stele.config.ts` for every project. With the matching [Core preview](../core/README.md#component-generator-preview), use `bun run stele co Book --register --dry-run` inside the project. Omit `--dry-run` to apply the plan. Omit `--register` to generate the controller alone. Web templates use the base layout. These commands require the Core preview even when the generated manifest permits earlier releases.
+
+Run `bun run stele res Product --fields "name:string,price:number,active:boolean" --register --dry-run` to preview a [CRUD resource](../core/README.md#generate-a-crud-resource) and its migrations. The configuration keeps the explicit `--with` choices in `drivers`. Use `--persistence` to select one driver for a specific resource. With `--register`, use `--all-dialects` for all three SQL engines or `--no-migration` to skip generation. Review and apply SQL and MongoDB migrations separately.
+
+After editing `ProductEntity.columns` for ORM or `ProductFields` for direct SQL and MongoDB, run `bun run stele migration:generate --all --dry-run` to [preview schema changes](../core/README.md#generate-migrations-from-entity-changes). Omit `--dry-run` to write the files. Supply an optional name with `bun run stele migration:generate add_stock --all`.
+
+Run `bun run stele migration:review --all` to list pending decisions. Complete both directions, then use `bun run stele migration:review --interactive` or [approve an exact version](../core/README.md#review-a-pending-migration) with `--approve`. Approval leaves the database unchanged.
+
+Test the full round trip with `bun run stele migration:review --simulate`. SQLite uses a temporary file. Other engines use Docker by default. See [simulation settings](../core/README.md#simulate-a-migration) for dedicated test servers, custom fixtures and required checks.
+
+To [sample existing data](../core/README.md#sample-existing-data), configure a read-only source with `STELE_SAMPLE_SQLITE_URL`, `STELE_SAMPLE_POSTGRES_URL`, `STELE_SAMPLE_MYSQL_URL` or `STELE_SAMPLE_MONGODB_URL`. Run `bun run stele migration:review --simulate --sample 100`. Stele masks values in memory and includes referenced parents. Add `--sample-from-app` only to read from the application database.
+
+Generate a [consolidated simulation report](../core/README.md#generate-a-simulation-report) with `bun run stele migration:review --simulate --report`. Open `.stele/reports/migrations/latest/report.html` or use the adjacent `report.json` in CI. Add `--sample 100` for field-level masking statistics or `--report-dir artifacts/migrations` to choose another folder.
+
+Run `bun run stele migration:review --simulate --report --update-baseline` to [save a stable reference](../core/README.md#update-the-simulation-baseline). Confirm the selected migrations or add `--yes` for automation. Stele preserves the other drivers, engines and versions and writes a dated copy beside the active file.
+
+Run `bun run stele migration:review --list-baselines` to [inspect baseline history](../core/README.md#list-simulation-baselines) offline. Use `--verbose` for reasons and missing targets, `--json` for CI, or `--simulate --report` to include the filtered page in both reports.
+
+Preview [baseline cleanup](../core/README.md#prune-simulation-baselines) with `bun run stele migration:review --prune-baselines --dry-run`. By default, Stele keeps the latest 10 snapshots per driver, engine and version and all snapshots up to 90 days old. A later confirmed cleanup permanently removes eligible trash after 30 days. Configure these limits with `simulation.comparison.retention`.
+
+Run `bun run stele migration:review --list-baselines --trash --sort expires-at --verbose` to [inspect baseline trash](../core/README.md#inspect-baseline-trash) offline. Check integrity and purge eligibility, then copy the restore command for a compatible archive.
+
+Run `bun run stele migration:review --restore-trash` to [return archives to history](../core/README.md#restore-trash-to-history) without changing the active baseline. Select one or more entries interactively, supply an ID, or preview a batch with `--all-matching --dry-run`.
+
+Run `bun run stele migration:review --list-restorations --verbose` to [inspect past restorations](../core/README.md#list-trash-restorations). Add `--verify` to check current archive states or `--include-baseline-restores` to include activations that recovered an archive from trash.
+
+Preview [restoration journal cleanup](../core/README.md#prune-restoration-journals) with `bun run stele migration:review --prune-restorations --dry-run`. Set `simulation.comparison.restorationRetention` independently of baseline retention. A later confirmed cleanup permanently removes eligible journals after 30 days in `restoration-trash/` by default.
+
+Run `bun run stele migration:review --list-restorations --trash --sort expires-at` to [inspect trashed restoration journals](../core/README.md#inspect-trashed-restoration-journals). Check receipts and purge eligibility offline. Add `--trashed-since 7d` for recent removals or `--verify` to check the restored archives too.
+
+Run `bun run stele migration:review --restore-restorations` to [recover restoration journals](../core/README.md#recover-restoration-journals) without changing baselines or archives. Choose journals interactively, pass a journal ID or preview a batch with `--all-matching --dry-run`.
+
+Preview [permanent deletion of trashed journals](../core/README.md#empty-restoration-journal-trash) with `bun run stele migration:review --empty-restorations-trash --dry-run`. Add `--older-than 60d` to target journals in trash for more than 60 days. Remove `--dry-run` and confirm to delete eligible journals and receipts. Live journals and restored archives stay intact.
+
+Preview [permanent deletion of trashed baseline archives](../core/README.md#empty-baseline-trash) with `bun run stele migration:review --empty-trash --dry-run`. Use `--older-than 60d` to select archives in trash for more than 60 days. Remove `--dry-run` and confirm to delete eligible archives and receipts.
+
+Review [audit records](../core/README.md#manage-audit-records) with `bun run stele migration:review --list-audits`. Filter by operation with `--audit-operation prune-restorations` or add `--trash` to inspect trashed records. Set `simulation.comparison.auditRetention` independently. Preview changes with `--prune-audits --dry-run`, `--restore-audits --all-matching --dry-run` or `--empty-audits-trash --dry-run`. These commands preserve baselines, archives and restoration journals.
+
+Preview [combined cleanup](../core/README.md#automate-migration-cleanup) with `bun run stele migration:cleanup --dry-run` (also `migration:review --cleanup`). One confirmation covers all three histories. For CI, use `--yes --json` and add `--purge-expired` only to allow permanent deletion of eligible expired trash. To clean up after successful simulation reports without a prompt, set `simulation.comparison.autoCleanup` to `{ afterReport: true, purgeExpired: false }`. Add `--no-cleanup` to skip automatic cleanup once.
+
+To [retry a cleanup safely](../core/README.md#retry-a-cleanup-safely), rerun the same command with the original options. For CI, add `--idempotency-key api-4821` from the first attempt. Use a distinct, non-secret key per job. If the response is lost, the same key returns the saved result. Scheduled cleanup assigns its own key. Preserve the private `.cleanup/` directory beside `history/` on persistent storage. Generated projects exclude its default path `.stele/baselines/migrations/.cleanup/` from Git.
+
+To [schedule cleanup with Stele](../core/README.md#schedule-cleanup-with-stele), set `simulation.comparison.cleanupSchedule` to `{ dailyAtUtc: "03:15" }` or `{ everyMinutes: 60 }`. Check `bun run stele migration:schedule --status --json` and replace `--status` with `--dry-run` to preview cleanup. Run `bun run stele migration:schedule` in the foreground or register `CleanupScheduler` from `stele-core/scheduler` in your application. Scheduling and permanent deletion are both opt-in. For local locking, keep `.stele/scheduler/` on persistent storage. Generated projects exclude it from Git.
+
+To [coordinate cleanup across servers](../core/README.md#coordinate-cleanup-across-servers), add `distributedLock: { namespace: "api-prod", backend: "postgres" }` to `cleanupSchedule` and set `STELE_SCHEDULER_URL` in the environment. The default `"shared"` scope assumes shared files. For separate histories, set `scope: "per-server"` inside `distributedLock` and a stable `STELE_SCHEDULER_SERVER_ID` per file set. Check `coordination` with `migration:schedule --status --json` on each host.
+
+Run `bun run stele migration:review --simulate --report --restore-baseline` to [restore an earlier reference](../core/README.md#restore-a-simulation-baseline) from the history menu. In CI, use `--restore-baseline "$BASELINE_ID" --yes` with the archive ID without its extension. Stele checks the selected simulations against the archive before restoring their measurements and preserves the other entries.
+
+Run `bun run stele migration:review --simulate --report --compare` to [compare against the active reference](../core/README.md#compare-simulation-reports) or the previous report if no reference exists. Select a file with `--compare ./baseline/report.json` or set `simulation.comparison.baseline` for both comparisons and updates. Add `--strict` to block approvals on warnings as well as critical findings.
+
+Run `bun run stele migration:status --all` to check the configured drivers. Preview the active driver with `bun run stele migration:up --dry-run`. After reviewing the scripts, use `bun run stele migration:up`. Read the [migration commands and rollback safeguards](../core/README.md#run-and-inspect-migrations) before reverting a version.
+
+## Hexagonal API preview
+
+The repository includes `--template hexagonal` for the next CLI release. The generated manifest requires `stele-core@^1.2.0` for [providers and scopes](../core/README.md#request-and-transient-scopes). To try it before publication, follow the [local checkout instructions](https://github.com/progchris2/stele/blob/develop/CONTRIBUTING.md#run-the-checkout-instead-of-the-published-packages) using `--template hexagonal` in the generation command.
+
+Create a user with `curl -i http://127.0.0.1:4444/users -H 'Content-Type: application/json' -d '{"username":"Ada"}'`. Fetch the path from the `Location` header to retrieve the user. Both responses refer to the same user and carry different request IDs.
+
+The domain and use cases have no Stele imports. The request-scoped creation use case receives a transient ID generator. The controller receives the current request ID from a factory using `HttpContext`.
+
+### Hexagonal storage
+
+Add `--with` when generating the project. The CLI writes the selected bindings in `src/bootstrap/persistence.ts`. Restart after changing `.env`.
+
+| Selection | Generated adapter | First start |
+| --- | --- | --- |
+| No persistence package | `InMemoryUserRepository` | Users disappear on restart |
+| `--with database` | `SqlUserRepository` | Applies `migrations/001_users.sql` on SQLite |
+| `--with orm` | `OrmUserRepository` and `UserEntity` | Applies the initial ORM migration on SQLite |
+| `--with mongodb` | `MongoUserRepository` | Requires `MONGODB_URL` including a database name and creates a unique username index |
+
+SQL uses `sqlite://./app.sqlite` by default. To use PostgreSQL or MySQL, set `DATABASE_URL` to a dedicated empty database. ORM projects include migration files for all three dialects. Review and apply later migrations explicitly.
+
+With `--with orm,mongodb`, the project starts with ORM. Set `PERSISTENCE_DRIVER=mongodb` and configure `MONGODB_URL` to switch. Only the active driver connects. The default order is `orm`, `database`, then `mongodb`. ORM installs Database automatically. Request `--with database,orm` explicitly to generate both SQL adapters sharing the ORM schema. Selecting another driver does not copy data.
+
+Unit and HTTP tests use memory. Integration tests use temporary SQLite files by default. Set `STELE_TEST_DATABASE_URL` or `STELE_TEST_MONGODB_URL` only for disposable databases. Run `bun test tests/persistence.test.ts` to check concurrent inserts and persistence across restarts.
+
 ## Optional packages in 1.2.0
 
 In interactive mode, select optional packages after choosing a template. Press Space to toggle packages and Enter to continue. An empty selection keeps the original template. Existing commands that provide the name, template, package manager and installation flag continue without prompts.
@@ -61,7 +140,7 @@ For MongoDB alone, use `--with mongodb`. For SQL without the ORM, use `--with da
 
 ## Check the generated API
 
-Run `bun run typecheck` and `bun test`. Both templates expose `GET /health/live` and `GET /health/ready`. Use `bun run routes` to list routes and `bun run openapi > openapi.json` to export the API contract without opening a port.
+Run `bun run typecheck` and `bun test`. All API templates expose `GET /health/live` and `GET /health/ready`. Use `bun run routes` to list routes and `bun run openapi > openapi.json` to export the API contract without opening a port.
 
 ## Web templates
 

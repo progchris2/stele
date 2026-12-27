@@ -6,7 +6,7 @@ import {
   isSafeHttpMethod,
   logRequestCorrelation,
 } from "../services/logger/logger";
-import type { LogContext } from "../services/logger/logger.contract";
+import { infoEnabled, type LogContext } from "../services/logger/logger.contract";
 
 export type RequestContext = {
   requestId: string;
@@ -22,17 +22,31 @@ export function requestIdFor(request: Request): string {
   return id;
 }
 
+export type ErrorFormatter = (
+  problem: ProblemDetails,
+  headers: Headers,
+) => Response;
+
+export type ErrorHook = (
+  error: unknown,
+  requestId: string,
+) => void | Promise<void>;
+
 export class HttpErrorInterceptor {
   constructor(
     private readonly logger: Logger,
     private readonly createRequestId: () => string = () => crypto.randomUUID(),
+    private readonly formatError?: ErrorFormatter,
+    private readonly onError?: ErrorHook,
   ) {}
 
   readonly middleware: Middleware = async (request, next) => {
     const context = this.toRequestContext(request);
     ids.set(request, context.requestId);
 
-    this.logger.info("HTTP request", this.logContext(context));
+    if (this.logger[infoEnabled]?.() !== false) {
+      this.logger.info("HTTP request", this.logContext(context));
+    }
 
     try {
       const response = await next();
@@ -90,6 +104,17 @@ export class HttpErrorInterceptor {
       category: "unhandled",
     });
 
+    if (this.onError) {
+      try {
+        const result = this.onError(error, context.requestId);
+        if (result && typeof (result as PromiseLike<void>).then === "function") {
+          void Promise.resolve(result).catch(() => undefined);
+        }
+      } catch {
+        // A failing diagnostic hook must never alter the redacted 500 response.
+      }
+    }
+
     return this.toProblemResponse({
       type: "about:blank",
       title: "Internal Server Error",
@@ -105,10 +130,14 @@ export class HttpErrorInterceptor {
     additionalHeaders?: Headers,
   ): Response {
     const headers = new Headers(additionalHeaders);
-    headers.set("content-type", "application/problem+json");
     headers.set("cache-control", "no-store");
     headers.set("x-request-id", problem.requestId);
 
+    if (this.formatError) {
+      return this.formatError(problem, headers);
+    }
+
+    headers.set("content-type", "application/problem+json");
     return new Response(JSON.stringify(problem), {
       status: problem.status,
       headers,
@@ -128,10 +157,9 @@ export class HttpErrorInterceptor {
   private logContext(context: RequestContext): LogContext {
     // Raw paths can contain tokens or PII even with ordinary alphanumeric syntax.
     // No guaranteed-static route identifier is available at this boundary.
-    return {
-      ...logRequestCorrelation(context.requestId),
-      ...(isSafeHttpMethod(context.method) ? { method: context.method } : {}),
-    };
+    const fields: Record<string, unknown> = logRequestCorrelation(context.requestId);
+    if (isSafeHttpMethod(context.method)) fields.method = context.method;
+    return fields;
   }
 
   private withRequestId(response: Response, requestId: string): Response {

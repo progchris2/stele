@@ -13,7 +13,20 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import cli from "../package.json";
 import { scaffold } from "../src/scaffold";
+import type { Extension } from "../src/extensions";
 import { qualifyTraffic } from "./qualify-traffic";
+import { packTooling, toolingArchives } from "../../core/scripts/tooling-archives";
+
+// The generated apps must never inherit a developer's real database or test URLs.
+const environment = { ...process.env };
+for (const name of [
+  "PERSISTENCE_DRIVER",
+  "DATABASE_URL",
+  "MONGODB_URL",
+  "STELE_TEST_DATABASE_URL",
+  "STELE_TEST_MONGODB_URL",
+])
+  delete environment[name];
 
 const packageRoot = resolve(import.meta.dir, "..");
 const repositoryRoot = resolve(packageRoot, "../..");
@@ -24,6 +37,7 @@ function run(command: string, args: string[], cwd: string): void {
     cwd,
     encoding: "utf8",
     stdio: "inherit",
+    env: environment,
     timeout: 60_000,
   });
   if (result.error) {
@@ -162,15 +176,17 @@ async function verifyStartupSignals(appRoot: string) {
 async function smokeTemplate(
   workspace: string,
   archivePath: string,
-  template: "base" | "module",
+  template: "base" | "module" | "hexagonal",
   cliBinary?: string,
+  extensions: Extension[] = [],
 ): Promise<void> {
-  const projectName = `${template}-app`;
+  const projectName = [template, ...extensions, "app"].join("-");
   if (cliBinary) {
     const args = [
       projectName,
       "--template",
       template,
+      ...(extensions.length ? ["--with", extensions.join(",")] : []),
       "--package-manager",
       "bun",
       "--no-install",
@@ -198,10 +214,15 @@ async function smokeTemplate(
       throw new Error("Installed CLI overwrote the existing project manifest");
     }
     const manifest = JSON.parse(before);
-    if (manifest.dependencies["stele-core"] !== cli.stele.coreRange)
+    const coreRange =
+      template === "hexagonal"
+        ? cli.stele.hexagonalCoreRange
+        : cli.stele.coreRange;
+    if (manifest.dependencies["stele-core"] !== coreRange)
       throw new Error("Wrong generated core version");
     // Keep the binary-generated sources intact; only select the unpublished core candidate.
     manifest.dependencies["stele-core"] = `file:${archivePath}`;
+    manifest.overrides = toolingArchives(workspace);
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     run("bun", ["install"], appRoot);
     run("bun", ["install", "--frozen-lockfile"], appRoot);
@@ -210,13 +231,21 @@ async function smokeTemplate(
       {
         projectName,
         template,
+        extensions,
         pkgManager: "bun",
-        install: true,
+        install: false,
         coreDependency: `file:${archivePath}`,
         onStep: (message) => console.log(`[${template}] ${message}`),
       },
       { cwd: workspace },
     );
+    const app = join(workspace, projectName);
+    const file = join(app, "package.json");
+    const manifest = await Bun.file(file).json();
+    manifest.overrides = toolingArchives(workspace);
+    await writeFile(file, JSON.stringify(manifest, null, 2) + "\n");
+    run("bun", ["install"], app);
+    run("bun", ["install", "--frozen-lockfile"], app);
   }
 
   const appRoot = join(workspace, projectName);
@@ -225,12 +254,333 @@ async function smokeTemplate(
     join(appRoot, ".env"),
     `HOST=127.0.0.1\nPORT=${port}\nMETRICS_PORT=0\nNO_COLOR=1\n`,
   );
+  if (template === "hexagonal" && extensions.length) {
+    // Exercise the binary that actually ships in the installed Core archive.
+    const stele = join(appRoot, "node_modules/.bin/stele");
+    for (const command of [
+      "template add controller",
+      "co Book --register",
+      "en Book",
+      "re Book --register",
+      "po Clock --register",
+      "ad Clock --register",
+      "uc ListBooks --register",
+      "se Audit --register",
+      "mo Books --register",
+      "mi Timing --register",
+      "gu Admin",
+      "template add resource",
+      "generate resource Product --fields name:string,price:number,active:boolean --register --all-dialects",
+      // Resource names can overlap with internal storage types.
+      "res Document --register --no-migration",
+      "res UserDatabase --register",
+      "migration:generate --all --all-dialects --dry-run",
+      "migration:review --all --all-dialects",
+      "migration:review --simulate --report --update-baseline --yes --persistence " +
+        (extensions.includes("orm") ? "orm" : "database"),
+      "migration:review --simulate --report --compare --persistence " +
+        (extensions.includes("orm") ? "orm" : "database"),
+      "migration:status",
+      "migration:up --dry-run",
+      "migration:up",
+      "migration:down --yes",
+      "migration:up --steps 1",
+    ])
+      run(stele, command.split(" "), appRoot);
+    const report = await Bun.file(
+      join(appRoot, ".stele/reports/migrations/latest/report.json"),
+    ).json();
+    if (
+      report.status !== "passed" ||
+      report.summary.passed !== 1 ||
+      report.comparison?.baseline.source !== "active" ||
+      report.comparison?.summary.matched !== 1
+    )
+      throw new Error("Missing packaged CLI simulation report");
+    const simulate = [
+      "migration:review",
+      "--simulate",
+      "--report",
+      "--persistence",
+      extensions.includes("orm") ? "orm" : "database",
+      "--yes",
+    ];
+    run(stele, [...simulate, "--update-baseline"], appRoot);
+    run(
+      stele,
+      [...simulate, "--restore-baseline", report.comparison.baseline.id],
+      appRoot,
+    );
+    const restored = await Bun.file(
+      join(appRoot, ".stele/baselines/migrations/current.json"),
+    ).json();
+    if (
+      restored.decision.restoredFromId !== report.comparison.baseline.id ||
+      restored.simulations[0].sourceReportId !== report.comparison.baseline.id
+    )
+      throw new Error(
+        "The packaged CLI failed to restore archived measurements",
+      );
+    const listed = spawnSync(
+      stele,
+      [
+        "migration:review",
+        "--list-baselines",
+        "--json",
+        "--limit",
+        "1",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      { cwd: appRoot, encoding: "utf8", timeout: 60000 },
+    );
+    if (listed.status !== 0)
+      throw new Error("Cannot list baselines with the packaged CLI");
+    const page = JSON.parse(listed.stdout);
+    if (
+      page.total !== 3 ||
+      page.entries.length !== 1 ||
+      page.entries[0].id !== restored.id ||
+      page.entries[0].operation !== "restore"
+    )
+      throw new Error("Unexpected packaged CLI baseline history");
+    for (const flags of [
+      ["--cleanup", "--dry-run", "--purge-expired"],
+      ["--list-audits"],
+      ["--prune-audits", "--dry-run"],
+      ["--restore-audits", "--all-matching", "--dry-run"],
+      ["--empty-audits-trash", "--dry-run"],
+    ]) {
+      run(
+        stele,
+        [
+          "migration:review",
+          ...flags,
+          "--json",
+          "--persistence",
+          extensions.includes("orm") ? "orm" : "database",
+        ],
+        appRoot,
+      );
+    }
+    const cleanup = spawnSync(
+      stele,
+      [
+        "migration:cleanup",
+        "--dry-run",
+        "--json",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      { cwd: appRoot, encoding: "utf8", timeout: 60000 },
+    );
+    if (cleanup.status !== 0)
+      throw new Error("Cannot preview cleanup with the packaged CLI");
+    const plan = JSON.parse(cleanup.stdout);
+    if (
+      plan.kind !== "cleanup" ||
+      plan.status !== "dry-run" ||
+      plan.purgeExpired ||
+      plan.baselines.activeId !== restored.id ||
+      plan.summary.purge !== 0
+    )
+      throw new Error("Unexpected packaged CLI cleanup preview");
+    const settings = join(appRoot, "stele.config.ts");
+    const originalSettings = await readFile(settings, "utf8");
+    const driver = extensions.includes("orm") ? "orm" : "database";
+    await writeFile(
+      settings,
+      originalSettings.replace(
+        "export default {",
+        'export default { simulation: { comparison: { cleanupSchedule: { everyMinutes: 60, persistence: "' +
+          driver +
+          '" } } },',
+      ),
+    );
+    try {
+      run(stele, ["migration:schedule", "--dry-run", "--json"], appRoot);
+      // Exercise the real service lifecycle using the installed package.
+      // Both hosts share the same project and must consume one slot.
+      run(
+        process.execPath,
+        [
+          "-e",
+          `
+        import { Application } from "stele-core";
+        import { CleanupScheduler } from "stele-core/scheduler";
+        class Api extends Application { services = [CleanupScheduler] }
+        const apps = [new Api(), new Api()];
+        await Promise.all(apps.map(app => app.start()));
+        try {
+          for (let i=0;i<100 && !await Bun.file(".stele/scheduler/cleanup.sqlite").exists();i++)
+            await Bun.sleep(50);
+        } finally {
+          await Promise.all(apps.map(app => app.stop()));
+        }
+      `,
+        ],
+        appRoot,
+      );
+      const observed = spawnSync(
+        stele,
+        ["migration:schedule", "--status", "--json"],
+        { cwd: appRoot, env: environment, encoding: "utf8", timeout: 10000 },
+      );
+      if (
+        observed.status !== 0 ||
+        JSON.parse(observed.stdout).status !== "waiting"
+      )
+        throw new Error(
+          "The packaged scheduler service failed to persist a completed slot",
+        );
+    } finally {
+      await writeFile(settings, originalSettings);
+    }
+    run(
+      stele,
+      [
+        "migration:review",
+        "--prune-restorations",
+        "--keep",
+        "2",
+        "--older-than",
+        "90d",
+        "--dry-run",
+        "--json",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      appRoot,
+    );
+    run(
+      stele,
+      [
+        "migration:review",
+        "--restore-restorations",
+        "--all-matching",
+        "--dry-run",
+        "--verify",
+        "--json",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      appRoot,
+    );
+    run(
+      stele,
+      [
+        "migration:review",
+        "--list-restorations",
+        "--trash",
+        "--trashed-since",
+        "30d",
+        "--sort",
+        "expires-at",
+        "--json",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      appRoot,
+    );
+    run(
+      stele,
+      [
+        "migration:review",
+        "--list-restorations",
+        "--include-baseline-restores",
+        "--verify",
+        "--json",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      appRoot,
+    );
+    run(
+      stele,
+      [
+        "migration:review",
+        "--restore-trash",
+        "--all-matching",
+        "--dry-run",
+        "--json",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      appRoot,
+    );
+    run(
+      stele,
+      [
+        "migration:review",
+        "--empty-restorations-trash",
+        "--older-than",
+        "60d",
+        "--dry-run",
+        "--json",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      appRoot,
+    );
+    run(
+      stele,
+      [
+        "migration:review",
+        "--empty-trash",
+        "--dry-run",
+        "--json",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      appRoot,
+    );
+    run(
+      stele,
+      [
+        "migration:review",
+        "--list-baselines",
+        "--trash",
+        "--sort",
+        "expires-at",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      appRoot,
+    );
+    run(
+      stele,
+      [
+        "migration:review",
+        "--prune-baselines",
+        "--keep",
+        "1",
+        "--older-than",
+        "1d",
+        "--dry-run",
+        "--persistence",
+        extensions.includes("orm") ? "orm" : "database",
+      ],
+      appRoot,
+    );
+    for (const dialect of ["sqlite", "mysql", "postgres"]) {
+      const path = extensions.includes("orm")
+        ? "000002_create_products/up.sql"
+        : "create_products.sql";
+      const sql = await readFile(
+        join(appRoot, "migrations", dialect, path),
+        "utf8",
+      );
+      if (!sql.includes("products"))
+        throw new Error("Missing " + dialect + " products migration");
+    }
+  }
   run("bun", ["run", "typecheck"], appRoot);
 
   run("bun", ["test"], appRoot);
   run("bun", ["run", "routes"], appRoot);
   const api = spawnSync("bun", ["run", "openapi"], {
     cwd: appRoot,
+    env: environment,
     encoding: "utf8",
     timeout: 10000,
   });
@@ -239,6 +589,12 @@ async function smokeTemplate(
   if (
     contract.openapi !== "3.1.1" ||
     !contract.paths["/health/ready"].get.responses["503"] ||
+    (template === "hexagonal" &&
+      (!contract.paths["/users"].post.responses["201"] ||
+        (extensions.length && !contract.paths["/book"]?.get) ||
+        (extensions.length && !contract.paths["/products/{id}"]?.put) ||
+        !contract.paths["/users"].post.requestBody.required ||
+        !contract.paths["/users/{id}"].get.responses["404"])) ||
     (template === "module" &&
       (!contract.paths["/hello"].get ||
         contract.paths["/hello/{name}"].get.parameters[0].name !== "name"))
@@ -247,6 +603,7 @@ async function smokeTemplate(
   }
   const application = Bun.spawn(["bun", "run", "main.ts"], {
     cwd: appRoot,
+    env: environment,
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -255,7 +612,7 @@ async function smokeTemplate(
   let smokeError: unknown;
 
   try {
-    if (template === "base") {
+    if (template !== "module") {
       await waitForResponse(
         `http://127.0.0.1:${port}/health/ready`,
         async (response) => {
@@ -268,6 +625,38 @@ async function smokeTemplate(
           }
         },
       );
+      if (template === "hexagonal") {
+        const origin = `http://127.0.0.1:${port}`;
+        const created = await fetch(origin + "/users", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: "Ada" }),
+        });
+        const location = created.headers.get("location");
+        if (created.status !== 201 || !location?.startsWith("/users/"))
+          throw new Error("Missing user location");
+        const first = (await created.json()) as { requestId: string };
+        const found = await fetch(origin + location);
+        const second = (await found.json()) as {
+          requestId: string;
+          user: { username: string };
+        };
+        if (
+          found.status !== 200 ||
+          second.user.username !== "ada" ||
+          first.requestId !== created.headers.get("x-request-id") ||
+          second.requestId !== found.headers.get("x-request-id") ||
+          first.requestId === second.requestId
+        )
+          throw new Error("Unexpected user or request scope");
+        if (
+          (extensions.includes("database") || extensions.includes("orm")) &&
+          !(await Bun.file(join(appRoot, "app.sqlite")).exists())
+        )
+          throw new Error(
+            "The generated SQL project did not create its default database",
+          );
+      }
     } else {
       await waitForResponse(
         `http://127.0.0.1:${port}/hello/Stele`,
@@ -418,6 +807,12 @@ try {
     throw new Error("Core package archive was not created");
   }
   const archivePath = join(workspace, archiveName);
+  if (stage) {
+    for (const ref of Object.values(toolingArchives(stage))) {
+      const path = ref.slice(5);
+      await copyFile(path, join(workspace, basename(path)));
+    }
+  } else packTooling(workspace);
 
   let cliBinary: string | undefined;
   let cliArchive: string | undefined;
@@ -482,6 +877,7 @@ try {
       ["--version", cli.version],
       ["--help", "--template"],
       ["--help", "--with"],
+      ["--help", "hexagonal"],
     ] as const) {
       const result = spawnSync(cliBinary, [option], {
         cwd: consumer,
@@ -499,8 +895,16 @@ try {
   }
   await smokeTemplate(workspace, archivePath, "base", cliBinary);
   await smokeTemplate(workspace, archivePath, "module", cliBinary);
+  await smokeTemplate(workspace, archivePath, "hexagonal", cliBinary);
+  await smokeTemplate(workspace, archivePath, "hexagonal", cliBinary, [
+    "database",
+  ]);
+  await smokeTemplate(workspace, archivePath, "hexagonal", cliBinary, [
+    "orm",
+    "mongodb",
+  ]);
   console.log(
-    `${cliBinary ? "installed CLI binary" : "source scaffolder"}: base and module smoke passed`,
+    `${cliBinary ? "installed CLI binary" : "source scaffolder"}: base, module and hexagonal smoke passed`,
   );
   if (cliArchive) {
     const evidenceIndex = process.argv.indexOf("--evidence");
@@ -515,7 +919,7 @@ try {
     await verifyStartupSignals(join(workspace, "module-app"));
     await qualifyTraffic(
       join(workspace, "module-app"),
-      [archivePath, cliArchive],
+      [archivePath, cliArchive, ...Object.values(toolingArchives(workspace)).map((file) => file.slice(5))],
       evidencePath,
     );
     const example = join(workspace, "module-app", "ops-01");

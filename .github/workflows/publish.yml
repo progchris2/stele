@@ -6,7 +6,7 @@ on:
       package:
         description: Single package to stage for npm review
         type: choice
-        options: [stele-core, create-stele, stele-view, stele-database, stele-orm, stele-mongodb]
+        options: [stele-core, create-stele, stele-view, stele-database, stele-orm, stele-mongodb, stele-scheduler, stele-migrations, '@progchris/stele-cli', stele-auth, stele-upload, stele-redis]
         required: true
       tag:
         description: Exact qualifying release tag
@@ -60,6 +60,12 @@ jobs:
             stele-database) key=stele-database ;;
             stele-orm) key=stele-orm ;;
             stele-mongodb) key=stele-mongodb ;;
+            stele-scheduler) key=stele-scheduler ;;
+            stele-migrations) key=stele-migrations ;;
+            @progchris/stele-cli) key=stele-cli ;;
+            stele-auth) key=stele-auth ;;
+            stele-upload) key=stele-upload ;;
+            stele-redis) key=stele-redis ;;
             *) exit 1 ;;
           esac
           echo "key=$key" >> "$GITHUB_OUTPUT"
@@ -114,13 +120,13 @@ jobs:
           path: dist/release/${{ steps.target.outputs.archive }}
           if-no-files-found: error
           retention-days: 1
-      - name: Identify new persistence packages before requesting OIDC
+      - name: Identify new persistence and tooling packages before requesting OIDC
         id: registry
         run: |
           set -euo pipefail
           case "$PACKAGE" in
-            stele-database|stele-orm|stele-mongodb)
-              status=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "https://registry.npmjs.org/$PACKAGE")
+            stele-database|stele-orm|stele-mongodb|stele-scheduler|stele-migrations|@progchris/stele-cli|stele-auth|stele-upload|stele-redis)
+              status=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "https://registry.npmjs.org/${PACKAGE//\//%2F}")
               case "$status" in
                 200) ;;
                 404)
@@ -132,6 +138,9 @@ jobs:
               esac ;;
           esac
           echo "stage=true" >> "$GITHUB_OUTPUT"
+      - name: Confirm the npm maintainer and repository before staging
+        if: steps.registry.outputs.stage == 'true'
+        run: bun packages/create-stele/scripts/registry-identity.ts "$PACKAGE"
 
   stage:
     needs: verify

@@ -51,3 +51,7 @@ MONGODB_URL=mongodb://127.0.0.1:27017/stele
 - **SQL** — Inject `DatabaseService` into your service and add `DatabaseProbe` to check availability. Start with the [in-memory SQLite example](https://github.com/progchris2/stele/tree/main/packages/stele-database#inject-the-service).
 - **ORM** — Define columns and relations as static class properties without decorators. Use `EntityRepository` for reads and writes. List your entities, dialect and migration directory in `stele-orm.config.ts`. Review the generated SQL and check `bun run stele-orm migration:status` before applying [migrations](https://github.com/progchris2/stele/tree/main/packages/stele-orm).
 - **MongoDB** — Include the database name in the URL. Inject `MongoService` and use `MongoProbe` to check connectivity. For [transactions](https://github.com/progchris2/stele/tree/main/packages/stele-mongodb), use a replica set or sharded cluster. SQL and MongoDB transactions are independent.
+
+## Other adapters
+
+For a database client such as Prisma, implement the [repository port](../patterns/) in an application service. Map rows to domain objects and manage the connection through the service lifecycle. Choose one migration owner for each table. The Stele generator only configures the adapters listed above.

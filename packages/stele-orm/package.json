@@ -1,6 +1,6 @@
 {
   "name": "stele-orm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Static entities, injectable repositories and a SQL migration CLI for Stele",
   "type": "module",
   "license": "MIT",

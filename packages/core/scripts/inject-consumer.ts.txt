@@ -1,4 +1,7 @@
-import { Controller, Guard, Middleware, Router, Service, Validator, type Inject } from "stele-core";
+import {
+  Application, Controller, Guard, HttpContext, Middleware, Router, Service, Token, Validator,
+  bind, factory, value, type Inject, type Provider,
+} from "stele-core";
 
 class Clock extends Service { now() { return 42; } }
 class Users extends Service { find() { return "Ada"; } }
@@ -82,4 +85,107 @@ class Checks {
     // @ts-expect-error Validator injection mismatch
     router.head("/", Valid, "show", {validator: BadValidator});
   }
+}
+
+interface Directory { lookup(): string; }
+const directory = new Token<Directory>("directory");
+const label = new Token<string>("label");
+const count = new Token<number>("count");
+class Adapter implements Directory {
+  constructor(readonly label: string, readonly clock: Clock) {}
+  lookup() { return this.label + this.clock.now(); }
+}
+class Lookup {
+  constructor(readonly port: Directory) {}
+  run() { return this.port.lookup(); }
+}
+class Reader extends Controller {
+  static readonly inject = [Lookup, directory, count] as const satisfies Inject<typeof Reader>;
+  constructor(readonly query: Lookup, readonly port: Directory, readonly n: number) { super(); }
+  show() { return this.query.run(); }
+}
+class WrongToken extends Controller {
+  static readonly inject = [label] as const;
+  constructor(readonly n: number) { super(); }
+  show() {}
+}
+class ControllerDependency extends Controller {
+  static readonly inject = [Reader] as const;
+  constructor(readonly reader: Reader) { super(); }
+  show() {}
+}
+class ProviderApp extends Application {
+  override readonly providers: readonly Provider[] = [
+    bind(Lookup, Lookup, [directory]),
+    bind(directory, Adapter, [label, Clock]),
+    factory(label, n => n.toFixed(2), [count]),
+    value(count, 7),
+  ];
+}
+function checkProviders(router: Router) {
+  router.get("/", Reader, "show");
+  // @ts-expect-error Token result does not match the constructor
+  router.get("/", WrongToken, "show");
+  // @ts-expect-error Controllers are HTTP components, not injectable classes
+  router.get("/", ControllerDependency, "show");
+  // @ts-expect-error Wrong implementation for a port
+  bind(directory, Clock);
+  // @ts-expect-error Wrong order in the constructor dependencies
+  bind(directory, Adapter, [Clock, label]);
+  // @ts-expect-error Required constructor dependency missing
+  bind(Lookup, Lookup);
+  // @ts-expect-error Too many dependencies
+  bind(Lookup, Lookup, [directory, count]);
+  // @ts-expect-error Token result does not match the value
+  value(count, "7");
+  // @ts-expect-error Plain class result does not match the value
+  value(Lookup, 7);
+  // @ts-expect-error Framework service keys use ServiceOverride
+  value(Clock, new Clock());
+  // @ts-expect-error Factory result does not implement Directory
+  factory(directory, () => 1);
+  // @ts-expect-error Async factories cannot supply a synchronous port
+  factory(label, async () => "async");
+  // @ts-expect-error Factory parameter and dependency mismatch
+  factory(label, (n: number) => String(n), [label]);
+  // @ts-expect-error Factory inputs are inferred from the token tuple
+  factory(label, text => text.toFixed(2), [label]);
+  // @ts-expect-error Invalid nested service dependencies
+  factory(label, () => "bad", [Broken]);
+  // @ts-expect-error Controllers are not provider dependencies
+  factory(label, () => "bad", [Reader]);
+  // @ts-expect-error Required factory dependency missing
+  factory(label, (n: number) => String(n));
+  // @ts-expect-error Providers must be built by the public helpers
+  const arbitrary: Provider = { ...value(count, 7), instantiate: () => 2 };
+}
+
+const path = new Token<string>("path");
+const current = new Token<HttpContext>("current");
+class Session {
+  constructor(readonly ctx: HttpContext) {}
+}
+class ScopedReader extends Controller {
+  static readonly inject = [Session, HttpContext] as const satisfies Inject<typeof ScopedReader>;
+  constructor(readonly session: Session, readonly context: HttpContext) { super(); }
+  show() { return this.session.ctx.requestId; }
+}
+class ScopedApp extends Application {
+  override readonly providers = [
+    factory(path, ctx => ctx.pathname, [HttpContext]).request(),
+    factory(current, ctx => ctx, [HttpContext]).transient(),
+    bind(Session, Session, [HttpContext]).request(),
+    bind(directory, Adapter, [path, Clock]).singleton(),
+  ];
+}
+function checkScopes(router: Router) {
+  router.get("/", ScopedReader, "show");
+  // @ts-expect-error The current HTTP context belongs to Stele
+  factory(HttpContext, () => new HttpContext(new Request("http://local"), {}, new URLSearchParams(), "id", "/"));
+  // @ts-expect-error A supplied value cannot be recreated per request
+  value(label, "hello").request();
+  // @ts-expect-error HttpContext is not a string
+  factory(label, (name: string) => name, [HttpContext]).transient();
+  // @ts-expect-error A request scope cannot hide a constructor mismatch
+  bind(Session, Session, [count]).request();
 }

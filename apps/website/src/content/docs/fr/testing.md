@@ -51,3 +51,22 @@ test("GET /time", async () => {
 ## Isoler l’état
 
 Créez une application par test concurrent. Placez le nettoyage dans `finally`. Arrêtez l’application avant de changer de mode. Ajoutez un refus d’accès, un JSON mal formé, un identifiant inconnu et un arrêt au scénario nominal. Comparez les statuts et codes stables en ignorant les identifiants de requête générés.
+
+## Tester un cas d’utilisation sans HTTP
+
+Commencez par la règle métier. L’[exemple de tâche](../patterns/) vérifie aussi la lecture après écriture dans le dépôt. Testez les adaptateurs réels séparément, sur une base jetable.
+
+```ts
+import { expect, test } from "bun:test";
+
+function titleOf(input: { title: string }) {
+  const title = input.title.trim();
+  if (!title) throw new Error("Missing title");
+  return title;
+}
+
+test("a task needs a non-empty title", () => {
+  expect(titleOf({ title: "  Ship  " })).toBe("Ship");
+  expect(() => titleOf({ title: "  " })).toThrow("Missing title");
+});
+```

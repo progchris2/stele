@@ -1,0 +1,3 @@
+import { QuotaStore } from "stele-core";
+import { RedisQuotaStore } from "stele-redis";
+if (!(RedisQuotaStore.prototype instanceof QuotaStore)) throw new Error("Broken extension contract for stele-redis");

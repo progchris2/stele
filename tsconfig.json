@@ -6,7 +6,13 @@
     "types": ["node"],
     "strict": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "stele-core": ["./packages/core/index.ts"],
+      "stele-upload": ["./packages/stele-upload/src/index.ts"],
+      "stele-auth": ["./packages/stele-auth/src/index.ts"],
+      "stele-redis": ["./packages/stele-redis/src/index.ts"]
+    }
   },
   "files": ["vitest.config.ts"]
 }

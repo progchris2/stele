@@ -51,3 +51,7 @@ MONGODB_URL=mongodb://127.0.0.1:27017/stele
 - **SQL** — Injectez `DatabaseService` dans votre service et ajoutez `DatabaseProbe` pour contrôler la disponibilité. Commencez par [l’exemple SQLite en mémoire](https://github.com/progchris2/stele/tree/main/packages/stele-database#inject-the-service).
 - **ORM** — Déclarez les colonnes et les relations dans des propriétés statiques de classe, sans décorateurs. Utilisez `EntityRepository` pour lire et écrire les entités. Renseignez les entités, le dialecte et le répertoire des migrations dans `stele-orm.config.ts`. Relisez le SQL généré et lancez `bun run stele-orm migration:status` avant d’appliquer les [migrations](https://github.com/progchris2/stele/tree/main/packages/stele-orm).
 - **MongoDB** — Incluez le nom de la base dans l’URL. Injectez `MongoService` et vérifiez la connexion avec `MongoProbe`. Les [transactions](https://github.com/progchris2/stele/tree/main/packages/stele-mongodb) nécessitent un jeu de réplicas ou un cluster partitionné. Les transactions SQL et MongoDB sont indépendantes.
+
+## Autres adaptateurs
+
+Pour utiliser un client tel que Prisma, implémentez le [port du dépôt](../patterns/) dans un service applicatif. Convertissez les lignes en objets métier et gérez la connexion dans le cycle de vie du service. Confiez les migrations de chaque table à un seul outil. Le générateur Stele configure uniquement les adaptateurs décrits plus haut.

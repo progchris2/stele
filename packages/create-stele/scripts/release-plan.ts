@@ -4,6 +4,7 @@ import { appendFile, readFile } from "node:fs/promises";
 import {
   ReleaseTarget,
   releaseKeys,
+  packageName,
   type ReleaseManifests,
 } from "./release-target";
 
@@ -51,7 +52,7 @@ export class ReleasePlan {
     );
     return names.map((name) => {
       const key = releaseKeys.find(
-        (k) => (k === "core" ? "stele-core" : k) === name,
+        (k) => packageName(k) === name,
       );
       assert.ok(key, "Unknown release package");
       const target = new ReleaseTarget(key, this.manifests[key]);

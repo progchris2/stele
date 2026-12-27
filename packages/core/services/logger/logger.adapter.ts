@@ -1,11 +1,19 @@
-import pino, { type DestinationStream, type Logger as PinoLogger } from "pino";
-import pretty from "pino-pretty";
+import { infoEnabled } from "./logger.contract";
+import type { DestinationStream, Logger as PinoLogger } from "pino";
 import {
   isSafeHttpMethod,
   isSafeRequestIdHash,
   logRequestCorrelation,
 } from "./logger";
 import type { LogContext, LogLevel, LoggerContract } from "./logger.contract";
+
+const events: Record<string, string> = {
+  "HTTP request": "http_request",
+  "Unhandled HTTP request error": "http_error",
+  "HTTP request rejected": "http_rejected",
+  "Server started": "server_started",
+  "OIDC authorization transaction created": "authorization_created",
+};
 
 export type PinoLoggerAdapterOptions = Readonly<{
   level?: LogLevel;
@@ -20,9 +28,12 @@ export class PinoLoggerAdapter implements LoggerContract {
   private readonly safe: boolean;
 
   constructor(options: PinoLoggerAdapterOptions = {}) {
+    // Construction is synchronous. Keep both CommonJS dependencies lazy so
+    // production never initializes the development formatter.
+    const pino: typeof import("pino").default = require("pino");
     this.safe = options.safe ?? false;
     const destination = options.pretty
-      ? pretty({
+      ? (require("pino-pretty") as typeof import("pino-pretty"))({
           colorize: options.colorize ?? true,
           ...(options.destination ? { destination: options.destination } : {}),
           ignore: "pid,hostname",
@@ -73,13 +84,6 @@ export class PinoLoggerAdapter implements LoggerContract {
 
   private message(message: string): string {
     if (!this.safe) return message;
-    const events: Record<string, string> = {
-      "HTTP request": "http_request",
-      "Unhandled HTTP request error": "http_error",
-      "HTTP request rejected": "http_rejected",
-      "Server started": "server_started",
-      "OIDC authorization transaction created": "authorization_created",
-    };
     return Object.prototype.hasOwnProperty.call(events, message)
       ? events[message]!
       : "application_event";
@@ -116,18 +120,27 @@ export class PinoLoggerAdapter implements LoggerContract {
   }
 
   debug(message: string, context?: LogContext): void {
+    if (!this.logger.isLevelEnabled("debug")) return;
     this.logger.debug(this.context(context), this.message(message));
   }
 
+  [infoEnabled](): boolean {
+    if (this.info !== PinoLoggerAdapter.prototype.info) return true;
+    return this.logger.isLevelEnabled("info");
+  }
+
   info(message: string, context?: LogContext): void {
+    if (!this.logger.isLevelEnabled("info")) return;
     this.logger.info(this.context(context), this.message(message));
   }
 
   warn(message: string, context?: LogContext): void {
+    if (!this.logger.isLevelEnabled("warn")) return;
     this.logger.warn(this.context(context), this.message(message));
   }
 
   error(message: string, error?: unknown, context?: LogContext): void {
+    if (!this.logger.isLevelEnabled("error")) return;
     if (this.safe) {
       this.logger.error(
         { ...this.context(context), code: "INTERNAL_ERROR" },

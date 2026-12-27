@@ -1,7 +1,9 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
+import { bufferedRequest, bufferedSize, bufferedBlob } from "../request-body";
 import { createTestApplication } from "../../testing/test-application";
 import { InMemoryLoggerAdapter, Logger } from "../../services/logger";
 import {
+  validateInputs,
   validated,
   withValidation,
   type StandardSchemaV1,
@@ -69,6 +71,124 @@ async function request(handler: ReturnType<typeof withValidation>, input: Reques
 }
 
 describe("VAL01 route validation", () => {
+  function admitted(bytes: Uint8Array, contentType = "application/json") {
+    const source = new Request("http://test/items/1", {
+      method: "POST",
+      headers: { "content-type": contentType },
+    });
+    return bufferedRequest(source, bytes, source.signal);
+  }
+
+  const context = {
+    method: "POST", pathname: "/items/1", params: {}, query: new URLSearchParams(), body: undefined,
+  };
+
+  it("validates measured bytes without materializing another stream", async () => {
+    const bytes = new TextEncoder().encode('{"enabled":true}');
+    const input = admitted(bytes);
+    Object.defineProperty(input, "body", {
+      get() { throw new Error("Unnecessary body stream"); },
+    });
+    expect(await validateInputs({ body: objectBody }, input, context, true, bytes.length))
+      .toEqual({ body: { enabled: true } });
+    expect(input.bodyUsed).toBe(true);
+  });
+
+  it("preserves small binary snapshots, missing media types and actual byte limits", async () => {
+    const source = new Request("http://test", { method: "POST" });
+    const blob = new Blob([new Uint8Array([0, 0xff, 1])], { type: "text/plain" });
+    const binary = bufferedBlob(source, blob, source.signal);
+    expect(binary.headers.has("content-type")).toBe(false);
+    expect(bufferedSize(binary)).toBe(3);
+    expect(await binary.bytes()).toEqual(new Uint8Array([0, 0xff, 1]));
+    source.headers.set("content-type", "application/json");
+    const small = bufferedBlob(source, new Blob(['{"enabled":true}']), source.signal);
+    await expect(validateInputs({ body: objectBody }, small, context, true, 5))
+      .rejects.toMatchObject({ status: 413, code: "PAYLOAD_TOO_LARGE" });
+    const bad = bufferedBlob(source, new Blob([new Uint8Array([34, 255, 34])]), source.signal);
+    await expect(validateInputs({ body: objectBody }, bad, context, true, 3))
+      .rejects.toMatchObject({ status: 400, code: "INVALID_JSON" });
+  });
+
+  it("keeps an exact large JSON snapshot for private and borrowed buffers", async () => {
+    const req = new Request("http://test", { method: "POST", headers: { "content-type": "application/json" } });
+    const data = { value: "é".repeat(524_288) };
+    const source = new TextEncoder().encode(JSON.stringify(data));
+    const schemas = { body: schema((value) => ({ value })) };
+    for (const ownership of ["owned", "borrowed"] as const) {
+      const bytes = source.slice();
+      const request = bufferedRequest(req, bytes, req.signal, ownership);
+      if (ownership === "borrowed") bytes.fill(0);
+      else expect(bytes.byteLength).toBe(0);
+      expect(await validateInputs(schemas, request, context, true, source.length)).toEqual({ body: data });
+      expect(request.bodyUsed).toBe(true);
+    }
+    source[source.length - 4] = 0xff;
+    const length = source.length;
+    const bad = bufferedRequest(req, source, req.signal, "owned");
+    await expect(validateInputs(schemas, bad, context, true, length)).rejects.toMatchObject({ status: 400, code: "INVALID_JSON" });
+  });
+
+  it("releases only an owned full buffer after the request takes its snapshot", async () => {
+    const source = new Request("http://test/items/1", { method: "POST" });
+    const data = "x".repeat(12_000);
+    const owned = new TextEncoder().encode(data);
+    const input = bufferedRequest(source, owned, source.signal, "owned");
+    expect(owned.buffer.byteLength).toBe(0);
+    expect(await input.text()).toBe(data);
+
+    const other = new TextEncoder().encode("a" + data + "z");
+    const view = bufferedRequest(source, other.subarray(1, -1), source.signal, "owned");
+    expect(await view.text()).toBe(data);
+    expect(other.byteLength).toBe(12_002);
+    const borrowed = bufferedRequest(source, other, source.signal);
+    expect(await borrowed.text()).toBe("a" + data + "z");
+    expect(other.byteLength).toBe(12_002);
+  });
+
+  it("parses a verified large JSON body without exporting another byte array", async () => {
+    const value = { enabled: true, note: "é💡".repeat(2000) };
+    const encode = (s: string) => new TextEncoder().encode(s);
+    const bytes = encode("\uFEFF" + JSON.stringify(value));
+    const input = admitted(bytes, "application/vnd.api+json; charset=UTF-8");
+    Object.defineProperty(input, "bytes", {
+      value() { throw new Error("Unnecessary second array of body bytes"); },
+    });
+    const schemas = { body: schema((data) => ({ value: data })) };
+    expect(await validateInputs(schemas, input, context, true, bytes.byteLength))
+      .toEqual({ body: value });
+    expect(input.bodyUsed).toBe(true);
+    await expect(validateInputs(schemas, admitted(bytes), context, true, bytes.byteLength - 1))
+      .rejects.toMatchObject({ status: 413, code: "PAYLOAD_TOO_LARGE" });
+    const changed = admitted(bytes);
+    changed.headers.set("content-type", "application/bad value+json");
+    await expect(validateInputs(schemas, changed, context))
+      .rejects.toMatchObject({ status: 415, code: "UNSUPPORTED_MEDIA_TYPE" });
+  });
+
+  it("rejects malformed UTF-8 even inside a large quoted JSON string", async () => {
+    const bytes = new TextEncoder().encode(JSON.stringify("a".repeat(12000)));
+    bytes[8000] = 0xff;
+    const schemas = { body: schema((data) => ({ value: data })) };
+    await expect(validateInputs(schemas, admitted(bytes), context))
+      .rejects.toMatchObject({ status: 400, code: "INVALID_JSON" });
+    const broken = new TextEncoder().encode('{"x":' + " ".repeat(12000));
+    await expect(validateInputs(schemas, admitted(broken), context))
+      .rejects.toMatchObject({ status: 400, code: "INVALID_JSON" });
+  });
+
+  it("checks the validation limit independently and rejects malformed UTF-8", async () => {
+    const input = admitted(new TextEncoder().encode('{"enabled":true}'));
+    await expect(validateInputs({ body: objectBody }, input, context, true, 15))
+      .rejects.toMatchObject({ status: 413, code: "PAYLOAD_TOO_LARGE" });
+    const invalid = admitted(new Uint8Array([34, 0xc3]));
+    await expect(validateInputs({ body: objectBody }, invalid, context))
+      .rejects.toMatchObject({ status: 400, code: "INVALID_JSON" });
+    const valid = admitted(new TextEncoder().encode('\uFEFF{"enabled":true}'));
+    await expect(validateInputs({ body: objectBody }, valid, context))
+      .resolves.toEqual({ body: { enabled: true } });
+  });
+
   it("infers transformed output types and exposes all normalized inputs", async () => {
     const handler = withValidation(
       {

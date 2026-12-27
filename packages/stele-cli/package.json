@@ -1,0 +1,45 @@
+{
+  "name": "@progchris/stele-cli",
+  "version": "0.1.0",
+  "description": "Stele command-line tools for components, resources, templates and migrations",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/progchris2/stele.git",
+    "directory": "packages/stele-cli"
+  },
+  "engines": {
+    "bun": ">=1.4.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./src/config.ts",
+    "./scheduler": "./src/scheduler.ts"
+  },
+  "bin": {
+    "stele": "./bin/stele.ts"
+  },
+  "files": [
+    "bin/*.ts",
+    "src/*.ts",
+    "src/resource/*.tpl",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "bun ../core/scripts/lint.ts",
+    "test": "bun --bun vitest run tests"
+  },
+  "dependencies": {
+    "stele-migrations": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "typescript": "^5.0.0"
+  }
+}

@@ -4,6 +4,10 @@ Stele is a class-based TypeScript HTTP framework for Bun. Route requests to type
 
 [English guide](https://progchris2.github.io/stele/) · [Documentation française](https://progchris2.github.io/stele/fr/) · [Changes](CHANGELOG.md)
 
+## Local 1.2.0 candidate
+
+Core 1.2.0, create-stele 1.3.0 and ORM 0.1.1 are under qualification. Keep using the published quickstarts below until their respective releases. The standalone command comes from `@progchris/stele-cli`. The unscoped CLI is unrelated. See [the release procedure](docs/publication.md) and [migration guide](apps/website/src/content/docs/migration.md).
+
 ## Start an API
 
 Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
@@ -23,6 +27,8 @@ curl http://127.0.0.1:4444/hello/Stele
 Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
 These examples use [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). The generator uses `stele-core@^1.0.1` by default, `stele-core@^1.1.1` with persistence and `stele-view@^1.0.0` with View. Commit `bun.lock` to keep the resolved versions.
+
+The [hexagonal API preview](packages/create-stele/README.md#hexagonal-api-preview) uses the local CLI and Core to generate a users API with ports, adapters and request-scoped dependencies.
 
 ## Follow a request
 

@@ -1,6 +1,7 @@
 import {
   Controller,
   Application as Server,
+  type ConfigService,
   RouteGroup,
   type Router,
   ServiceOverride,
@@ -50,8 +51,9 @@ export class Application extends Server {
     });
   }
 
-  constructor() {
+  constructor(options: { config?: ConfigService } = {}) {
     super({
+      ...options,
       overrides: [new ServiceOverride(Sessions, BrowserSessions)],
       security: {
         allowedOrigins: [origin],

@@ -1,3 +1,4 @@
+import { packTooling } from "../../core/scripts/tooling-archives";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -54,6 +55,7 @@ class Qualification {
       !listing.some((path) => /\/(tests|scripts|node_modules)\//.test(path)),
     );
     const framework = this.pack("core", core.name, core.version);
+    const overrides = packTooling(this.dir);
     const generator = this.pack("create-stele", cli.name, cli.version);
     const cliDir = join(this.dir, "cli");
     await mkdir(cliDir);
@@ -92,6 +94,7 @@ class Qualification {
         "Unsupported core version",
       );
       pkg.dependencies["stele-core"] = "file:" + framework;
+      pkg.overrides = overrides;
       pkg.dependencies["stele-view"] = "file:" + archive;
       await writeFile(pkgPath, JSON.stringify(pkg, null, 2));
       this.run(app, process.execPath, "install", "--ignore-scripts");

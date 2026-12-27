@@ -13,7 +13,22 @@ const manifests = {
 };
 
 describe("independent releases", () => {
-  it.each(["stele-database", "stele-orm", "stele-mongodb"] as const)(
+  it("keeps the CLI tag while rejecting the unrelated unscoped package", () => {
+    const target = ReleaseTarget.select("stele-cli-v0.1.0", manifests);
+    expect(target.name).toBe("@progchris/stele-cli");
+    expect(target.archive).toBe("progchris-stele-cli-0.1.0.tgz");
+    expect(() => new ReleaseTarget("stele-cli", {name: "stele-cli", version: "0.1.0"})).toThrow();
+  });
+  it.each([
+    "stele-database",
+    "stele-orm",
+    "stele-mongodb",
+    "stele-scheduler",
+    "stele-migrations",
+    "stele-auth",
+    "stele-upload",
+    "stele-redis",
+  ] as const)(
     "validates the %s tag and selected archive against the candidate commit",
     (key) => {
       const changed = { ...manifests, [key]: { name: key, version: "2.3.4" } };

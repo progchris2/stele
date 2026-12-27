@@ -5,6 +5,8 @@ import {
   Guard,
   HttpContext,
   HttpException,
+  Logger,
+  Metrics,
   Middleware,
   Module,
   Next,
@@ -13,6 +15,7 @@ import {
   RouteGroup,
   Router,
   Service,
+  ServiceOverride,
   Validator,
   ConfigService,
   InMemoryLoggerAdapter,
@@ -469,5 +472,64 @@ describe("Stele application", () => {
       await app.stop();
     }
     expect(calls).toEqual(["start", "consume", "stop"]);
+  });
+
+  it("resolves ServiceOverride(Logger, CustomLogger) and injects the custom logger into a dependent service", async () => {
+    const adapter = new InMemoryLoggerAdapter();
+    class CustomLogger extends Logger {
+      static override inject = [] as const;
+      constructor() {
+        super(adapter);
+      }
+    }
+    expect(() => new ServiceOverride(Logger, CustomLogger)).not.toThrow();
+    const override = new ServiceOverride(Logger, CustomLogger);
+    expect(override.service).toBe(Logger);
+    expect(override.replacement).toBe(CustomLogger);
+
+    let injected: Logger | undefined;
+    class LogConsumer extends Service {
+      static inject = [Logger] as const;
+      constructor(readonly logger: Logger) {
+        super();
+        injected = logger;
+      }
+    }
+    class App extends Application {
+      override readonly services = [LogConsumer];
+    }
+    const app = new App({ ...settings, overrides: [override] });
+    await app.start();
+    await app.stop();
+    expect(injected).toBeInstanceOf(CustomLogger);
+  });
+
+  it("resolves ServiceOverride(Metrics, CustomMetrics) and injects the custom metrics into a dependent service", async () => {
+    class CustomMetrics extends Metrics {
+      static override inject = [] as const;
+      override render() {
+        return "custom\n";
+      }
+    }
+    expect(() => new ServiceOverride(Metrics, CustomMetrics)).not.toThrow();
+    const override = new ServiceOverride(Metrics, CustomMetrics);
+    expect(override.service).toBe(Metrics);
+    expect(override.replacement).toBe(CustomMetrics);
+
+    let injected: Metrics | undefined;
+    class MetricsConsumer extends Service {
+      static inject = [Metrics] as const;
+      constructor(readonly metrics: Metrics) {
+        super();
+        injected = metrics;
+      }
+    }
+    class App extends Application {
+      override readonly services = [MetricsConsumer];
+    }
+    const app = new App({ ...settings, overrides: [override] });
+    await app.start();
+    await app.stop();
+    expect(injected).toBeInstanceOf(CustomMetrics);
   });
 });

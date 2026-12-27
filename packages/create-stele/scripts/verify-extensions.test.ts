@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { verifyRegistryIdentity } from "./registry-identity";
 import { verifyRegistrySource } from "./verify-extensions";
 
 const name = "stele-mongodb";
@@ -19,4 +20,12 @@ it.each([
   expect(() => verifyRegistrySource(name, version, resolved)).toThrow(
     /stele-mongodb/,
   );
+});
+
+it("blocks an unrelated package even if npm already serves that name", () => {
+  const pkg = {name:"stele-upload", repository:{url:"git+https://github.com/progchris2/stele.git"}, maintainers:[{name:"progchris"}]};
+  expect(() => verifyRegistryIdentity(pkg.name, pkg)).not.toThrow();
+  expect(() => verifyRegistryIdentity(pkg.name, {...pkg, maintainers:[{name:"someone"}]})).toThrow();
+  expect(() => verifyRegistryIdentity(pkg.name, {...pkg, repository:{url:"https://github.com/example/example"}})).toThrow();
+  expect(() => verifyRegistryIdentity("@progchris/stele-cli", pkg)).toThrow();
 });
