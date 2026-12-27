@@ -54,17 +54,13 @@ The application and CLI have independent versions. Updating the generator leaves
 
 ## Hexagonal API preview
 
-The repository includes `--template hexagonal` for the next CLI release. The generated manifest requires `stele-core@^1.2.0` for [providers and scopes](../services/). To try both local packages before publication, run these commands from the repository root with a new directory name.
+The `hexagonal` template is a preview in the development version of `create-stele` (1.3.0). The published generator 1.2.0 does not include it. To try the template with [Core 1.2.0](../services/), run these commands from a checkout of the `develop` branch. Choose an unused directory name.
 
 ```sh
-bun run release:local
+bun install --frozen-lockfile
 bun run packages/create-stele/bin/create-stele.ts people --template hexagonal --package-manager bun --no-install
 cd people
-bun pm pkg set "dependencies.stele-core=file:../dist/1.2.0/stele-core-1.2.0.tgz" \
-  "overrides.@progchris/stele-cli=file:../dist/1.2.0/progchris-stele-cli-0.1.0.tgz" \
-  "overrides.stele-migrations=file:../dist/1.2.0/stele-migrations-0.1.0.tgz" \
-  "overrides.stele-scheduler=file:../dist/1.2.0/stele-scheduler-0.1.0.tgz"
-bun install
+bun add --exact stele-core@1.2.0
 bun run typecheck
 bun test
 bun run dev
@@ -93,7 +89,7 @@ Unit and HTTP tests use memory. Integration tests use temporary SQLite files by 
 
 ## Generate components with stele
 
-**Next release preview.** Core supplies the `stele` executable. In the local project above, Bun can run it without a global installation. The first command previews additions without writing files. The second adds a controller, a route group and a `GET /book` route.
+Core 1.2.0 includes the `stele` command. Run it in an existing Core project, including one created with `create-stele@1.2.0`. No global installation is needed. For a standalone installation, use [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0). The first command previews additions without writing files. The second adds a controller, a route group and a `GET /book` route.
 
 ```sh
 bun run stele co Book --register --dry-run
@@ -123,7 +119,7 @@ Use cases get request scope. Run `bun run stele po Clock` followed by `bun run s
 
 ### Configure generators
 
-The next `create-stele` writes `stele.config.ts` in every project. The CLI loads this TypeScript file, including during previews. Use a trusted project. With the Core preview, you can optionally wrap this object in `defineConfig` from `stele-core/cli` for type checking.
+The next `create-stele` writes `stele.config.ts` in every project. The CLI loads this TypeScript file, including during previews. Use a trusted project. With Core 1.2.0, you can optionally wrap this object in `defineConfig` from `stele-core/cli` for type checking.
 
 ```ts
 export default {
@@ -144,7 +140,7 @@ export default {
 
 ### Generate a CRUD resource
 
-Run these commands from the application root using the Core preview. `res` is the short form of `generate resource`. The hexagonal starter already has a `User` example. Generating another `User` there stops before writing any files. Try `Product` instead.
+Run these commands from the application root with Core 1.2.0. `res` is the short form of `generate resource`. The hexagonal starter already has a `User` example. Generating another `User` there stops before writing any files. Try `Product` instead.
 
 ```sh
 bun run stele generate resource Product --fields "name:string,price:number,active:boolean" --register --dry-run
@@ -784,7 +780,7 @@ Check `due`, `lastRun`, `nextRunAt` and `scope` with `--status`. Use `--dry-run`
 
 **Run from the CLI.** `bun run stele migration:schedule --once --json` performs cleanup only if due, then exits. For a foreground process, run `bun run stele migration:schedule`. Add `--json` for one JSON object per line. The process retries failed runs after one minute. On `SIGINT` or `SIGTERM`, it waits for any running cleanup before exiting.
 
-**Run in the application.** With the Core preview, register `CleanupScheduler` explicitly alongside your existing services. `start()` or `listen()` starts the service and `stop()` shuts it down.
+**Run in the application.** Register `CleanupScheduler` explicitly alongside your existing services. `start()` or `listen()` starts the service and `stop()` shuts it down.
 
 ```typescript
 import { Application } from "stele-core";
@@ -883,7 +879,7 @@ Run `bun run stele generate event UserCreated`. The hexagonal project gets `src/
 
 ## Web templates
 
-All four web templates add [Stele View](../view/) to Core. The examples use `stele-core@1.1.1` and `stele-view@1.0.1`. Try the Vue agenda with these commands.
+All four web templates add [Stele View](../view/) to Core. The examples use `stele-core@1.2.0` and `stele-view@1.0.1`. Try the Vue agenda with these commands.
 
 ```sh
 bunx create-stele@1.2.0 agenda --template inertia-vue --package-manager bun --install

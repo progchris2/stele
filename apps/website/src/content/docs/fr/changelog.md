@@ -3,6 +3,15 @@ title: "Notes de version"
 description: "Versions de Stele Core, View, Database, ORM, MongoDB et create-stele."
 ---
 
+## 27 décembre 2026 · Stele Core 1.2.0
+
+[stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) est disponible sur npm. Pour mettre à jour un projet existant, suivez le [guide de migration](../migration/). Les archives et leurs empreintes sont disponibles sous le tag [core-v1.2.0](https://github.com/progchris2/stele/releases/tag/core-v1.2.0).
+
+- **HTTP** — Fixez la [taille maximale des requêtes](../configuration/) par route et lisez un flux avec `ctx.streamBody()`. Les gros POST JSON utilisent moins de copies en mémoire. La validation UTF-8 stricte et les limites de taille restent actives.
+- **Injection** — Utilisez [`Token`, `bind`, `factory` et `value`](../services/) pour fournir une classe ou une valeur. Choisissez une instance partagée, une par requête ou une par injection.
+- **Contrat HTTP** — Déclarez les schémas de réponse et les mécanismes de sécurité dans [OpenAPI](../openapi/). Vous pouvez aussi régler CORS et personnaliser le format des erreurs.
+- **Outils** — La [commande `stele`](../cli/) est fournie avec Core. Elle génère des composants et des ressources, simule les migrations et planifie le nettoyage. Core installe [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0), qui utilise [stele-migrations 0.1.0](https://www.npmjs.com/package/stele-migrations/v/0.1.0) et [stele-scheduler 0.1.0](https://www.npmjs.com/package/stele-scheduler/v/0.1.0).
+
 ## 19 décembre 2026 · Persistance
 
 [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) ajoute une sélection facultative de paquets et l’option `--with`. Choisissez entre [stele-database 0.1.0](https://www.npmjs.com/package/stele-database/v/0.1.0), [stele-orm 0.1.0](https://www.npmjs.com/package/stele-orm/v/0.1.0) et [stele-mongodb 0.1.0](https://www.npmjs.com/package/stele-mongodb/v/0.1.0). Le [guide de persistance](../persistence/) explique comment associer SQL et MongoDB. View devient disponible en option sur les modèles API.

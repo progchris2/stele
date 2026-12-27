@@ -3,6 +3,23 @@ title: "Performance measurements"
 description: "Reproduce load checks and interpret the published pilot measurements."
 ---
 
+## JSON requests with Core 1.2.0
+
+On December 27, 2026, we tested the [stele-core 1.2.0](https://github.com/progchris2/stele/releases/tag/core-v1.2.0) archive on an Apple M5 Pro Mac running Bun 1.4.2. The compressed archive weighs 77,712 bytes excluding dependencies. Its SHA-256 checksum matches the published package.
+
+| Request | Requests/s | p99 (ms) | CPU (µs/request) | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| GET user | 102,393 | 0.560 | 10.1 | 70.0 |
+| POST cart | 86,156 | 0.625 | 12.2 | 61.4 |
+| POST cart + 12,000 bytes | 62,702 | 0.956 | 21.3 | 55.9 |
+| POST cart + 1 MiB | 3,185 | 9.911 | 528.2 | 70.2 |
+
+The GET returns a user ID. The POST checks three items and calculates a cart total. The two larger requests add a text field of the indicated size to the JSON and use strict UTF-8 validation. For the last scenario we raised [both body limits](../configuration/) to 1,200,000 bytes.
+
+Each value is the median of 16 trials, or 14 for 1 MiB. Sixteen closed-loop clients ran in a separate process on the same machine over local HTTP. Each trial measured 80,000, 48,000, 24,000 or 1,024 requests respectively after warmup. Latency includes reading the entire response. CPU includes user and system time on the server. Peak RSS covers the whole server process including warmup.
+
+Results depend on hardware and workload. The 1.1.0 campaign below used a different protocol. Comparing the tables cannot establish a speedup between versions.
+
 ## One JSON route on Bun
 
 On December 18, 2026, we measured the same `GET /users/:id` route before and after optimizing Stele Core. Stele delivered **2.59 times its earlier median throughput**. Its gap to Hono narrowed from 67.5% to 16.5% of Hono’s throughput. In this test, optimized Stele handled 22.6% more requests per second than NestJS with Express.
@@ -21,7 +38,7 @@ Each column reports the median of three trials per server in each campaign, rota
 
 Both campaigns used the same Hono and NestJS code. The HTTP stacks and default processing differ. This route has no database, TLS or application validation. In a separate load test of the same build, Atelier (SQLite) and Vigie (Redis) each completed 29,750 requests with zero failures or drops, including a five-second burst at 2,400 requests/s. The burst does not establish a sustained rate.
 
-The benchmark ran from source. The corresponding core archive weighed 45,294 bytes. The published **stele-core 1.1.1** archive is **44,365 compressed bytes**. Archive sizes exclude dependencies and do not measure runtime memory. The throughput table covers the 1.1.0 builds only. The [report and raw measurements](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) identify both revisions. For each one, start at the repository root on a quiet machine.
+The benchmark ran from source. The corresponding core archive weighed 45,294 bytes. The **stele-core 1.1.1** archive weighed **44,365 compressed bytes**. Archive sizes exclude dependencies and do not measure runtime memory. The throughput table covers the 1.1.0 builds only. The [report and raw measurements](https://github.com/progchris2/stele/blob/develop/benchmarks/http/pipeline-1.1.0.md) identify both revisions. For each one, start at the repository root on a quiet machine.
 
 ```bash
 bun install --frozen-lockfile

@@ -1,11 +1,13 @@
 ---
 title: "Référence API"
-description: "Consultez les classes, types et signatures publics de stele-core 1.1.1."
+description: "Consultez les classes, types et signatures publics de stele-core 1.2.0."
 ---
 
 import Reference from '../../../components/Reference.astro';
 
-Importez les composants depuis `stele-core`. Cette référence est extraite du paquet **1.1.1** installé lors de la construction du site. Dépliez un nom pour afficher ses membres déclarés et son fichier source. Consultez la classe de base pour les méthodes héritées. Certaines signatures mentionnent des types internes.
+Importez les composants depuis `stele-core`. Cette référence est extraite du paquet **1.2.0** installé lors de la construction du site. Dépliez un nom pour afficher ses membres déclarés et son fichier source. Consultez la classe de base pour les méthodes héritées. Certaines signatures mentionnent des types internes.
+
+Pour les outils, importez `defineConfig` depuis `stele-core/cli` et `CleanupScheduler` depuis `stele-core/scheduler`.
 
 ## Quelle classe utiliser ?
 
@@ -14,6 +16,7 @@ Importez les composants depuis `stele-core`. Cette référence est extraite du p
 | Composer une application | [Application et Module](../architecture/) |
 | Recevoir une requête | [RouteGroup, Controller, Router et HttpContext](../routing/) |
 | Partager les données et remplacer les dépendances | [Service et ServiceOverride](../services/) |
+| Fournir une classe ou une valeur | [Token, bind, factory et value](../services/) |
 | Filtrer les requêtes | [Middleware, Next et Guard](../middleware/) |
 | Valider les données | [Validator](../validation/) |
 | Signaler une erreur | [HttpException](../errors/) |
@@ -21,7 +24,7 @@ Importez les composants depuis `stele-core`. Cette référence est extraite du p
 | Sonder les dépendances | [Probe](../deployment/) |
 | Collecter les journaux | Passez `InMemoryLoggerAdapter` en test ou `PinoLoggerAdapter` pour les journaux structurés dans l’option `logger` |
 
-## Classes
+## Classes, fonctions et constantes
 
 Enregistrez les composants sous forme de classes. Stele fournit les instances de `Router`, `HttpContext` et `Next` au moment voulu.
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import generator from "../../../packages/create-stele/package.json";
 import site from "../../website/package.json";
 import manifest from "../package.json";
 
@@ -8,8 +9,15 @@ export class Guides {
   private static readonly root = resolve(import.meta.dir, "../../..");
   private static readonly docs = "apps/website/src/content/docs/";
 
-  private static quickstart(name: string, template: string) {
-    const cli = site.devDependencies["create-stele"];
+  // The packaged README targets the candidate while the site uses the published CLI.
+  private static cliVersion(path: string) {
+    return path === "packages/create-stele/README.md"
+      ? generator.version
+      : site.devDependencies["create-stele"];
+  }
+
+  private static quickstart(path: string, name: string, template: string) {
+    const cli = this.cliVersion(path);
     return [
       `bunx create-stele@${cli} ${name} --template ${template} --package-manager bun --install`,
       `cd ${name}`,
@@ -45,7 +53,8 @@ export class Guides {
       this.docs + "fr/changelog.md",
     ]) {
       const text = this.read(path);
-      for (const [name, version] of Object.entries(versions)) {
+      for (const [name, pinned] of Object.entries(versions)) {
+        const version = name === "create-stele" ? this.cliVersion(path) : pinned;
         const link = "https://www.npmjs.com/package/" + name + "/v/" + version;
         assert.ok(text.includes(link), path + " needs " + link);
       }
@@ -53,13 +62,22 @@ export class Guides {
 
     for (const locale of ["", "fr/"]) {
       const prefix = this.docs + locale;
+      const upgrade = "bun add --exact stele-core@" + versions["stele-core"];
+      assert.ok(this.read(prefix + "migration.md").includes(upgrade), prefix + "migration.md");
       const command = `bunx create-stele@${versions["create-stele"]} inventory --template module --with orm,mongodb,view --package-manager bun --install`;
       for (const page of ["cli.md", "persistence.md"]) {
         assert.ok(this.read(prefix + page).includes(command), prefix + page);
       }
       for (const page of ["persistence.md", "limits.md", "changelog.md"]) {
         const text = this.read(prefix + page);
-        for (const name of ["stele-database", "stele-orm", "stele-mongodb"]) {
+        for (const name of [
+          "stele-database",
+          "stele-orm",
+          "stele-mongodb",
+          ...(page === "persistence.md"
+            ? []
+            : ["@progchris/stele-cli", "stele-migrations", "stele-scheduler"]),
+        ]) {
           const link = `https://www.npmjs.com/package/${name}/v/0.1.0`;
           assert.ok(text.includes(link), prefix + page + " needs " + link);
         }
@@ -69,13 +87,12 @@ export class Guides {
     for (const path of paths) {
       const text = this.read(path);
       const shell = text.match(/^```(?:bash|sh)\n([\s\S]*?)^```/m)?.[1];
-      assert.equal(shell, this.quickstart("demo", "module"), path);
+      assert.equal(shell, this.quickstart(path, "demo", "module"), path);
       assert.ok(text.includes("curl http://127.0.0.1:4444/hello/Stele"), path);
       assert.ok(text.includes('{"message":"Hello, Stele!"}'), path);
       assert.ok(text.includes("1.4.2"), path);
       assert.ok(!text.includes("file:../packages/core"), path);
     }
-    const twig = this.quickstart("notes", "twig");
     for (const path of [
       "README.md",
       "packages/create-stele/README.md",
@@ -83,8 +100,12 @@ export class Guides {
       this.docs + "view.mdx",
       this.docs + "fr/view.mdx",
     ]) {
-      assert.ok(this.read(path).includes(twig), path);
+      assert.ok(this.read(path).includes(this.quickstart(path, "notes", "twig")), path);
     }
+    const readme = this.read("packages/create-stele/README.md");
+    assert.ok(readme.includes(
+      `bunx create-stele@${generator.version} people --template hexagonal --package-manager bun --install`,
+    ));
     const en = this.read(this.docs + "configuration.md");
     const fr = this.read(this.docs + "fr/configuration.md");
     const settings = (source: string) =>

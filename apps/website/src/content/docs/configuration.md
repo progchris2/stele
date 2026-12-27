@@ -21,7 +21,7 @@ console.log(config.getNumber("PORT"), (await app.inspect()).routes.length);
 
 ## Options and environment variables
 
-The following table covers the local Core 1.2.0 candidate. For 1.1.1, the network body limit cannot exceed 16 KiB and the new transport, error formatting and CORS switches are unavailable.
+Options and defaults for Stele Core 1.2.0.
 
 | Option | Environment | Default | Values |
 | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ The following table covers the local Core 1.2.0 candidate. For 1.1.1, the networ
 | `transport.bufferRequestBody` | — | `true` | Boolean; `false` streams bodies directly to handlers |
 | `transport.tls` | — | — | TLS options forwarded to `Bun.serve` |
 | `formatError` | — | — | `(problem, headers) => Response`; defaults to `application/problem+json` |
+| `onError` | — | — | `(error, requestId)` for unexpected errors, excluding `HttpException` |
 | — | `METRICS_PORT` | 0 | 0 disables, 1–65535 on loopback |
 | `health` | — | `true` | Boolean, enables both health routes |
 | `probeBudgetMs` | — | 750 | 1–2147483647 ms per probe |
@@ -56,6 +57,12 @@ The following table covers the local Core 1.2.0 candidate. For 1.1.1, the networ
 | — | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 
 Passing `security` replaces the environment-derived policy. List the origins of browser clients, including the origin of a site submitting a POST. Use `getOrThrow` for required values, `getNumber` or `getBoolean` for typed settings. The caller owns an explicitly supplied configuration instance.
+
+## Allow a larger request on one route
+
+To accept 128 KiB on `POST /imports`, pass `transport: { maxRequestBodyBytes: 131072 }` to the application and `{ maxBodyBytes: 131072 }` as the fourth argument of `router.post`. Other routes keep their 16 KiB default. If the server sets a lower ceiling, that ceiling also applies to those routes.
+
+To read incrementally, set `transport.bufferRequestBody` to `false` and consume `ctx.streamBody()` in the controller. Calling `ctx.streamBody(8192)` limits the read to at most 8 KiB. It can only lower the route limit.
 
 ## Control request volume
 

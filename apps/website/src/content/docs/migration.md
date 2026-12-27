@@ -1,33 +1,42 @@
 ---
 title: "Migrating Stele applications"
-description: "Upgrade to Stele Core 1.1.1 and Stele View 1.0.1 and check constructor injection."
+description: "Upgrade to Stele Core 1.2.0 and verify dependency injection, HTTP requests and the stele command."
 ---
 
 Add [persistence](../persistence/) to a new project with `--with`. For an existing application, install only the packages you need. The generator leaves existing files untouched.
 
-## Local 1.2.0 candidate
+## Upgrade from Core 1.1.1 to 1.2.0
 
-Use the local archives on a copy of your project and keep the 1.1.1 lockfile for rollback. The hexagonal template in create-stele 1.3.0 and the new Auth, Upload and Redis extensions require Core 1.2.0. Core still supplies the `stele` binary. The standalone package is planned as `@progchris/stele-cli`.
+Keep the current source, `package.json` and `bun.lock` for rollback. Install [stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) at the project root and review the lockfile changes.
 
-For streaming, disable `transport.bufferRequestBody`, configure the server ceiling and set `maxBodyBytes` on the intended route. The default is 16 KiB or the server ceiling if lower. Match `securitySchemes` to guard class names. If one guard is mapped, map every guard on that route. All are required.
+```bash
+bun add --exact stele-core@1.2.0
+bun run typecheck
+bun test
+bun run stele --help
+```
+
+For a web template, run `bun run test` instead of `bun test`. Check a business route, the health probes and the [OpenAPI](../openapi/) contract. Verify the new lockfile with `bun install --frozen-lockfile`. Core includes the `stele` command. Use `create-stele` for new projects.
+
+To accept more than 16 KiB on one route, set both `transport.maxRequestBodyBytes` and `maxBodyBytes`. Test requests at the limit and just above it. See [configuration](../configuration/) for streaming.
 
 Before enabling distributed scheduling, back up and rename any application table named `stele_cleanup_schedule`. Review the proposed migration. Rolling back application code does not restore data.
 
-## Application providers in the next Core release
+## Application providers in Core 1.2.0
 
-Existing `Service` classes, `static inject` and `ServiceOverride` continue to work. If your application already uses a custom field called `providers`, rename it before upgrading. To move one use case at a time, declare its dependencies in [Application.providers](../services/) and inject the plain class into your controller. Run your type checks and call `app.inspect()` to verify the wiring. Core 1.1.1 does not include these helpers.
+Existing `Service` classes, `static inject` and `ServiceOverride` continue to work. If your application already uses a custom field called `providers`, rename it before upgrading. To move one use case at a time, declare its dependencies in [Application.providers](../services/) and inject the plain class into your controller. Run your type checks and call `app.inspect()` to verify the wiring.
 
 Singletons remain the default. Injecting `HttpContext` or a request-scoped dependency moves consumers into the request automatically. Use `ctx.track` for asynchronous stream producers.
 
 ### Generate components in an existing project
 
-The next Core release includes [the stele command](../cli/). Run `bun run stele co Book --dry-run` from the project root. Without `stele.config.ts`, the CLI looks for `src/Application.ts`, then detects a hexagonal project from `src/bootstrap/providers.ts` or a modular one from `src/modules`. Otherwise it uses the base layout. Set persistence explicitly to generate a repository beyond in-memory storage. For `--register`, install TypeScript in the project and preview the changes before writing.
+Core 1.2.0 includes [the stele command](../cli/). Run `bun run stele co Book --dry-run` from the project root. Without `stele.config.ts`, the CLI looks for `src/Application.ts`, then detects a hexagonal project from `src/bootstrap/providers.ts` or a modular one from `src/modules`. Otherwise it uses the base layout. Set persistence explicitly to generate a repository beyond in-memory storage. For `--register`, install TypeScript in the project and preview the changes before writing.
 
 For [resource generation](../cli/), set `drivers` to the explicitly selected backends in `stele.config.ts`, for example `["orm", "database", "mongodb"]`. Older projects may have only the ORM's implicit SQL dependency. Add `database` explicitly to request both adapters. The protected `Application.providerConfig` getter exposes the supplied configuration to generated provider lists. Rename a custom member with that name before upgrading.
 
-## Upgrade from Core 1.0.1 or 1.1.0 to 1.1.1
+## From Core 1.0.1 or 1.1.0
 
-Commit `package.json` and `bun.lock`, then run `bun add --exact stele-core@1.1.1`. If the project already uses View, also run `bun add --exact stele-view@1.0.1`. Use `bunx create-stele@1.2.0` for new projects.
+Follow the upgrade steps above. If you use View, also run `bun add --exact stele-view@1.0.1`.
 
 Core 1.1.0 introduced stricter injection checks. When upgrading from 1.0.1, follow these steps.
 
@@ -39,7 +48,7 @@ Compare client latency separately from internal metrics. Private JSON and empty 
 
 ## From 1.0.0
 
-Commit your working lockfile first. Replace the old scoped or file dependency in `package.json` with `"stele-core": "1.1.1"`. Change imports, re-exports, test aliases and mocks to `stele-core`. All public classes are imported from this root. Update the CLI separately for future projects.
+Commit your working lockfile first. Replace the old scoped or file dependency in `package.json` with `"stele-core": "1.2.0"`. Change imports, re-exports, test aliases and mocks to `stele-core`. For tooling, import `defineConfig` from `stele-core/cli` and `CleanupScheduler` from `stele-core/scheduler`.
 
 ```bash
 bun install

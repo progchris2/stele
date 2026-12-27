@@ -5,7 +5,7 @@
     "": {
       "name": "stele-playground",
       "dependencies": {
-        "stele-core": "1.1.1",
+        "stele-core": "1.2.0",
         "zod": "4.6.7",
       },
       "devDependencies": {
@@ -17,6 +17,8 @@
   },
   "packages": {
     "@pinojs/redact": ["@pinojs/redact@0.4.0", "", {}, "sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg=="],
+
+    "@progchris/stele-cli": ["@progchris/stele-cli@0.1.0", "", { "dependencies": { "stele-migrations": "0.1.0" }, "bin": { "stele": "bin/stele.ts" } }, "sha512-zD26Dx/FewEvxpliwRSK3mH8pB6ZI8cUnDmx0/+bl1RCVlRJkX70ebeF0+gzGSSILun7stWs0Oi5bNKMZt3EQA=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
@@ -106,7 +108,11 @@
 
     "split2": ["split2@4.2.0", "", {}, "sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg=="],
 
-    "stele-core": ["stele-core@1.1.1", "", { "dependencies": { "pino": "^10.4.0", "pino-pretty": "^13.2.0" } }, "sha512-laN6ic+szjiz/9H5PormvSr02qLNhd5Tf5KcZ5y/1nSZbpqyTe6chqLj6W3sdjbQePjnhLSJ/3L4A6XEiX/TXw=="],
+    "stele-core": ["stele-core@1.2.0", "", { "dependencies": { "@progchris/stele-cli": "0.1.0", "pino": "^10.4.0", "pino-pretty": "^13.2.0" }, "bin": { "stele": "bin/stele.ts" } }, "sha512-u5rFlNjEpUPvKa+YbwD0mYpnkhbifYxpXwuL5juyYiAtYJRWIZhE5VzYNZZLl0EMMwDAzQEiudChkCr8tWzxvQ=="],
+
+    "stele-migrations": ["stele-migrations@0.1.0", "", { "dependencies": { "stele-scheduler": "0.1.0" } }, "sha512-i5mV4JLo3G78Nf6suD3nPG5rpf/u0oyj2gZ8zASa1crTXznoIRwO7YgTLVQNEPj4RbtdN+ZOYmW2GTKIf+rjYA=="],
+
+    "stele-scheduler": ["stele-scheduler@0.1.0", "", {}, "sha512-B+Q5FkUu/R3jztF0oW2G3nAGCLAy1Id6xPGzFqlXpdzblJxaDQgWB7NdKRv9m7cyQ5LksYZvBVbUxMUfohlw7w=="],
 
     "stele-view": ["stele-view@1.0.1", "", { "dependencies": { "capitalize": "1.0.0", "esrever": "0.2.0", "iconv-lite": "0.6.3", "is-plain-object": "2.0.4", "isobject": "3.0.1", "levenshtein": "1.0.5", "locutus": "3.0.36", "luxon": "1.28.1", "pad": "2.3.0", "regex-parser": "2.3.2", "runes": "0.4.3", "snake-case": "2.1.0", "source-map": "0.6.1", "twig-lexer": "0.9.2" }, "peerDependencies": { "stele-core": "^1.0.1" } }, "sha512-UYbMnaU3lH1zXaHEM7Ck3wX1OvB7277ZmUvL7ERcMxwIyrv/5RcF+NM+FWHJcJuFjJ2ihGrJ+v+bXES8ce8Nqw=="],
 

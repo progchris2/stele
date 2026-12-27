@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import playground from "../../playground/package.json" with { type: "json" };
 
 const pages = "http://127.0.0.1:4647/stele";
 
@@ -127,7 +128,7 @@ test("French header fits tablet widths with and without the playground", async (
 
 test("GitHub Pages contains the API description and no live routes", async ({request}) => {
   const schema = await (await request.get(pages + "/api/openapi.json")).json();
-  expect(schema.info.version).toBe("1.1.1");
+  expect(schema.info.version).toBe(playground.dependencies["stele-core"]);
   for (const path of ["/playground/", "/fr/playground/", "/api/users/1", "/health/ready"]) {
     expect((await request.get(pages + path)).status(), path).toBe(404);
   }
@@ -135,7 +136,7 @@ test("GitHub Pages contains the API description and no live routes", async ({req
 
 test("serve only built assets and document the live endpoints", async ({request}) => {
   const schema = await (await request.get("/api/openapi.json")).json();
-  expect(schema.info.version).toBe("1.1.1");
+  expect(schema.info.version).toBe(playground.dependencies["stele-core"]);
   expect(Object.keys(schema.paths)).toHaveLength(3);
   for (const path of ["/package.json", "/.env", "/src/application.ts", "/unknown-page/"]) {
     expect((await request.get(path)).status()).toBe(404);

@@ -43,7 +43,7 @@ export class UserRoutes extends RouteGroup {
 
 Register `UserRoutes` in the `groups` of an application or module. Stele constructs the controller and resolves `Users` on demand while compiling the route. No container lookup or manual service registration is needed for injected dependencies. Put a class in `services` to start it even when nothing injects it.
 
-Each class resolves to a shared instance for that application start. A service can inject another service. Cycles, missing required arguments and non-service dependencies fail startup. Stele cannot infer the semantic order of your parameters.
+By default, each class resolves to a shared instance for that application start. A service can inject another service. Cycles, missing required arguments and unresolved dependencies fail startup. Stele cannot infer the semantic order of your parameters.
 
 ## Ports and adapters
 
@@ -65,7 +65,7 @@ const greet = new Greet({ name: () => "Ada" }, "Bonjour");
 if (greet.run("1") !== "Bonjour, Ada") throw new Error("Unexpected greeting");
 ```
 
-**Core 1.2.0 preview.** The example above can run with the published 1.1.1. In the candidate, use the same `Token<Directory>` and `Token<string>` instances at registration and injection. With tokens named `directory` and `greeting`, add `bind(directory, MemoryDirectory)`, `value(greeting, "Bonjour")` and `bind(Greet, Greet, [directory, greeting])` to `Application.providers`. The controller declares `static readonly inject = [Greet] as const`.
+**Register the dependencies.** In Core 1.2.0, use the same `Token<Directory>` and `Token<string>` instances at registration and injection. With tokens named `directory` and `greeting`, add `bind(directory, MemoryDirectory)`, `value(greeting, "Bonjour")` and `bind(Greet, Greet, [directory, greeting])` to `Application.providers`. The controller declares `static readonly inject = [Greet] as const`.
 
 Bindings are shared at startup by default. Use `.transient()` for one instance per injection or `.request()` to share an instance inside one request. For example, a greeting factory can read the Accept-Language header from an injected HttpContext. A request dependency makes its consumers request-scoped too. Components used during startup must be independent of the current request.
 
@@ -77,7 +77,7 @@ Open sockets and pools in `override async start()`. Release them in `override as
 
 ## Check the order of injected services
 
-In Core 1.1.1, `bun run typecheck` checks dependencies at route registration. Strict TypeScript checks the controller, nested services, guards, middleware and validators on that route. Missing required arguments, extra entries or incompatible types fail compilation.
+In Core 1.2.0, `bun run typecheck` checks dependencies at route registration. Strict TypeScript checks the controller, nested services, guards, middleware and validators on that route. Missing required arguments, extra entries or incompatible types fail compilation.
 
 In `UserController` above, `satisfies Inject<typeof UserController>` also checks the declaration itself. This works even for a class used outside routes. Keep `as const` to preserve the type of each position and list services in constructor order.
 
@@ -89,4 +89,4 @@ Extend the original service, override the method and pass `new ServiceOverride(U
 
 ## Startup pitfalls
 
-Omitting `Users` from the controller above leaves a required constructor parameter unresolved. TypeScript flags this error. If you run Bun without checking types, startup fails with `UserController: declare constructor dependencies in static inject`. A successful startup alone cannot prove that the correct service was supplied. Exercise a request that uses it. Store user-specific values in `ctx.state`, since concurrent requests share the same controller.
+Omitting `Users` from the controller above leaves a required constructor parameter unresolved. TypeScript flags this error. If you run Bun without checking types, startup fails with `UserController: declare constructor dependencies in static inject`. A successful startup alone cannot prove that the correct service was supplied. Exercise a request that uses it. Store user-specific values in `ctx.state`, since concurrent requests can share the same controller.

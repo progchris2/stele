@@ -14,8 +14,11 @@ bun run openapi > openapi.json
 
 Add `docs` to the fourth argument of a route registration. Each response maps a status to a description. To generate a document with your own title and version, use `inspect()` as shown here.
 
+Install Zod with `bun add zod@4.6.7` for this example. `docs.responseSchema` describes the JSON response body. It documents the response without validating it at runtime.
+
 ```ts
 import { Application, Controller, RouteGroup, type Router } from "stele-core";
+import { z } from "zod";
 
 class Books extends Controller {
   list() { return []; }
@@ -23,7 +26,10 @@ class Books extends Controller {
 class Routes extends RouteGroup {
   register(router: Router) {
     router.get("/books", Books, "list", {
-      docs: { summary: "List books", tags: ["Library"], responses: { 200: "Book list" } },
+      docs: {
+        summary: "List books", tags: ["Library"], responses: { 200: "Book list" },
+        responseSchema: z.array(z.object({ title: z.string() })),
+      },
     });
   }
 }
@@ -40,7 +46,7 @@ console.log(JSON.stringify(catalog.openApi({ title: "Library", version: "1.0.0" 
 - Inspect `catalog.routes` for controller names, actions, guards, middleware and validated fields. Inspection constructs components but skips resource startup on a stopped app.
 - A Standard JSON Schema input converter can emit inline schemas for the `draft-2020-12` target. Resolve `$ref` and `$dynamicRef` first. Without a converter, look for `x-stele-validation`.
 - Optional paths expand into up to 32 variants. A wildcard produces an empty variant and one with `x-stele-wildcard`. Ambiguous forms are rejected.
-- Declare response shapes and authentication requirements separately when consumers need them. Stele does not infer them from code.
+- Pass `{ securitySchemes }` as the second argument of `catalog.openApi`. Use guard class names as keys. If you map one guard on a route, map all its guards. The resulting operation requires all of them together.
 
 ## Serve a document
 
