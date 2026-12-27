@@ -2,7 +2,6 @@
 
 ## Unreleased · optional packages
 
-- Use the command `stele` through Core or the standalone `@progchris/stele-cli`. The CLI uses stele-migrations and stele-scheduler. The three tools target 0.1.0.
 - stele-auth 0.1.0 checks Bearer tokens against rotating JWKS and requires expiration. Configure the issuer and audience for your API.
 - stele-upload 0.1.0 handles bounded multipart uploads and removes temporary files after request failures. stele-redis 0.1.0 shares fixed-window quotas.
 - stele-orm 0.1.1 reserves stele_cleanup_schedule for new mappings. Historical snapshots remain readable. Review any existing table of that name and rename it before enabling distributed scheduling.
@@ -14,15 +13,15 @@
 - Generate a [hexagonal API](packages/create-stele/README.md#hexagonal-api-preview) from the template menu or with `--template hexagonal`. The project includes user creation and lookup, validation, an in-memory adapter, typed providers, three scopes and tests. It targets `stele-core@^1.2.0` with or without optional packages.
 - Select SQL, ORM and MongoDB adapters for the hexagonal template with `--with`. SQL starts on SQLite with an initial migration. Mixed projects use `PERSISTENCE_DRIVER` to choose an adapter. MongoDB requires a connection URL.
 
-## Unreleased · stele-core 1.2.0
+## December 27, 2026 · [stele-core 1.2.0](https://github.com/progchris2/stele/releases/tag/core-v1.2.0)
 
+- Run `bun run stele` from a Core project or install [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0) separately. The CLI uses [stele-migrations 0.1.0](https://www.npmjs.com/package/stele-migrations/v/0.1.0) and [stele-scheduler 0.1.0](https://www.npmjs.com/package/stele-scheduler/v/0.1.0). See the [upgrade guide](https://progchris2.github.io/stele/migration/).
 - Avoid redundant request logging work and literal route parsing. Reuse static security headers for private JSON responses and preserve final policy enforcement after middleware.
 - Reduce peak memory when validating large buffered JSON bodies while retaining strict UTF-8 checks and request size limits.
 - Reuse measured request bodies during strict JSON validation. Load Pino only when selected and its readable formatter only for pretty output.
 - Read bounded, fixed-length HTTP bodies with Bun’s native reader. Enforce route limits on the actual buffered bytes even when a handler ignores a chunked body.
 - Configure route limits and read bounded streams. Add optional transport, CORS and error hooks. Document response schemas and security schemes in OpenAPI.
 - Check external extensions against the installed Core. Inject Logger and Metrics, with value providers or service overrides in tests.
-
 - [Retry a cleanup safely](packages/core/README.md#retry-a-cleanup-safely) with a saved plan for manual, post-report and scheduled runs. Use `--idempotency-key` to retrieve a completed result after a lost response. Scheduled runs receive an automatic key per due time.
 - [Coordinate cleanup across servers](packages/core/README.md#coordinate-cleanup-across-servers) with an optional PostgreSQL, MySQL or MongoDB lock. Scheduled cleanup and manual maintenance share the lock. Track completion once for shared files or separately for each server.
 - [Schedule cleanup with Stele](packages/core/README.md#schedule-cleanup-with-stele) using `migration:schedule` or the opt-in `CleanupScheduler` application service. Run daily in UTC or at a fixed interval, preview the next cleanup and coordinate instances through local SQLite state.
@@ -49,7 +48,7 @@
 - Use `stele migration:status`, `migration:up` and `migration:down` for ORM, direct SQL and MongoDB. Inspect versioned histories, preview batches, select a driver or check all targets. Rollbacks require explicit confirmation and protect nonempty objects.
 - Generate offline migrations with `stele res Product --register`. Use the project's ORM history, standalone dialect-specific SQL or a MongoDB collection validator. Preview with `--dry-run`, select all SQL dialects with `--all-dialects` or skip generation with `--no-migration`. Apply migrations separately.
 - Generate [CRUD resources](packages/core/README.md#generate-a-crud-resource) with `stele res` or `stele generate resource`. Support typed fields, JSON definitions, pagination, OpenAPI, local templates and explicit registration for base, modular and hexagonal projects.
-- Use the [stele CLI](packages/core/README.md#component-generator-preview) for ten component generators, project templates and optional registration. Preview changes with `--dry-run` and configure the CLI through `stele-core/cli`.
+- Use the [stele CLI](packages/core/README.md#component-generator) for ten component generators, project templates and optional registration. Preview changes with `--dry-run` and configure the CLI through `stele-core/cli`.
 - Compose plain classes and typed ports in [Application.providers](packages/core/README.md#application-providers) with `Token<T>`, `bind`, `value` and synchronous `factory`. Inject them alongside existing services. Each application run has its own cache and checks missing and duplicate keys and dependency cycles.
 - Choose [request or transient scope](packages/core/README.md#request-and-transient-scopes) on `bind` and `factory`. Injecting `HttpContext` automatically scopes consumers to the request. Tracked response work delays request cleanup.
 

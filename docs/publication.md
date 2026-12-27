@@ -22,11 +22,11 @@ La charge s’exécute sous Linux ARM64 avec `bun run pilots:load --queue --smok
 
 Le rapport `storage.txt` donne l’architecture, le nombre de processeurs et le système de fichiers de la campagne. Les mesures d’Atelier incluent les écritures synchrones SQLite en mode WAL.
 
-## Candidat Core 1.2.0
+## Publication de Core 1.2.0
 
-Vérifier l’accès du mainteneur npm progchris au nom @progchris/stele-cli. La clé GitHub reste stele-cli et le nom de l’archive est progchris-stele-cli-0.1.0.tgz. Le nom sans scope sur npm appartient à un autre projet. Vérifier les protections de tags et les environnements de toutes les nouvelles cibles, y compris Auth, Upload et Redis. Le contrôle préalable vérifie le dépôt et le mainteneur de chaque paquet existant.
+Le 27 décembre 2026, [Stele Core 1.2.0](https://github.com/progchris2/stele/releases/tag/core-v1.2.0) a été publié après `stele-scheduler`, `stele-migrations` et `@progchris/stele-cli` en version 0.1.0. Le CLI utilise la clé GitHub `stele-cli` et l’archive `progchris-stele-cli-0.1.0.tgz`. Le nom sans scope sur npm appartient à un autre projet.
 
-Qualifier les outils puis Core avant de publier les extensions facultatives. Réserver une PR distincte à create-stele 1.3.0 après disponibilité de Core 1.2.0. Le contrôle du registre installe aussi un projet hexagonal. Le générateur 1.2.0 déjà publié reste inchangé. Le contrôle des pilotes lance les essais Redis sur une instance isolée.
+Le générateur publié reste `create-stele@1.2.0`. Réserver une PR séparée à la version 1.3.0 et vérifier le projet hexagonal contre le registre. Pour les extensions facultatives Auth, Upload et Redis, vérifier les protections de tags et les environnements avant publication. Le contrôle préalable vérifie le dépôt et le mainteneur de chaque paquet existant. Les essais Redis des pilotes utilisent une instance isolée.
 
 ## Préparer une release
 
@@ -40,7 +40,7 @@ Chaque paquet suit sa propre version stable `X.Y.Z`.
 | `stele-auth` | [stele-auth](../packages/stele-auth/package.json) | `stele-auth-v0.1.0` | `npm-stele-auth` |
 | `stele-upload` | [stele-upload](../packages/stele-upload/package.json) | `stele-upload-v0.1.0` | `npm-stele-upload` |
 | `stele-redis` | [stele-redis](../packages/stele-redis/package.json) | `stele-redis-v0.1.0` | `npm-stele-redis` |
-| `stele-core` | [core](../packages/core/package.json) | `core-v1.1.0` | `npm-core` |
+| `stele-core` | [core](../packages/core/package.json) | `core-v1.2.0` | `npm-core` |
 | `create-stele` | [create-stele](../packages/create-stele/package.json) | `create-stele-v1.2.0` | `npm-create-stele` |
 | `stele-view` | [stele-view](../packages/stele-view/package.json) | `stele-view-v1.0.0` | `npm-stele-view` |
 | `stele-database` | [stele-database](../packages/stele-database/package.json) | `stele-database-v0.1.0` | `npm-stele-database` |

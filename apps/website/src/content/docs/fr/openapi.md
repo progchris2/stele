@@ -14,8 +14,11 @@ bun run openapi > openapi.json
 
 Ajoutez `docs` au quatrième argument de la route. Chaque réponse associe une description à un statut. Pour choisir le titre et la version du document, utilisez `inspect()` comme dans cet exemple.
 
+Ajoutez Zod avec `bun add zod@4.6.7` pour cet exemple. `docs.responseSchema` décrit le corps JSON renvoyé. La déclaration sert à la documentation et ne valide pas les réponses à l’exécution.
+
 ```ts
 import { Application, Controller, RouteGroup, type Router } from "stele-core";
+import { z } from "zod";
 
 class Books extends Controller {
   list() { return []; }
@@ -23,7 +26,10 @@ class Books extends Controller {
 class Routes extends RouteGroup {
   register(router: Router) {
     router.get("/books", Books, "list", {
-      docs: { summary: "List books", tags: ["Library"], responses: { 200: "Book list" } },
+      docs: {
+        summary: "List books", tags: ["Library"], responses: { 200: "Book list" },
+        responseSchema: z.array(z.object({ title: z.string() })),
+      },
     });
   }
 }
@@ -40,7 +46,7 @@ console.log(JSON.stringify(catalog.openApi({ title: "Library", version: "1.0.0" 
 - Consultez `catalog.routes` pour les contrôleurs, actions, gardes, middlewares et champs validés. Sur une application arrêtée, l’inspection instancie les composants sans démarrer les ressources.
 - Un convertisseur d’entrée Standard JSON Schema peut produire des schémas intégrés pour la cible `draft-2020-12`. Résolvez `$ref` et `$dynamicRef` en amont. Sans convertisseur, repérez `x-stele-validation`.
 - Les chemins facultatifs se développent en 32 variantes au maximum. Un joker crée une variante vide et une autre avec `x-stele-wildcard`. Les ambiguïtés sont refusées.
-- Si vos clients en ont besoin, documentez séparément les schémas de réponse et les exigences d’authentification. Stele ne les déduit pas du code.
+- Passez `{ securitySchemes }` en deuxième argument de `catalog.openApi`. Chaque clé doit correspondre au nom d’une classe de garde. Si vous documentez une garde sur une route, documentez toutes ses gardes. Le contrat exige alors toutes les protections ensemble.
 
 ## Servir le document
 

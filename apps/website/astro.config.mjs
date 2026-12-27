@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
+import playground from "../playground/package.json" with { type: "json" };
 
 const local = process.env.STELE_LOCAL === '1';
 const target = 'http://127.0.0.1:4545';
@@ -25,7 +26,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Stele',
-      description: 'Stele Core 1.1.1 · TypeScript HTTP framework for Bun',
+      description: 'Stele Core ' + playground.dependencies['stele-core'] + ' · TypeScript HTTP framework for Bun',
       favicon: '/stele.svg',
       locales: {
         root: { label: 'English', lang: 'en' },

@@ -63,9 +63,11 @@ for (const path of paths.filter(p => p.endsWith("index.html"))) {
     assert.ok(text("[data-stele-view] h2").includes(playground.devDependencies["stele-view"]), url);
   }
   if (url.endsWith("/api/")) {
-    assert.equal(document.querySelectorAll("[data-symbol]").length, 38);
-    assert.ok(document.querySelectorAll("#Inject").length, url);
-    assert.ok(document.querySelectorAll('a[href*="/blob/core-v' + core + '/packages/core/"]').length, url);
+    assert.equal(document.querySelectorAll("[data-symbol]").length, 53, url);
+    for (const id of ["Inject", "Token", "bind", "factory", "value", "HttpTransportOptions", "SecuritySchemeObject"]) {
+      assert.equal(document.querySelectorAll("#" + id).length, 1, url + " missing " + id);
+    }
+    assert.equal(document.querySelectorAll('[data-symbol] a[href*="/blob/core-v' + core + '/packages/core/"]').length, 53, url);
     assert.ok(text("#Application").includes("listen("));
     assert.ok(text("#RouteCatalog").includes("openApi("));
     assert.ok(text("#StandardSchemaV1").includes("StandardSchemaV1"));

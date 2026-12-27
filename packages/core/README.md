@@ -1,4 +1,4 @@
-# stele-core 1.2.0 · local candidate
+# stele-core 1.2.0
 
 A class-based TypeScript HTTP framework for Bun. Routes select controller methods. Services use explicit constructor injection without decorators.
 
@@ -22,7 +22,7 @@ curl http://127.0.0.1:4444/hello/Stele
 
 Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
-These examples use [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Generated projects accept `stele-core@^1.0.1` and, for web apps, `stele-view@^1.0.0`. Commit `bun.lock` to keep the resolved versions.
+These examples use [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) and [stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). The generator uses `stele-core@^1.0.1` by default, `stele-core@^1.1.1` with persistence and `stele-view@^1.0.0` with View. Commit `bun.lock` to keep the resolved versions.
 
 Read the [English](https://progchris2.github.io/stele/migration/) or [French](https://progchris2.github.io/stele/fr/migration/) migration guide before upgrading an existing API.
 
@@ -75,9 +75,9 @@ await app.listen();
 
 For a small API, put `override readonly groups = [UserRoutes]` on the application directly.
 
-## Component generator preview
+## Component generator
 
-**Unreleased.** The Core package ships the `stele` executable. From a [local checkout](https://github.com/progchris2/stele/blob/develop/CONTRIBUTING.md#run-the-checkout-instead-of-the-published-packages), install the candidate in your application and run these commands from the application root. Bun resolves the local binary without a global installation.
+Core 1.2.0 includes the `stele` executable. Run these commands from the application root. Bun resolves the local binary without a global installation. For a separate tooling workspace, see [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0).
 
 ```sh
 bun run stele co Book --register --dry-run
@@ -112,7 +112,7 @@ Use `stele generate <template> <Name>` or the two-letter alias followed by the n
 
 ### Generate a CRUD resource
 
-Run these commands from the application root using the Core preview. `res` is the short form of `generate resource`. The hexagonal starter already has a `User` example. Generating another `User` there stops before writing any files. Try `Product` instead.
+Run these commands from the application root with Core 1.2.0. `res` is the short form of `generate resource`. The hexagonal starter already has a `User` example. Generating another `User` there stops before writing any files. Try `Product` instead.
 
 ```sh
 bun run stele generate resource Product --fields "name:string,price:number,active:boolean" --register --dry-run
@@ -750,7 +750,7 @@ Check `due`, `lastRun`, `nextRunAt` and `scope` with `--status`. Use `--dry-run`
 
 **Run from the CLI.** `bun run stele migration:schedule --once --json` performs cleanup only if due, then exits. For a foreground process, run `bun run stele migration:schedule`. Add `--json` for one JSON object per line. The process retries failed runs after one minute. On `SIGINT` or `SIGTERM`, it waits for any running cleanup before exiting.
 
-**Run in the application.** With the Core preview, register `CleanupScheduler` explicitly alongside your existing services. `start()` or `listen()` starts the service and `stop()` shuts it down.
+**Run in the application.** Register `CleanupScheduler` explicitly alongside your existing services. `start()` or `listen()` starts the service and `stop()` shuts it down.
 
 ```typescript
 import { Application } from "stele-core";
@@ -879,7 +879,7 @@ By default, Stele shares one instance of each resolved component for the lifetim
 
 ### Application providers
 
-**Unreleased Core feature.** Keep the port (`Directory`) and use case (`Greet`) in a module with no Stele imports. The composition code below connects them to an HTTP controller. With no language header, `GET /` returns `{"message":"Bonjour, Ada"}`.
+Keep the port (`Directory`) and use case (`Greet`) in a module with no Stele imports. The composition code below connects them to an HTTP controller. With no language header, `GET /` returns `{"message":"Bonjour, Ada"}`.
 
 ```ts
 // Application
@@ -1069,6 +1069,7 @@ Routes default to the smaller of 16,384 bytes and the server limit. Configure bo
 | `transport.bufferRequestBody` | — | `true` | Boolean; `false` streams bodies directly to handlers |
 | `transport.tls` | — | — | TLS options forwarded to `Bun.serve` |
 | `formatError` | — | — | `(problem, headers) => Response`; defaults to `application/problem+json` |
+| `onError` | — | — | `(error, requestId)` for unexpected errors, excluding `HttpException` |
 | — | `METRICS_PORT` | 0 | 0 disables, 1–65535 on loopback |
 | `health` | — | `true` | Boolean, enables both health routes |
 | `probeBudgetMs` | — | 750 | 1–2147483647 ms per probe |
