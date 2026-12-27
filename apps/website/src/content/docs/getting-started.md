@@ -1,6 +1,6 @@
 ---
 title: "Getting started"
-description: "Create a Stele 1.1.1 app, run your first request and verify your installation."
+description: "Create a Stele 1.2.0 app, run your first request and verify your installation."
 ---
 
 Stele is an HTTP framework for **Bun and TypeScript**. You wire a route to a controller method, declare dependencies on classes and let the application manage their lifetime. Browse the [examples and expected outputs](../examples/) before you install anything.
@@ -15,7 +15,7 @@ cd demo
 bun run dev
 ```
 
-This guide uses [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) and [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) from npm. The [web templates](../view/) add [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Templates use `stele-core@^1.0.1` by default and `stele-core@^1.1.1` with [SQL, ORM or MongoDB](../persistence/). View uses the range `stele-view@^1.0.0`. Commit `bun.lock` to keep the installed versions.
+This guide uses [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) and [stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) from npm. The [web templates](../view/) add [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). Templates use `stele-core@^1.0.1` by default and `stele-core@^1.1.1` with [SQL, ORM or MongoDB](../persistence/). View uses the range `stele-view@^1.0.0`. Commit `bun.lock` to keep the installed versions.
 
 ## Send a request
 
@@ -29,7 +29,7 @@ The response is `{"message":"Hello, Stele!"}`. Change the name in the path, then
 
 ## Already have a Bun project?
 
-Run `bun add --exact stele-core@1.1.1` and follow [Your first API](../first-api/). All public classes come from the package root.
+Run `bun add --exact stele-core@1.2.0` and follow [Your first API](../first-api/). Import HTTP classes from `stele-core`.
 
 ## Troubleshooting
 

@@ -24,9 +24,11 @@ For a 0.1 application, consult the [historical class migration](migration-0.2.0.
 
 ## Upgrade a local 1.0.0 installation
 
-Replace the scoped or file dependency with `stele-core` and update imports, re-exports and test aliases. Install the published version with `bun add --exact stele-core@1.1.1`. Commit the updated lockfile. The CLI has its own version and leaves existing projects intact.
+Replace the scoped or file dependency with `stele-core` and update imports, re-exports and test aliases. Install the published version with `bun add --exact stele-core@1.2.0`. Commit the updated lockfile. The CLI has its own version and leaves existing projects intact.
 
-## Upgrade to Core 1.1.1
+## Upgrade to Core 1.2.0
+
+Follow the [migration guide](https://progchris2.github.io/stele/migration/) for provider names, request size limits and the bundled `stele` command. Keep the checks below when upgrading from a release before 1.1.0.
 
 Preserve injection tuples with `as const`, check the [injection rules](../apps/website/src/content/docs/services.md) and test each action that consumes a dependency. Compare client latency separately from the internal timings for serialized responses. The [migration guide](../apps/website/src/content/docs/migration.md) covers existing API and web projects.
 

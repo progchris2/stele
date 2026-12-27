@@ -3,6 +3,15 @@ title: "Release notes"
 description: "Releases of Stele Core, View, Database, ORM, MongoDB and create-stele."
 ---
 
+## December 27, 2026 · Stele Core 1.2.0
+
+[stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) is available on npm. Follow the [migration guide](../migration/) to upgrade an existing project. Download the archive and checksums from [core-v1.2.0](https://github.com/progchris2/stele/releases/tag/core-v1.2.0).
+
+- **HTTP** — Set [request size limits](../configuration/) per route and read bounded streams with `ctx.streamBody()`. Large JSON requests need fewer in-memory copies. Strict UTF-8 validation and size checks still apply.
+- **Injection** — Supply classes and values using [`Token`, `bind`, `factory` and `value`](../services/). Share an instance at startup or create one per request or injection.
+- **HTTP contracts** — Document response schemas and security schemes in [OpenAPI](../openapi/). Configure CORS and customize the error format.
+- **Tools** — Core includes the [`stele` command](../cli/) to generate components and resources, simulate migrations and schedule cleanup. It installs [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0), which uses [stele-migrations 0.1.0](https://www.npmjs.com/package/stele-migrations/v/0.1.0) and [stele-scheduler 0.1.0](https://www.npmjs.com/package/stele-scheduler/v/0.1.0).
+
 ## December 19, 2026 · Persistence
 
 [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0) adds an optional package prompt and `--with`. Choose from [stele-database 0.1.0](https://www.npmjs.com/package/stele-database/v/0.1.0), [stele-orm 0.1.0](https://www.npmjs.com/package/stele-orm/v/0.1.0) and [stele-mongodb 0.1.0](https://www.npmjs.com/package/stele-mongodb/v/0.1.0). The [persistence guide](../persistence/) shows how to combine SQL and MongoDB. View is now optional on API templates.

@@ -1,33 +1,42 @@
 ---
 title: "Migrer une application Stele"
-description: "Passez à Stele Core 1.1.1 et Stele View 1.0.1 et vérifiez l’injection par constructeur."
+description: "Passez à Stele Core 1.2.0 et vérifiez les dépendances, les requêtes HTTP et la commande stele."
 ---
 
 Pour un nouveau projet, ajoutez la [persistance](../persistence/) avec `--with`. Dans une application existante, installez uniquement les paquets nécessaires. Le générateur laisse les fichiers existants intacts.
 
-## Candidat local 1.2.0
+## Passer de Core 1.1.1 à 1.2.0
 
-Testez d’abord une copie du projet avec les archives locales. Gardez le verrouillage de la 1.1.1 pour le retour arrière. Le modèle hexagonal de create-stele 1.3.0 et les nouvelles extensions Auth, Upload et Redis exigent le Core 1.2.0. La commande `stele` reste fournie par le Core. Le paquet autonome prévu est `@progchris/stele-cli`.
+Conservez le code, `package.json` et `bun.lock` de la version actuelle pour pouvoir revenir en arrière. À la racine du projet, installez [stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) et examinez les changements du fichier de verrouillage.
 
-Pour lire un flux, désactivez `transport.bufferRequestBody`, réglez le plafond du serveur et fixez `maxBodyBytes` sur la route concernée. La limite par défaut vaut 16 Kio ou le plafond serveur s’il est inférieur. Les filtres déclarés dans `securitySchemes` correspondent aux noms des classes de garde. Dès qu’une garde est déclarée, renseignez toutes celles de la route. Leurs protections se cumulent.
+```bash
+bun add --exact stele-core@1.2.0
+bun run typecheck
+bun test
+bun run stele --help
+```
+
+Pour un modèle web, lancez `bun run test` à la place de `bun test`. Vérifiez une route métier, les sondes de santé et le contrat [OpenAPI](../openapi/). Validez le nouveau verrouillage avec `bun install --frozen-lockfile`. La commande `stele` est incluse. Le générateur `create-stele` sert aux nouveaux projets.
+
+Pour accepter plus de 16 Kio sur une route, ajustez à la fois `transport.maxRequestBodyBytes` et `maxBodyBytes`. Vérifiez la taille autorisée et le refus au-delà de cette limite. La [configuration](../configuration/) décrit aussi la lecture en flux.
 
 Avant la planification distribuée, renommez toute table applicative `stele_cleanup_schedule` après sauvegarde. Relisez la migration proposée. Le changement de version de l’application ne restaure aucune donnée.
 
-## Providers dans la prochaine version de Core
+## Providers dans Core 1.2.0
 
-Les classes `Service`, `static inject` et `ServiceOverride` restent compatibles. Si votre application possède déjà un champ personnalisé `providers`, renommez-le avant la mise à jour. Pour migrer progressivement, déclarez les dépendances d’un cas d’utilisation dans [Application.providers](../services/) puis injectez sa classe dans le contrôleur. Vérifiez les types et appelez `app.inspect()` pour contrôler les déclarations. Core 1.1.1 ne contient pas encore ces fonctions.
+Les classes `Service`, `static inject` et `ServiceOverride` restent compatibles. Si votre application possède déjà un champ personnalisé `providers`, renommez-le avant la mise à jour. Pour migrer progressivement, déclarez les dépendances d’un cas d’utilisation dans [Application.providers](../services/) puis injectez sa classe dans le contrôleur. Vérifiez les types et appelez `app.inspect()` pour contrôler les déclarations.
 
 Le singleton reste la durée de vie par défaut. Injecter `HttpContext` ou une dépendance de portée `request` rend automatiquement ses consommateurs propres à la requête. Utilisez `ctx.track` pour les producteurs de flux asynchrones.
 
 ### Générer des composants dans un projet existant
 
-Le prochain Core fournit [la commande stele](../cli/). Depuis la racine du projet, lancez `bun run stele co Book --dry-run`. Sans `stele.config.ts`, le CLI cherche `src/Application.ts`, puis reconnaît l’architecture hexagonale grâce à `src/bootstrap/providers.ts` ou modulaire grâce à `src/modules`. Sinon, il utilise le modèle de base. Déclarez explicitement la persistance pour générer un dépôt autre qu’en mémoire. Pour utiliser `--register`, installez TypeScript dans le projet et vérifiez les changements proposés avant d’écrire.
+Core 1.2.0 fournit [la commande stele](../cli/). Depuis la racine du projet, lancez `bun run stele co Book --dry-run`. Sans `stele.config.ts`, le CLI cherche `src/Application.ts`, puis reconnaît l’architecture hexagonale grâce à `src/bootstrap/providers.ts` ou modulaire grâce à `src/modules`. Sinon, il utilise le modèle de base. Déclarez explicitement la persistance pour générer un dépôt autre qu’en mémoire. Pour utiliser `--register`, installez TypeScript dans le projet et vérifiez les changements proposés avant d’écrire.
 
 Pour [générer des ressources](../cli/), renseignez les pilotes choisis dans `drivers` de `stele.config.ts`, par exemple `["orm", "database", "mongodb"]`. Dans un ancien projet, la dépendance SQL peut provenir de l’ORM seul. Ajoutez explicitement `database` pour demander les deux adaptateurs. Le getter protégé `Application.providerConfig` transmet la configuration aux providers générés. Renommez un éventuel membre personnalisé de même nom avant la mise à jour.
 
-## Passer de Core 1.0.1 ou 1.1.0 à 1.1.1
+## Depuis Core 1.0.1 ou 1.1.0
 
-Versionnez `package.json` et `bun.lock`, puis lancez `bun add --exact stele-core@1.1.1`. Si le projet utilise déjà View, lancez aussi `bun add --exact stele-view@1.0.1`. Le générateur `bunx create-stele@1.2.0` sert aux nouveaux projets.
+Suivez les étapes ci-dessus. Si vous utilisez View, exécutez aussi `bun add --exact stele-view@1.0.1`.
 
 Depuis Core 1.1.0, les contrôles d’injection sont plus stricts. Si vous venez de la version 1.0.1, vérifiez les points suivants.
 
@@ -39,7 +48,7 @@ Comparez séparément la latence côté client et les métriques internes. Pour 
 
 ## Depuis la 1.0.0
 
-Versionnez d’abord votre verrou de dépendances fonctionnel. Dans `package.json`, remplacez l’ancienne dépendance sous scope ou sur fichier par `"stele-core": "1.1.1"`. Utilisez `stele-core` pour les imports, réexports, alias et doublures de test. Toutes les classes publiques proviennent de cette racine. Actualisez le CLI séparément pour vos futurs projets.
+Versionnez d’abord votre verrou de dépendances fonctionnel. Dans `package.json`, remplacez l’ancienne dépendance sous scope ou sur fichier par `"stele-core": "1.2.0"`. Utilisez `stele-core` pour les imports, réexports, alias et doublures de test. Pour les outils, importez `defineConfig` depuis `stele-core/cli` et `CleanupScheduler` depuis `stele-core/scheduler`.
 
 ```bash
 bun install

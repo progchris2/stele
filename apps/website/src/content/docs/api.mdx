@@ -1,11 +1,13 @@
 ---
 title: "API reference"
-description: "Look up public classes, type definitions and signatures in stele-core 1.1.1."
+description: "Look up public classes, type definitions and signatures in stele-core 1.2.0."
 ---
 
 import Reference from '../../components/Reference.astro';
 
-Import components from `stele-core`. This page reads the installed **1.1.1** package at build time. Expand an entry to see its declared members and original source. Inherited methods are listed on the base class. Names inside signatures may refer to internal helper types.
+Import components from `stele-core`. This page reads the installed **1.2.0** package at build time. Expand an entry to see its declared members and original source. Inherited methods are listed on the base class. Names inside signatures may refer to internal helper types.
+
+For tooling, import `defineConfig` from `stele-core/cli` and `CleanupScheduler` from `stele-core/scheduler`.
 
 ## Which class do I need?
 
@@ -14,6 +16,7 @@ Import components from `stele-core`. This page reads the installed **1.1.1** pac
 | Compose an application | [Application and Module](../architecture/) |
 | Accept a request | [RouteGroup, Controller, Router and HttpContext](../routing/) |
 | Share data and replace dependencies | [Service and ServiceOverride](../services/) |
+| Supply a class or value | [Token, bind, factory and value](../services/) |
 | Filter requests | [Middleware, Next and Guard](../middleware/) |
 | Validate incoming data | [Validator](../validation/) |
 | Report a failure | [HttpException](../errors/) |
@@ -21,7 +24,7 @@ Import components from `stele-core`. This page reads the installed **1.1.1** pac
 | Check dependency readiness | [Probe](../deployment/) |
 | Collect logs | Pass `InMemoryLoggerAdapter` in tests or `PinoLoggerAdapter` for structured logging in the `logger` option |
 
-## Classes
+## Classes, functions and constants
 
 Components are registered as classes. `Router`, `HttpContext` and `Next` are supplied by Stele when needed.
 

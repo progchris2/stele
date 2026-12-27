@@ -1,12 +1,12 @@
-# Stele 1.1.1 developer site
+# Stele 1.2.0 developer site
 
 [English guide](website/src/content/docs/getting-started.md) · [Guide en français](website/src/content/docs/fr/getting-started.md) · [Examples](website/src/content/docs/examples.mdx) · [Local HTTP application](playground/src/application.ts)
 
-Astro and Starlight generate two independent builds. The static documentation uses the GitHub Pages project path `/stele/`. The local version adds the interactive playground and serves requests with the published `stele-core@1.1.1`. Pagefind indexes English and French separately in each build.
+Astro and Starlight generate two independent builds. The static documentation uses the GitHub Pages project path `/stele/`. The local version adds the interactive playground and serves requests with the published `stele-core@1.2.0`. Pagefind indexes English and French separately in each build.
 
 ## Release boundaries
 
-The playground, examples and API reference use `stele-core@1.1.1`. The View examples use `stele-view@1.0.1`. Both homepages and the View guide show code from the published `create-stele@1.2.0` templates. The registration example uses a single [test file](playground/src/registration.test.ts) in both languages. The public site serves static files only.
+The playground, examples and API reference use `stele-core@1.2.0`. The View examples use `stele-view@1.0.1`. Both homepages and the View guide show code from the published `create-stele@1.2.0` templates. The registration example uses a single [test file](playground/src/registration.test.ts) in both languages. The public site serves static files only.
 
 The [View README test](website/tests/view-readme.spec.ts) type-checks its three examples, serves the Twig and Inertia pages in memory and checks the Web Component in Chromium.
 
@@ -33,8 +33,8 @@ For live editing, stop both previews. Run `bun run --cwd apps/playground dev` in
 To run the same local site in Docker, stop any process using port 4545 and run
 
 ```sh
-docker build -f apps/Dockerfile -t stele-docs:1.1.1 .
-docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges -p 127.0.0.1:4545:4545 stele-docs:1.1.1
+docker build -f apps/Dockerfile -t stele-docs:1.2.0 .
+docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges -p 127.0.0.1:4545:4545 stele-docs:1.2.0
 ```
 
 The playground accepts a name, a user ID or a JSON message. Each route points to a controller method. The browser cannot supply executable code or a target host.

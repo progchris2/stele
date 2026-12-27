@@ -4,7 +4,7 @@ Generate a class-based TypeScript API or web application for Bun. The CLI runs o
 
 ## Quickstart
 
-Install [Bun](https://bun.sh/) 1.4.2 or newer. The module and Twig quickstarts match the public guides for [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0), [stele-core 1.1.1](https://www.npmjs.com/package/stele-core/v/1.1.1) and [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). For database support, see [optional packages in 1.2.0](#optional-packages-in-120).
+Install [Bun](https://bun.sh/) 1.4.2 or newer. The module and Twig quickstarts match the public guides for [create-stele 1.2.0](https://www.npmjs.com/package/create-stele/v/1.2.0), [stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) and [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). For database support, see [optional packages in 1.2.0](#optional-packages-in-120).
 
 Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
@@ -35,9 +35,9 @@ Templates use `stele-core@^1.0.1` by default and `stele-core@^1.1.1` when you se
 
 Run `bunx create-stele@1.2.0` for interactive setup. The CLI prompts for missing choices and refuses an existing directory. If installation fails, it keeps the generated files. Fix registry access and rerun the installer in the project directory. Use `--help` or `--version` alone.
 
-## Component generation preview
+## Component generation with Core 1.2.0
 
-The next generator writes `stele.config.ts` for every project. With the matching [Core preview](../core/README.md#component-generator-preview), use `bun run stele co Book --register --dry-run` inside the project. Omit `--dry-run` to apply the plan. Omit `--register` to generate the controller alone. Web templates use the base layout. These commands require the Core preview even when the generated manifest permits earlier releases.
+The next generator writes `stele.config.ts` for every project. With [Core 1.2.0](../core/README.md#component-generator), use `bun run stele co Book --register --dry-run` inside the project. Omit `--dry-run` to apply the plan. Omit `--register` to generate the controller alone. Web templates use the base layout. Check that the installed Core version is at least 1.2.0, especially if your lockfile predates this release.
 
 Run `bun run stele res Product --fields "name:string,price:number,active:boolean" --register --dry-run` to preview a [CRUD resource](../core/README.md#generate-a-crud-resource) and its migrations. The configuration keeps the explicit `--with` choices in `drivers`. Use `--persistence` to select one driver for a specific resource. With `--register`, use `--all-dialects` for all three SQL engines or `--no-migration` to skip generation. Review and apply SQL and MongoDB migrations separately.
 

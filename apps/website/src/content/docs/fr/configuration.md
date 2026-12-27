@@ -21,7 +21,7 @@ console.log(config.getNumber("PORT"), (await app.inspect()).routes.length);
 
 ## Options et variables d’environnement
 
-Ce tableau décrit la version locale du Core 1.2.0. En 1.1.1, la limite réseau est de 16 Kio et les nouvelles options de transport, de formatage d’erreur et de désactivation des contrôles CORS sont indisponibles.
+Valeurs par défaut et options de Stele Core 1.2.0.
 
 | Option | Variable | Défaut | Valeurs |
 | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ Ce tableau décrit la version locale du Core 1.2.0. En 1.1.1, la limite réseau 
 | `transport.bufferRequestBody` | — | `true` | Avec `false`, le gestionnaire lit directement le flux |
 | `transport.tls` | — | — | Options TLS transmises à `Bun.serve` |
 | `formatError` | — | — | `(problem, headers) => Response`, format par défaut `application/problem+json` |
+| `onError` | — | — | `(error, requestId)` pour les erreurs inattendues, hors `HttpException` |
 | — | `METRICS_PORT` | 0 | 0 désactive, 1 à 65535 en boucle locale |
 | `health` | — | `true` | Booléen, active les deux routes de santé |
 | `probeBudgetMs` | — | 750 | 1 à 2147483647 ms par sonde |
@@ -56,6 +57,12 @@ Ce tableau décrit la version locale du Core 1.2.0. En 1.1.1, la limite réseau 
 | — | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 
 Fournir `security` remplace la politique issue de l’environnement. Déclarez les origines des clients web, y compris celle du site qui envoie un POST. Utilisez `getOrThrow` pour les valeurs obligatoires, `getNumber` ou `getBoolean` pour les valeurs typées. Le code appelant reste responsable de l’instance de configuration fournie.
+
+## Autoriser un corps plus volumineux sur une route
+
+Pour accepter 128 Kio sur `POST /imports`, passez `transport: { maxRequestBodyBytes: 131072 }` à l’application et `{ maxBodyBytes: 131072 }` en quatrième argument de `router.post`. Les autres routes gardent leur limite par défaut de 16 Kio. Si le plafond du serveur est inférieur, il s’applique aussi à ces routes.
+
+Pour lire les données progressivement, définissez `transport.bufferRequestBody` sur `false` et consommez `ctx.streamBody()` dans le contrôleur. L’argument de `ctx.streamBody(8192)` réduit la limite de lecture à 8 Kio au maximum. Il ne peut jamais relever celle de la route.
 
 ## Limiter les requêtes
 

@@ -35,9 +35,9 @@ Conservez une seule copie de Core et versionnez le fichier de verrouillage mis Ã
 
 | Configuration | Commande |
 | --- | --- |
-| SQL | `bun add stele-core@^1.1.1 stele-database@0.1.0` |
-| SQL avec ORM | `bun add stele-core@^1.1.1 stele-database@0.1.0 stele-orm@0.1.0` |
-| MongoDB | `bun add stele-core@^1.1.1 stele-mongodb@0.1.0` |
+| SQL | `bun add stele-core@^1.2.0 stele-database@0.1.0` |
+| SQL avec ORM | `bun add stele-core@^1.2.0 stele-database@0.1.0 stele-orm@0.1.0` |
+| MongoDB | `bun add stele-core@^1.2.0 stele-mongodb@0.1.0` |
 
 ## Configurer les connexions
 

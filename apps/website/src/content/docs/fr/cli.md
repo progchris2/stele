@@ -54,17 +54,13 @@ Le générateur et le cœur ont des versions indépendantes. La mise à jour du 
 
 ## Aperçu de l’API hexagonale
 
-Le dépôt propose `--template hexagonal` pour la prochaine version du CLI. Le projet généré cible `stele-core@^1.2.0` pour les [providers et les scopes](../services/). Avant publication, testez les deux paquets locaux depuis la racine du dépôt avec un nom de dossier disponible.
+Le modèle `hexagonal` est en préversion dans `create-stele` 1.3.0. Le générateur 1.2.0 publié sur npm ne le propose pas. Pour l’essayer avec [Core 1.2.0](../services/), lancez ces commandes à la racine du dépôt sur la branche `develop`. Choisissez un nom de dossier disponible.
 
 ```sh
-bun run release:local
+bun install --frozen-lockfile
 bun run packages/create-stele/bin/create-stele.ts people --template hexagonal --package-manager bun --no-install
 cd people
-bun pm pkg set "dependencies.stele-core=file:../dist/1.2.0/stele-core-1.2.0.tgz" \
-  "overrides.@progchris/stele-cli=file:../dist/1.2.0/progchris-stele-cli-0.1.0.tgz" \
-  "overrides.stele-migrations=file:../dist/1.2.0/stele-migrations-0.1.0.tgz" \
-  "overrides.stele-scheduler=file:../dist/1.2.0/stele-scheduler-0.1.0.tgz"
-bun install
+bun add --exact stele-core@1.2.0
 bun run typecheck
 bun test
 bun run dev
@@ -93,7 +89,7 @@ Les tests unitaires et HTTP utilisent la mémoire. Les tests d’intégration ut
 
 ## Générer des composants avec stele
 
-**Aperçu de la prochaine version.** Le binaire `stele` est fourni par Core. Dans le projet local créé ci-dessus, Bun le trouve sans installation globale. La première commande affiche les ajouts sans écrire de fichiers. La deuxième ajoute le contrôleur, le groupe de routes et la route `GET /book`.
+Core 1.2.0 fournit la commande `stele`. Lancez-la sans installation globale dans un projet Core, y compris un projet créé avec `create-stele@1.2.0`. Pour une installation autonome, utilisez [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0). La première commande affiche les ajouts sans écrire de fichiers. La deuxième ajoute le contrôleur, le groupe de routes et la route `GET /book`.
 
 ```sh
 bun run stele co Book --register --dry-run
@@ -123,7 +119,7 @@ Les cas d’utilisation sont enregistrés avec la portée `request`. Lancez `bun
 
 ### Configurer les générateurs
 
-La prochaine version de `create-stele` écrit `stele.config.ts` dans chaque projet. Le CLI charge ce fichier TypeScript, y compris pendant une prévisualisation. Utilisez un projet de confiance. Avec la prochaine version de Core, vous pouvez passer cet objet à la fonction `defineConfig` de `stele-core/cli` pour vérifier les types.
+La prochaine version de `create-stele` écrit `stele.config.ts` dans chaque projet. Le CLI charge ce fichier TypeScript, y compris pendant une prévisualisation. Utilisez un projet de confiance. Avec Core 1.2.0, vous pouvez passer cet objet à la fonction `defineConfig` de `stele-core/cli` pour vérifier les types.
 
 ```ts
 export default {
@@ -144,7 +140,7 @@ export default {
 
 ### Générer une ressource CRUD
 
-Depuis la racine du projet, utilisez la version de Core en préparation. `res` est le raccourci de `generate resource`. Le modèle hexagonal contient déjà un exemple `User`. Une nouvelle génération de `User` s’arrête avant toute écriture. Essayez avec `Product`.
+Depuis la racine du projet, utilisez Core 1.2.0. `res` est le raccourci de `generate resource`. Le modèle hexagonal contient déjà un exemple `User`. Une nouvelle génération de `User` s’arrête avant toute écriture. Essayez avec `Product`.
 
 ```sh
 bun run stele generate resource Product --fields "name:string,price:number,active:boolean" --register --dry-run
@@ -784,7 +780,7 @@ Consultez `due`, `lastRun`, `nextRunAt` et `scope` avec `--status`. Utilisez `--
 
 **Depuis le CLI.** `bun run stele migration:schedule --once --json` effectue le nettoyage uniquement s’il est dû, puis quitte. Pour exécuter le planificateur au premier plan, lancez `bun run stele migration:schedule`. Ajoutez `--json` pour obtenir un objet JSON par ligne. Après un échec, le processus réessaie au bout d’une minute. À la réception de `SIGINT` ou `SIGTERM`, il attend la fin du nettoyage en cours avant de quitter.
 
-**Dans l’application.** Avec la préversion de Core, enregistrez explicitement `CleanupScheduler` aux côtés de vos services existants. `start()` ou `listen()` démarre le service et `stop()` l’arrête.
+**Dans l’application.** Enregistrez explicitement `CleanupScheduler` aux côtés de vos services existants. `start()` ou `listen()` démarre le service et `stop()` l’arrête.
 
 ```typescript
 import { Application } from "stele-core";
@@ -883,7 +879,7 @@ Lancez `bun run stele generate event UserCreated`. Le projet hexagonal reçoit `
 
 ## Modèles web
 
-Les quatre modèles web ajoutent [Stele View](../view/) à Core. Les exemples utilisent `stele-core@1.1.1` et `stele-view@1.0.1`. Pour essayer l’agenda Vue, lancez les commandes suivantes.
+Les quatre modèles web ajoutent [Stele View](../view/) à Core. Les exemples utilisent `stele-core@1.2.0` et `stele-view@1.0.1`. Pour essayer l’agenda Vue, lancez les commandes suivantes.
 
 ```sh
 bunx create-stele@1.2.0 agenda --template inertia-vue --package-manager bun --install
