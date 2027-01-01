@@ -254,6 +254,49 @@ it("rejects only the affected call for invalid output or remote failure", async 
   expect(String(error)).not.toContain("sensitive");
 });
 
+it.each([
+  { kind: "resolved promise", make: () => Promise.resolve("unexpected") },
+  {
+    kind: "rejected promise",
+    make: () => Promise.reject(new Error("private parser failure")),
+  },
+  { kind: "pending promise", make: () => new Promise<never>(() => {}) },
+  {
+    kind: "rejecting thenable",
+    make: () => ({
+      then(_resolve: unknown, reject: (error: Error) => void) {
+        reject(new Error("private parser failure"));
+      },
+    }),
+  },
+  { kind: "pending thenable", make: () => ({ then() {} }) },
+])("rejects a $kind from either synchronous parser", async ({ make }) => {
+  const server = peer();
+  const client = await server.connect({ maxPending: 2 });
+  // Simulate an untyped method or a validator with an inaccurate declaration.
+  const parse: () => string = () => make() as never;
+  const invalidInput = client.call({ ...echo, parseInput: parse }, "discard");
+  await expect(invalidInput).rejects.toMatchObject({
+    code: "invalid",
+    indeterminate: false,
+  });
+  const output = client
+    .call({ ...echo, parseOutput: parse }, "sent")
+    .catch((error) => error);
+  const healthy = client.call(echo, "healthy");
+  const a = await server.call();
+  const b = await server.call();
+  expect([a.input, b.input]).toEqual(["sent", "healthy"]);
+  server.send(result(a.id, "value"), result(b.id, "done"));
+  await expect(healthy).resolves.toBe("done");
+  // The earlier response must have settled even if its parser never resolves.
+  const error = await Promise.race([output, Promise.resolve("still pending")]);
+  expect(error).toBeInstanceOf(TcpError);
+  expect(error).toMatchObject({ code: "invalid", indeterminate: true });
+  expect(error.cause).toBeUndefined();
+  expect(String(error)).not.toContain("private");
+});
+
 it("bounds pending work to 64 by default and releases every call on repeated close", async () => {
   const server = peer();
   const client = await server.connect();

@@ -9,10 +9,15 @@ import {
 } from "./protocol";
 import { TcpWriter } from "./writer";
 
+type Synchronous<T> = T extends { then: (...args: never[]) => unknown }
+  ? never
+  : T;
+
+/** Both parsers must return synchronously or throw. */
 export interface TcpMethod<I, O> {
   name: string;
-  parseInput(raw: unknown): I;
-  parseOutput(raw: unknown): O;
+  parseInput(raw: unknown): Synchronous<I>;
+  parseOutput(raw: unknown): Synchronous<O>;
 }
 
 export type TcpClientOptions = {
@@ -63,6 +68,20 @@ export class TcpError extends Error {
 
 function validTimeout(value: number) {
   return Number.isSafeInteger(value) && value > 0 && value <= 2_147_483_647;
+}
+
+function synchronous<T>(value: T): T {
+  if (
+    value !== null &&
+    (typeof value === "object" || typeof value === "function") &&
+    "then" in value &&
+    typeof value.then === "function"
+  ) {
+    // Observe rejections without adopting an unbounded parser promise.
+    void Promise.resolve(value).catch(() => {});
+    throw new TypeError("TCP parsers must be synchronous");
+  }
+  return value;
 }
 
 function configure({
@@ -298,7 +317,7 @@ function connect({
         type: "call",
         id,
         operation: method.name,
-        input: method.parseInput(input),
+        input: synchronous(method.parseInput(input)),
         deadlineMs,
         ...(commandId !== undefined && { commandId }),
       });
@@ -341,7 +360,7 @@ function connect({
           return result.reject(new TcpError(reply.code, uncertain));
         }
         try {
-          result.resolve(method.parseOutput(reply.value));
+          result.resolve(synchronous(method.parseOutput(reply.value)));
         } catch {
           result.reject(new TcpError("invalid", true));
         }
