@@ -18,11 +18,13 @@ export type {
   OperationContext,
   OperationErrorCode,
   OperationMeta,
+  Peer,
   Principal,
   SessionGrant,
   TransportDefinition,
   TransportHost,
   TransportInstance,
+  UpgradeAdapter,
   UpgradeOptions,
 } from "./application/transport-contract";
 export {

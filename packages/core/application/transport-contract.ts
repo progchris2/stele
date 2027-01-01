@@ -122,7 +122,30 @@ export interface TransportHost {
   fatal(error: Error): void;
 }
 
+export interface Peer {
+  /** Positive bytes written, -1 accepted under pressure, or 0 dropped. */
+  send(frame: string): number;
+  close(code: number): void;
+  terminate(): void;
+}
+
+/**
+ * All callbacks are synchronous. Start async work separately and track it
+ * through TransportInstance.hasPendingWork() and close(). Core never awaits
+ * a returned Promise, including during reservation and release.
+ */
+export interface UpgradeAdapter {
+  /** Core pairs each true result with exactly one release, even if open never runs. */
+  tryReserve(): boolean;
+  releaseReservation(): void;
+  open(peer: Peer, grant: SessionGrant): void;
+  message(peer: Peer, frame: string | Uint8Array): void;
+  drain(peer: Peer): void;
+  close(peer: Peer, code: number): void;
+}
+
 export interface TransportInstance {
+  readonly upgrade?: UpgradeAdapter;
   open(): Promise<void>;
   withdraw(): void;
   close(): Promise<void>;

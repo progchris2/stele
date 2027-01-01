@@ -88,7 +88,9 @@ export class Metrics extends Service {
           ? "4xx"
           : status >= 300
             ? "3xx"
-            : "2xx";
+            : status >= 200
+              ? "2xx"
+              : "1xx";
     const key = `route="${label}",status="${category}",method="${method}"`;
     let value = this.requests.get(key);
     if (!value) {

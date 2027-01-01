@@ -101,12 +101,11 @@ function validateListeners(
     throw new Error("HTTP and metrics ports conflict");
   let listener = http;
   for (const { endpoint } of definitions) {
-    if (endpoint.kind === "http")
-      throw new Error(
-        http
-          ? "HTTP transport listeners are not supported yet"
-          : "HTTP transport requires an HTTP server",
-      );
+    if (endpoint.kind === "http") {
+      if (!http) throw new Error("HTTP transport requires an HTTP server");
+      if (!endpoint.upgrade)
+        throw new Error("HTTP transport requires an upgrade declaration");
+    }
     if (endpoint.kind !== "listener") continue;
     listener = true;
     if (
@@ -494,6 +493,14 @@ export abstract class Application extends Module {
         windowMs: this.options.rateLimit.windowMs,
         ...(quotaStore ? { store: quotaStore } : {}),
       };
+      const transports = registry.definitions.length
+        ? new TransportRuntime(registry, dispatchers, drain.signal, (error) => {
+            if (this.runtime?.drain !== drain || this.withdrawn) return;
+            if (!this.running) return fail(error);
+            void this.stop().catch(() => undefined);
+            logger.error("Required transport failed, stopping application");
+          })
+        : undefined;
       const kernel = new HttpTransport(
         {
           ...(this.options.transport ?? {}),
@@ -508,15 +515,13 @@ export abstract class Application extends Module {
         },
         () => container,
         () => !drain.signal.aborted && this.accepting(),
+        transports &&
+          registry.definitions.some(
+            ({ endpoint }) => endpoint.kind === "http" && endpoint.upgrade,
+          )
+          ? (path) => transports.upgradeFor(path)
+          : undefined,
       );
-      const transports = registry.definitions.length
-        ? new TransportRuntime(registry, dispatchers, drain.signal, (error) => {
-            if (this.runtime?.drain !== drain || this.withdrawn) return;
-            if (!this.running) return fail(error);
-            void this.stop().catch(() => undefined);
-            logger.error("Required transport failed, stopping application");
-          })
-        : undefined;
       const resources = new CompositeApplicationModule([
         {
           name: "application",

@@ -59,6 +59,14 @@ function definition(upgrade: UpgradeOptions = options): TransportDefinition {
     manifest: { name: "stock", version: "1.0.0", coreRange: "*" },
     create() {
       return {
+        upgrade: {
+          tryReserve: () => false,
+          releaseReservation() {},
+          open() {},
+          message() {},
+          drain() {},
+          close() {},
+        },
         async open() {},
         withdraw() {},
         async close() {},

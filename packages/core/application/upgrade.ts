@@ -2,10 +2,128 @@ import { HttpException } from "../http/http.exception";
 import { Controller, type HttpContext } from "./components";
 import type { GroupRouter } from "./router";
 import type {
+  Peer,
   SessionGrant,
+  UpgradeAdapter,
   UpgradeHandshake,
   UpgradeOptions,
 } from "./transport-contract";
+
+export type UpgradeSession = {
+  adapter: UpgradeAdapter;
+  grant: SessionGrant;
+  peer?: Peer;
+};
+
+/** Per listener. Only this record crosses the native upgrade boundary. */
+export class UpgradeConnections {
+  private readonly sessions = new Set<UpgradeSession>();
+
+  constructor(
+    private readonly accepting: () => boolean,
+    private readonly reportFailure: () => void,
+  ) {}
+
+  get size() {
+    return this.sessions.size;
+  }
+
+  handoff(
+    server: Bun.Server<UpgradeSession>,
+    request: Request,
+    signal: AbortSignal,
+    adapter: UpgradeAdapter,
+    grant: SessionGrant,
+    headers: Headers,
+  ): number {
+    if (signal.aborted || !this.accepting()) return 503;
+    if (grant.expiresAtMs <= Date.now()) return 401;
+    if (this.invoke(() => adapter.tryReserve()) !== true) return 503;
+    const session: UpgradeSession = { adapter, grant };
+    this.sessions.add(session);
+    let upgraded = false;
+    try {
+      // Reserving runs adapter code, which may itself initiate withdrawal.
+      if (signal.aborted || !this.accepting()) return 503;
+      if (grant.expiresAtMs <= Date.now()) return 401;
+      upgraded = server.upgrade(request, { data: session, headers });
+      return upgraded ? 101 : 400;
+    } finally {
+      if (!upgraded) this.release(session, 1006);
+    }
+  }
+
+  // Bun can call open and close synchronously inside upgrade(). Keep the
+  // adapter callbacks local to the peer, never turn their errors into HTTP.
+  readonly handler: Bun.WebSocketHandler<UpgradeSession> = {
+    open: (socket) => {
+      const session = socket.data;
+      if (!this.sessions.has(session)) return socket.terminate();
+      const peer: Peer = {
+        send: (frame) => socket.send(frame),
+        close: (code) => socket.close(code),
+        terminate: () => socket.terminate(),
+      };
+      session.peer = peer;
+      this.deliver(session, () => session.adapter.open(peer, session.grant));
+    },
+    message: ({ data }, frame) => {
+      this.deliver(data, (peer) => data.adapter.message(peer, frame));
+    },
+    drain: ({ data }) => {
+      this.deliver(data, (peer) => data.adapter.drain(peer));
+    },
+    close: ({ data }, code) => this.release(data, code),
+  };
+
+  private deliver(session: UpgradeSession, callback: (peer: Peer) => void) {
+    const { peer } = session;
+    if (!peer || !this.sessions.has(session)) return;
+    if (!this.accepting()) return peer.close(1001);
+    this.invoke(() => callback(peer), session);
+  }
+
+  private invoke(callback: () => unknown, active?: UpgradeSession) {
+    try {
+      const value = callback();
+      // TypeScript permits async implementations of void methods. Observe
+      // accidental rejections without delaying a close or granting capacity.
+      if (value !== undefined && typeof value !== "boolean")
+        void Promise.resolve(value).catch(() => this.failed(active));
+      return value;
+    } catch {
+      this.failed(active);
+      return undefined;
+    }
+  }
+
+  private failed(active?: UpgradeSession) {
+    if (active && this.sessions.has(active)) active.peer?.close(1011);
+    try {
+      this.reportFailure();
+    } catch {
+      // A diagnostic failure must not escape a native callback or rejection handler.
+    }
+  }
+
+  private release(session: UpgradeSession, code: number) {
+    if (!this.sessions.delete(session)) return;
+    const { adapter, peer } = session;
+    if (peer) this.invoke(() => adapter.close(peer, code));
+    this.invoke(() => adapter.releaseReservation());
+  }
+
+  withdraw() {
+    for (const session of this.sessions) session.peer?.close(1001);
+  }
+
+  terminate() {
+    for (const session of this.sessions) {
+      session.peer?.terminate();
+      this.release(session, 1006);
+    }
+  }
+}
 
 type Admission = {
   path: string;
