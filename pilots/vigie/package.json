@@ -16,7 +16,7 @@
     "stele-core": "file:vendor/stele-core-8bae1d8e3ae5adf4fbbee486f991815e5b3d70ed64aa015e7aa7f25e429156e8.tgz",
     "zod": "^4.1.0",
     "ioredis": "6.0.0",
-    "stele-sse": "file:vendor/stele-sse-139e3eca6a13216e8d1555a6bfde7e4acf87a261693dbe5601415e250f45af0f.tgz"
+    "stele-sse": "file:vendor/stele-sse-e1b8d8b62acff389b648c843c6456220eb8482f8e7851928f866540086f9cd3a.tgz"
   },
   "devDependencies": {
     "typescript": "5.9.3",

@@ -192,6 +192,7 @@ import * as stele from "stele-core";
 import { defineConfig, type SteleConfig } from "stele-core/cli";
 import { CleanupScheduler } from "stele-core/scheduler";
 throws(() => Bun.resolveSync("stele-transport", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+throws(() => Bun.resolveSync("stele-sse", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 if (!(CleanupScheduler.prototype instanceof stele.Service)) throw new Error("Missing scheduler service");
 defineConfig({simulation:{comparison:{cleanupSchedule:{dailyAtUtc:"03:15"}}}});
 defineConfig({simulation:{comparison:{cleanupSchedule:{everyMinutes:60, persistence:"all", allDialects:true}}}});
@@ -340,7 +341,8 @@ async function verifyExtensionPackage(
     | "stele-auth"
     | "stele-upload"
     | "stele-redis"
-    | "stele-transport",
+    | "stele-transport"
+    | "stele-sse",
 ) {
   const root = join(packageRoot, "..", name);
   const manifest = JSON.parse(
@@ -390,6 +392,27 @@ async function verifyExtensionPackage(
       readLiteralSnippet(readme, "Reserve a seat in memory"),
     );
   }
+  if (name === "stele-sse") {
+    const readme = run("tar", ["-xOf", archive, "package/README.md"], root, true);
+    for (const [file, heading] of [
+      ["encode.ts", "Encode an event"],
+      ["response.ts", "Stream an HTTP response"],
+      ["subscription.ts", "Resume a snapshot"],
+    ] as const)
+      await writeFile(join(dir, file), readLiteralSnippet(readme, heading));
+    await writeFile(
+      join(dir, "tsconfig.browser.json"),
+      JSON.stringify({
+        ...consumerTsconfig,
+        compilerOptions: {
+          ...consumerTsconfig.compilerOptions,
+          types: [],
+          lib: ["ESNext", "DOM", "DOM.Iterable"],
+        },
+        include: ["subscription.ts"],
+      }),
+    );
+  }
   if (name === "stele-orm") {
     await writeFile(
       join(dir, "stele-orm.config.ts"),
@@ -398,6 +421,8 @@ async function verifyExtensionPackage(
   }
   run("bun", ["install", "--ignore-scripts"], dir);
   run("bun", ["run", "typecheck"], dir);
+  if (name === "stele-sse")
+    run("bun", ["run", "typecheck", "-p", "tsconfig.browser.json"], dir);
   run("bun", ["run", "consumer.ts"], dir);
   if (name === "stele-transport") run("bun", ["run", "reservation.ts"], dir);
   if (name === "stele-orm") {
@@ -411,8 +436,13 @@ async function verifyExtensionPackage(
     run(bin, ["migration:down", "--yes"], dir, false, env);
   }
   const stage = process.env.STELE_CANDIDATE_DIR;
-  // The experimental transport archive is only for the isolated consumer.
-  if (stage && name !== "stele-transport")
+  // Experimental archives are only for their isolated consumers.
+  if (name === "stele-transport" || name === "stele-sse") {
+    if (manifest.private !== true)
+      throw new Error(name + " must remain private");
+    return;
+  }
+  if (stage)
     await writeFile(
       join(stage, name + "-" + manifest.version + ".tgz"),
       await readFile(archive),
@@ -589,6 +619,7 @@ console.log("OpenAPI structural validation passed");
   await verifyExtensionPackage(tempRoot, "stele-upload");
   await verifyExtensionPackage(tempRoot, "stele-redis");
   await verifyExtensionPackage(tempRoot, "stele-transport");
+  await verifyExtensionPackage(tempRoot, "stele-sse");
   const stage = process.env.STELE_CANDIDATE_DIR;
   if (stage) {
     const load = run("bun", ["run", "load.ts"], consumerRoot, true);

@@ -15,7 +15,7 @@ import {
 import { sse } from "stele-sse";
 import { z } from "zod";
 import { History, reading, StoreProbe } from "./history";
-import { cursorFor, position, readings } from "./feed";
+import { cursorFor, position, readings, unavailable } from "./feed";
 
 class AccessKey extends Service {
   static readonly inject = [ConfigService];
@@ -125,7 +125,7 @@ class Observations extends Controller {
       { headers: { "Cache-Control": "no-store" } },
     );
   }
-  stream(ctx: HttpContext<"/:station/events", Resume>) {
+  async stream(ctx: HttpContext<"/:station/events", Resume>) {
     const {
       params: { station },
       query,
@@ -135,13 +135,23 @@ class Observations extends Controller {
     if (mode === "legacy" && query.after !== undefined)
       throw HttpException.badRequest();
     const supplied = headers["last-event-id"] ?? query.after;
-    const cursor =
+    let cursor =
       supplied === undefined ? "" : position(station, supplied, mode);
     if (cursor === undefined) throw HttpException.badRequest();
+    const options = { serialize: JSON.stringify, heartbeatMs: 2000 };
+    if (supplied === undefined && ctx.method !== "HEAD") {
+      // Establish the boundary before returning the response. The first
+      // pull can happen after another reading has already been published.
+      try {
+        cursor = (await this.history.latest(station, 1))[0]?.id ?? "";
+      } catch {
+        return sse(ctx, unavailable, options);
+      }
+    }
     return sse(
       ctx,
       (signal) => readings(this.history, station, cursor, mode, signal),
-      { serialize: JSON.stringify, heartbeatMs: 2000 },
+      options,
     );
   }
 }

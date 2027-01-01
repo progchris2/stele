@@ -151,7 +151,8 @@ class EventReader implements AsyncIterableIterator<WireEvent> {
         }
       }
     } catch (error) {
-      await reader.cancel(error).catch(() => {});
+      // A stalled source must not delay the decoding error or lock release.
+      void reader.cancel(error).catch(() => {});
       throw error;
     } finally {
       reader.releaseLock();

@@ -8,7 +8,7 @@
         "ioredis": "6.0.0",
         "stele-core": "file:vendor/stele-core-8bae1d8e3ae5adf4fbbee486f991815e5b3d70ed64aa015e7aa7f25e429156e8.tgz",
         "zod": "^4.1.0",
-        "stele-sse": "file:vendor/stele-sse-139e3eca6a13216e8d1555a6bfde7e4acf87a261693dbe5601415e250f45af0f.tgz"
+        "stele-sse": "file:vendor/stele-sse-e1b8d8b62acff389b648c843c6456220eb8482f8e7851928f866540086f9cd3a.tgz"
       },
       "devDependencies": {
         "@types/bun": "1.4.5",
@@ -392,13 +392,13 @@
       "sha512-/JEruzo6yhNVhsLblTRchgTQHIt7SsdJP0YyrfWaNKjIOQDfrdZv9gwYraYCAsmKV39/LAdV31FLL5NCDpoL/A=="
     ],
     "stele-sse": [
-      "stele-sse@vendor/stele-sse-139e3eca6a13216e8d1555a6bfde7e4acf87a261693dbe5601415e250f45af0f.tgz",
+      "stele-sse@vendor/stele-sse-e1b8d8b62acff389b648c843c6456220eb8482f8e7851928f866540086f9cd3a.tgz",
       {
         "peerDependencies": {
           "stele-core": "1.3.0"
         }
       },
-      "sha512-vnufmjMpLQu+V9O/V659dwyNFtQox1NmLxqVk16ZXbrR/nz841PSfvmwxnD6qJKm7eUDEH/lFCtOHT7m3QVGxg=="
+      "sha512-42ioM27+o8MatxWHE706nbT+cb0THyWMibyOPVbq3z8R7d7JggDIrAROiD4DPmTPWFtLuGntS4AE3Ra//or3Tg=="
     ],
     "stele-scheduler": [
       "stele-scheduler@vendor/stele-scheduler-34ef226ee829fc67f6e1a2bc823f753e99c0a7ca3ad4cc6a9aae79bbc465832d.tgz",

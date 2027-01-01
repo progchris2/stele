@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { ConfigService } from "stele-core";
 import Redis from "ioredis";
 import { History, type Sample } from "../src/history";
-import { readings } from "../src/feed";
+import { position, readings } from "../src/feed";
 import { Vigie } from "../src/application";
 
 class PausedHistory extends History {
@@ -100,6 +100,36 @@ class StationScenario {
     );
     expect(events).toEqual(["reset"]);
     expect(body).toBe("event: reset\ndata: {}\n\n");
+  }
+  async liveStart(profile: "legacy" | "resume") {
+    const app = await this.serve();
+    const redis = new Redis(this.redis!, { maxRetriesPerRequest: 0 });
+    try {
+      if (profile === "legacy") {
+        const previous = await this.post(12);
+        expect(previous.status).toBe(201);
+        await previous.json();
+      }
+      const path =
+        "/stations/north/events" + (profile === "resume" ? "?v=2" : "");
+      const response = await app.fetch(
+        new Request(this.base + path, { signal: AbortSignal.timeout(4000) }),
+      );
+      expect(response.status).toBe(200);
+      const write = await this.post(13);
+      expect(write.status).toBe(201);
+      const fresh = (await write.json()) as Sample;
+      const cursor =
+        profile === "legacy" ? fresh.id : (await this.snapshot()).cursor;
+      expect(await this.firstReading(response)).toEqual({
+        cursor,
+        sample: fresh,
+      });
+    } finally {
+      await app.stop();
+      await redis.del(this.prefix + ":samples:north");
+      redis.disconnect();
+    }
   }
   async resume() {
     const app = await this.serve();
@@ -390,6 +420,11 @@ class StationScenario {
     const key = this.prefix + ":samples:north";
     try {
       const empty = await this.snapshot();
+      const live = await app.fetch(
+        new Request(this.base + "/stations/north/events", {
+          signal: AbortSignal.timeout(10000),
+        }),
+      );
       const first = (await (await this.post(-5)).json()) as { id: string };
       expect(first.id).toBeString();
       const initial = await this.snapshot();
@@ -407,6 +442,7 @@ class StationScenario {
       const latest = (await (await this.post(32)).json()) as Sample;
       expect(await redis.xlen(key)).toBe(500);
       expect(await redis.xrange(key, first.id, first.id)).toEqual([]);
+      await this.reset(live);
       await this.reset(await this.events(initial.cursor));
       await this.reset(await this.events(empty.cursor));
       const legacy = (id: string) =>
@@ -468,6 +504,36 @@ class StationScenario {
   }
 }
 const suite = new StationScenario();
+for (const profile of ["legacy", "resume"] as const) {
+  test(
+    "delivers a write between GET and the first body read (" + profile + ")",
+    suite.liveStart.bind(suite, profile),
+  );
+  test("accepts canonical Redis uint64 IDs only (" + profile + ")", () => {
+    const parse = (id: string) =>
+      position(
+        "north",
+        profile === "legacy"
+          ? id
+          : Buffer.from("2:north:" + id).toString("base64url"),
+        profile,
+      );
+    for (const id of [
+      "0-0",
+      "1-10000000000",
+      "18446744073709551615-1",
+      "1-18446744073709551615",
+    ])
+      expect(parse(id)).toBe(id);
+    for (const id of [
+      "00-1",
+      "1-01",
+      "18446744073709551616-0",
+      "0-18446744073709551616",
+    ])
+      expect(parse(id)).toBeUndefined();
+  });
+}
 test(
   "resets a live legacy feed when 501 readings arrive after its first empty poll",
   suite.initiallyEmpty.bind(suite, 501),

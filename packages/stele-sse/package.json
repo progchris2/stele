@@ -9,7 +9,9 @@
     "bun": ">=1.4.2"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts",
+    "./fetch": "./src/fetch.ts"
   },
   "files": [
     "src/*.ts",
@@ -26,6 +28,7 @@
   },
   "devDependencies": {
     "@types/bun": "1.4.4",
+    "playwright": "1.66.1",
     "stele-core": "workspace:*",
     "typescript": "^5.9.3"
   }

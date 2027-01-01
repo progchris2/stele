@@ -167,4 +167,29 @@ describe("SSE decoder", () => {
     expect((await read).done).toBe(true);
     expect(stream.locked).toBe(false);
   });
+
+  it("reports an oversized block and unlocks while cancellation is stalled", async () => {
+    const cancelling = Promise.withResolvers<unknown>();
+    const cleanup = Promise.withResolvers<void>();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(utf8.encode("data:x"));
+      },
+      cancel(reason) {
+        cancelling.resolve(reason);
+        return cleanup.promise;
+      },
+    });
+    const failure = Array.fromAsync(decode(stream, 5)).catch(
+      (error: unknown) => error,
+    );
+    try {
+      const reason = await cancelling.promise;
+      expect(reason).toBeInstanceOf(RangeError);
+      expect(stream.locked).toBe(false);
+      expect(await failure).toBe(reason);
+    } finally {
+      cleanup.resolve();
+    }
+  });
 });

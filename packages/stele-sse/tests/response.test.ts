@@ -3,6 +3,8 @@ import {
   Controller,
   HttpContext,
   InMemoryLoggerAdapter,
+  Middleware,
+  type Next,
   RouteGroup,
   Service,
   type Router,
@@ -225,6 +227,39 @@ describe("SSE response", () => {
       vi.useRealTimers();
     }
   });
+});
+
+it("releases tracked work when middleware discards an unread SSE body", async () => {
+  class Replace extends Middleware {
+    async handle(_ctx: HttpContext, next: Next) {
+      const response = await next.run();
+      await response.body?.cancel();
+      return new Response(null, { status: 204 });
+    }
+  }
+  class Events extends Controller {
+    events(ctx: HttpContext) {
+      return sse(ctx, sample, options);
+    }
+  }
+  class Routes extends RouteGroup {
+    override readonly middleware = [Replace];
+    register(router: Router) {
+      router.get("/events", Events, "events");
+    }
+  }
+  class App extends Application {
+    override readonly groups = [Routes];
+  }
+  const app = new App({ logger: new InMemoryLoggerAdapter("error") });
+  await app.start();
+  try {
+    const response = await app.fetch(new Request(url));
+    expect(response.status).toBe(204);
+    await vi.waitFor(() => expect(app.hasPendingWork()).toBe(false));
+  } finally {
+    await app.stop();
+  }
 });
 
 it.each(["drain", "cancel"])(
