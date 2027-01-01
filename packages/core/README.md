@@ -1102,9 +1102,30 @@ External `stele-*` packages integrate solely through the public `stele-core` ent
 
 Use `STELE_EXTENSION_API_VERSION` (`1`), `isCompatibleCoreVersion(coreVersion, requiredRange)`, and `assertCoreCompatibility(manifest)` to verify the installed host version. Pass a second version argument only for explicit compatibility checks. Breaking changes to the extension contract increment `STELE_EXTENSION_API_VERSION` and the `stele-core` major version.
 
+## Experimental transports
+
+The `transports` array defaults to empty. The singular `transport` option still configures HTTP. Core works on its own. The optional, private `stele-transport` package provides two in-memory test clients for this Core candidate. Use both local archives together or use the workspace. Compatibility with published Core packages remains unverified.
+
+| Call | What starts | What you can use |
+| --- | --- | --- |
+| `inspect()` | Compiles declarations and dependencies without starting services or opening adapters | A `Promise<RouteCatalog>` containing only HTTP routes |
+| `start()` with either value of `httpListen` | Services and adapters in memory, no sockets | `fetch()`, `ready()` and local clients. `app.port` is undefined |
+| `listen(port?)` with `httpListen: true` (default) | HTTP, configured metrics and any adapters | HTTP alone or alongside adapters. Use `listen(0)` for a free HTTP port and read `app.port` |
+| `listen()` with `httpListen: false` | Adapters only, including at least one endpoint of kind `listener` | Adapter traffic, in-memory `fetch()` and `ready()`. No HTTP or metrics socket |
+
+With HTTP disabled, passing a port or listening with only local adapters fails. Use `start()` for the two test clients alone. Core rejects conflicting fixed ports before acquisition. An endpoint of kind `http` can reserve a path during inspection, but `listen()` rejects it in this phase. Production network adapters will follow later.
+
+### Message operations
+
+Use `operation({ name, parse, handler, access })` from `stele-core`. Share the binding across adapters to enforce the same policy on every call and session message. Set `access` to an `OperationPolicy` class or explicitly to `"public"`. HTTP guards apply only to HTTP. An adapter supplies the authenticated principal. Never trust an identity in the message. Protected operations require a principal and an explicit `true` from `allows(input, ctx)` before Core invokes the handler.
+
+Core snapshots the input before calling `parse`. Send Bun-serializable data and avoid relying on custom prototypes. Uncloneable input and parser failures produce `invalid`. Validate the snapshot before using it. Each message gets its own operation context and request-scoped providers. Application singletons are shared with HTTP. A message dependency on `HttpContext`, even indirectly, fails during compilation.
+
+Each transport accepts up to `maxInFlight` concurrent operations (default 64, positive safe integer). Excess calls fail immediately with `overloaded`. A slot stays occupied through cleanup, even if cancellation has ended the caller's wait. Observe `ctx.signal` for cancellation and `ctx.draining` for withdrawal. Core exposes failures through `OperationError.code` and omits the original error and stack. Transport metrics group outcomes by declared transport, without message data or identities. Keep sensitive data out of names and logs.
+
 ## Lifecycle
 
 1. Inspect or start the application. Start services after their dependencies. Release partial acquisitions on failure.
-2. Use `start()` in memory or `listen()` for HTTP. Check `/health/live` and `/health/ready`. Readiness combines `acceptsTraffic()` with the registered `Probe.check()` results.
-3. Await `stop()` to withdraw readiness, signal draining and wait for requests, producers and probes. Each applicable phase has its own deadline.
+2. Use `start()` in memory or `listen()` for network traffic. Admission opens once all required listeners have started. A fatal listener failure withdraws admission across the application and triggers shutdown. Check `ready()` or the HTTP health routes. Readiness combines `acceptsTraffic()` with the registered `Probe.check()` results.
+3. Await `stop()` to withdraw readiness and signal draining. Requests, tracked producers, probes and adapter work share a drain deadline. Forced HTTP socket closure has an additional safety window.
 4. Services stop in reverse order with a separate cleanup budget. If shutdown fails and `hasPendingWork()` remains true, wait for the work to settle and retry `stop()` before restarting. A timeout cannot stop code that ignores cancellation. Use a supervisor for work that never settles.

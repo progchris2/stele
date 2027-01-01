@@ -187,9 +187,11 @@ const consumerTsconfig = {
 };
 
 const consumerSource = `
+import { throws } from "node:assert/strict";
 import * as stele from "stele-core";
 import { defineConfig, type SteleConfig } from "stele-core/cli";
 import { CleanupScheduler } from "stele-core/scheduler";
+throws(() => Bun.resolveSync("stele-transport", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 if (!(CleanupScheduler.prototype instanceof stele.Service)) throw new Error("Missing scheduler service");
 defineConfig({simulation:{comparison:{cleanupSchedule:{dailyAtUtc:"03:15"}}}});
 defineConfig({simulation:{comparison:{cleanupSchedule:{everyMinutes:60, persistence:"all", allDialects:true}}}});
@@ -219,8 +221,8 @@ import {
   Application, Controller, HttpContext, RouteGroup, Router, Service, Module,
   type RouteParams, type Component, type Middleware, type Guard,
 } from "stele-core";
-const classes = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Logger","Metrics","Middleware","Module","Next","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","Token","Validator"] as const;
-const helpers = ["assertCoreCompatibility", "isCompatibleCoreVersion", "bind", "factory", "value"] as const;
+const classes = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Logger","Metrics","Middleware","Module","Next","OperationError","OperationHandler","OperationPolicy","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","Token","Validator"] as const;
+const helpers = ["assertCoreCompatibility", "isCompatibleCoreVersion", "bind", "factory", "operation", "value"] as const;
 const exported = [...classes, ...helpers, "STELE_EXTENSION_API_VERSION"];
 if (stele.STELE_EXTENSION_API_VERSION !== 1) throw new Error("Unexpected extension API version");
 if (Object.keys(stele).sort().join() !== exported.sort().join() ||
@@ -331,7 +333,14 @@ console.log("class-only package smoke passed");
 // Keep the core-only consumer independent of optional extensions.
 async function verifyExtensionPackage(
   tempRoot: string,
-  name: "stele-database" | "stele-orm" | "stele-mongodb" | "stele-auth" | "stele-upload" | "stele-redis",
+  name:
+    | "stele-database"
+    | "stele-orm"
+    | "stele-mongodb"
+    | "stele-auth"
+    | "stele-upload"
+    | "stele-redis"
+    | "stele-transport",
 ) {
   const root = join(packageRoot, "..", name);
   const manifest = JSON.parse(
@@ -347,7 +356,9 @@ async function verifyExtensionPackage(
   );
   verifyArchive(
     run("tar", ["-tzf", archive], root, true).split("\n"),
-    parseManifest(await readFile(join(root, "package.json"), "utf8")),
+    parseManifest(
+      run("tar", ["-xOf", archive, "package/package.json"], root, true),
+    ),
   );
   const dir = join(tempRoot, name);
   await mkdir(dir);
@@ -372,6 +383,13 @@ async function verifyExtensionPackage(
     join(dir, "consumer.ts"),
     await readFile(join(root, "tests/consumer.ts.txt")),
   );
+  if (name === "stele-transport") {
+    const readme = run("tar", ["-xOf", archive, "package/README.md"], root, true);
+    await writeFile(
+      join(dir, "reservation.ts"),
+      readLiteralSnippet(readme, "Reserve a seat in memory"),
+    );
+  }
   if (name === "stele-orm") {
     await writeFile(
       join(dir, "stele-orm.config.ts"),
@@ -381,6 +399,7 @@ async function verifyExtensionPackage(
   run("bun", ["install", "--ignore-scripts"], dir);
   run("bun", ["run", "typecheck"], dir);
   run("bun", ["run", "consumer.ts"], dir);
+  if (name === "stele-transport") run("bun", ["run", "reservation.ts"], dir);
   if (name === "stele-orm") {
     const bin = join(dir, "node_modules", ".bin", "stele-orm");
     const env = { ...process.env, DATABASE_URL: "sqlite://./smoke.sqlite" };
@@ -392,7 +411,8 @@ async function verifyExtensionPackage(
     run(bin, ["migration:down", "--yes"], dir, false, env);
   }
   const stage = process.env.STELE_CANDIDATE_DIR;
-  if (stage)
+  // The experimental transport archive is only for the isolated consumer.
+  if (stage && name !== "stele-transport")
     await writeFile(
       join(stage, name + "-" + manifest.version + ".tgz"),
       await readFile(archive),
@@ -568,6 +588,7 @@ console.log("OpenAPI structural validation passed");
   await verifyExtensionPackage(tempRoot, "stele-auth");
   await verifyExtensionPackage(tempRoot, "stele-upload");
   await verifyExtensionPackage(tempRoot, "stele-redis");
+  await verifyExtensionPackage(tempRoot, "stele-transport");
   const stage = process.env.STELE_CANDIDATE_DIR;
   if (stage) {
     const load = run("bun", ["run", "load.ts"], consumerRoot, true);

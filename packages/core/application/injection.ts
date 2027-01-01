@@ -40,6 +40,7 @@ export class ServiceOverride<T extends Service = Service> {
 // a transient that reads HttpContext still creates one instance per injection.
 type Plan<T = unknown> = {
   request: boolean;
+  requiresHttpContext: boolean;
   read(owner: Resolution): T;
 };
 
@@ -81,9 +82,9 @@ class Resolution {
   }
 }
 
-// A middleware, guard or action acquires its dependencies only when reached.
-export class RequestScope extends Resolution {
-  private started = 0;
+// Acquire dependencies only when their consumer is reached.
+class ScopedResolution extends Resolution {
+  protected started = 0;
 
   async get<T>(binding: RouteBinding<T>): Promise<T> {
     const instance = binding.plan.read(this);
@@ -93,7 +94,7 @@ export class RequestScope extends Resolution {
     return instance;
   }
 
-  private async stop() {
+  protected async stop() {
     const errors: unknown[] = [];
     while (this.started) {
       try {
@@ -103,24 +104,50 @@ export class RequestScope extends Resolution {
       }
     }
     if (errors.length)
-      throw new AggregateError(errors, "Failed to stop request services");
+      throw new AggregateError(
+        errors,
+        this.context
+          ? "Failed to stop request services"
+          : "Failed to stop operation services",
+      );
   }
 
+  protected async rollback(error: unknown): Promise<never> {
+    try {
+      await this.stop();
+    } catch (cleanup) {
+      throw new AggregateError(
+        [error, cleanup],
+        this.context
+          ? "Request and cleanup failed"
+          : "Operation and cleanup failed",
+        { cause: cleanup },
+      );
+    }
+    throw error;
+  }
+}
+
+export class OperationScope extends ScopedResolution {
+  async run<T>(work: () => Promise<T>): Promise<T> {
+    let result: T;
+    try {
+      result = await work();
+    } catch (error) {
+      return this.rollback(error);
+    }
+    if (this.started) await this.stop();
+    return result;
+  }
+}
+
+export class RequestScope extends ScopedResolution {
   async run(dispatch: () => Promise<Response>): Promise<Response> {
     let response: Response;
     try {
       response = await dispatch();
     } catch (error) {
-      try {
-        await this.stop();
-      } catch (cleanup) {
-        throw new AggregateError(
-          [error, cleanup],
-          "Request and cleanup failed",
-          { cause: cleanup },
-        );
-      }
-      throw error;
+      return this.rollback(error);
     }
     if (!this.started) return response;
     const pending = BufferedResponse.owns(this.context!.request, response)
@@ -177,6 +204,10 @@ export class Injection {
     return new RequestScope(this.borrowed, ctx, this.run.managed);
   }
 
+  operation(): OperationScope {
+    return new OperationScope(this.borrowed, undefined, this.run.managed);
+  }
+
   constructor(
     config: ConfigService,
     overrides: readonly ServiceOverride[] = [],
@@ -184,9 +215,14 @@ export class Injection {
     defaults: { logger?: Logger; metrics?: Metrics } = {},
   ) {
     this.borrowed.add(config);
-    this.plans.set(ConfigService, { request: false, read: () => config });
+    this.plans.set(ConfigService, {
+      request: false,
+      requiresHttpContext: false,
+      read: () => config,
+    });
     this.plans.set(HttpContext, {
       request: true,
+      requiresHttpContext: true,
       read: (owner) => owner.context!,
     });
     for (const binding of overrides) {
@@ -212,10 +248,18 @@ export class Injection {
         this.borrowed.add(provider.source.instance);
     }
     if (defaults.logger && !this.providers.has(Logger) && !this.overrides.has(Logger)) {
-      this.plans.set(Logger, { request: false, read: () => defaults.logger! });
+      this.plans.set(Logger, {
+        request: false,
+        requiresHttpContext: false,
+        read: () => defaults.logger!,
+      });
     }
     if (defaults.metrics && !this.providers.has(Metrics) && !this.overrides.has(Metrics)) {
-      this.plans.set(Metrics, { request: false, read: () => defaults.metrics! });
+      this.plans.set(Metrics, {
+        request: false,
+        requiresHttpContext: false,
+        read: () => defaults.metrics!,
+      });
     }
     for (const key of this.providers.keys()) this.compile(key);
   }
@@ -264,13 +308,15 @@ export class Injection {
 
       const request =
         provider?.scope === "request" || inputs.some((input) => input.request);
+      const requiresHttpContext = inputs.some(
+        (input) => input.requiresHttpContext,
+      );
       const create = (owner: Resolution) => {
         const args = inputs.map((input) => input.read(owner));
         return owner.own(
           provider ? provider.instantiate(args) : this.construct(type, args),
         );
       };
-      let plan: Plan;
       if (request && !provider) {
         // Check prototype contracts at registration without constructing a fake context.
         if (type.prototype instanceof Middleware)
@@ -278,13 +324,14 @@ export class Injection {
         if (type.prototype instanceof Guard)
           Injection.method(Object.create(type.prototype), "allows");
       }
-      if (provider?.scope === "transient") plan = { request, read: create };
-      else if (request)
-        plan = { request, read: (owner) => owner.cached(key, create) };
+      let read: Plan["read"];
+      if (provider?.scope === "transient") read = create;
+      else if (request) read = (owner) => owner.cached(key, create);
       else {
         const instance = create(this.run);
-        plan = { request, read: () => instance };
+        read = () => instance;
       }
+      const plan = { request, requiresHttpContext, read };
       this.plans.set(key, plan);
       return plan;
     } finally {
@@ -303,9 +350,9 @@ export class Injection {
     return instance;
   }
 
-  private component<T extends object>(
+  private component<Base extends object, T extends Base>(
     type: Component<T>,
-    base: abstract new (...args: any[]) => T,
+    base: abstract new (...args: any[]) => Base,
   ): Plan<T> {
     if (typeof type !== "function" || !(type.prototype instanceof base))
       throw new TypeError(`Expected a class extending ${base.name}`);
@@ -316,9 +363,9 @@ export class Injection {
     return this.compile(type) as Plan<T>;
   }
 
-  prepare<T extends object>(
+  prepare<Base extends object, T extends Base>(
     type: Component<T>,
-    base: abstract new (...args: any[]) => T,
+    base: abstract new (...args: any[]) => Base,
   ): RouteBinding<T> {
     const plan = this.component(type, base);
     return {
@@ -326,6 +373,15 @@ export class Injection {
       plan,
       instance: plan.request ? undefined : plan.read(this.run),
     };
+  }
+
+  prepareOperation<T extends Service>(type: Component<T>): RouteBinding<T> {
+    const binding = this.prepare(type, Service);
+    if (binding.plan.requiresHttpContext)
+      throw new Error(
+        `${type.name} requires HttpContext and cannot handle operations`,
+      );
+    return binding;
   }
 
   get<T extends object>(
