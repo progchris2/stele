@@ -107,7 +107,7 @@ Use `stele generate <template> <Name>` or the two-letter alias followed by the n
 
 - `--register` uses the project's TypeScript installation to edit literal lists. In a modular project it creates or reuses the same-name module. In base and hexagonal projects, controllers, services, middleware and guards register on the application. The default guard denies requests until you implement `allows()`. Review its scope before registering it.
 - Use cases become request-scoped providers. Generate `po Clock` followed by `ad Clock --register` to connect a singleton adapter to a typed port. A standalone adapter binds to its class. Wire edited ports manually. Domain entities and new custom template kinds have no automatic registration.
-- `re Book` follows the configured persistence driver. Memory is the default. SQL, ORM and MongoDB require the matching packages and connection settings. For ORM, registration adds the persistence entity to the existing `stele-orm.config.ts` list. Review the model and create the migration before using the repository. Generation never modifies a database.
+- `re Book` follows the configured persistence driver. Memory is the default. SQL, ORM and MongoDB require the matching packages and connection settings. For ORM, registration adds the persistence entity to `orm.entities` in `stele.config.ts` or the legacy `stele-orm.config.ts` list. Review the model and create the migration before using the repository. Generation never modifies a database.
 - Inspect the preview and run your tests. Registration supports the conventional scaffold files and refuses computed lists. It cannot verify the behavior of custom implementations.
 
 ### Generate a CRUD resource
@@ -162,7 +162,7 @@ For the same model from a reusable file, save this JSON in `schemas/product.json
 | Database without ORM | `migrations/<dialect>/create_products.sql`, a numbered JSON plan under `versions/` and the standalone runner | `bun run stele migration:up --persistence database` |
 | MongoDB | A numbered JSON plan under `migrations/mongodb/versions/` with the collection name, strict `$jsonSchema` validator and inverse operation | `bun run stele migration:up --persistence mongodb` before the first insert |
 
-The CLI loads the project's installed `stele-orm`, `stele-orm.config.ts` and entity modules, including during preview. Keep these modules free of side effects. The ORM compares **all registered entities** with the last snapshot for each dialect. Check the entire diff. Resolve any `schema.pending.json` before generating the next migration.
+The CLI loads the project's installed `stele-orm`, configuration and entity modules, including during preview. Keep these modules free of side effects. The ORM compares **all registered entities** with the last snapshot for each dialect. Check the entire diff. Resolve any `schema.pending.json` before generating the next migration.
 
 #### Generate migrations from entity changes
 
@@ -175,7 +175,7 @@ bun run stele migration:generate add_stock
 
 Omit the name to infer one such as `update_products`. Use `--persistence mongodb` to select one driver or `--all` for all configured drivers. Add `--all-dialects` when targeting SQL to prepare SQLite, PostgreSQL and MySQL together.
 
-- **ORM** reads the entities in `stele-orm.config.ts`. For example, add `stock: Column.integer().nullable()` to `ProductEntity.columns`. A resource shared by ORM and Database uses this definition for SQL.
+- **ORM** reads `orm.entities` from `stele.config.ts` or falls back to `stele-orm.config.ts`. For example, add `stock: Column.integer().nullable()` to `ProductEntity.columns`. A resource shared by ORM and Database uses this definition for SQL.
 - **Direct SQL and MongoDB** read the exported `ProductFields` type of a registered resource. For example, add `stock?: number`. SQL adds a nullable column. MongoDB updates the collection validator and retains the prior validator for rollback. A missing field (`?`) and a nullable field (`| null`) are distinct in MongoDB.
 - **Handwritten types** can be mapped explicitly in `stele.config.ts`. Add this option to your existing configuration for the selected drivers.
 

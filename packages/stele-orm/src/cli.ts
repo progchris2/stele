@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -5,7 +6,7 @@ import { type OrmConfig, writeMigration } from "./migration-files";
 import { checkDialect } from "./migration-schema";
 import { runMigrations } from "./migration-runner";
 
-const help = `stele-orm [--config stele-orm.config.ts] <command>
+const help = `stele-orm [--config file] <command>
 
   migration:generate <name>   Generate SQL and a schema snapshot offline
   migration:status            Verify history and list local versions
@@ -15,9 +16,17 @@ const help = `stele-orm [--config stele-orm.config.ts] <command>
 
 Set DATABASE_URL for status, up and down.`;
 
-async function loadConfig(file: string): Promise<OrmConfig> {
+async function loadConfig(file?: string): Promise<OrmConfig> {
+  const auto = file === undefined;
+  file ??= existsSync("stele.config.ts")
+    ? "stele.config.ts"
+    : "stele-orm.config.ts";
   const path = resolve(file);
-  const config: OrmConfig = (await import(pathToFileURL(path).href)).default;
+  const exported = (await import(pathToFileURL(path).href)).default;
+  if (auto && file === "stele.config.ts" && exported?.orm === undefined)
+    return loadConfig("stele-orm.config.ts");
+  const config: OrmConfig =
+    exported?.orm === undefined ? exported : exported.orm;
   if (
     !config ||
     !Array.isArray(config.entities) ||
@@ -77,7 +86,7 @@ export async function runCli(args: string[]): Promise<string[]> {
     throw new Error(
       "--steps requires a positive integer for migration:up or migration:down",
     );
-  const config = await loadConfig(values.config ?? "stele-orm.config.ts");
+  const config = await loadConfig(values.config);
   if (generate) {
     const migration = await writeMigration({ ...config, name: name! });
     if (!migration) return ["No changes."];

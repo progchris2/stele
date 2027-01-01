@@ -28,6 +28,8 @@ export default defineConfig({
 
 The generator reads the architecture and persistence options from this file. Local templates in `.stele/templates/` override the packaged versions. Copy an official template with `bun run stele template add controller`, then edit `.stele/templates/controller/controller.ts.tpl`.
 
+Projects with Stele Core can import the same helper from `stele-core/cli`. For ORM registration, keep `orm.entities` as a literal array inside `defineConfig({ ... })`. The generator updates this list directly. Projects without an inline block keep using `stele-orm.config.ts`.
+
 ## Resources and migrations
 
 ```sh

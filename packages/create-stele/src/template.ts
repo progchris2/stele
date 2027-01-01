@@ -12,14 +12,34 @@ export type ProjectTemplate = {
 };
 
 const templates: Record<string, (ctx: ProjectTemplate) => string> = {
-  // Keep the configuration readable by projects that still use Core 1.0 or 1.1.
-  "stele.config.ts": ({ architecture, persistence, drivers }) => `export default {
-  architecture: "${architecture}",
+  "stele.config.ts": ({ architecture, persistence, drivers }) => {
+    const settings = `  architecture: "${architecture}",
   persistence: "${persistence}",
   drivers: ${JSON.stringify(drivers ?? [])},
-  templates: "./.stele/templates",
+  templates: "./.stele/templates",`;
+    if (!drivers?.includes("orm")) return `export default {
+${settings}
 } as const;
-`,
+`;
+    const hexagonal = architecture === "hexagonal";
+    return `import { defineConfig } from "stele-core/cli";
+${hexagonal ? 'import { UserEntity } from "./src/infrastructure/persistence/entities/UserEntity";\n' : ''}
+const url = process.env.DATABASE_URL ?? "sqlite://./app.sqlite";
+
+export default defineConfig({
+${settings}
+  orm: {
+    entities: [${hexagonal ? "UserEntity" : ""}],
+    directory: "./migrations",
+    dialect: url.startsWith("mysql://")
+      ? "mysql"
+      : url.startsWith("postgres")
+        ? "postgres"
+        : "sqlite",
+  },
+});
+`;
+  },
 
   // ── package.json ──────────────────────────────────────────────────────────
   "package.json": ({ projectName, coreDependency }) => JSON.stringify({

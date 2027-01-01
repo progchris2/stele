@@ -244,7 +244,7 @@ export async function generateMigrations(
     ].join("\n");
   }
   if (orm) {
-    if (project.read("stele-orm.config.ts") !== undefined)
+    if (project.read(project.ormConfigFile) !== undefined)
       return registerOrmMigrations(
         project,
         undefined,

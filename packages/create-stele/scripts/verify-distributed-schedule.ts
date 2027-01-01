@@ -11,7 +11,6 @@ import {
 } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
-import { pathToFileURL } from "node:url";
 
 type Backend = "postgres" | "mysql" | "mongodb";
 type Server = { cwd: string; env: NodeJS.ProcessEnv };
@@ -255,16 +254,12 @@ export async function verifyDistributedSchedule(
   purgeFiles: string[],
   protectedFiles: string[],
 ) {
-  const settings = await import(
-    pathToFileURL(join(source, "stele.config.ts")).href
-  );
   // Copy real histories, not the scheduler's state. Only the installed packages
   // are shared between the two independent application roots.
   async function server(env: NodeJS.ProcessEnv, lock: object): Promise<Server> {
     const cwd = await mkdtemp(join(dirname(source), "server-"));
     for (const path of [
       "package.json",
-      "stele-orm.config.ts",
       "src",
       "migrations",
       ".stele/baselines",
@@ -275,11 +270,12 @@ export async function verifyDistributedSchedule(
       join(cwd, "node_modules"),
       "dir",
     );
-    const config = structuredClone(settings.default);
-    config.simulation.comparison.cleanupSchedule.distributedLock = lock;
+    await cp(join(source, "stele.config.ts"), join(cwd, "settings.ts"));
     await writeFile(
       join(cwd, "stele.config.ts"),
-      "export default " + JSON.stringify(config),
+      `import settings from "./settings";
+settings.simulation.comparison.cleanupSchedule.distributedLock = ${JSON.stringify(lock)};
+export default settings;`,
     );
     return { cwd, env };
   }

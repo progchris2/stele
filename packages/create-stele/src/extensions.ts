@@ -88,7 +88,7 @@ export function addExtensions(
       case "orm":
         if (!hexagonal)
           files["README.md"] +=
-            "- **stele-orm** · Déclare tes entités, puis crée `stele-orm.config.ts` avec `entities`, `dialect` et `directory`. Avec Stele Core 1.2 ou supérieur, lance `bun run stele migration:generate init --persistence orm`, relis le SQL et vérifie la base cible avant `bun run stele migration:up --persistence orm`.\n";
+            "- **stele-orm** · Déclare tes entités dans `orm.entities` de `stele.config.ts`, puis lance `bun run stele migration:generate init --persistence orm`, relis le SQL et vérifie la base cible avant `bun run stele migration:up --persistence orm`.\n";
         break;
       case "mongodb":
         files[".env.example"] +=

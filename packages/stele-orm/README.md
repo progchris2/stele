@@ -442,7 +442,25 @@ Omit `previous` for the first version. The plan contains complete statements in 
 
 ## Migration CLI
 
-The package includes the `stele-orm` executable. In your application, create `stele-orm.config.ts` with a default export. Include all managed entity classes. The migration directory resolves relative to this file.
+The `stele-orm` executable first checks the `orm` block in `stele.config.ts`. Include all managed entity classes. The migration directory resolves relative to the selected file.
+
+```ts
+import { defineConfig } from "stele-core/cli";
+import { User, Post, Profile, Comment } from "./entities";
+
+export default defineConfig({
+  architecture: "hexagonal",
+  persistence: "orm",
+  drivers: ["orm"],
+  orm: {
+    dialect: "sqlite",
+    directory: "./migrations",
+    entities: [User, Post, Profile, Comment],
+  },
+});
+```
+
+Keep `orm.entities` as a literal array for automatic registration. An explicit `--config` takes precedence. Without an inline block, standalone projects can still use `stele-orm.config.ts`. Invalid inline settings fail instead of silently switching databases.
 
 ```ts
 import type { OrmConfig } from "stele-orm";

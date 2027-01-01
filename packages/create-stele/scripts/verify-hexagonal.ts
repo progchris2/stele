@@ -214,20 +214,25 @@ try {
     "Existing documents",
   );
   const configFile = join(cwd, "stele.config.ts");
-  const config = await Bun.file(configFile).text();
+  // Resource registration edits the same file. Replace only the simulation
+  // settings from the previous step, keeping any new imports and ORM entities.
+  const start = "export default defineConfig({";
+  let header = start;
+  async function setSimulation(settings: object) {
+    const config = await Bun.file(configFile).text();
+    if (!config.includes(header))
+      throw new Error("Missing simulation settings in stele.config.ts");
+    const next = start + "simulation:" + JSON.stringify(settings) + ",";
+    await writeFile(configFile, config.replace(header, () => next));
+    header = next;
+  }
   await writeFile(
     join(cwd, "fixtures.json"),
     JSON.stringify({
       "mongodb.products": [{ _id: "a", name: "test", active: true, price: 1 }],
     }),
   );
-  await writeFile(
-    configFile,
-    config.replace(
-      "export default {",
-      'export default {simulation:{fixtures:"fixtures.json"},',
-    ),
-  );
+  await setSimulation({ fixtures: "fixtures.json" });
   const direct = migrate(
     postgres,
     "migration:review 000003_adjust --simulate --approve --all --all-dialects",
@@ -241,15 +246,7 @@ try {
       .replace("/stele_users", "/mysql"),
     mongodb: mongo.replace("/stele_users", "/admin"),
   };
-  await writeFile(
-    configFile,
-    config.replace(
-      "export default {",
-      "export default {simulation:" +
-        JSON.stringify({ servers, fixtures: "fixtures.json", required: true }) +
-        ",",
-    ),
-  );
+  await setSimulation({ servers, fixtures: "fixtures.json", required: true });
   const fixturesPath = join(cwd, "fixtures.json");
   const goodFixtures = await Bun.file(fixturesPath).text();
   await writeFile(
@@ -539,18 +536,10 @@ try {
     ),
   );
   migrate(postgres, "migration:generate caption --persistence mongodb");
-  await writeFile(
-    configFile,
-    config.replace(
-      "export default {",
-      "export default {simulation:" +
-        JSON.stringify({
-          servers,
-          sampling: { references: { "notes.product": "products._id" } },
-        }) +
-        ",",
-    ),
-  );
+  await setSimulation({
+    servers,
+    sampling: { references: { "notes.product": "products._id" } },
+  });
   execFileSync(
     process.execPath,
     [
@@ -898,13 +887,13 @@ try {
     journalsFor("--all --all-dialects").entries[0].purgeReason !== "retention"
   )
     throw new Error("Journal trash ignored the current retention policy");
-  await writeFile(
-    configFile,
-    config.replace(
-      "export default {",
-      "export default {simulation:{comparison:{retention:{keep:1},restorationRetention:{keep:1},auditRetention:{keep:1}}},",
-    ),
-  );
+  await setSimulation({
+    comparison: {
+      retention: { keep: 1 },
+      restorationRetention: { keep: 1 },
+      auditRetention: { keep: 1 },
+    },
+  });
   for (const [scope, count] of [
     ["--persistence mongodb", 1],
     ["--persistence orm", 1],
@@ -1231,13 +1220,7 @@ try {
       autoCleanup: { afterReport: true },
     },
   };
-  await writeFile(
-    configFile,
-    config.replace(
-      "export default {",
-      "export default {simulation:" + JSON.stringify(simulation) + ",",
-    ),
-  );
+  await setSimulation(simulation);
   const afterReport = async (scope: string) => {
     migrate(mysql, "migration:review --simulate --report " + scope);
     return Bun.file(
@@ -1285,13 +1268,7 @@ try {
         purgeExpired: true,
       },
     };
-    await writeFile(
-      configFile,
-      config.replace(
-        "export default {",
-        "export default {simulation:" + JSON.stringify({ comparison }) + ",",
-      ),
-    );
+    await setSimulation({ comparison });
   };
   const scheduled = (flag: string) =>
     JSON.parse(migrate(mysql, "migration:schedule --json " + flag));

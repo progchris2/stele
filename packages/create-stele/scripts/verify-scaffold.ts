@@ -391,8 +391,8 @@ async function smokeTemplate(
     await writeFile(
       settings,
       originalSettings.replace(
-        "export default {",
-        'export default { simulation: { comparison: { cleanupSchedule: { everyMinutes: 60, persistence: "' +
+        /export default (?:defineConfig\()?\{/,
+        '$& simulation: { comparison: { cleanupSchedule: { everyMinutes: 60, persistence: "' +
           driver +
           '" } } },',
       ),

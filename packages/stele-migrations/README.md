@@ -18,6 +18,8 @@ Open a fresh project for each check. Use `"dry-run"` for a preview and `"once"` 
 
 The main entry point also exports `migrationCommand(args)` for CLI integrations. It expects a complete command beginning with `migration:`, reads the current working directory and may prompt or set the process exit code. Use `stele-migrations/config` for `defineConfig` and the configuration types. The `/project` and `/resource` entry points provide source inspection and schema generation for the CLI. The `/scheduler` entry point runs checks in a separate process.
 
+To migrate to one file, move the default export of `stele-orm.config.ts` into the `orm` property of `defineConfig` in `stele.config.ts`, together with its imports and any database checks. Keep the same `dialect`, `directory` and `entities`. Generation, review and execution use this block when present and otherwise read the standalone file.
+
 ## Existing projects
 
 The extraction preserves all paths, scheduled checkpoints, receipt formats and cleanup keys. Keep `.stele/scheduler/` and the private `.cleanup/` directory next to the baseline history. Shared deployments must keep histories, recovery data and reports on the same persistent storage across machines. Resume with the same options and idempotency key. A mismatch blocks the operation.

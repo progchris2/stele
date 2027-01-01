@@ -12,7 +12,8 @@ import { pathToFileURL } from "node:url";
 import { defineConfig, type SteleConfig } from "./config";
 
 type Change = { before: string | undefined; after: string | undefined };
-export type Settings = Required<SteleConfig>;
+export type Settings = Required<Omit<SteleConfig, "orm">> &
+  Pick<SteleConfig, "orm">;
 
 // Text transactions must round-trip every byte, including an initial BOM.
 // Never silently replace malformed UTF-8 before hashing or moving a file.
@@ -27,6 +28,10 @@ export class Project {
     readonly root: string,
     readonly settings: Settings,
   ) {}
+
+  get ormConfigFile() {
+    return this.settings.orm ? "stele.config.ts" : "stele-orm.config.ts";
+  }
 
   static async open(cwd: string) {
     const root = realpathSync(cwd);
@@ -44,9 +49,12 @@ export class Project {
       const config = defineConfig(
         (await import(pathToFileURL(file).href)).default,
       );
+      if (config.orm) defaults.orm = config.orm;
       defaults.architecture = config.architecture ?? defaults.architecture;
       defaults.persistence =
-        config.persistence ?? config.drivers?.[0] ?? defaults.persistence;
+        config.persistence ??
+        config.drivers?.[0] ??
+        (config.orm ? "orm" : defaults.persistence);
       defaults.drivers = config.drivers ?? [];
       defaults.templates = config.templates ?? defaults.templates;
       defaults.mappings = config.mappings ?? [];

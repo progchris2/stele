@@ -92,7 +92,7 @@ describe("scaffold", () => {
       expect(mixed.ignored).toContain("app.sqlite");
       for (const token of [
         "DatabaseService",
-        "stele-orm.config.ts",
+        "stele.config.ts",
         "MongoService",
       ])
         expect(mixed.readme).toContain(token);
@@ -223,7 +223,10 @@ describe("scaffold", () => {
         );
       }
       const orm = selected.includes("orm");
-      expect(await read("stele-orm.config.ts").exists()).toBe(orm);
+      expect(await read("stele-orm.config.ts").exists()).toBe(false);
+      expect((await read("stele.config.ts").text()).includes("orm: {")).toBe(
+        orm,
+      );
       expect(await read("migrations/001_users.sql").exists()).toBe(
         selected.includes("database") && !orm,
       );
