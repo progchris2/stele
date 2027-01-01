@@ -64,11 +64,11 @@
 
 **Interfaces.** `LocalEvents.start(): Promise<void>` et `LocalEvents.stop(): Promise<void>`. L’abonné est un `Service` qui injecte `LocalEvents`, s’inscrit dans `start()` et libère son inscription dans `stop()`. Les tests directs démarrent et arrêtent explicitement le service.
 
-- [ ] **1.** Écrire `isolates applications and restarts once` avec deux applications déclarant le même contrat. Après `inspect()`, attendre `expect(starts).toBe(0)`. Publier dans A, attendre `expect([hitsA, hitsB]).toEqual([1,0])`. Arrêter puis redémarrer A, republier et attendre `[2,0]`. Simuler aussi un échec au démarrage après inscription.
-- [ ] **2.** Écrire `drains accepted publications and rejects new work`. Suspendre un abonné, demander deux arrêts, vérifier `expect(stopped).toBe(false)` et le rejet d’un nouvel envoi. Libérer l’abonné en succès puis en erreur dans deux essais. Vérifier la fin des deux arrêts et la restitution de l’erreur à l’appelant.
-- [ ] **3.** Lancer `bun --bun vitest run packages/stele-events/tests/lifecycle.test.ts`. Observer l’admission indue ou l’arrêt prématuré.
-- [ ] **4.** Accepter les inscriptions et publications uniquement entre démarrage et fermeture. Compter le travail avant d’appeler le premier abonné, le libérer dans `finally`. Partager l’attente entre arrêts concurrents et vider les inscriptions après vidange. Ne conserver aucune requête ni identité dans le service.
-- [ ] **5.** Rejouer `bun --bun vitest run packages/stele-events/tests`. Vérifier aussi un appel depuis `app.fetch()` suspendu pendant `app.stop()` et l’absence d’écoute réseau. Commit `feat(events): scope subscriptions and drain work per application`.
+- [x] **1.** Écrire `isolates applications and restarts once` avec deux applications déclarant le même contrat. Après `inspect()`, attendre `expect(starts).toBe(0)`. Publier dans A, attendre `expect([hitsA, hitsB]).toEqual([1,0])`. Arrêter puis redémarrer A, republier et attendre `[2,0]`. Simuler aussi un échec au démarrage après inscription.
+- [x] **2.** Écrire `drains accepted publications and rejects new work`. Suspendre un abonné, demander deux arrêts, vérifier `expect(stopped).toBe(false)` et le rejet d’un nouvel envoi. Libérer l’abonné en succès puis en erreur dans deux essais. Vérifier la fin des deux arrêts et la restitution de l’erreur à l’appelant.
+- [x] **3.** Lancer `bun --bun vitest run packages/stele-events/tests/lifecycle.test.ts`. Observer l’admission indue ou l’arrêt prématuré.
+- [x] **4.** Accepter les inscriptions et publications uniquement entre démarrage et fermeture. Compter le travail avant d’appeler le premier abonné, le libérer dans `finally`. Partager l’attente entre arrêts concurrents et vider les inscriptions après vidange. Ne conserver aucune requête ni identité dans le service.
+- [x] **5.** Rejouer `bun --bun vitest run packages/stele-events/tests`. Vérifier aussi un appel depuis `app.fetch()` suspendu pendant `app.stop()` et l’absence d’écoute réseau. Commit `feat(events): scope subscriptions and drain work per application`.
 
 ### Task 3 — Attendre la confirmation de la transaction principale
 

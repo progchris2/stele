@@ -287,3 +287,79 @@ it("requires a nonblank name and freezes the contract", () => {
   expect(() => event("  ", String)).toThrow(TypeError);
   expect(Object.isFrozen(message)).toBe(true);
 });
+
+it("accepts work only while running and ignores old disposal handles after restart", async () => {
+  const service = new LocalEvents();
+  let calls = 0;
+  const handler = () => {
+    calls++;
+  };
+  expect(() => service.subscribe(message, handler)).toThrow();
+  await expect(service.publish(message, "early")).rejects.toThrow();
+  await service.start();
+  const dispose = service.subscribe(message, handler);
+  await service.stop();
+  expect(() => service.subscribe(message, handler)).toThrow();
+  await service.start();
+  try {
+    await service.publish(message, "before registering again");
+    expect(calls).toBe(0);
+    service.subscribe(message, handler);
+    dispose();
+    await service.publish(message, "new run");
+    expect(calls).toBe(1);
+  } finally {
+    await service.stop();
+  }
+});
+
+it("counts a publication before its parser can request shutdown", async () => {
+  const gate = Promise.withResolvers<void>();
+  let stopped = false;
+  const closing = event("closing", (raw) => {
+    void events.stop().then(() => {
+      stopped = true;
+    });
+    return String(raw);
+  });
+  events.subscribe(closing, () => gate.promise);
+  const publication = events.publish(closing, "accepted");
+  try {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(stopped).toBe(false);
+  } finally {
+    gate.resolve();
+    await publication;
+    await events.stop();
+  }
+  expect(stopped).toBe(true);
+});
+
+it("waits for every accepted publication before restarting", async () => {
+  const first = Promise.withResolvers<void>();
+  const last = Promise.withResolvers<void>();
+  let oldCalls = 0;
+  events.subscribe(message, (value) => {
+    oldCalls++;
+    return value === "first" ? first.promise : last.promise;
+  });
+  const firstSend = events.publish(message, "first");
+  const lastSend = events.publish(message, "last");
+  const stop = events.stop();
+  let restarted = false;
+  const restart = events.start().then(() => {
+    restarted = true;
+  });
+  try {
+    first.resolve();
+    await firstSend;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(restarted).toBe(false);
+    expect(() => events.subscribe(message, () => {})).toThrow();
+  } finally {
+    last.resolve();
+    await Promise.all([lastSend, stop, restart]);
+  }
+  await events.publish(message, "after restart");
+  expect(oldCalls).toBe(2);
+});
