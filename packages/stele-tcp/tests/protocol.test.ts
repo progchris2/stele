@@ -144,18 +144,57 @@ test("rejects invalid fields on both input and output", () => {
 
 test("does not silently alter non-JSON values or allow envelope substitution", () => {
   const protocol = createProtocol();
-  for (const input of [
+  let conversions = 0;
+  const coercible = {
+    toJSON() {
+      conversions++;
+      return "substitute";
+    },
+  };
+  for (const value of [
     { x: undefined },
     [NaN],
     Infinity,
     2n,
     Symbol(),
     () => 1,
+    new Map([["sku", 123]]),
+    new Number(Infinity),
+    new Set([true]),
+    new Date(0),
+    new Uint8Array([1]),
+    coercible,
+    { [Symbol("lost")]: true },
+    Object.assign([1], { lost: true }),
+    Array(2),
   ]) {
-    expect(() => protocol.request.encode({ ...call, input })).toThrow();
+    for (const payload of [value, { nested: [value] }]) {
+      expect
+        .soft(() => protocol.request.encode({ ...call, input: payload }))
+        .toThrow();
+      expect
+        .soft(() => protocol.response.encode({ ...success, value: payload }))
+        .toThrow();
+    }
   }
+  expect(conversions).toBe(0);
   const forged = { ...call, toJSON: () => ({ v: 1, type: "ready" }) };
   expect(() => protocol.request.encode(forged)).toThrow();
+});
+
+test("allows shared JSON data while bounding expansion and rejecting cycles", () => {
+  const codec = createProtocol({ maxFrameBytes: 256 }).request;
+  const item = Object.assign(Object.create(null), { sku: 123 });
+  const frame = { ...call, input: [item, item] };
+  expect(read("request", codec.encode(frame).subarray(4))).toEqual([frame]);
+
+  let expanded: unknown = item;
+  for (let i = 0; i < 20; i++) expanded = [expanded, expanded];
+  expect(() => codec.encode({ ...call, input: expanded })).toThrow(RangeError);
+
+  const loop: unknown[] = [];
+  loop.push(loop);
+  expect(() => codec.encode({ ...call, input: loop })).toThrow(TypeError);
 });
 
 test("validates the actual envelope sent even for changing accessors", () => {

@@ -134,6 +134,56 @@ function jsonValue(_key: string, value: unknown) {
   return value;
 }
 
+// A stringify replacer runs after toJSON. Snapshot only plain JSON data first,
+// and charge a lower bound as we expand shared subtrees, before allocating text.
+function stringify(frame: unknown, remaining: number): string {
+  const ancestors = new Set<object>();
+
+  function copy(value: unknown): unknown {
+    if (typeof value === "string") remaining -= value.length + 1;
+    if (remaining < 0) throw new RangeError("Invalid TCP frame size");
+    if (value === null || typeof value !== "object")
+      return jsonValue("", value);
+
+    const array = Array.isArray(value);
+    const proto = Object.getPrototypeOf(value);
+    if (
+      ancestors.has(value) ||
+      (array
+        ? proto !== Array.prototype
+        : proto !== Object.prototype && proto !== null)
+    )
+      throw new TypeError("Invalid TCP JSON object");
+    ancestors.add(value);
+    if (array && value.length > remaining)
+      throw new RangeError("Invalid TCP frame size");
+    const keys = Reflect.ownKeys(value);
+    // Reserve at least one byte per child before descending into the first.
+    remaining -= array ? value.length : keys.length;
+    if (remaining < 0) throw new RangeError("Invalid TCP frame size");
+    const result: Record<string, unknown> = array ? [] : Object.create(null);
+    if (array && keys.length !== value.length + 1)
+      throw new TypeError("Invalid TCP JSON array");
+    for (const [index, key] of keys.entries()) {
+      if (array && key === "length") continue;
+      const field = Object.getOwnPropertyDescriptor(value, key);
+      if (
+        typeof key !== "string" ||
+        !field?.enumerable ||
+        !("value" in field) ||
+        (array && key !== String(index))
+      )
+        throw new TypeError("Invalid TCP JSON field");
+      if (!array) remaining -= key.length;
+      result[key] = copy(field.value);
+    }
+    ancestors.delete(value);
+    return result;
+  }
+
+  return JSON.stringify(copy(frame));
+}
+
 function parse(body: Uint8Array): unknown {
   try {
     return JSON.parse(utf8.decode(body), jsonValue);
@@ -154,14 +204,7 @@ function codec<T>(
       const snapshot = { ...frame };
       if (Array.isArray(frame) || !valid(snapshot))
         throw new TypeError("Invalid TCP envelope");
-      // Stop expanding shared subtrees once even a lower bound exceeds the limit.
-      let remaining = maxFrameBytes;
-      const text = JSON.stringify(snapshot, function (key, value: unknown) {
-        if (!Array.isArray(this)) remaining -= key.length;
-        remaining -= typeof value === "string" ? value.length + 2 : 1;
-        if (remaining < 0) throw new RangeError("Invalid TCP frame size");
-        return jsonValue(key, value);
-      });
+      const text = stringify(snapshot, maxFrameBytes);
       checkSize(text.length, maxFrameBytes);
       const body = encoder.encode(text);
       checkSize(body.byteLength, maxFrameBytes);
