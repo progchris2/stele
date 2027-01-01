@@ -222,7 +222,7 @@ import {
   Application, Controller, HttpContext, RouteGroup, Router, Service, Module,
   type RouteParams, type Component, type Middleware, type Guard,
 } from "stele-core";
-const classes = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Logger","Metrics","Middleware","Module","Next","OperationError","OperationHandler","OperationPolicy","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","Token","Validator"] as const;
+const classes = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Logger","Metrics","Middleware","Module","Next","OperationError","OperationHandler","OperationPolicy","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","Token","UpgradeHandshake","Validator"] as const;
 const helpers = ["assertCoreCompatibility", "isCompatibleCoreVersion", "bind", "factory", "operation", "value"] as const;
 const exported = [...classes, ...helpers, "STELE_EXTENSION_API_VERSION"];
 if (stele.STELE_EXTENSION_API_VERSION !== 1) throw new Error("Unexpected extension API version");

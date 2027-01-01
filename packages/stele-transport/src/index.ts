@@ -1,4 +1,4 @@
-import type { TransportDefinition } from "stele-core";
+import { UpgradeHandshake, type TransportDefinition } from "stele-core";
 
 function validName(value: unknown): value is string {
   return (
@@ -20,9 +20,37 @@ function copyEndpoint(source: Endpoint): Endpoint {
       break;
     }
     case "http": {
-      const { path } = source;
-      if (typeof path === "string" && path.startsWith("/"))
-        return { kind, path };
+      const { path, upgrade } = source;
+      if (typeof path !== "string" || !path.startsWith("/")) break;
+      if (upgrade === undefined) return { kind, path };
+      const { handshake, origins, allowMissingOrigin } = upgrade;
+      if (
+        typeof handshake !== "function" ||
+        !(handshake.prototype instanceof UpgradeHandshake) ||
+        !Array.isArray(origins) ||
+        (allowMissingOrigin !== undefined &&
+          typeof allowMissingOrigin !== "boolean")
+      )
+        break;
+      const copy = [...origins];
+      if (
+        copy.some(
+          (origin) =>
+            typeof origin !== "string" ||
+            !/^https?:\/\/[^*]+$/.test(origin) ||
+            new URL(origin).origin !== origin,
+        )
+      )
+        break;
+      return {
+        kind,
+        path,
+        upgrade: Object.freeze({
+          handshake,
+          origins: Object.freeze(copy),
+          ...(allowMissingOrigin !== undefined && { allowMissingOrigin }),
+        }),
+      };
     }
   }
   throw new TypeError("Invalid transport endpoint");

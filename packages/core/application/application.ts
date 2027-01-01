@@ -32,6 +32,7 @@ import { OperationDispatcher } from "./operation-dispatch";
 import type { TransportDefinition } from "./transport-contract";
 import { compileTransports } from "./transport-registry";
 import { TransportRuntime } from "./transport-runtime";
+import { registerUpgrade } from "./upgrade";
 import {
   Module,
   Service,
@@ -408,6 +409,19 @@ export abstract class Application extends Module {
     }
     const router = new HttpRouter(routes);
     const registry = compileTransports(this.options.transports ?? [], router);
+    // Reserve against the complete HTTP surface, then install private routes
+    // without adding handshakes to inspection or OpenAPI.
+    for (const { endpoint } of registry.definitions) {
+      if (endpoint.kind !== "http" || !endpoint.upgrade) continue;
+      const internal: Route[] = [];
+      const group = new GroupRouter(
+        graph, internal, [], [this], "", drain.signal, serverMaxBodyBytes,
+      );
+      registerUpgrade(group, endpoint.path, endpoint.upgrade);
+      group.close();
+      for (const route of internal)
+        router.addRoute(route.method, route.path, route.handle);
+    }
     const dispatchers = new Map(
       registry.definitions.map((definition) => [
         definition.name,

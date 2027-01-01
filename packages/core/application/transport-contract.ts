@@ -1,7 +1,22 @@
-import { Service, type Component } from "./components";
+import { Service, type Component, type HttpContext } from "./components";
 import type { ExtensionManifest } from "./extension";
 
 export type Principal = Readonly<{ tenant: string; subject: string }>;
+
+export type SessionGrant = Readonly<{
+  principal: Principal;
+  expiresAtMs: number;
+}>;
+
+export abstract class UpgradeHandshake extends Service {
+  abstract accept(ctx: HttpContext): Promise<SessionGrant>;
+}
+
+export type UpgradeOptions = Readonly<{
+  handshake: Component<UpgradeHandshake>;
+  origins: readonly string[];
+  allowMissingOrigin?: boolean;
+}>;
 
 export type OperationErrorCode =
   | "invalid"
@@ -122,7 +137,7 @@ export interface TransportDefinition {
   readonly endpoint:
     | { kind: "local" }
     | { kind: "listener"; port: number }
-    | { kind: "http"; path: string };
+    | { kind: "http"; path: string; upgrade?: UpgradeOptions };
   readonly operations: readonly OperationBinding[];
   create(host: TransportHost): TransportInstance;
 }
