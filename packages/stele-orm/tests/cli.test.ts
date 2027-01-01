@@ -311,3 +311,21 @@ it("rejects manual transaction control before it can commit an incomplete batch"
   expect(run("migration:up", false)).toMatch(/transaction control/i);
   expect(await readdir(cwd)).not.toContain("app.sqlite");
 });
+
+it("prefers inline orm, honors explicit files and falls back only when absent", async (context) => {
+  const { run, cwd } = await setup(context);
+  const file = join(cwd, "stele.config.ts");
+  await writeFile(
+    file,
+    'import legacy from "./stele-orm.config"; export default {orm:{...legacy,directory:"unified"}}',
+  );
+  expect(run("migration:generate init")).toContain("unified");
+  run("migration:up");
+  expect(run("migration:generate old --config stele-orm.config.ts")).toContain(
+    "migrations",
+  );
+  await writeFile(file, "export default {orm:null}");
+  expect(run("migration:generate invalid", false)).toContain("stele.config.ts");
+  await writeFile(file, "export default {architecture:'base'}");
+  expect(run("migration:generate legacy")).toContain("No changes");
+});

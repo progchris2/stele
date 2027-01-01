@@ -352,23 +352,37 @@ export class Source {
   entity(name: string, path: string) {
     const ts = this.ts;
     const exported = this.tree.statements.find(ts.isExportAssignment);
+    function property(value: TS.Expression | undefined, key: string) {
+      while (
+        value &&
+        (ts.isAsExpression(value) ||
+          ts.isSatisfiesExpression(value) ||
+          ts.isParenthesizedExpression(value))
+      )
+        value = value.expression;
+      if (!value || !ts.isObjectLiteralExpression(value)) return;
+      const fields = value.properties.filter(
+        (field) =>
+          field.name &&
+          (ts.isIdentifier(field.name) || ts.isStringLiteral(field.name)) &&
+          field.name.text === key,
+      );
+      const field = fields[0];
+      if (fields.length === 1 && field && ts.isPropertyAssignment(field))
+        return field.initializer;
+    }
     let value = exported?.expression;
-    if (value && ts.isSatisfiesExpression(value)) value = value.expression;
-    const fields =
-      value && ts.isObjectLiteralExpression(value)
-        ? value.properties.filter(
-            (field) => field.name?.getText() === "entities",
-          )
-        : [];
-    const field = fields[0];
     if (
-      fields.length !== 1 ||
-      !field ||
-      !ts.isPropertyAssignment(field) ||
-      !ts.isArrayLiteralExpression(field.initializer)
+      value &&
+      ts.isCallExpression(value) &&
+      value.expression.getText() === "defineConfig"
     )
+      value = value.arguments[0];
+    if (this.file === "stele.config.ts") value = property(value, "orm");
+    const entities = property(value, "entities");
+    if (!entities || !ts.isArrayLiteralExpression(entities))
       throw new Error("Expected an exported entities array in " + this.file);
-    this.append(field.initializer, name, { [name]: path });
+    this.append(entities, name, { [name]: path });
   }
 
   // Only the in-memory ORM config needs an absolute import for the staged entity.

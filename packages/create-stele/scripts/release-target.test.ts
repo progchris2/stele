@@ -14,9 +14,9 @@ const manifests = {
 
 describe("independent releases", () => {
   it("keeps the CLI tag while rejecting the unrelated unscoped package", () => {
-    const target = ReleaseTarget.select("stele-cli-v0.1.0", manifests);
+    const target = ReleaseTarget.select("stele-cli-v0.2.0", manifests);
     expect(target.name).toBe("@progchris/stele-cli");
-    expect(target.archive).toBe("progchris-stele-cli-0.1.0.tgz");
+    expect(target.archive).toBe("progchris-stele-cli-0.2.0.tgz");
     expect(() => new ReleaseTarget("stele-cli", {name: "stele-cli", version: "0.1.0"})).toThrow();
   });
   it.each([

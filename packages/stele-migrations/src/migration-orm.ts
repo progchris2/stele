@@ -17,7 +17,15 @@ async function invoke(
   const require = createRequire(project.path("package.json"));
   const root = resolve(dirname(require.resolve("stele-orm")), "..");
   const bin = resolve(root, require(root + "/package.json").bin["stele-orm"]);
-  const args = [process.execPath, bin, "migration:" + action];
+  const args = [
+    process.execPath,
+    bin,
+    "migration:" + action,
+    "--config",
+    project.settings.orm
+      ? resolve(import.meta.dir, "orm-cli-config.ts")
+      : project.ormConfigFile,
+  ];
   if (steps !== undefined) args.push("--steps", String(steps));
   if (action === "down") args.push("--yes");
   const proc = Bun.spawn(args, {
@@ -113,7 +121,7 @@ function rollbackTargets(project: Project, path: string) {
 }
 
 export async function runOrm(project: Project, url: string, op: Operation) {
-  if (project.read("stele-orm.config.ts") === undefined)
+  if (project.read(project.ormConfigFile) === undefined)
     throw new Error(
       "Missing stele-orm.config.ts. Register an ORM entity first.",
     );

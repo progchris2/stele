@@ -1,4 +1,4 @@
-# stele-core 1.2.0
+# stele-core 1.3.0
 
 A class-based TypeScript HTTP framework for Bun. Routes select controller methods. Services use explicit constructor injection without decorators.
 
@@ -9,7 +9,7 @@ A class-based TypeScript HTTP framework for Bun. Routes select controller method
 Install [Bun](https://bun.sh/) 1.4.2 or newer. Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 
 ```bash
-bunx create-stele@1.3.0 demo --template module --package-manager bun --install
+bunx create-stele@1.4.0 demo --template module --package-manager bun --install
 cd demo
 bun run dev
 ```
@@ -22,7 +22,7 @@ curl http://127.0.0.1:4444/hello/Stele
 
 Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
-These examples use [create-stele 1.3.0](https://www.npmjs.com/package/create-stele/v/1.3.0) and [stele-core 1.2.0](https://www.npmjs.com/package/stele-core/v/1.2.0) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). The hexagonal template requires `stele-core@^1.2.0` with or without persistence. Other templates use `stele-core@^1.0.1` by default, `stele-core@^1.1.1` with persistence and `stele-view@^1.0.0` with View. Commit `bun.lock` to keep the resolved versions.
+These examples target [create-stele 1.4.0](https://www.npmjs.com/package/create-stele/v/1.4.0) and [stele-core 1.3.0](https://www.npmjs.com/package/stele-core/v/1.3.0). The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). ORM projects require `stele-core@^1.3.0` and `stele-orm@^0.2.0`. Without ORM, the hexagonal template uses `stele-core@^1.2.0`. Other non-ORM templates use `stele-core@^1.0.1` by default, `stele-core@^1.1.1` with persistence and `stele-view@^1.0.0` with View. Commit `bun.lock` to keep the resolved versions.
 
 Read the [English](https://progchris2.github.io/stele/migration/) or [French](https://progchris2.github.io/stele/fr/migration/) migration guide before upgrading an existing API.
 
@@ -77,7 +77,7 @@ For a small API, put `override readonly groups = [UserRoutes]` on the applicatio
 
 ## Component generator
 
-Core 1.2.0 includes the `stele` executable. Run these commands from the application root. Bun resolves the local binary without a global installation. For a separate tooling workspace, see [@progchris/stele-cli 0.1.0](https://www.npmjs.com/package/@progchris/stele-cli/v/0.1.0).
+Core 1.3.0 includes the `stele` executable. Run these commands from the application root. Bun resolves the local binary without a global installation. For a separate tooling workspace, see [@progchris/stele-cli 0.2.0](https://www.npmjs.com/package/@progchris/stele-cli).
 
 ```sh
 bun run stele co Book --register --dry-run
@@ -107,12 +107,12 @@ Use `stele generate <template> <Name>` or the two-letter alias followed by the n
 
 - `--register` uses the project's TypeScript installation to edit literal lists. In a modular project it creates or reuses the same-name module. In base and hexagonal projects, controllers, services, middleware and guards register on the application. The default guard denies requests until you implement `allows()`. Review its scope before registering it.
 - Use cases become request-scoped providers. Generate `po Clock` followed by `ad Clock --register` to connect a singleton adapter to a typed port. A standalone adapter binds to its class. Wire edited ports manually. Domain entities and new custom template kinds have no automatic registration.
-- `re Book` follows the configured persistence driver. Memory is the default. SQL, ORM and MongoDB require the matching packages and connection settings. For ORM, registration adds the persistence entity to the existing `stele-orm.config.ts` list. Review the model and create the migration before using the repository. Generation never modifies a database.
+- `re Book` follows the configured persistence driver. Memory is the default. SQL, ORM and MongoDB require the matching packages and connection settings. For ORM, registration adds the persistence entity to `orm.entities` in `stele.config.ts` or the legacy `stele-orm.config.ts` list. Review the model and create the migration before using the repository. Generation never modifies a database.
 - Inspect the preview and run your tests. Registration supports the conventional scaffold files and refuses computed lists. It cannot verify the behavior of custom implementations.
 
 ### Generate a CRUD resource
 
-Run these commands from the application root with Core 1.2.0. `res` is the short form of `generate resource`. The hexagonal starter already has a `User` example. Generating another `User` there stops before writing any files. Try `Product` instead.
+Run these commands from the application root with Core 1.3.0. `res` is the short form of `generate resource`. The hexagonal starter already has a `User` example. Generating another `User` there stops before writing any files. Try `Product` instead.
 
 ```sh
 bun run stele generate resource Product --fields "name:string,price:number,active:boolean" --register --dry-run
@@ -162,7 +162,7 @@ For the same model from a reusable file, save this JSON in `schemas/product.json
 | Database without ORM | `migrations/<dialect>/create_products.sql`, a numbered JSON plan under `versions/` and the standalone runner | `bun run stele migration:up --persistence database` |
 | MongoDB | A numbered JSON plan under `migrations/mongodb/versions/` with the collection name, strict `$jsonSchema` validator and inverse operation | `bun run stele migration:up --persistence mongodb` before the first insert |
 
-The CLI loads the project's installed `stele-orm`, `stele-orm.config.ts` and entity modules, including during preview. Keep these modules free of side effects. The ORM compares **all registered entities** with the last snapshot for each dialect. Check the entire diff. Resolve any `schema.pending.json` before generating the next migration.
+The CLI loads the project's installed `stele-orm`, configuration and entity modules, including during preview. Keep these modules free of side effects. The ORM compares **all registered entities** with the last snapshot for each dialect. Check the entire diff. Resolve any `schema.pending.json` before generating the next migration.
 
 #### Generate migrations from entity changes
 
@@ -175,7 +175,7 @@ bun run stele migration:generate add_stock
 
 Omit the name to infer one such as `update_products`. Use `--persistence mongodb` to select one driver or `--all` for all configured drivers. Add `--all-dialects` when targeting SQL to prepare SQLite, PostgreSQL and MySQL together.
 
-- **ORM** reads the entities in `stele-orm.config.ts`. For example, add `stock: Column.integer().nullable()` to `ProductEntity.columns`. A resource shared by ORM and Database uses this definition for SQL.
+- **ORM** reads `orm.entities` from `stele.config.ts` or falls back to `stele-orm.config.ts`. For example, add `stock: Column.integer().nullable()` to `ProductEntity.columns`. A resource shared by ORM and Database uses this definition for SQL.
 - **Direct SQL and MongoDB** read the exported `ProductFields` type of a registered resource. For example, add `stock?: number`. SQL adds a nullable column. MongoDB updates the collection validator and retains the prior validator for rollback. A missing field (`?`) and a nullable field (`| null`) are distinct in MongoDB.
 - **Handwritten types** can be mapped explicitly in `stele.config.ts`. Add this option to your existing configuration for the selected drivers.
 
@@ -835,7 +835,7 @@ Use `bun run stele template add resource` to copy the CRUD templates into `.stel
 
 ### Project configuration and templates
 
-`create-stele` 1.3.0 writes a plain default export in `stele.config.ts`. For type checking, use the optional helper below. The CLI imports this file as trusted project code, including during previews. Without a config it looks for `src/Application.ts`, infers the layout from `src/bootstrap/providers.ts` or `src/modules`, and defaults to memory.
+`create-stele` 1.4.0 uses `defineConfig` in `stele.config.ts` for ORM projects. Other projects can use the same helper for type checking. The CLI imports this file as trusted project code, including during previews. Without a config it looks for `src/Application.ts`, infers the layout from `src/bootstrap/providers.ts` or `src/modules`, and defaults to memory.
 
 ```ts
 import { defineConfig } from "stele-core/cli";

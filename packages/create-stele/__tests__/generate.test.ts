@@ -288,15 +288,15 @@ it("leaves application-defined ports and their bindings alone", async () => {
 
 it("includes ORM entities in the migration config only on request", async () => {
   const { cli, run, read } = await project("hexagonal", ["orm"]);
-  const before = read("stele-orm.config.ts");
+  const before = read("stele.config.ts");
   cli("re Book");
-  expect(read("stele-orm.config.ts")).toBe(before);
+  expect(read("stele.config.ts")).toBe(before);
   cli("re Book --register");
   cli("re Book --register");
   const entities = JSON.parse(
     run([
       "-e",
-      'import config from "./stele-orm.config"; console.log(JSON.stringify(config.entities.map(e=>e.name)))',
+      'import config from "./stele.config"; console.log(JSON.stringify(config.orm.entities.map(e=>e.name)))',
     ]),
   );
   expect(entities.sort()).toEqual(["BookEntity", "UserEntity"]);
@@ -459,7 +459,7 @@ it("uses only the explicitly selected resource adapters and allows a narrower se
   const path = "src/infrastructure/persistence/";
   for (const prefix of ["Sql", "Orm", "Mongo", "InMemory"])
     expect(existsSync(file(path + prefix + "ProductRepository.ts"))).toBe(true);
-  expect(read("stele-orm.config.ts")).toContain("ProductEntity");
+  expect(read("stele.config.ts")).toContain("ProductEntity");
   cli("res Book --persistence orm --register");
   expect(existsSync(file(path + "OrmBookRepository.ts"))).toBe(true);
   expect(existsSync(file(path + "SqlBookRepository.ts"))).toBe(false);
@@ -542,7 +542,9 @@ it("generates one ORM migration per dialect from the full registered schema", as
     "mongodb",
   ]);
   write(".env", "DATABASE_URL=postgresql://localhost/unused\n");
-  const before = read("stele-orm.config.ts");
+  const before = read("stele.config.ts");
+  expect(existsSync(file("stele-orm.config.ts"))).toBe(false);
+  expect(before).toContain("defineConfig(");
   const flags =
     "res Product --fields name:string,price:number,active:boolean --register";
   const version = "000002_create_products";
@@ -550,7 +552,7 @@ it("generates one ORM migration per dialect from the full registered schema", as
   expect(preview).toContain("migrations/postgres/" + version + "/up.sql");
   expect(preview).toContain('CREATE TABLE "products"');
   expect(preview).not.toContain("migrations/sqlite/");
-  expect(read("stele-orm.config.ts")).toBe(before);
+  expect(read("stele.config.ts")).toBe(before);
   expect(existsSync(file("migrations/postgres/" + version))).toBe(false);
   cli(flags);
   expect(existsSync(file("migrations/sqlite/" + version))).toBe(false);
@@ -587,6 +589,10 @@ it("generates one ORM migration per dialect from the full registered schema", as
 
 it("uses the configured ORM directory, dialect and local resource entity template", async () => {
   const { cli, read, write, file } = await project("module", ["orm"]);
+  write(
+    "stele.config.ts",
+    'export default {architecture:"module", persistence:"orm", drivers:["orm"]}',
+  );
   write(
     "stele-orm.config.ts",
     'export default {entities: [], dialect: "mysql", directory: "./db/versions"};',
@@ -632,7 +638,7 @@ it("initializes ORM history and reports pending changes without overwriting prio
     ),
   ).toBe(true);
   expect(cli("res Article --register", false)).toContain("pending");
-  expect(read("stele-orm.config.ts")).not.toContain("Article");
+  expect(read("stele.config.ts")).not.toContain("Article");
 });
 
 it("uses the project's SQL template and refuses to replace reviewed scripts", async () => {
@@ -660,16 +666,16 @@ it("rolls back the resource plan on a pending version or an unsafe migration pat
     "orm",
     "mongodb",
   ]);
-  const original = read("stele-orm.config.ts");
+  const original = read("stele.config.ts");
   const app = read("src/Application.ts");
   write("migrations/mysql/000001_users/schema.pending.json", "{}");
   expect(cli("res Book --register --all-dialects", false)).toContain("pending");
-  expect(read("stele-orm.config.ts")).toBe(original);
+  expect(read("stele.config.ts")).toBe(original);
   expect(read("src/Application.ts")).toBe(app);
   expect(existsSync(file("src/domain/entities/Book.ts"))).toBe(false);
   expect(existsSync(file("migrations/mongodb"))).toBe(false);
   expect(readdirSync(file("migrations/sqlite"))).toEqual(["000001_users"]);
-  write("stele-orm.config.ts", original.replace("./migrations", "../outside"));
+  write("stele.config.ts", original.replace("./migrations", "../outside"));
   expect(cli("res Book --register", false)).toContain("Invalid project path");
   expect(existsSync(file("src/domain/entities/Book.ts"))).toBe(false);
 });
@@ -856,6 +862,39 @@ it("never owns a table created outside the SQL runner, even with --allow-data-lo
   );
   expect(cli("migration:up")).toContain("create_notes");
   expect(cli("migration:down --yes")).toContain("create_notes");
+});
+
+it("passes inline settings to ORM binaries expecting a standalone config", async () => {
+  const { cli, file, write } = await project();
+  write(
+    "stele.config.ts",
+    `class Item {
+      static table = "items";
+      static columns = {};
+      static metadata() {}
+    }
+    export default { orm: { entities: [Item], dialect: "sqlite", directory: "./custom/sql" } };`,
+  );
+  // The 0.1.0 binary resolves directory relative to --config and only reads
+  // the default export. Keep this contract covered after the npm release changes.
+  const orm = "node_modules/stele-orm";
+  mkdirSync(file(orm + "/src"), { recursive: true });
+  write(
+    orm + "/package.json",
+    JSON.stringify({ main: "./src/index.ts", bin: { "stele-orm": "cli.ts" } }),
+  );
+  write(orm + "/src/index.ts", "");
+  write(
+    orm + "/cli.ts",
+    `import { dirname, resolve } from "node:path";
+    const path = resolve(process.argv[process.argv.indexOf("--config") + 1]);
+    const config = (await import(path)).default;
+    if (resolve(dirname(path), config.directory) !== resolve("custom/sql"))
+      throw new Error("Wrong migration directory");
+    console.log(config.dialect, config.entities[0].table);`,
+  );
+  expect(cli("migration:status")).toContain("sqlite items");
+  expect(existsSync(file("stele-orm.config.ts"))).toBe(false);
 });
 
 it("shares migration history with the installed ORM and checks its rollback targets", async () => {
@@ -6027,7 +6066,10 @@ it("applies baseline retention to every target in consolidated archives and resp
   cli(update);
   write(
     "stele.config.ts",
-    'export default {drivers:["database","orm"],simulation:{comparison:{retention:{keep:1,olderThanDays:90,engines:{sqlite:{olderThanDays:180}}}}}}',
+    read("stele.config.ts").replace(
+      "defineConfig({",
+      "defineConfig({simulation:{comparison:{retention:{keep:1,olderThanDays:90,engines:{sqlite:{olderThanDays:180}}}}},",
+    ),
   );
   cli(prune + " --all");
   cli(prune + " --persistence database --older-than 60d");
@@ -7092,7 +7134,10 @@ it("simulates generated ORM references with custom parent fixtures before child 
   cli("migration:generate index");
   write(
     "stele.config.ts",
-    'export default {architecture:"hexagonal",drivers:["orm"],simulation:{fixtures:"fixtures.json"}}',
+    read("stele.config.ts").replace(
+      "defineConfig({",
+      'defineConfig({simulation:{fixtures:"fixtures.json"},',
+    ),
   );
   write(
     "fixtures.json",

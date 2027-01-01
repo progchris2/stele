@@ -1,4 +1,4 @@
-# Stele ORM 0.1.0
+# Stele ORM 0.2.0
 
 Define SQL tables with TypeScript classes and static configuration. Inspect entity metadata without a database connection, environment variables or decorators. Inspection never calls the entity constructor. Hydration calls it once per valid row. The mapper converts rows and the repository handles persistence.
 
@@ -9,7 +9,7 @@ Use Bun 1.4.2 or newer. Install the ORM alongside [Stele Core](https://www.npmjs
 For the npm release, run this command in the application directory.
 
 ```sh
-bun add stele-core@^1.1.1 stele-database@^0.1.0 stele-orm@0.1.0
+bun add stele-core@^1.3.0 stele-database@^0.1.0 stele-orm@0.2.0
 ```
 
 To try a candidate before publication, build just the ORM archive from the Stele repository root.
@@ -22,7 +22,7 @@ mkdir -p dist
 Then install that file in your application with both peers from npm. Replace the archive path with your local path.
 
 ```sh
-bun add stele-core@^1.1.1 stele-database@^0.1.0 /path/to/stele/dist/stele-orm-0.1.0.tgz
+bun add stele-core@^1.3.0 stele-database@^0.1.0 /path/to/stele/dist/stele-orm-0.2.0.tgz
 bun run stele-orm --help
 ```
 
@@ -442,7 +442,25 @@ Omit `previous` for the first version. The plan contains complete statements in 
 
 ## Migration CLI
 
-The package includes the `stele-orm` executable. In your application, create `stele-orm.config.ts` with a default export. Include all managed entity classes. The migration directory resolves relative to this file.
+The `stele-orm` executable first checks the `orm` block in `stele.config.ts`. Include all managed entity classes. The migration directory resolves relative to the selected file.
+
+```ts
+import { defineConfig } from "stele-core/cli";
+import { User, Post, Profile, Comment } from "./entities";
+
+export default defineConfig({
+  architecture: "hexagonal",
+  persistence: "orm",
+  drivers: ["orm"],
+  orm: {
+    dialect: "sqlite",
+    directory: "./migrations",
+    entities: [User, Post, Profile, Comment],
+  },
+});
+```
+
+Keep `orm.entities` as a literal array for automatic registration. An explicit `--config` takes precedence. Without an inline block, standalone projects can still use `stele-orm.config.ts`. Invalid inline settings fail instead of silently switching databases.
 
 ```ts
 import type { OrmConfig } from "stele-orm";

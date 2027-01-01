@@ -116,12 +116,11 @@ Utilise une base vide dédiée à cette application. Les tests de persistance é
       "\nDatabaseService utilise SQLite dans `./app.sqlite` par défaut. Pour PostgreSQL ou MySQL, configure `DATABASE_URL`. Les tests SQL utilisent un fichier temporaire sauf si tu définis `STELE_TEST_DATABASE_URL`.\n";
     if (orm) {
       await copy(persistence + "entities/UserEntity.ts");
-      await copy("stele-orm.config.ts");
       for (const dialect of ["sqlite", "mysql", "postgres"])
         for (const file of ["up.sql", "down.sql", "schema.json"])
           await copy(`migrations/${dialect}/000001_users/${file}`);
       files["README.md"] +=
-        "\nLe premier démarrage SQL applique la migration initiale de `stele-orm.config.ts`. Pour les versions suivantes, définis `DATABASE_URL` dans `.env`, lance `bun run stele migration:generate changement --persistence orm`, relis le SQL puis lance `bun run stele migration:up --persistence orm`. Vérifie avec `bun run stele migration:status --persistence orm`.\n";
+        "\nLe premier démarrage SQL applique la migration initiale du bloc `orm` de `stele.config.ts`. Pour les versions suivantes, définis `DATABASE_URL` dans `.env`, lance `bun run stele migration:generate changement --persistence orm`, relis le SQL puis lance `bun run stele migration:up --persistence orm`. Vérifie avec `bun run stele migration:status --persistence orm`.\n";
     } else {
       await copy("migrations/001_users.sql");
       files["README.md"] +=

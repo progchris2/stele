@@ -110,7 +110,7 @@ export function register(
     (kind === "repository" && project.settings.persistence === "memory")
   )
     return provider(project, kind, n, item);
-  const ormConfig = "stele-orm.config.ts";
+  const ormConfig = project.ormConfigFile;
   if (
     kind === "repository" &&
     project.settings.persistence === "orm" &&

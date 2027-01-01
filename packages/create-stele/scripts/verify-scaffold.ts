@@ -12,6 +12,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import cli from "../package.json";
+import orm from "../../stele-orm/package.json";
 import { scaffold } from "../src/scaffold";
 import type { Extension } from "../src/extensions";
 import { qualifyTraffic } from "./qualify-traffic";
@@ -213,19 +214,6 @@ async function smokeTemplate(
     if ((await readFile(manifestPath, "utf8")) !== before) {
       throw new Error("Installed CLI overwrote the existing project manifest");
     }
-    const manifest = JSON.parse(before);
-    const coreRange =
-      template === "hexagonal"
-        ? cli.stele.hexagonalCoreRange
-        : cli.stele.coreRange;
-    if (manifest.dependencies["stele-core"] !== coreRange)
-      throw new Error("Wrong generated core version");
-    // Keep the binary-generated sources intact; only select the unpublished core candidate.
-    manifest.dependencies["stele-core"] = `file:${archivePath}`;
-    manifest.overrides = toolingArchives(workspace);
-    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-    run("bun", ["install"], appRoot);
-    run("bun", ["install", "--frozen-lockfile"], appRoot);
   } else {
     await scaffold(
       {
@@ -234,21 +222,34 @@ async function smokeTemplate(
         extensions,
         pkgManager: "bun",
         install: false,
-        coreDependency: `file:${archivePath}`,
         onStep: (message) => console.log(`[${template}] ${message}`),
       },
       { cwd: workspace },
     );
-    const app = join(workspace, projectName);
-    const file = join(app, "package.json");
-    const manifest = await Bun.file(file).json();
-    manifest.overrides = toolingArchives(workspace);
-    await writeFile(file, JSON.stringify(manifest, null, 2) + "\n");
-    run("bun", ["install"], app);
-    run("bun", ["install", "--frozen-lockfile"], app);
   }
 
   const appRoot = join(workspace, projectName);
+  const manifestPath = join(appRoot, "package.json");
+  const manifest = await Bun.file(manifestPath).json();
+  const coreRange = extensions.includes("orm")
+    ? cli.stele.ormCoreRange
+    : template === "hexagonal"
+      ? cli.stele.hexagonalCoreRange
+      : cli.stele.coreRange;
+  if (manifest.dependencies["stele-core"] !== coreRange)
+    throw new Error("Wrong generated core version");
+  // Keep the generated sources intact and install the candidate archives.
+  manifest.dependencies["stele-core"] = `file:${archivePath}`;
+  if (extensions.includes("orm")) {
+    if (manifest.dependencies["stele-orm"] !== cli.stele.ormRange)
+      throw new Error("Wrong generated ORM version");
+    manifest.dependencies["stele-orm"] = "file:" + join(workspace, ormArchive);
+  }
+  manifest.overrides = toolingArchives(workspace);
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+  run("bun", ["install"], appRoot);
+  run("bun", ["install", "--frozen-lockfile"], appRoot);
+
   const port = await availablePort();
   await writeFile(
     join(appRoot, ".env"),
@@ -391,8 +392,8 @@ async function smokeTemplate(
     await writeFile(
       settings,
       originalSettings.replace(
-        "export default {",
-        'export default { simulation: { comparison: { cleanupSchedule: { everyMinutes: 60, persistence: "' +
+        /export default (?:defineConfig\()?\{/,
+        '$& simulation: { comparison: { cleanupSchedule: { everyMinutes: 60, persistence: "' +
           driver +
           '" } } },',
       ),
@@ -784,6 +785,7 @@ async function verifyDeploymentExample(cwd: string) {
   }
 }
 
+const ormArchive = "stele-orm-" + orm.version + ".tgz";
 const workspace = await mkdtemp(join(tmpdir(), "create-stele-smoke-"));
 try {
   const stage = process.env.STELE_CANDIDATE_DIR;
@@ -812,7 +814,15 @@ try {
       const path = ref.slice(5);
       await copyFile(path, join(workspace, basename(path)));
     }
-  } else packTooling(workspace);
+    await copyFile(join(stage, ormArchive), join(workspace, ormArchive));
+  } else {
+    packTooling(workspace);
+    run(
+      "bun",
+      ["pm", "pack", "--destination", workspace, "--ignore-scripts", "--quiet"],
+      join(repositoryRoot, "packages/stele-orm"),
+    );
+  }
 
   let cliBinary: string | undefined;
   let cliArchive: string | undefined;

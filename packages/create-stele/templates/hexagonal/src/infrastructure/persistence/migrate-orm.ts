@@ -30,11 +30,11 @@ export async function migrate(db: DatabaseService, url: string) {
       applied.rows[0].state !== "applied"
     )
       throw new Error(
-        "Check the migration history with bun run stele-orm migration:status",
+        "Check the migration history with bun run stele migration:status --persistence orm",
       );
     return;
   }
-  await Bun.$`bun run stele-orm migration:up --steps 1`
+  await Bun.$`bun run stele migration:up --persistence orm --steps 1`
     .env({ ...process.env, DATABASE_URL: url })
     .quiet();
 }
