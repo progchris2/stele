@@ -7,6 +7,7 @@
 
 ## Unreleased · optional packages
 
+- The private `stele-tcp` 0.1.0 experiment adds framed calls and a typed Bun client. Core exposes optional transport admission and network session metrics. Existing adapters need no migration. Use matching local archives from the same checkout.
 - stele-auth 0.1.0 checks Bearer tokens against rotating JWKS and requires expiration. Configure the issuer and audience for your API.
 - stele-upload 0.1.0 handles bounded multipart uploads and removes temporary files after request failures. stele-redis 0.1.0 shares fixed-window quotas.
 

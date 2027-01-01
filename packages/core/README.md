@@ -1106,6 +1106,8 @@ Use `STELE_EXTENSION_API_VERSION` (`1`), `isCompatibleCoreVersion(coreVersion, r
 
 The `transports` array defaults to empty. The singular `transport` option still configures HTTP. Core works on its own. The optional, private `stele-transport` package provides two in-memory test clients for this Core candidate. Use both local archives together or use the workspace. Compatibility with published Core packages remains unverified.
 
+Existing adapters need no migration. The experimental `TransportHost.accepting?.()` reports whether Core can admit work, and network listeners can use `host.sessionMetrics` for connection and queue counters. The private `stele-tcp` adapter requires admission support. Use matching local archives of Core, `stele-transport` and `stele-tcp` from the same checkout.
+
 | Call | What starts | What you can use |
 | --- | --- | --- |
 | `inspect()` | Compiles declarations and dependencies without starting services or opening adapters | A `Promise<RouteCatalog>` containing only HTTP routes |
