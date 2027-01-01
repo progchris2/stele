@@ -1,16 +1,20 @@
 # Stele changelog
 
-## Unreleased · unified ORM configuration
+## Unreleased · create-stele 1.4.0
 
-- stele-core 1.3.0 exposes the typed `orm` block in `stele.config.ts` through `stele-core/cli`.
-- stele-migrations 0.2.0 and @progchris/stele-cli 0.2.0 use that block for registration, generation, review and execution. Existing projects can keep `stele-orm.config.ts`.
 - create-stele 1.4.0 generates a single configuration file for ORM projects and selects stele-core ^1.3.0 and stele-orm ^0.2.0. Other templates keep their existing dependency ranges.
-- stele-orm 0.2.0 reads inline settings by default and still accepts a standalone configuration or an explicit `--config` path.
+- The hexagonal starter runs only the initial ORM migration on first startup. Apply later migrations explicitly with `bun run stele migration:up --persistence orm`.
 
 ## Unreleased · optional packages
 
 - stele-auth 0.1.0 checks Bearer tokens against rotating JWKS and requires expiration. Configure the issuer and audience for your API.
 - stele-upload 0.1.0 handles bounded multipart uploads and removes temporary files after request failures. stele-redis 0.1.0 shares fixed-window quotas.
+
+## January 1, 2027 · Unified ORM configuration
+
+- stele-core 1.3.0 exposes the typed `orm` block in `stele.config.ts` through `stele-core/cli`.
+- stele-migrations 0.2.0 and @progchris/stele-cli 0.2.0 use that block for registration, generation, review and execution. Existing projects can keep `stele-orm.config.ts`.
+- stele-orm 0.2.0 reads inline settings by default and still accepts a standalone configuration or an explicit `--config` path.
 - stele-orm 0.2.0 reserves stele_cleanup_schedule for new mappings. Historical snapshots remain readable. Review any existing table of that name and rename it before enabling distributed scheduling.
 
 ## December 27, 2026 · [create-stele 1.3.0](https://github.com/progchris2/stele/releases/tag/create-stele-v1.3.0)
