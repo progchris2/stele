@@ -147,6 +147,25 @@ it("allows another publication to finish during a pending handler", async () => 
   expect(seen).toEqual(["second", "first"]);
 });
 
+it("defers registrations made by the parser until the next publication", async () => {
+  const seen: string[] = [];
+  const changing = event<string>("changing", (raw) => {
+    if (raw === "first") {
+      events.subscribe(changing, (value) => {
+        seen.push("late:" + value);
+      });
+    }
+    return String(raw);
+  });
+  events.subscribe(changing, (value) => {
+    seen.push("existing:" + value);
+  });
+  await events.publish(changing, "first");
+  expect(seen).toEqual(["existing:first"]);
+  await events.publish(changing, "second");
+  expect(seen).toEqual(["existing:first", "existing:second", "late:second"]);
+});
+
 it("parses once and delivers the parsed value to every handler", async () => {
   let parses = 0;
   const normalized = event("normalized", (raw) => {

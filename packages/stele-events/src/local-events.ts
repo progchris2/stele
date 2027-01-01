@@ -2,11 +2,12 @@ import { Service } from "stele-core";
 import { snapshotEvent, type EventType } from "./contract";
 
 type Handler<T> = (data: Readonly<T>) => void | Promise<void>;
+type Registration = (data: unknown) => void | Promise<void>;
 
 export class LocalEvents extends Service {
   private readonly subscribers = new Map<
     EventType<unknown>,
-    Set<(data: unknown) => void | Promise<void>>
+    Set<Registration>
   >();
 
   subscribe<T>(type: EventType<T>, handler: Handler<T>): () => void {
@@ -25,11 +26,15 @@ export class LocalEvents extends Service {
   }
 
   async publish<T>(type: EventType<T>, value: NoInfer<T>): Promise<void> {
-    await this.deliver(type, snapshotEvent(type, value));
+    const handlers = Array.from(this.subscribers.get(type) ?? []);
+    await this.deliver(type, snapshotEvent(type, value), handlers);
   }
 
-  private async deliver<T>(type: EventType<T>, snapshot: T): Promise<void> {
-    const handlers = Array.from(this.subscribers.get(type) ?? []);
+  private async deliver<T>(
+    type: EventType<T>,
+    snapshot: T,
+    handlers: readonly Registration[],
+  ): Promise<void> {
     const errors: unknown[] = [];
     for (const handler of handlers) {
       try {
