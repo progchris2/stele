@@ -104,7 +104,8 @@ address provides no identity. Keep proofs and payloads out of logs.
 A resolved promise means Bun accepted the packet locally. Delivery, order
 and uniqueness are all uncertain. There is no acknowledgement, response
 timer, output queue or retry. A send option `signal` can cancel before
-emission only. Closing the client is idempotent.
+emission only. Closing the client is idempotent. If `close()` fails,
+sends remain disabled. Call `close()` again to release the socket.
 
 | `UdpError.code` | Meaning                                         |
 | --------------- | ----------------------------------------------- |
@@ -134,10 +135,17 @@ traffic crossing hosts, terminate an authenticated, encrypted tunnel
 on loopback. Keep bodies, proofs and identities out of logs.
 
 Each admitted message gets its own operation scope. Truncated, oversized
-and malformed datagrams are discarded. The `maxInFlight` limit defaults
-to 64 and applies before verification. Excess messages are dropped
-without a queue. The local `timeoutMs` budget defaults to 5,000 ms and
-includes authentication. Observe the supplied abort signal. Withdrawal
+and malformed datagrams are discarded. The adapter and Core each enforce
+`maxInFlight` (default 64) separately. The adapter reserves a slot before
+verification and holds it until dispatch returns or rejects. Core counts
+an operation until its handler and cleanup finish. Excess messages are
+dropped without a queue.
+
+The local `timeoutMs` budget defaults to 5,000 ms and includes authentication.
+If a handler keeps running after timeout, the adapter can verify another
+packet while Core still counts the first operation. With `maxInFlight: 1`,
+Core rejects that second dispatch as `overloaded` until the first operation
+finishes. Observe the supplied abort signal. Withdrawal
 closes the socket, cancels pending verification and lets admitted work
 drain until Core's shutdown deadline. A handler that ignores cancellation
 can keep work pending. After it finishes, call `stop()` again.
@@ -170,7 +178,10 @@ bun run packages/stele-udp/scripts/measure.ts
 The load check sends 1,000 numbered measurements in bursts of 40 to a
 real loopback socket. It records local acceptance and refusal, actual
 socket sends and retries, arrivals and duplicate IDs before admission,
-admission refusals, successful operations and handling failures. `lost`
+admission refusals, successful operations and handling failures. The
+benchmark counts packets from other addresses or ports, malformed packets
+and readings outside the run as `unexpected` and excludes them from its
+measurements. This source filter applies only to the benchmark. `lost`
 counts locally accepted IDs unseen at the observation cutoff, up to one
 second after sending. It includes packets that might have arrived later.
 The check allows network loss and duplicate arrivals. It requires some

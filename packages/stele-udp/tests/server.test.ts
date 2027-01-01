@@ -117,6 +117,73 @@ it("does not infer identity from the sender", async () => {
   expect(replies).toBe(0);
 });
 
+it("allows verification while Core still counts an expired handler", async () => {
+  const expired = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const verified: string[] = [];
+  const handled: string[] = [];
+  class Record extends OperationHandler<string, void> {
+    async handle(input: string, ctx: OperationContext) {
+      handled.push(input);
+      ctx.signal.addEventListener("abort", () => expired.resolve(), {
+        once: true,
+      });
+      await release.promise;
+    }
+  }
+  let port = 0;
+  const app = application({
+    ...defaults,
+    maxInFlight: 1,
+    timeoutMs: 100,
+    onBound: (bound) => (port = bound),
+    async authenticate(proof) {
+      verified.push(proof);
+      return { tenant: "north", subject: "alice" };
+    },
+    operations: [
+      operation({
+        name: "metric",
+        parse: String,
+        handler: Record,
+        access: "public",
+      }),
+    ],
+  });
+  await app.listen();
+  const sender = await Bun.udpSocket({ hostname, port: 0 });
+  onTestFinished(() => sender.close());
+  function send(input: string) {
+    const body = {
+      v: 1,
+      type: "datagram",
+      operation: "metric",
+      input,
+      proof: input,
+    };
+    expect(sender.send(JSON.stringify(body), port, hostname)).toBe(true);
+  }
+  try {
+    send("first");
+    await expired.promise;
+    send("second");
+    await vi.waitFor(() =>
+      expect(app.metrics).toContain(
+        'stele_operation_duration_seconds_count{transport="test",outcome="overloaded"} 1\n',
+      ),
+    );
+    expect(verified).toEqual(["first", "second"]);
+    expect(handled).toEqual(["first"]);
+    expect(app.metrics).toContain(
+      'stele_operation_active{transport="test"} 1\n',
+    );
+  } finally {
+    release.resolve();
+  }
+  await app.stop();
+  expect(app.hasPendingWork()).toBe(false);
+});
+
 it("validates the loopback address, limits and bindings before opening", () => {
   expect(udp(defaults)).toMatchObject({
     endpoint: { kind: "listener", port: 0 },

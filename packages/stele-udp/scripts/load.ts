@@ -10,9 +10,11 @@ import {
 import { udp } from "stele-udp";
 import { openUdp, UdpError } from "stele-udp/client";
 import { sample, type Sample } from "../examples/telemetry";
+import { createProtocol } from "../src/protocol";
 
 const attempted = 1_000;
 const maxInFlight = 16;
+const measurement = { sensor: "oven", value: 21.5 };
 const sent = new Set<number>();
 const accepted = new Set<number>();
 const arrivals = new Set<number>();
@@ -23,6 +25,7 @@ const release = Promise.withResolvers<void>();
 let port = 0;
 let sends = 0;
 let received = 0;
+let unexpected = 0;
 let localRefused = 0;
 let active = 0;
 let peak = 0;
@@ -72,19 +75,35 @@ async function open() {
   const bind = Bun.udpSocket;
   type Options =
     Bun.udp.SocketOptions<"buffer"> | Bun.udp.ConnectSocketOptions<"buffer">;
-  const sequence = (data: Uint8Array) =>
-    (JSON.parse(new TextDecoder().decode(data)) as { input: Sample }).input
-      .sequence;
+  const protocol = createProtocol();
+  let source: { address: string; port: number } | undefined;
+  function sequence(bytes: Uint8Array) {
+    try {
+      const frame = protocol.decode(bytes);
+      if (frame.operation !== sample.name || frame.proof !== undefined) return;
+      const reading = sample.parseInput(frame.input);
+      if (
+        reading.sensor === measurement.sensor &&
+        reading.value === measurement.value
+      )
+        return reading.sequence;
+    } catch {
+      // Ignore malformed observations without affecting the measured run.
+    }
+  }
   Bun.udpSocket = (async (options: Options) => {
     if ("connect" in options) {
       const socket = (await bind<"buffer">(
         options,
       )) as Bun.udp.ConnectedSocket<"buffer">;
+      source = socket.address;
       const send = socket.send.bind(socket);
       socket.send = (data) => {
         sends++;
         assert.ok(data instanceof Uint8Array);
-        sent.add(sequence(data));
+        const id = sequence(data);
+        assert.ok(id !== undefined);
+        sent.add(id);
         return send(data);
       };
       return socket;
@@ -95,8 +114,21 @@ async function open() {
       socket: {
         ...options.socket,
         data(socket, bytes, port, address, flags) {
+          if (
+            flags.truncated ||
+            source?.port !== port ||
+            source.address !== address
+          ) {
+            unexpected++;
+            return;
+          }
+          const id = sequence(bytes);
+          if (id === undefined || !accepted.has(id)) {
+            unexpected++;
+            return;
+          }
           received++;
-          arrivals.add(sequence(bytes));
+          arrivals.add(id);
           return data(socket, bytes, port, address, flags);
         },
       },
@@ -126,7 +158,7 @@ try {
     for (let sequence = 0; sequence < attempted; sequence++) {
       started.push(performance.now());
       try {
-        await client.send(sample, { sensor: "oven", sequence, value: 21.5 });
+        await client.send(sample, { ...measurement, sequence });
         accepted.add(sequence);
       } catch (error) {
         if (!(error instanceof UdpError) || error.code !== "overloaded")
@@ -166,6 +198,7 @@ const report = {
   sends,
   retries: sends - sent.size,
   received,
+  unexpected,
   duplicates: received - arrivals.size,
   lost: accepted.difference(arrivals).size,
   refused,

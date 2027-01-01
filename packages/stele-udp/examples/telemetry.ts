@@ -42,7 +42,7 @@ export function telemetryDemo(
 ): Application {
   class RecordSample extends OperationHandler<Sample, void> {
     async handle(reading: Sample): Promise<void> {
-      record(reading);
+      await record(reading);
     }
   }
   class Telemetry extends Application {}

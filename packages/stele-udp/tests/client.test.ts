@@ -256,6 +256,29 @@ test("keeps malformed options and throwing accessors out of sends and public err
   }
 });
 
+test("retries socket release after close fails without reopening sends", async () => {
+  const opening = vi.spyOn(Bun, "udpSocket");
+  const client = await openUdp({ port: 42 });
+  const socket = await opening.mock.results[0]!.value;
+  const close = vi.spyOn(socket, "close").mockImplementationOnce(() => {
+    throw new Error("failed to release");
+  });
+  try {
+    await expect(client.close()).rejects.toMatchObject({ code: "unavailable" });
+    expect(socket.closed).toBe(false);
+    await expect(client.send(metric, 1)).rejects.toMatchObject({
+      code: "unavailable",
+    });
+    await client.close();
+    expect(socket.closed).toBe(true);
+    await client.close();
+    expect(close).toHaveBeenCalledTimes(2);
+  } finally {
+    close.mockRestore();
+    if (!socket.closed) socket.close();
+  }
+});
+
 test("surfaces early socket closure and sanitizes close failures", async () => {
   const { socket } = intercept(() => true);
   const client = await openUdp({ port: 42 });

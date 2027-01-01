@@ -101,9 +101,10 @@ export async function openUdp(options: UdpClientOptions): Promise<UdpClient> {
   }
 
   if (socket.closed) throw new UdpError("unavailable");
-  let closed = false;
+  let closing = false;
+  let released = false;
   function check(signal?: AbortSignal) {
-    if (closed || socket.closed) throw new UdpError("unavailable");
+    if (closing || socket.closed) throw new UdpError("unavailable");
     let aborted: boolean | undefined;
     try {
       aborted = signal?.aborted;
@@ -154,10 +155,11 @@ export async function openUdp(options: UdpClientOptions): Promise<UdpClient> {
       if (!accepted) throw new UdpError("overloaded");
     },
     async close() {
-      if (closed) return;
-      closed = true;
+      if (released) return;
+      closing = true;
       try {
         if (!socket.closed) socket.close();
+        released = true;
       } catch {
         throw new UdpError("unavailable");
       }

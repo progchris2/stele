@@ -1,4 +1,5 @@
 import { createSocket } from "node:dgram";
+import { setImmediate } from "node:timers/promises";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { telemetryDemo, type Sample } from "../examples/telemetry";
 
@@ -51,6 +52,38 @@ it("preserves duplicates without inventing order", async () => {
     expect(received).toHaveLength(4);
   } finally {
     observed.mockRestore();
+  }
+});
+
+it("keeps async recording and its failure in the operation during shutdown", async () => {
+  let port = 0;
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const app = telemetryDemo(
+    (bound) => (port = bound),
+    async () => {
+      entered.resolve();
+      await release.promise;
+    },
+  );
+  onTestFinished(() => app.stop());
+  await app.listen();
+  const peer = await Bun.udpSocket({ hostname, port: 0 });
+  onTestFinished(() => peer.close());
+  try {
+    expect(peer.send(packet(sample), port, hostname)).toBe(true);
+    await entered.promise;
+    const stopping = app.stop();
+    await setImmediate();
+    expect(app.hasPendingWork()).toBe(true);
+    release.reject(new Error("recording failed"));
+    await stopping;
+    expect(app.metrics).toContain(
+      'stele_operation_duration_seconds_count{transport="telemetry",outcome="internal"} 1\n',
+    );
+    expect(app.hasPendingWork()).toBe(false);
+  } finally {
+    release.resolve();
   }
 });
 
