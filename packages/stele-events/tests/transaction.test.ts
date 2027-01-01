@@ -310,6 +310,34 @@ it("rejects invalid data and overflow before publishing any part of the batch", 
   expect(calls).toHaveLength(64);
 });
 
+it("rejects a 65th addition before copying or parsing invalid input", async () => {
+  let parses = 0;
+  const counted = event("counted", (raw) => {
+    parses++;
+    return message.parse(raw);
+  });
+  const numeric = event("numeric", Number);
+  await events.transaction(owner, async (_, pending) => {
+    for (let i = 0; i < 64; i++) pending.add(counted, String(i));
+    expect(() => pending.add(counted, "")).toThrow(RangeError);
+    expect(() => pending.add(numeric, Infinity)).toThrow(RangeError);
+  });
+  expect(parses).toBe(64);
+});
+
+it("rechecks capacity when a parser adds the last event", async () => {
+  await events.transaction(owner, async (_, pending) => {
+    const reentrant = event("reentrant", (raw) => {
+      pending.add(message, "last");
+      return message.parse(raw);
+    });
+    for (let i = 0; i < 63; i++) pending.add(message, String(i));
+    expect(() => pending.add(reentrant, "overflow")).toThrow(RangeError);
+  });
+  expect(calls).toHaveLength(64);
+  expect(calls.at(-1)).toBe("last");
+});
+
 it("never repeats the work if an owner attempts a retry", async () => {
   const retrying: TransactionOwner<void> = {
     async transaction(work) {

@@ -25,6 +25,31 @@ export class CommittedPublicationError<R> extends AggregateError {
 const batchLimit = 64;
 type Publication = { type: EventType<unknown>; snapshot: unknown };
 
+function requireCapacity(batch: Publication[]): void {
+  if (batch.length >= batchLimit)
+    throw new RangeError(`At most ${batchLimit} events per transaction`);
+}
+
+function createPending(batch: Publication[]) {
+  let target: Publication[] | undefined = batch;
+  const pending: PendingEvents = {
+    add(type, value) {
+      if (!target) throw new Error("Pending events are closed");
+      requireCapacity(target);
+      const snapshot = snapshotEvent(type, value);
+      // The parser can add another event before this one is ready.
+      requireCapacity(target);
+      target.push({ type, snapshot });
+    },
+  };
+  return {
+    pending,
+    close() {
+      target = undefined;
+    },
+  };
+}
+
 export class EventTransactions {
   private readonly active = new AsyncLocalStorage<true>();
 
@@ -45,22 +70,11 @@ export class EventTransactions {
     const result = await owner.transaction(async (tx) => {
       if (started) throw new Error("Transaction work cannot be retried");
       started = true;
-      let open = true;
-      const pending: PendingEvents = {
-        add(type, value) {
-          if (!open) throw new Error("Pending events are closed");
-          const snapshot = snapshotEvent(type, value);
-          if (batch.length >= batchLimit)
-            throw new RangeError(
-              `At most ${batchLimit} events per transaction`,
-            );
-          batch.push({ type, snapshot });
-        },
-      };
+      const { pending, close } = createPending(batch);
       try {
         return await this.active.run(true, work, tx, pending);
       } finally {
-        open = false;
+        close();
       }
     });
 
