@@ -1,7 +1,3 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
 import {
   Application,
@@ -15,6 +11,7 @@ import {
 } from "stele-core";
 import { lengthPrefixed, tcp, type TcpOptions } from "stele-tcp";
 import { createProtocol, type ResponseFrame } from "../src/protocol";
+import { certificates } from "./certificates";
 
 const hostname = "127.0.0.1";
 const defaults: TcpOptions = {
@@ -215,73 +212,35 @@ it("refuses an incompatible network host before binding", async () => {
 });
 
 it("bounds TLS handshakes and authenticates only over an established TLS session", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "stele-tcp-"));
-  try {
-    writeFileSync(
-      join(dir, "server.conf"),
-      [
-        "[req]",
-        "distinguished_name=dn",
-        "prompt=no",
-        "x509_extensions=ext",
-        "[dn]",
-        "CN=localhost",
-        "[ext]",
-        "subjectAltName=DNS:localhost",
-      ].join("\n"),
-    );
-    execFileSync(
-      "openssl",
-      [
-        "req",
-        "-x509",
-        "-newkey",
-        "rsa:2048",
-        "-nodes",
-        "-days",
-        "1",
-        "-keyout",
-        "key.pem",
-        "-out",
-        "cert.pem",
-        "-config",
-        "server.conf",
-      ],
-      { cwd: dir, stdio: "pipe" },
-    );
-    const cert = readFileSync(join(dir, "cert.pem"));
-    const key = readFileSync(join(dir, "key.pem"));
-    let attempts = 0;
-    const server = fixture({
-      tls: { cert, key },
-      maxConnections: 1,
-      helloTimeoutMs: 300,
-      async authenticate() {
-        attempts++;
-        return { principal, expiresAtMs: Date.now() + 60_000 };
-      },
-    });
-    await server.app.listen();
-    const silent = await server.connect();
-    await refusedAtOpen(server.ports[0]!);
-    server.metric("active_sessions", 1);
-    await silent.closed;
-    const cleartext = await server.connect();
-    cleartext.socket.write(hello("test"));
-    await cleartext.closed;
-    expect(attempts).toBe(0);
-    const secure = await connect(server.ports[0]!, {
-      ca: cert,
-      serverName: "localhost",
-      rejectUnauthorized: true,
-    });
-    await secure.login("test");
-    secure.socket.write(call("secure"));
-    expect(await secure.read()).toEqual(result("secure"));
-    expect(attempts).toBe(1);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const { cert, key, ca } = certificates();
+  let attempts = 0;
+  const server = fixture({
+    tls: { cert, key },
+    maxConnections: 1,
+    helloTimeoutMs: 300,
+    async authenticate() {
+      attempts++;
+      return { principal, expiresAtMs: Date.now() + 60_000 };
+    },
+  });
+  await server.app.listen();
+  const silent = await server.connect();
+  await refusedAtOpen(server.ports[0]!);
+  server.metric("active_sessions", 1);
+  await silent.closed;
+  const cleartext = await server.connect();
+  cleartext.socket.write(hello("test"));
+  await cleartext.closed;
+  expect(attempts).toBe(0);
+  const secure = await connect(server.ports[0]!, {
+    ca,
+    serverName: "localhost",
+    rejectUnauthorized: true,
+  });
+  await secure.login("test");
+  secure.socket.write(call("secure"));
+  expect(await secure.read()).toEqual(result("secure"));
+  expect(attempts).toBe(1);
 });
 
 it("reserves no port in memory and releases each network execution", async () => {

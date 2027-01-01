@@ -25,15 +25,21 @@ export class TcpWriter {
     return this.queue.some((entry) => entry.id === id);
   }
 
+  /** Check that even a zero-byte write would fit before attempting optional traffic. */
+  canQueue(bytes: number): boolean {
+    return (
+      !this.closed &&
+      this.queue.length < this.limits.maxQueuedFrames &&
+      this.bytes + bytes <= this.limits.maxQueuedBytes
+    );
+  }
+
   enqueue(frame: Uint8Array, options: Options = {}): void {
     if (this.closed) return;
     const entry = { ...options, remaining: frame, started: false };
     if (!this.pending) this.write(entry);
     if (this.closed || !entry.remaining.byteLength) return;
-    if (
-      this.queue.length >= this.limits.maxQueuedFrames ||
-      this.bytes + entry.remaining.byteLength > this.limits.maxQueuedBytes
-    ) {
+    if (!this.canQueue(entry.remaining.byteLength)) {
       this.fail("slow");
       return;
     }
