@@ -93,6 +93,9 @@ export function compileTransports(
     if (index.has(name)) throw new Error(`Duplicate transport "${name}"`);
     if (typeof create !== "function" || !Array.isArray(operations))
       throw new TypeError(`Invalid declaration for transport "${name}"`);
+    const { maxInFlight = 64 } = def;
+    if (!Number.isSafeInteger(maxInFlight) || maxInFlight < 1)
+      throw new RangeError(`Invalid maxInFlight for transport "${name}"`);
 
     const manifest = snapshotManifest(def.manifest);
     const source = def.endpoint;
@@ -132,6 +135,7 @@ export function compileTransports(
     definitions.push(
       Object.freeze({
         name,
+        maxInFlight,
         manifest,
         endpoint: Object.freeze(endpoint),
         operations: bindings,

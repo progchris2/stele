@@ -1,4 +1,5 @@
 import { Service } from "../application/components";
+import type { OperationErrorCode } from "../application/transport-contract";
 
 const methods = new Set([
   "GET",
@@ -22,6 +23,23 @@ function escapeLabel(label: string): string {
 const fallbackLabels = ["other", "unmatched", "rejected", "preflight"];
 const maxPatterns = 1024;
 
+type Outcome = "success" | OperationErrorCode;
+
+export class TransportMetrics {
+  active = 0;
+  readonly durations = new Map<Outcome, { count: number; seconds: number }>();
+
+  observe(outcome: Outcome, started: number) {
+    let value = this.durations.get(outcome);
+    if (!value) {
+      value = { count: 0, seconds: 0 };
+      this.durations.set(outcome, value);
+    }
+    value.count++;
+    value.seconds += (performance.now() - started) / 1000;
+  }
+}
+
 export class Metrics extends Service {
   static inject = [] as const;
   readonly databasePools = new Set<
@@ -37,6 +55,17 @@ export class Metrics extends Service {
     { count: number; seconds: number; buckets: number[] }
   >();
   readonly bounds = [0.01, 0.05, 0.1, 0.5, 1, 3, 10];
+  private readonly transports = new Map<string, TransportMetrics>();
+
+  /** One label per declared transport, never per message or operation. */
+  registerTransport(name: string): TransportMetrics {
+    let metrics = this.transports.get(name);
+    if (!metrics) {
+      metrics = new TransportMetrics();
+      this.transports.set(name, metrics);
+    }
+    return metrics;
+  }
 
   /** Only register configuration patterns, never request paths. */
   registerRoute(pattern: string): void {
@@ -85,6 +114,21 @@ export class Metrics extends Service {
       "# TYPE stele_process_cpu_seconds_total counter",
       `stele_process_cpu_seconds_total ${(process.cpuUsage().user + process.cpuUsage().system) / 1_000_000}`,
     ];
+    if (this.transports.size) {
+      lines.push("# TYPE stele_operation_active gauge");
+      lines.push("# TYPE stele_operation_duration_seconds summary");
+      for (const [name, metrics] of this.transports) {
+        const label = `transport="${escapeLabel(name)}"`;
+        lines.push(`stele_operation_active{${label}} ${metrics.active}`);
+        for (const [outcome, value] of metrics.durations) {
+          const labels = `${label},outcome="${outcome}"`;
+          lines.push(
+            `stele_operation_duration_seconds_count{${labels}} ${value.count}`,
+            `stele_operation_duration_seconds_sum{${labels}} ${value.seconds}`,
+          );
+        }
+      }
+    }
     const pools = [...this.databasePools].map((snapshot) => snapshot());
     for (const field of ["total", "idle", "waiting"] as const) {
       lines.push(`# TYPE stele_database_pool_${field} gauge`);

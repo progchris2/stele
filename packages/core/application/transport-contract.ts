@@ -3,6 +3,23 @@ import type { ExtensionManifest } from "./extension";
 
 export type Principal = Readonly<{ tenant: string; subject: string }>;
 
+export type OperationErrorCode =
+  | "invalid"
+  | "denied"
+  | "overloaded"
+  | "unavailable"
+  | "cancelled"
+  | "internal";
+
+/** The only failure exposed to callers. Never attach the original cause. */
+export class OperationError extends Error {
+  constructor(readonly code: OperationErrorCode) {
+    super(`Operation ${code}`);
+    this.name = "OperationError";
+    delete this.stack;
+  }
+}
+
 export type OperationContext = Readonly<{
   id: string;
   transport: string;
@@ -10,6 +27,7 @@ export type OperationContext = Readonly<{
   correlationId: string;
   principal?: Principal;
   commandId?: string;
+  /** Absolute Unix time in milliseconds. */
   deadlineMs?: number;
   signal: AbortSignal;
   draining: AbortSignal;
@@ -98,6 +116,8 @@ export interface TransportInstance {
 
 export interface TransportDefinition {
   readonly name: string;
+  /** Maximum concurrent operations, including cleanup. Defaults to 64. */
+  readonly maxInFlight?: number;
   readonly manifest: ExtensionManifest;
   readonly endpoint:
     | { kind: "local" }
