@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { realpath } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  Application,
+  ConfigService,
+  InMemoryLoggerAdapter,
+  operation,
+  OperationHandler,
+} from "stele-core";
+import { udp, type Datagram, type UdpOptions } from "stele-udp";
+import { openUdp, type UdpClient } from "stele-udp/client";
+
+// @ts-expect-error The UDP installation has no TCP listener types.
+type NoTcp = typeof import("stele-tcp");
+// @ts-expect-error The UDP installation has no TCP client types.
+type NoTcpClient = typeof import("stele-tcp/client");
+
+const root = await realpath(import.meta.dir);
+const udpRoot = join(root, "node_modules/stele-udp");
+for (const name of ["stele-core", "stele-transport", "stele-udp"]) {
+  const installed = join(root, "node_modules", name);
+  assert.equal(await realpath(installed), installed);
+  const manifest = await Bun.file(join(installed, "package.json")).json();
+  assert.equal(manifest.name, name);
+  if (name !== "stele-core") assert.equal(manifest.private, true);
+  const entry = await realpath(Bun.resolveSync(name, root));
+  assert.ok(entry.startsWith(installed + "/"), entry);
+  assert.equal(await realpath(Bun.resolveSync(name, udpRoot)), entry);
+}
+assert.ok(
+  (await realpath(Bun.resolveSync("stele-udp/client", root))).startsWith(
+    udpRoot + "/",
+  ),
+);
+for (const from of [root, udpRoot])
+  for (const name of ["stele-tcp", "stele-tcp/client"])
+    assert.throws(() => Bun.resolveSync(name, from), {
+      code: "ERR_MODULE_NOT_FOUND",
+    });
+
+const sample: Datagram<number> = {
+  name: "sample",
+  parseInput(raw) {
+    if (typeof raw !== "number" || !Number.isFinite(raw))
+      throw new TypeError("Expected a finite sample");
+    return raw;
+  },
+};
+const observed = Promise.withResolvers<number>();
+class Record extends OperationHandler<number, void> {
+  async handle(value: number): Promise<void> {
+    observed.resolve(value);
+  }
+}
+let port = 0;
+const options: UdpOptions = {
+  name: "packed",
+  port: 0,
+  onBound: (bound) => (port = bound),
+  authenticate: "public",
+  operations: [
+    operation({
+      name: sample.name,
+      parse: sample.parseInput,
+      handler: Record,
+      access: "public",
+    }),
+  ],
+};
+class App extends Application {}
+const app = new App({
+  config: new ConfigService({ METRICS_PORT: "0" }),
+  logger: new InMemoryLoggerAdapter("error"),
+  httpListen: false,
+  transports: [udp(options)],
+});
+try {
+  await app.listen();
+  assert.equal(app.port, undefined);
+  assert.ok(port > 0);
+  const client: UdpClient = await openUdp({ port });
+  try {
+    if (false) {
+      // @ts-expect-error The input comes from the datagram.
+      await client.send(sample, "6");
+      await client.send(sample, 6, {
+        // @ts-expect-error The peer cannot provide a principal.
+        principal: { subject: "a", tenant: "b" },
+      });
+      // @ts-expect-error Local acceptance returns no remote result.
+      const wrong: number = await client.send(sample, 6);
+      // @ts-expect-error Validation must finish before sending.
+      await client.send({ name: "async", parseInput: async () => 6 }, 6);
+    }
+    const accepted: Promise<void> = client.send(sample, 6);
+    await accepted;
+    const timer = setTimeout(
+      () => observed.reject(new Error("No UDP observation")),
+      2_000,
+    );
+    try {
+      assert.equal(await observed.promise, 6);
+    } finally {
+      clearTimeout(timer);
+    }
+  } finally {
+    await client.close();
+  }
+} finally {
+  await app.stop();
+}
+assert.equal(app.hasPendingWork(), false);
+console.log("Packed UDP listener and typed client passed");

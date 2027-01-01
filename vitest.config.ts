@@ -25,6 +25,8 @@ export default defineConfig({
       "stele-websocket": resolve(import.meta.dirname, "packages/stele-websocket/src/index.ts"),
       "stele-tcp/client": resolve(import.meta.dirname, "packages/stele-tcp/src/client.ts"),
       "stele-tcp": resolve(import.meta.dirname, "packages/stele-tcp/src/index.ts"),
+      "stele-udp/client": resolve(import.meta.dirname, "packages/stele-udp/src/client.ts"),
+      "stele-udp": resolve(import.meta.dirname, "packages/stele-udp/src/index.ts"),
       "stele-transport/testing": resolve(import.meta.dirname, "packages/stele-transport/src/testing.ts"),
       "stele-transport": resolve(import.meta.dirname, "packages/stele-transport/src/index.ts"),
       "stele-events": resolve(import.meta.dirname, "packages/stele-events/src/index.ts"),

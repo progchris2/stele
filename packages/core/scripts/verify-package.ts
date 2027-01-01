@@ -197,6 +197,12 @@ throws(() => Bun.resolveSync("stele-websocket", import.meta.dir), { code: "ERR_M
 throws(() => Bun.resolveSync("stele-events", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-tcp", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-tcp/client", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+throws(() => Bun.resolveSync("stele-udp", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+throws(() => Bun.resolveSync("stele-udp/client", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+// @ts-expect-error Core alone must not supply UDP listener types.
+type NoUdp = typeof import("stele-udp");
+// @ts-expect-error Core alone must not supply UDP client types.
+type NoUdpClient = typeof import("stele-udp/client");
 if (!(CleanupScheduler.prototype instanceof stele.Service)) throw new Error("Missing scheduler service");
 defineConfig({simulation:{comparison:{cleanupSchedule:{dailyAtUtc:"03:15"}}}});
 defineConfig({simulation:{comparison:{cleanupSchedule:{everyMinutes:60, persistence:"all", allDialects:true}}}});
@@ -341,6 +347,7 @@ const experimental = new Set([
   "stele-websocket",
   "stele-events",
   "stele-tcp",
+  "stele-udp",
 ]);
 
 // Inspect the archived identities, including renamed or pre-existing files.
@@ -368,7 +375,8 @@ async function verifyExtensionPackage(
     | "stele-sse"
     | "stele-websocket"
     | "stele-events"
-    | "stele-tcp",
+    | "stele-tcp"
+    | "stele-udp",
 ) {
   const root = join(packageRoot, "..", name);
   const manifest = JSON.parse(
@@ -397,7 +405,7 @@ async function verifyExtensionPackage(
   };
   if (name === "stele-orm")
     overrides["stele-database"] = "file:../stele-database.tgz";
-  if (name === "stele-websocket" || name === "stele-tcp")
+  if (name === "stele-websocket" || name === "stele-tcp" || name === "stele-udp")
     overrides["stele-transport"] = "file:../stele-transport.tgz";
   if (name === "stele-websocket")
     overrides["stele-sse"] = "file:../stele-sse.tgz";
@@ -661,6 +669,7 @@ console.log("OpenAPI structural validation passed");
   await verifyExtensionPackage(tempRoot, "stele-websocket");
   await verifyExtensionPackage(tempRoot, "stele-events");
   await verifyExtensionPackage(tempRoot, "stele-tcp");
+  await verifyExtensionPackage(tempRoot, "stele-udp");
   const stage = process.env.STELE_CANDIDATE_DIR;
   if (stage) {
     const load = run("bun", ["run", "load.ts"], consumerRoot, true);

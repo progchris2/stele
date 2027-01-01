@@ -1,6 +1,6 @@
 # stele-transport
 
-This optional, private package provides two in-memory test adapters for Bun 1.4.2. Use the workspace or install local archives of both this package and the matching `stele-core` 1.3.0 candidate. The exact peer version alone cannot establish compatibility with a published build. HTTP applications can use Core alone. The private `stele-websocket` and `stele-tcp` adapters use this package for network traffic. Neither persists command outcomes.
+This optional, private package provides two in-memory test adapters for Bun 1.4.2. Use the workspace or install local archives of both this package and the matching `stele-core` 1.3.0 candidate. The exact peer version alone cannot establish compatibility with a published build. HTTP applications can use Core alone. The private `stele-websocket`, `stele-tcp` and `stele-udp` adapters use this package for network traffic. None persists command outcomes.
 
 `defineTransport` from `stele-transport` validates and copies a declaration. Core validates the registered operations, dependencies, extension compatibility and endpoint conflicts when compiling the application.
 
