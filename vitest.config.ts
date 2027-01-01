@@ -19,6 +19,7 @@ export default defineConfig({
       "stele-sse/browser": resolve(import.meta.dirname, "packages/stele-sse/src/browser.ts"),
       "stele-sse/fetch": resolve(import.meta.dirname, "packages/stele-sse/src/fetch.ts"),
       "stele-sse": resolve(import.meta.dirname, "packages/stele-sse/src/index.ts"),
+      "stele-websocket": resolve(import.meta.dirname, "packages/stele-websocket/src/index.ts"),
       "stele-transport/testing": resolve(import.meta.dirname, "packages/stele-transport/src/testing.ts"),
       "stele-transport": resolve(import.meta.dirname, "packages/stele-transport/src/index.ts"),
       "stele-upload": resolve(import.meta.dirname, "packages/stele-upload/src/index.ts"),
