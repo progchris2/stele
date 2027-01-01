@@ -1,4 +1,4 @@
-# Stele ORM 0.1.0
+# Stele ORM 0.2.0
 
 Define SQL tables with TypeScript classes and static configuration. Inspect entity metadata without a database connection, environment variables or decorators. Inspection never calls the entity constructor. Hydration calls it once per valid row. The mapper converts rows and the repository handles persistence.
 
@@ -9,7 +9,7 @@ Use Bun 1.4.2 or newer. Install the ORM alongside [Stele Core](https://www.npmjs
 For the npm release, run this command in the application directory.
 
 ```sh
-bun add stele-core@^1.1.1 stele-database@^0.1.0 stele-orm@0.1.0
+bun add stele-core@^1.3.0 stele-database@^0.1.0 stele-orm@0.2.0
 ```
 
 To try a candidate before publication, build just the ORM archive from the Stele repository root.
@@ -22,7 +22,7 @@ mkdir -p dist
 Then install that file in your application with both peers from npm. Replace the archive path with your local path.
 
 ```sh
-bun add stele-core@^1.1.1 stele-database@^0.1.0 /path/to/stele/dist/stele-orm-0.1.0.tgz
+bun add stele-core@^1.3.0 stele-database@^0.1.0 /path/to/stele/dist/stele-orm-0.2.0.tgz
 bun run stele-orm --help
 ```
 

@@ -69,10 +69,10 @@ describe("scaffold", () => {
       const mixed = await generate("mixed", ["orm", "mongodb", "view"]);
       expect(mixed.pkg.dependencies).toEqual({
         ...plain.pkg.dependencies,
-        "stele-core": template === "hexagonal" ? "^1.2.0" : "^1.1.1",
+        "stele-core": "^1.3.0",
         "stele-view": "^1.0.0",
         "stele-database": "^0.1.0",
-        "stele-orm": "^0.1.0",
+        "stele-orm": "^0.2.0",
         "stele-mongodb": "^0.1.0",
       });
       expect(mixed.pkg.scripts).toEqual(plain.pkg.scripts);
@@ -123,7 +123,7 @@ describe("scaffold", () => {
         ].sort(),
       );
       expect(dependencies["stele-core"]).toBe(
-        extension === "view" ? "^1.0.1" : "^1.1.1",
+        extension === "orm" ? "^1.3.0" : extension === "view" ? "^1.0.1" : "^1.1.1",
       );
       expect(env.match(/^DATABASE_URL=/gm) ?? []).toHaveLength(sql ? 1 : 0);
       expect(env.includes("MONGODB_URL=")).toBe(extension === "mongodb");

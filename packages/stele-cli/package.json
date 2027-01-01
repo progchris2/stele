@@ -1,6 +1,6 @@
 {
   "name": "@progchris/stele-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Stele command-line tools for components, resources, templates and migrations",
   "type": "module",
   "license": "MIT",

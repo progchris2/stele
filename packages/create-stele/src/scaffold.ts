@@ -68,9 +68,11 @@ export async function scaffold(
       hexagonal: options.template === "hexagonal" ? storage : undefined,
       coreDependency:
         options.coreDependency ??
-        (options.template === "hexagonal"
-          ? manifest.stele.hexagonalCoreRange
-          : undefined),
+        (extensions.has("orm")
+          ? manifest.stele.ormCoreRange
+          : options.template === "hexagonal"
+            ? manifest.stele.hexagonalCoreRange
+            : undefined),
     };
     await writeFiles(targetDir, options.template, context, extensions);
   } catch (error) {

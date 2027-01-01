@@ -1,6 +1,6 @@
 {
   "name": "stele-core",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Class-based HTTP framework for Bun with constructor injection and typed route groups",
   "type": "module",
   "repository": {

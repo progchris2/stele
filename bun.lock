@@ -12,7 +12,7 @@
     },
     "packages/core": {
       "name": "stele-core",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "bin": {
         "stele": "./bin/stele.ts",
       },
@@ -38,7 +38,7 @@
     },
     "packages/create-stele": {
       "name": "create-stele",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "bin": {
         "create-stele": "./bin/create-stele.ts",
       },
@@ -68,7 +68,7 @@
     },
     "packages/stele-cli": {
       "name": "@progchris/stele-cli",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "bin": {
         "stele": "./bin/stele.ts",
       },
@@ -94,7 +94,7 @@
     },
     "packages/stele-migrations": {
       "name": "stele-migrations",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "stele-scheduler": "workspace:*",
       },
@@ -121,7 +121,7 @@
     },
     "packages/stele-orm": {
       "name": "stele-orm",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "bin": {
         "stele-orm": "./bin/stele-orm.ts",
       },
