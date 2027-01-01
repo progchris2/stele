@@ -1,10 +1,16 @@
 import { Service } from "stele-core";
 import { snapshotEvent, type EventType } from "./contract";
+import {
+  EventTransactions,
+  type PendingEvents,
+  type TransactionOwner,
+} from "./transaction";
 
 type Handler<T> = (data: Readonly<T>) => void | Promise<void>;
 type Registration = (data: unknown) => void | Promise<void>;
 
 export class LocalEvents extends Service {
+  private readonly transactions = new EventTransactions();
   private accepting = false;
   private pending = 0;
   private drain: PromiseWithResolvers<void> | undefined;
@@ -49,12 +55,30 @@ export class LocalEvents extends Service {
     };
   }
 
-  async publish<T>(type: EventType<T>, value: NoInfer<T>): Promise<void> {
+  publish<T>(type: EventType<T>, value: NoInfer<T>): Promise<void> {
+    return this.admit(() => {
+      const handlers = Array.from(this.subscribers.get(type) ?? []);
+      return this.deliver(type, snapshotEvent(type, value), handlers);
+    });
+  }
+
+  transaction<S, R>(
+    owner: TransactionOwner<S>,
+    work: (tx: S, pending: PendingEvents) => Promise<R>,
+  ): Promise<R> {
+    return this.admit(() =>
+      this.transactions.run(owner, work, (type, snapshot) =>
+        this.deliver(type, snapshot),
+      ),
+    );
+  }
+
+  private async admit<R>(work: () => Promise<R>): Promise<R> {
     this.requireRunning();
+    this.transactions.requireOutsideWork();
     this.pending++;
     try {
-      const handlers = Array.from(this.subscribers.get(type) ?? []);
-      await this.deliver(type, snapshotEvent(type, value), handlers);
+      return await work();
     } finally {
       this.pending--;
       if (this.pending === 0 && this.drain) {
@@ -68,7 +92,9 @@ export class LocalEvents extends Service {
   private async deliver<T>(
     type: EventType<T>,
     snapshot: T,
-    handlers: readonly Registration[],
+    handlers: readonly Registration[] = Array.from(
+      this.subscribers.get(type) ?? [],
+    ),
   ): Promise<void> {
     const errors: unknown[] = [];
     for (const handler of handlers) {

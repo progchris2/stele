@@ -27,6 +27,7 @@
   "devDependencies": {
     "@types/bun": "1.4.4",
     "stele-core": "workspace:*",
+    "stele-database": "workspace:*",
     "typescript": "^5.9.3"
   }
 }
