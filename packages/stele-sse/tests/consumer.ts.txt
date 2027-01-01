@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { encode } from "stele-sse";
+import { subscribe as browser, type Subscription } from "stele-sse/browser";
+import { subscribe as bun, SubscriptionMetrics } from "stele-sse/fetch";
+
+const metrics = new SubscriptionMetrics();
+const common = {
+  url: () => new URL("https://example.test/events"),
+  events: ["reading"],
+  parse(_name: string, data: string) {
+    const value: unknown = JSON.parse(data);
+    if (typeof value !== "number") throw new Error("Expected a reading");
+    return value;
+  },
+  onEvent(value: number, id: string) {
+    assert.equal(value, 42);
+    assert.equal(id, "id-1");
+    seen++;
+    stream.close();
+  },
+  metrics,
+};
+const options: Subscription<number> = {
+  ...common,
+  mode: "resume",
+  async reload() {
+    return "snapshot";
+  },
+};
+if (false) {
+  // @ts-expect-error Resume requires a reload callback.
+  browser({ ...common, mode: "resume" });
+  // @ts-expect-error The mode is explicit.
+  bun(common);
+  // @ts-expect-error The parser must return the expected value type.
+  bun<string>(options);
+  // @ts-expect-error A live stream cannot provide a resume cursor.
+  browser({ ...common, mode: "live", cursor: "id-1" });
+  // @ts-expect-error EventSource does not take arbitrary headers.
+  browser({ ...options, headers: {} });
+}
+await browser({ ...options, signal: AbortSignal.abort() }).done;
+let seen = 0;
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch() {
+    return new Response(
+      new Uint8Array(
+        encode({ event: "reading", id: "id-1", data: 42 }, JSON.stringify),
+      ),
+      { headers: { "Content-Type": "text/event-stream" } },
+    );
+  },
+});
+const stream = bun({ ...options, url: () => server.url, maxRetries: 0 });
+try {
+  await stream.done;
+  assert.equal(seen, 1);
+  assert.equal(metrics.snapshot().active, 0);
+} finally {
+  stream.close();
+  await server.stop(true);
+}
+
+const bundle = await Bun.build({
+  entrypoints: [Bun.resolveSync("stele-sse/browser", import.meta.dir)],
+  target: "browser",
+  metafile: true,
+});
+assert.ok(bundle.success && bundle.metafile);
+for (const [file, input] of Object.entries(bundle.metafile.inputs)) {
+  assert.ok(file.startsWith("node_modules/stele-sse/src/"), file);
+  assert.ok(input.imports.every((item) => !item.external));
+}
+for (const output of Object.values(bundle.metafile.outputs))
+  assert.deepEqual(output.imports, []);
+console.log("Packed SSE, typed clients and isolated browser bundle passed");

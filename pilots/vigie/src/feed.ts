@@ -1,97 +1,61 @@
-import type { HttpContext } from "stele-core";
-import type { History } from "./history";
+import type { EventFrame } from "stele-sse";
+import type { History, Mode, Sample } from "./history";
 
-// One bounded Redis read per pull. Backpressure from the HTTP consumer stops polling.
-export class ReadingFeed {
-  private cursor: string;
-  private readonly encoder = new TextEncoder();
-  private readonly finished = Promise.withResolvers<void>();
-  private active = false;
-  private closed = false;
-  private controller?: ReadableStreamDefaultController<Uint8Array>;
-  private readonly onAbort = this.end.bind(this);
-  private lastSent = Date.now();
+const maxIdPart = (1n << 64n) - 1n;
 
-  constructor(
-    private readonly history: History,
-    private readonly station: string,
-    private readonly signal: AbortSignal,
-    lastId: string,
-  ) {
-    this.cursor = lastId;
-  }
-  response(ctx: HttpContext) {
-    const stream = new ReadableStream<Uint8Array>(this);
-    return ctx.track(
-      new Response(stream, {
-        headers: {
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-store",
-          "X-Accel-Buffering": "no",
-        },
-      }),
-      this.finished.promise,
-    );
-  }
-  start(controller: ReadableStreamDefaultController<Uint8Array>) {
-    this.controller = controller;
-    this.signal.addEventListener("abort", this.onAbort, { once: true });
-    if (this.signal.aborted) this.end();
-    else this.send(": connected\n\n");
-  }
-  private send(value: string) {
-    this.controller!.enqueue(this.encoder.encode(value));
-    this.lastSent = Date.now();
-  }
-  async pull() {
-    if (this.closed) return;
-    this.active = true;
-    try {
-      while (!this.closed) {
-        const samples = await this.history.after(this.station, this.cursor);
-        if (this.closed) return;
-        if (samples.length) {
-          let frame = "";
-          for (const sample of samples) {
-            this.cursor = sample.id;
-            frame +=
-              "id: " +
-              sample.id +
-              "\nevent: reading\ndata: " +
-              JSON.stringify(sample) +
-              "\n\n";
-          }
-          this.send(frame);
-          return;
-        }
-        if (Date.now() - this.lastSent >= 2000) {
-          this.send(": keepalive\n\n");
-          return;
-        }
-        await this.history.waitForPoll(this.station);
+export function cursorFor(station: string, id: string) {
+  return Buffer.from("2:" + station + ":" + id).toString("base64url");
+}
+
+export function position(station: string, cursor: string, mode: Mode) {
+  if (Buffer.byteLength(cursor) > 256) return;
+  const id =
+    mode === "legacy"
+      ? cursor
+      : Buffer.from(cursor, "base64url").toString().split(":")[2];
+  if (!id) return;
+  const parts = /^(0|[1-9]\d{0,19})-(0|[1-9]\d{0,19})$/.exec(id);
+  if (!parts || BigInt(parts[1]!) > maxIdPart || BigInt(parts[2]!) > maxIdPart)
+    return;
+  // Canonical round trip also checks the version, station and exact field count.
+  if (mode === "resume" && cursorFor(station, id) !== cursor) return;
+  return id;
+}
+
+export async function* unavailable() {
+  yield { event: "unavailable", data: {} };
+}
+
+export async function* readings(
+  history: History,
+  station: string,
+  cursor: string,
+  mode: Mode,
+  signal: AbortSignal,
+): AsyncIterable<EventFrame<Sample | Record<string, never>>> {
+  try {
+    while (!signal.aborted) {
+      // An empty live start needs the gap check. Only an explicit legacy
+      // 0-0 opts into replaying whatever remains.
+      const readMode = cursor === "" ? "resume" : mode;
+      const result = await history.after(station, cursor || "0-0", readMode);
+      if (signal.aborted) return;
+      if (result.kind === "reset") {
+        yield { event: "reset", data: {} };
+        return;
       }
-    } catch {
-      if (!this.closed) {
-        this.send("event: unavailable\ndata: {}\n\n");
-        this.end();
+      if (!result.samples.length) await history.waitForPoll(station);
+      for (const sample of result.samples) {
+        if (signal.aborted) return;
+        cursor = sample.id;
+        yield {
+          event: "reading",
+          id: mode === "legacy" ? cursor : cursorFor(station, cursor),
+          data: sample,
+        };
       }
-    } finally {
-      this.active = false;
-      if (this.closed) this.finished.resolve();
     }
-  }
-  cancel() {
-    this.finish(false);
-    return this.finished.promise;
-  }
-  private end() {
-    this.finish(true);
-  }
-  private finish(close: boolean) {
-    if (this.closed) return;
-    this.closed = true;
-    this.signal.removeEventListener("abort", this.onAbort);
-    if (close) this.controller?.close();
-    if (!this.active) this.finished.resolve();
+  } catch {
+    if (!signal.aborted) yield* unavailable();
   }
 }

@@ -94,8 +94,21 @@ class Exercise {
     assert.equal(response.status, 200);
     return ((await response.json()) as { id: string }[]).map((row) => row.id);
   }
-  private async outage(id: string) {
-    const stream = await this.vigie.get("/stations/north/events");
+  private async outage(id: string, measurements: string[]) {
+    const snapshot = await this.vigie.get("/stations/north/snapshot");
+    assert.equal(snapshot.status, 200);
+    const { samples, cursor } = (await snapshot.json()) as {
+      samples: { id: string }[];
+      cursor: string;
+    };
+    assert.deepEqual(
+      samples.map((sample) => sample.id),
+      measurements.slice(0, 20),
+    );
+    assert.ok(cursor && cursor !== measurements[0]);
+    const stream = await this.vigie.get(
+      "/stations/north/events?v=2&after=" + encodeURIComponent(cursor),
+    );
     assert.equal(stream.status, 200);
     const events = stream.text();
     this.redis.pause();
@@ -119,7 +132,10 @@ class Exercise {
         atelier: 200,
       });
       assert.equal(recent.headers.get("retry-after"), "1");
-      assert.match(await events, /event: unavailable\ndata: \{\}/);
+      assert.match(
+        await events,
+        /^(?::[^\n]*\n\n)*event: unavailable\ndata: \{\}\n\n$/,
+      );
       return { ...statuses, stream: "unavailable" };
     } finally {
       this.redis.resume();
@@ -149,6 +165,8 @@ class Exercise {
     }
   }
   async run() {
+    let report;
+    let stopped;
     try {
       await this.primary.start();
       await this.secondary.start();
@@ -168,7 +186,7 @@ class Exercise {
       console.log(
         "Concurrent bookings, idempotency, restart and readings passed",
       );
-      const duringPause = await this.outage(conflicts.id);
+      const duringPause = await this.outage(conflicts.id, measurements);
       for (let attempt = 0; attempt < 30; attempt++) {
         if ((await this.vigie.get("/health/ready")).status === 200) break;
         await Bun.sleep(100);
@@ -182,7 +200,7 @@ class Exercise {
         measurements[1]!,
         measurements[0]!,
       );
-      return {
+      report = {
         atelier: {
           processes: 2,
           competing: conflicts.counts,
@@ -200,14 +218,16 @@ class Exercise {
         },
       };
     } finally {
-      const stopped = await Promise.allSettled([
+      stopped = await Promise.allSettled([
         this.primary.stop(),
         this.secondary.stop(),
         this.vigie.stop(),
       ]);
-      for (const result of stopped)
-        if (result.status === "rejected") throw result.reason;
     }
+    // Keep the original assertion if both the scenario and shutdown fail.
+    for (const result of stopped)
+      if (result.status === "rejected") throw result.reason;
+    return report;
   }
 }
 
@@ -223,12 +243,21 @@ try {
     let report;
     try {
       const redisUrl = await redis.start();
-      execFileSync(process.execPath, ["--bun", "vitest", "run", "packages/stele-redis/tests/redis.integration.test.ts"], {
-        cwd: join(import.meta.dirname, "../../.."),
-        env: { ...process.env, STELE_TEST_REDIS_URL: redisUrl },
-        timeout: 30_000,
-        stdio: "inherit",
-      });
+      execFileSync(
+        process.execPath,
+        [
+          "--bun",
+          "vitest",
+          "run",
+          "packages/stele-redis/tests/redis.integration.test.ts",
+        ],
+        {
+          cwd: join(import.meta.dirname, "../../.."),
+          env: { ...process.env, STELE_TEST_REDIS_URL: redisUrl },
+          timeout: 30_000,
+          stdio: "inherit",
+        },
+      );
       for (const name of names) await distribution.install(name, redisUrl);
       report = await new Exercise(stage, redisUrl, redis).run();
     } finally {

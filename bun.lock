@@ -159,6 +159,19 @@
         "typescript": "^5.9.3",
       },
     },
+    "packages/stele-sse": {
+      "name": "stele-sse",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "playwright": "1.66.1",
+        "stele-core": "workspace:*",
+        "typescript": "^5.9.3",
+      },
+      "peerDependencies": {
+        "stele-core": "1.3.0",
+      },
+    },
     "packages/stele-transport": {
       "name": "stele-transport",
       "version": "0.1.0",
@@ -662,6 +675,8 @@
     "stele-redis": ["stele-redis@workspace:packages/stele-redis"],
 
     "stele-scheduler": ["stele-scheduler@workspace:packages/stele-scheduler"],
+
+    "stele-sse": ["stele-sse@workspace:packages/stele-sse"],
 
     "stele-transport": ["stele-transport@workspace:packages/stele-transport"],
 
