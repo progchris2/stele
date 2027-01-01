@@ -37,9 +37,8 @@ export class TcpWriter {
       this.fail("slow");
       return;
     }
-    // A view can pin the entire original frame or a custom codec's slab.
-    if (entry.remaining.buffer.byteLength !== entry.remaining.byteLength)
-      entry.remaining = new Uint8Array(entry.remaining);
+    // Own the queued suffix even if a shared encoder reuses its whole buffer.
+    entry.remaining = new Uint8Array(entry.remaining);
     this.queue.push(entry);
     this.charge(1, entry.remaining.byteLength);
   }

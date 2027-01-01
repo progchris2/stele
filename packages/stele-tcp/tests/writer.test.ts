@@ -44,6 +44,16 @@ it("resumes from the first unwritten byte", () => {
   expect(metrics).toMatchObject({ queuedBytes: 0, queuedMessages: 0 });
 });
 
+it("preserves queued frames when an encoder reuses its buffer", () => {
+  const { writer, written } = fixture([0]);
+  const buffer = Uint8Array.of(1, 2);
+  writer.enqueue(buffer);
+  buffer.set([3, 4]);
+  writer.enqueue(buffer);
+  writer.drain();
+  expect(written).toEqual([1, 2, 3, 4]);
+});
+
 it("does not pin a large backing buffer for a short queued suffix", () => {
   const capacity: number[] = [];
   const written: number[] = [];
