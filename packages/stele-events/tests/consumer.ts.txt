@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { Service } from "stele-core";
+import { event, LocalEvents } from "stele-events";
+
+assert.throws(() => Bun.resolveSync("stele-database", import.meta.dir), {
+  code: "ERR_MODULE_NOT_FOUND",
+});
+
+const events = new LocalEvents();
+assert.ok(events instanceof Service);
+const reserved = event("StockReserved", String);
+const seen: string[] = [];
+await events.start();
+try {
+  const unsubscribe = events.subscribe(reserved, (sku) => {
+    seen.push(sku);
+  });
+  await events.publish(reserved, "A");
+  unsubscribe();
+  await events.publish(reserved, "B");
+  assert.deepEqual(seen, ["A"]);
+} finally {
+  await events.stop();
+}
+console.log("Installed stele-events consumer passed");
