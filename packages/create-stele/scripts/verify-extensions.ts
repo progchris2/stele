@@ -96,8 +96,14 @@ async function verifyProject(
   const path = join(app, "package.json");
   const pkg = await Bun.file(path).json();
   const names = ["stele-core", ...selections[selection]] as const;
-  const required = { ...ranges, "stele-core": selection === "hexagonal"
-    ? versions.hexagonalCoreRange : versions.persistenceCoreRange };
+  const required = {
+    ...ranges,
+    "stele-core": names.some((name) => name === "stele-orm")
+      ? versions.ormCoreRange
+      : selection === "hexagonal"
+        ? versions.hexagonalCoreRange
+        : versions.persistenceCoreRange,
+  };
   const expected = Object.fromEntries(names.map((name) => [name, required[name]]));
   assert.deepEqual(pkg.dependencies, expected);
   assert.equal(pkg.overrides, undefined);

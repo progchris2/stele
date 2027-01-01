@@ -281,7 +281,20 @@ export interface PersistenceMapping {
   columns?: Readonly<Record<string, string>>;
 }
 
+// Structural typing keeps the ORM optional for projects using other drivers.
+export interface SteleOrmConfig {
+  readonly entities: readonly {
+    new (...args: never[]): object;
+    readonly table: string;
+    readonly columns: object;
+    metadata(): unknown;
+  }[];
+  readonly dialect: "sqlite" | "postgres" | "mysql";
+  readonly directory: string;
+}
+
 export interface SteleConfig {
+  orm?: SteleOrmConfig;
   architecture?: "base" | "module" | "hexagonal";
   persistence?: "memory" | PersistenceDriver;
   drivers?: readonly PersistenceDriver[];
@@ -290,12 +303,15 @@ export interface SteleConfig {
   simulation?: MigrationSimulation;
 }
 
-export function defineConfig(config: SteleConfig): SteleConfig {
+export function defineConfig<T extends SteleConfig>(
+  config: T & Record<Exclude<keyof T, keyof SteleConfig>, never>,
+): T {
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new Error("stele.config.ts must export a configuration object");
   for (const key of Object.keys(config))
     if (
       ![
+        "orm",
         "architecture",
         "persistence",
         "drivers",
@@ -332,6 +348,28 @@ export function defineConfig(config: SteleConfig): SteleConfig {
     (typeof config.templates !== "string" || !config.templates.trim())
   )
     throw new Error("Invalid templates directory in stele.config.ts");
+  const orm = config.orm;
+  if (
+    orm !== undefined &&
+    (!orm ||
+      typeof orm !== "object" ||
+      Array.isArray(orm) ||
+      Object.keys(orm).some(
+        (key) => !["entities", "dialect", "directory"].includes(key),
+      ) ||
+      !["sqlite", "postgres", "mysql"].includes(orm.dialect) ||
+      typeof orm.directory !== "string" ||
+      !orm.directory.trim() ||
+      !Array.isArray(orm.entities) ||
+      orm.entities.some(
+        (entity) =>
+          typeof entity !== "function" ||
+          typeof entity.metadata !== "function" ||
+          typeof entity.table !== "string" ||
+          !entity.columns,
+      ))
+  )
+    throw new Error("Invalid orm configuration in stele.config.ts");
   if (config.mappings !== undefined) {
     if (!Array.isArray(config.mappings))
       throw new Error("Expected mappings in stele.config.ts to be an array");

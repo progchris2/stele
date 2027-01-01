@@ -95,6 +95,6 @@ export function layout(project: Project, n: Names) {
     orm: repo("orm", "Orm"),
     mongodb: repo("mongo", "Mongo"),
     tests: "tests/" + kebab + ".test.ts",
-    ormConfig: "stele-orm.config.ts",
+    ormConfig: project.ormConfigFile,
   };
 }

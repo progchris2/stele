@@ -73,7 +73,11 @@ type WriteMigration = (
 ) => Promise<{ path: string; manual: string[]; schema: Snapshot } | undefined>;
 
 async function loadConfig(project: Project, files: Files) {
-  const configPath = project.path(files.ormConfig);
+  // Project.open already imported the root config. Preview under a fresh
+  // sibling URL to avoid reusing its cached list of entities.
+  const configPath = project.path(
+    ".stele-preview-" + crypto.randomUUID() + ".ts",
+  );
   const entityPath = project.path(files.ormEntity);
   const config = new Source(project, files.ormConfig).resolveImport(
     from(files.ormConfig, files.ormEntity),
@@ -89,15 +93,23 @@ async function loadConfig(project: Project, files: Files) {
       builder.module(configPath, () => ({ contents: config, loader: "ts" }));
     },
   });
-  return readOrmConfig(project, files.ormConfig);
+  return importOrmConfig(project, files.ormConfig, configPath);
 }
 
 export async function readOrmConfig(
   project: Project,
-  file = "stele-orm.config.ts",
+  file = project.ormConfigFile,
 ) {
-  const configPath = project.path(file);
-  const value: Config = (await import(configPath)).default;
+  return importOrmConfig(project, file, project.path(file));
+}
+
+async function importOrmConfig(
+  project: Project,
+  file: string,
+  configPath: string,
+) {
+  const exported = (await import(configPath)).default;
+  const value: Config = file === "stele.config.ts" ? exported.orm : exported;
   if (
     !value ||
     !Array.isArray(value.entities) ||

@@ -26,7 +26,7 @@ Le rapport `storage.txt` donne l’architecture, le nombre de processeurs et le 
 
 Le 27 décembre 2026, [Stele Core 1.2.0](https://github.com/progchris2/stele/releases/tag/core-v1.2.0) a été publié après `stele-scheduler`, `stele-migrations` et `@progchris/stele-cli` en version 0.1.0. Le CLI utilise la clé GitHub `stele-cli` et l’archive `progchris-stele-cli-0.1.0.tgz`. Le nom sans scope sur npm appartient à un autre projet.
 
-Le générateur publié reste `create-stele@1.2.0`. Réserver une PR séparée à la version 1.3.0 et vérifier le projet hexagonal contre le registre. Pour les extensions facultatives Auth, Upload et Redis, vérifier les protections de tags et les environnements avant publication. Le contrôle préalable vérifie le dépôt et le mainteneur de chaque paquet existant. Les essais Redis des pilotes utilisent une instance isolée.
+Le générateur [create-stele 1.3.0](https://www.npmjs.com/package/create-stele/v/1.3.0) fournit désormais le modèle hexagonal. Pour les extensions facultatives Auth, Upload et Redis, vérifier les protections de tags et les environnements avant publication. Le contrôle préalable vérifie le dépôt et le mainteneur de chaque paquet existant. Les essais Redis des pilotes utilisent une instance isolée.
 
 ## Préparer une release
 
@@ -41,7 +41,7 @@ Chaque paquet suit sa propre version stable `X.Y.Z`.
 | `stele-upload` | [stele-upload](../packages/stele-upload/package.json) | `stele-upload-v0.1.0` | `npm-stele-upload` |
 | `stele-redis` | [stele-redis](../packages/stele-redis/package.json) | `stele-redis-v0.1.0` | `npm-stele-redis` |
 | `stele-core` | [core](../packages/core/package.json) | `core-v1.2.0` | `npm-core` |
-| `create-stele` | [create-stele](../packages/create-stele/package.json) | `create-stele-v1.2.0` | `npm-create-stele` |
+| `create-stele` | [create-stele](../packages/create-stele/package.json) | `create-stele-v1.3.0` | `npm-create-stele` |
 | `stele-view` | [stele-view](../packages/stele-view/package.json) | `stele-view-v1.0.0` | `npm-stele-view` |
 | `stele-database` | [stele-database](../packages/stele-database/package.json) | `stele-database-v0.1.0` | `npm-stele-database` |
 | `stele-orm` | [stele-orm](../packages/stele-orm/package.json) | `stele-orm-v0.1.0` | `npm-stele-orm` |
@@ -92,9 +92,9 @@ Après la qualification locale, exécuter les contrôles selon la cible. Un éch
 | 1 | `stele-database` | `bun packages/create-stele/scripts/verify-extensions.ts database` installe l’archive SQL avec le Core public et exécute le consommateur SQLite. |
 | 2 | `stele-orm` | Après `bun run release:local`, exécuter `bun packages/create-stele/scripts/verify-orm-peers.ts`. Le script installe l’archive ORM avec Core et Database depuis npm, vérifie les versions, puis exécute le consommateur SQLite dans ce projet isolé. |
 | Indépendant de l’ORM | `stele-mongodb` | Qualifier séparément la connexion authentifiée avec TLS et la bascule entre primaires. |
-| Dernier | `create-stele` 1.2.0 | `bun packages/create-stele/scripts/verify-extensions.ts registry` teste quatre projets isolés avec les dépendances publiées, sans substitution de versions. |
+| Dernier | `create-stele` 1.3.0 | `bun packages/create-stele/scripts/verify-extensions.ts registry` teste cinq projets isolés avec les dépendances publiées, sans substitution de versions. |
 
-Le [contrôle des extensions](../packages/create-stele/scripts/verify-extensions.ts) utilise npm avec vérification stricte des dépendances homologues et scripts d’installation désactivés. En mode `registry`, il vérifie dans chaque `package-lock.json` que les dépendances Stele proviennent du registre public. Il teste SQL, ORM avec SQL, MongoDB, puis leur cohabitation avec View. Le workflow impose ce contrôle avant de créer le tag du CLI. Une simulation GitHub utilise uniquement les archives locales pour ces dépendances.
+Le [contrôle des extensions](../packages/create-stele/scripts/verify-extensions.ts) utilise npm avec vérification stricte des dépendances homologues et scripts d’installation désactivés. En mode `registry`, il vérifie dans chaque `package-lock.json` que les dépendances Stele proviennent du registre public. Il teste SQL, ORM avec SQL, MongoDB, leur cohabitation avec View, puis le modèle hexagonal. Le workflow impose ce contrôle avant de créer le tag du CLI. Une simulation GitHub utilise uniquement les archives locales pour ces dépendances.
 
 ## De la fusion à la demande npm
 

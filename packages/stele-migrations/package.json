@@ -1,6 +1,6 @@
 {
   "name": "stele-migrations",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Stele migration generation, execution, simulation, review and history maintenance for Bun",
   "type": "module",
   "license": "MIT",

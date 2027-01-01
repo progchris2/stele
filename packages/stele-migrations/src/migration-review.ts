@@ -394,10 +394,10 @@ export async function collectMigrationScope(
   // An empty direct catalog only delegates that specific dialect to the
   // shared ORM schema. Other dialects can have independent SQL resources.
   const sharedOnly = inspection && !ormRequested ? sharedDialects : undefined;
-  const ormConfig = orm ? project.read("stele-orm.config.ts") : undefined;
+  const ormConfig = orm ? project.read(project.ormConfigFile) : undefined;
   const configUnchanged = () =>
     project.read("stele.config.ts") === projectConfig &&
-    (!orm || project.read("stele-orm.config.ts") === ormConfig) &&
+    (!orm || project.read(project.ormConfigFile) === ormConfig) &&
     // The first direct migration ends delegation for its dialect.
     (!sharedOnly ||
       sharedOnly.every((dialect) => !catalog(project, dialect).length));
