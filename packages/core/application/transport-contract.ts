@@ -123,6 +123,8 @@ export interface TransportHost {
   readonly mode: "memory" | "network";
   readonly signal: AbortSignal;
   readonly draining: AbortSignal;
+  /** True while this execution can admit operations. */
+  accepting?(): boolean;
   readonly sessionMetrics?: SessionMetrics;
   /** Only the adapter may supply a principal, after authentication. */
   dispatch(
