@@ -28,6 +28,10 @@ import type { Provider } from "./providers";
 import { Injection, type ServiceOverride } from "./injection";
 import { RouteCatalog, type Registration } from "./catalog";
 import { GroupRouter } from "./router";
+import { OperationDispatcher } from "./operation-dispatch";
+import type { TransportDefinition } from "./transport-contract";
+import { compileTransports } from "./transport-registry";
+import { TransportRuntime } from "./transport-runtime";
 import {
   Module,
   Service,
@@ -59,6 +63,10 @@ export type ApplicationOptions = Readonly<{
   startupTimeoutMs?: number;
   shutdownTimeoutMs?: number;
   transport?: HttpTransportOptions;
+  /** Additional adapters created for each execution, including memory mode. */
+  transports?: readonly TransportDefinition[];
+  /** Bind HTTP and metrics on listen() (default true). Does not affect fetch(). */
+  httpListen?: boolean;
   formatError?: ErrorFormatter;
   onError?: ErrorHook;
   security?: HttpSecurityPolicyOptions;
@@ -76,7 +84,38 @@ type Runtime = {
   readiness: Readiness;
   kernel: HttpTransport;
   app: HttpApplication;
+  transports: TransportRuntime | undefined;
 };
+
+function validateListeners(
+  definitions: readonly TransportDefinition[],
+  http: boolean,
+  requestedPort: number,
+  configService: ConfigService,
+) {
+  const metrics = http ? configService.getNumber("METRICS_PORT", 0) : 0;
+  if (!Number.isInteger(metrics) || metrics < 0 || metrics > 65535)
+    throw new RangeError("Invalid METRICS_PORT");
+  if (metrics && metrics === requestedPort)
+    throw new Error("HTTP and metrics ports conflict");
+  let listener = http;
+  for (const { endpoint } of definitions) {
+    if (endpoint.kind === "http")
+      throw new Error(
+        http
+          ? "HTTP transport listeners are not supported yet"
+          : "HTTP transport requires an HTTP server",
+      );
+    if (endpoint.kind !== "listener") continue;
+    listener = true;
+    if (
+      endpoint.port &&
+      (endpoint.port === requestedPort || endpoint.port === metrics)
+    )
+      throw new Error(`Conflicting listener port ${endpoint.port}`);
+  }
+  if (!listener) throw new Error("Expected at least one listener");
+}
 
 export abstract class Application extends Module {
   readonly providers: readonly Provider[] = [];
@@ -103,6 +142,11 @@ export abstract class Application extends Module {
     super();
     if (new.target === Application)
       throw new TypeError("Extend Application to define an application");
+    if (
+      options.httpListen !== undefined &&
+      typeof options.httpListen !== "boolean"
+    )
+      throw new TypeError("Expected a boolean httpListen");
     if (
       options.config !== undefined &&
       !(options.config instanceof ConfigService)
@@ -143,12 +187,16 @@ export abstract class Application extends Module {
       !!this.runtime?.readiness.work.length ||
       this.inFlight.size > 0 ||
       !!this.runtime?.kernel.hasPendingWork() ||
+      !!this.runtime?.transports?.hasPendingWork() ||
       !!this.runtime?.resources.hasPendingCleanup()
     );
   }
 
   protected acceptsTraffic(): boolean {
     return true;
+  }
+  private accepting(): boolean {
+    return this.running && (this.runtime?.transports?.accepting() ?? true);
   }
   async ready(): Promise<boolean> {
     return this.runtime?.readiness.check() ?? false;
@@ -160,6 +208,10 @@ export abstract class Application extends Module {
   }
 
   listen(port?: number): Promise<void> {
+    if (port !== undefined && this.options.httpListen === false)
+      return Promise.reject(
+        new Error("Cannot specify an HTTP port with httpListen disabled"),
+      );
     return this.open(true, port);
   }
 
@@ -179,29 +231,46 @@ export abstract class Application extends Module {
     this.listening = listen;
     this.withdrawn = false;
     const cancelled = new Error("Application startup withdrawn");
-    let timer: ReturnType<typeof setTimeout>;
-    const expiry = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => {
-        this.withdrawn = true;
-        reject(new Error("Application startup deadline exceeded"));
-      }, this.options.startupTimeoutMs ?? 30_000);
-    });
+    const failure = Promise.withResolvers<never>();
+    const fail = (error: Error) => {
+      this.withdrawn = true;
+      failure.reject(error);
+      this.runtime?.drain.abort(error);
+    };
+    const timer = setTimeout(
+      () => fail(new Error("Application startup deadline exceeded")),
+      this.options.startupTimeoutMs ?? 30_000,
+    );
     // The acquisition remains owned until rollback finishes, even if the
     // service settles after the caller's deadline.
     this.acquisition = Promise.resolve()
       .then(async () => {
         if (this.withdrawn) return;
-        const runtime = (this.runtime = await this.build(port));
+        const runtime = (this.runtime = await this.build(listen, port, fail));
         const check = () => {
           if (this.withdrawn) throw cancelled;
         };
+        let opening = false;
         try {
+          check();
           await runtime.resources.start(check);
           check();
-          if (listen) await runtime.kernel.start();
+          if (runtime.transports) {
+            opening = true;
+            await runtime.transports.open(listen ? "network" : "memory");
+            opening = false;
+            check();
+          }
+          if (listen && this.options.httpListen !== false)
+            await runtime.kernel.start();
           check();
+          runtime.transports?.activate();
           this.running = true;
         } catch (error) {
+          // A failed open has already attempted reverse cleanup. Retain the
+          // graph if an adapter still needs it until a stop retry.
+          runtime.drain.abort();
+          if (opening && runtime.transports?.hasPendingWork()) throw error;
           try {
             await this.release(runtime);
           } catch (rollback) {
@@ -219,7 +288,7 @@ export abstract class Application extends Module {
         this.acquisition = undefined;
         this.starting = undefined;
       });
-    this.starting = Promise.race([this.acquisition, expiry]);
+    this.starting = Promise.race([this.acquisition, failure.promise]);
     return this.starting;
   }
 
@@ -284,7 +353,7 @@ export abstract class Application extends Module {
       probes.map((probe) => booleanProbe(() => probe.check())),
       this.options.probeBudgetMs,
       this.options.probeCacheMs,
-      () => this.running && this.acceptsTraffic(),
+      () => !drain.signal.aborted && this.accepting() && this.acceptsTraffic(),
     );
     if (this.options.health !== false) {
       for (const action of ["live", "ready"] as const) {
@@ -320,27 +389,55 @@ export abstract class Application extends Module {
         );
       }
     }
+    const router = new HttpRouter(routes);
+    const registry = compileTransports(this.options.transports ?? [], router);
+    const dispatchers = new Map(
+      registry.definitions.map((definition) => [
+        definition.name,
+        new OperationDispatcher(definition, graph, this.registry),
+      ]),
+    );
     return {
       configService,
       logger,
       drain,
       graph,
       readiness,
-      router: new HttpRouter(routes),
+      router,
+      registry,
+      dispatchers,
       catalog: new RouteCatalog(entries),
     };
   }
 
-  private async build(port?: number): Promise<Runtime> {
-    const { configService, logger, drain, graph, readiness, router, catalog } =
-      await this.compile();
-    const requestedPort = port ?? configService.getNumber("PORT", 4444);
+  private async build(
+    listen: boolean,
+    port: number | undefined,
+    fail: (error: Error) => void,
+  ): Promise<Runtime> {
+    const {
+      configService,
+      logger,
+      drain,
+      graph,
+      readiness,
+      router,
+      catalog,
+      registry,
+      dispatchers,
+    } = await this.compile();
+    const http = this.options.httpListen !== false;
+    const requestedPort = http
+      ? (port ?? configService.getNumber("PORT", 4444))
+      : 0;
     if (
       !Number.isInteger(requestedPort) ||
       requestedPort < 0 ||
       requestedPort > 65535
     )
       throw new RangeError("Invalid HTTP port");
+    if (listen)
+      validateListeners(registry.definitions, http, requestedPort, configService);
     const container = createHttpContainer({
       configService,
       problemDetails: true,
@@ -379,7 +476,16 @@ export abstract class Application extends Module {
             : {}),
         },
         () => container,
+        () => !drain.signal.aborted && this.accepting(),
       );
+      const transports = registry.definitions.length
+        ? new TransportRuntime(registry, dispatchers, drain.signal, (error) => {
+            if (this.runtime?.drain !== drain || this.withdrawn) return;
+            if (!this.running) return fail(error);
+            void this.stop().catch(() => undefined);
+            logger.error("Required transport failed, stopping application");
+          })
+        : undefined;
       const resources = new CompositeApplicationModule([
         {
           name: "application",
@@ -392,7 +498,16 @@ export abstract class Application extends Module {
           getRouteHandlers: async () => ({}),
         },
       ]);
-      return { container, resources, readiness, kernel, app, catalog, drain };
+      return {
+        container,
+        resources,
+        readiness,
+        kernel,
+        app,
+        catalog,
+        drain,
+        transports,
+      };
     } catch (error) {
       await container.dispose();
       throw error;
@@ -400,7 +515,7 @@ export abstract class Application extends Module {
   }
 
   async fetch(request: Request): Promise<Response> {
-    if (!this.runtime || !this.running || this.stopping)
+    if (!this.runtime || !this.accepting() || this.stopping)
       throw new Error("Application is not running");
     const abort = new AbortController();
     // Bun tees the body on an implicit copy. Keep a single owner so a
@@ -429,14 +544,15 @@ export abstract class Application extends Module {
     this.running = false;
     this.withdrawn = true;
     const starting = this.acquisition;
+    const deadline = this.shutdownDeadline();
     this.stopping = Promise.resolve()
       .then(async () => {
         if (starting)
           await withDeadline(
             () => starting.catch(() => undefined),
-            this.options.shutdownTimeoutMs ?? 10_000,
+            Math.max(0, deadline - performance.now()),
           );
-        if (this.runtime) await this.release(this.runtime);
+        if (this.runtime) await this.release(this.runtime, deadline);
       })
       .finally(() => {
         this.stopping = undefined;
@@ -445,34 +561,44 @@ export abstract class Application extends Module {
     return this.stopping;
   }
 
-  private async release(runtime: Runtime) {
+  private shutdownDeadline() {
+    return performance.now() + (this.options.shutdownTimeoutMs ?? 10_000);
+  }
+
+  private async release(runtime: Runtime, deadline = this.shutdownDeadline()) {
     runtime.drain.abort();
     const errors: unknown[] = [];
-    try {
-      await runtime.kernel.stop();
-    } catch (error) {
-      errors.push(error);
-      if (runtime.kernel.hasPendingWork() !== false)
-        throw new AggregateError(errors, "HTTP drain incomplete", {
-          cause: error,
-        });
-    }
+    // Drain all channels concurrently. Only forced socket teardown has its
+    // own safety window beyond the common deadline.
+    const drains = [runtime.kernel.stop(deadline)];
+    if (runtime.transports) drains.push(runtime.transports.close(deadline));
     const pending = [...this.inFlight, ...runtime.readiness.work];
-    if (pending.length) {
-      try {
-        await withDeadline(
-          () => Promise.all(pending),
-          this.options.shutdownTimeoutMs ?? 10_000,
-        );
-      } catch (error) {
-        for (const controller of this.memory) controller.abort(error);
-        throw new AggregateError(
-          [...errors, error],
-          "Application work still pending",
-          { cause: error },
-        );
-      }
-    }
+    if (pending.length)
+      drains.push(
+        withDeadline(
+          async () => {
+            await Promise.all(pending);
+          },
+          Math.max(0, deadline - performance.now()),
+        ).catch((error) => {
+          for (const controller of this.memory) controller.abort(error);
+          throw error;
+        }),
+      );
+    for (const result of await Promise.allSettled(drains))
+      if (result.status === "rejected") errors.push(result.reason);
+    if (runtime.kernel.hasPendingWork() !== false)
+      throw new AggregateError(errors, "HTTP drain incomplete", {
+        cause: errors[0],
+      });
+    if (
+      runtime.transports?.hasPendingWork() ||
+      this.inFlight.size ||
+      runtime.readiness.work.length
+    )
+      throw new AggregateError(errors, "Application work still pending", {
+        cause: errors[0],
+      });
     try {
       await runtime.resources.stop();
     } catch (error) {

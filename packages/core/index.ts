@@ -6,6 +6,23 @@ export {
 } from "./application/application";
 export type { ApplicationOptions } from "./application/application";
 export {
+  operation,
+  OperationError,
+  OperationHandler,
+  OperationPolicy,
+} from "./application/transport-contract";
+export type {
+  Access,
+  OperationBinding,
+  OperationContext,
+  OperationErrorCode,
+  OperationMeta,
+  Principal,
+  TransportDefinition,
+  TransportHost,
+  TransportInstance,
+} from "./application/transport-contract";
+export {
   Controller,
   Guard,
   HttpContext,

@@ -79,6 +79,7 @@ export class HttpTransport {
   constructor(
     options: TransportOptions,
     private readonly resolveContainer: () => Container,
+    private readonly accepting: () => boolean = () => true,
   ) {
     this.requestedPort = options.port;
     this.excludeHealth = options.excludeHealth === true;
@@ -151,12 +152,12 @@ export class HttpTransport {
     return this.active > 0 || this.uncertainStreamWork;
   }
 
-  async stop(): Promise<void> {
+  async stop(deadline = performance.now() + this.shutdownTimeoutMs): Promise<void> {
     if (this.stopOperation) {
       return this.stopOperation;
     }
 
-    const operation = this.stopInternal();
+    const operation = this.stopInternal(deadline);
     this.stopOperation = operation;
     const clear = () => {
       if (this.stopOperation === operation) {
@@ -214,7 +215,8 @@ export class HttpTransport {
         idleTimeout: this.idleTimeoutSeconds,
         ...(this.tls !== undefined ? { tls: this.tls } : {}),
         fetch: async (request, bunServer) => {
-          if (this.draining) return new Response(null, { status: 503 });
+          if (this.draining || !this.accepting())
+            return new Response(null, { status: 503 });
           this.active += 1;
 
           const cancellation = new AbortController();
@@ -515,7 +517,7 @@ export class HttpTransport {
     }
   }
 
-  private async stopInternal(): Promise<void> {
+  private async stopInternal(deadline: number): Promise<void> {
     const starting = this.startOperation;
     if (starting) {
       try {
@@ -553,7 +555,7 @@ export class HttpTransport {
           while (waiting && this.active > 0) {
             await new Promise((resolve) => setTimeout(resolve, 10));
           }
-        }, this.shutdownTimeoutMs);
+        }, Math.max(0, deadline - performance.now()));
       } catch (error) {
         waiting = false;
         errors.push(error);
