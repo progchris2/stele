@@ -1,0 +1,108 @@
+import { Service, type Component } from "./components";
+import type { ExtensionManifest } from "./extension";
+
+export type Principal = Readonly<{ tenant: string; subject: string }>;
+
+export type OperationContext = Readonly<{
+  id: string;
+  transport: string;
+  operation: string;
+  correlationId: string;
+  principal?: Principal;
+  commandId?: string;
+  deadlineMs?: number;
+  signal: AbortSignal;
+  draining: AbortSignal;
+}>;
+
+export type OperationMeta = Partial<
+  Pick<
+    OperationContext,
+    "principal" | "commandId" | "correlationId" | "deadlineMs" | "signal"
+  >
+>;
+
+export abstract class OperationHandler<I, O> extends Service {
+  abstract handle(input: I, ctx: OperationContext): Promise<O>;
+}
+
+export abstract class OperationPolicy<I> extends Service {
+  abstract allows(input: I, ctx: OperationContext): Promise<boolean>;
+}
+
+export type Access<I> = "public" | Component<OperationPolicy<I>>;
+
+declare const bindingTypes: unique symbol;
+export interface OperationBinding<I = unknown, O = unknown> {
+  readonly name: string;
+  readonly [bindingTypes]: readonly [I, O];
+}
+
+type OperationSpec<I, O> = {
+  name: string;
+  parse(raw: unknown): I;
+  handler: Component<OperationHandler<I, O>>;
+  access: Access<I>;
+};
+
+// Only the original binding can recover its declaration inside Core. No
+// callable or runtime symbol crosses the adapter/client boundary.
+const specs = new WeakMap<
+  OperationBinding,
+  Readonly<OperationSpec<unknown, unknown>>
+>();
+
+export function operation<I, O>(
+  spec: OperationSpec<I, O>,
+): OperationBinding<I, O> {
+  const { name, parse, handler, access } = spec;
+  const binding = Object.freeze({ name }) as OperationBinding<I, O>;
+  specs.set(
+    binding,
+    Object.freeze({
+      name,
+      parse: typeof parse === "function" ? parse.bind(spec) : parse,
+      handler,
+      access,
+    }),
+  );
+  return binding;
+}
+
+/** @internal Used only while compiling the registry and dispatchers. */
+export function getOperationSpec(binding: OperationBinding) {
+  const spec = specs.get(binding);
+  if (!spec) throw new TypeError("Expected a binding created by operation()");
+  return spec;
+}
+
+export interface TransportHost {
+  readonly mode: "memory" | "network";
+  readonly signal: AbortSignal;
+  readonly draining: AbortSignal;
+  /** Only the adapter may supply a principal, after authentication. */
+  dispatch(
+    operation: string,
+    input: unknown,
+    meta?: OperationMeta,
+  ): Promise<unknown>;
+  fatal(error: Error): void;
+}
+
+export interface TransportInstance {
+  open(): Promise<void>;
+  withdraw(): void;
+  close(): Promise<void>;
+  hasPendingWork(): boolean;
+}
+
+export interface TransportDefinition {
+  readonly name: string;
+  readonly manifest: ExtensionManifest;
+  readonly endpoint:
+    | { kind: "local" }
+    | { kind: "listener"; port: number }
+    | { kind: "http"; path: string };
+  readonly operations: readonly OperationBinding[];
+  create(host: TransportHost): TransportInstance;
+}

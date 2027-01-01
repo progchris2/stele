@@ -99,6 +99,34 @@ export class Router implements IRouter {
     for (const route of this.patterns.values()) yield route.path;
   }
 
+  matches(method: "GET" | "HEAD", path: string): boolean {
+    return this.lookup(method, path).route !== null;
+  }
+
+  private lookup(method: string, path: string) {
+    // Canonical paths already have the exact lookup key. Split only on
+    // misses or when empty segments have to be normalized.
+    let segments: string[] | undefined;
+    let exact: Map<string, RouteRecord> | undefined;
+    if (this.exact.size) {
+      if (path.startsWith("/") && !path.endsWith("/") && !path.includes("//")) {
+        exact = this.exact.get(path.slice(1));
+      } else {
+        segments = this.splitPath(path);
+        exact = this.exact.get(segments.join("/"));
+      }
+    }
+    const direct = exact?.get(method);
+    if (direct) return { route: direct, params: {} };
+    segments ??= this.splitPath(path);
+    let match = this.matchDynamic(method, segments);
+    if (!match && method === "HEAD") {
+      const get = exact?.get("GET");
+      match = get ? { route: get, params: {} } : this.matchDynamic("GET", segments);
+    }
+    return match ?? { route: null, segments, exact };
+  }
+
   async handleRequest(
     req: Request,
     options: {
@@ -112,33 +140,9 @@ export class Router implements IRouter {
       if (!url) {
         return Response.json({ error: "Bad Request" }, { status: 400 });
       }
-      const path = url.pathname;
-      const method = request.method.toUpperCase();
-      // Canonical paths already have the exact lookup key. Split only on
-      // misses or when empty segments have to be normalized.
-      let segments: string[] | undefined;
-      let exact: Map<string, RouteRecord> | undefined;
-      if (this.exact.size) {
-        if (path.startsWith("/") && !path.endsWith("/") && !path.includes("//")) {
-          exact = this.exact.get(path.slice(1));
-        } else {
-          segments = this.splitPath(path);
-          exact = this.exact.get(segments.join("/"));
-        }
-      }
-      const direct = exact?.get(method);
-      let match: MatchResult = direct ? { route: direct, params: {} } : null;
-      if (!match) {
-        segments ??= this.splitPath(path);
-        match = this.matchDynamic(method, segments);
-        if (!match && method === "HEAD") {
-          const get = exact?.get("GET");
-          match = get ? { route: get, params: {} } : this.matchDynamic("GET", segments);
-        }
-      }
-
-      if (!match) {
-        const allowedMethods = this.getAllowedMethods(segments!, exact);
+      const match = this.lookup(request.method.toUpperCase(), url.pathname);
+      if (!match.route) {
+        const allowedMethods = this.getAllowedMethods(match.segments, match.exact);
 
         if (options.problemDetails) {
           if (allowedMethods.length) {
