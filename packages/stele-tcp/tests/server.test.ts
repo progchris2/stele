@@ -34,6 +34,14 @@ function result(id: string, value: unknown = id) {
   return { v: 1, type: "result", id, ok: true, value };
 }
 
+function pauseAndSendBatch(socket: Bun.Socket) {
+  socket.pause();
+  const batch = Buffer.concat(
+    Array.from({ length: 256 }, (_, i) => call(String(i))),
+  );
+  expect(socket.write(batch)).toBe(batch.byteLength);
+}
+
 async function connect(port: number, tls?: Bun.TLSOptions) {
   const decoder = createProtocol().response.decoder();
   const messages: ResponseFrame[] = [];
@@ -99,12 +107,13 @@ async function refusedAtOpen(port: number, bytes?: Uint8Array) {
 }
 
 function fixture(
-  options: Partial<TcpOptions> = {},
+  settings: Partial<TcpOptions> & { shutdownTimeoutMs?: number } = {},
   run: (input: string, ctx: OperationContext) => Promise<unknown> = async (
     input,
   ) => input,
   extra: TransportDefinition[] = [],
 ) {
+  const { shutdownTimeoutMs, ...options } = settings;
   const calls: OperationContext[] = [];
   const ports: number[] = [];
   class Echo extends OperationHandler<string, unknown> {
@@ -131,6 +140,7 @@ function fixture(
     config: new ConfigService({ HOST: hostname, METRICS_PORT: "0" }),
     logger: new InMemoryLoggerAdapter("error"),
     httpListen: false,
+    ...(shutdownTimeoutMs !== undefined && { shutdownTimeoutMs }),
     transports: [definition, ...extra],
   });
   onTestFinished(() => app.stop());
@@ -680,6 +690,39 @@ it("drains accepted operations and refuses new work under pressure", async () =>
   }
 });
 
+it("releases idle and cancelled sessions while a handler outlives shutdown", async () => {
+  const started = Promise.withResolvers<OperationContext>();
+  const finish = Promise.withResolvers<void>();
+  const server = fixture(
+    { shutdownTimeoutMs: 40, idleTimeoutMs: 130 },
+    async (_, ctx) => {
+      started.resolve(ctx);
+      await finish.promise;
+    },
+  );
+  await server.app.listen();
+  const idle = await server.connect();
+  const busy = await server.connect();
+  await Promise.all([idle.login(), busy.login()]);
+  busy.socket.write(call("held"));
+  const ctx = await started.promise;
+  try {
+    server.metric("active_sessions", 2);
+    const stop = server.app.stop();
+    server.metric("active_sessions", 1);
+    await expect(stop).rejects.toThrow("still pending");
+    expect(ctx.signal.aborted).toBe(true);
+    expect(await busy.read()).toMatchObject({ id: "held", code: "cancelled" });
+    await vi.waitFor(() => server.metric("active_sessions", 0));
+    await Promise.all([idle.closed, busy.closed]);
+    expect(server.app.hasPendingWork()).toBe(true);
+  } finally {
+    finish.resolve();
+    await server.app.stop();
+  }
+  expect(server.app.hasPendingWork()).toBe(false);
+});
+
 it("honors cancellation of accepted work during withdrawal", async () => {
   const started = Promise.withResolvers<OperationContext>();
   const finish = Promise.withResolvers<void>();
@@ -708,6 +751,75 @@ it("honors cancellation of accepted work during withdrawal", async () => {
   }
 });
 
+it.each(["resumes", "stalls"])(
+  "bounds queued replies on withdrawal when the reader %s",
+  async (reader) => {
+    let port = 0;
+    let calls = 0;
+    const body = "x".repeat(60_000);
+    const metrics = {
+      activeSessions: 0,
+      queuedMessages: 0,
+      queuedBytes: 0,
+      rejected: 0,
+      slowClosures: 0,
+      errors: 0,
+    };
+    const signal = new AbortController().signal;
+    const instance = tcp({
+      ...defaults,
+      maxInFlight: 256,
+      maxQueuedFrames: 256,
+      maxQueuedBytes: 16_777_216,
+      idleTimeoutMs: reader === "resumes" ? 2_000 : 500,
+      onBound: (bound) => (port = bound),
+    }).create({
+      mode: "network",
+      signal,
+      draining: signal,
+      accepting: () => true,
+      sessionMetrics: metrics,
+      async dispatch() {
+        calls++;
+        return body;
+      },
+      fatal(error) {
+        throw error;
+      },
+    });
+    try {
+      await instance.open();
+      const peer = await connect(port);
+      await peer.login();
+      pauseAndSendBatch(peer.socket);
+      await vi.waitFor(() => expect(calls).toBe(256));
+      expect(metrics.queuedBytes).toBeGreaterThan(0);
+      instance.withdraw();
+      instance.withdraw();
+      expect(metrics.activeSessions).toBe(1);
+      peer.socket.write(call("late"));
+      if (reader === "resumes") peer.socket.resume();
+      await vi.waitFor(() => expect(metrics.activeSessions).toBe(0), {
+        timeout: 1_500,
+      });
+      expect(metrics.queuedBytes).toBe(0);
+      expect(metrics.queuedMessages).toBe(0);
+      expect(metrics.rejected).toBe(0);
+      expect(metrics.slowClosures).toBe(reader === "resumes" ? 0 : 1);
+      if (reader === "resumes") {
+        await peer.closed;
+        const ids = new Set<string>();
+        for (let frame = await peer.read(); frame; frame = await peer.read())
+          if (frame.type === "result" && frame.ok) ids.add(frame.id);
+        expect(ids.size).toBe(256);
+      }
+      expect(instance.hasPendingWork()).toBe(false);
+    } finally {
+      await instance.close();
+    }
+  },
+);
+
 it("disconnects a slow reader while another real socket continues", async () => {
   const body = "x".repeat(60_000);
   const server = fixture(
@@ -719,11 +831,7 @@ it("disconnects a slow reader while another real socket continues", async () => 
   await good.login();
   const slow = await server.connect();
   await slow.login();
-  slow.socket.pause();
-  const batch = Buffer.concat(
-    Array.from({ length: 256 }, (_, i) => call(String(i))),
-  );
-  expect(slow.socket.write(batch)).toBe(batch.byteLength);
+  pauseAndSendBatch(slow.socket);
   await vi.waitFor(() => server.metric("slow_closures_total", 1), {
     timeout: 3_000,
   });

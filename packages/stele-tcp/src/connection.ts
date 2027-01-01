@@ -36,6 +36,7 @@ function snapshot(grant: SessionGrant): SessionGrant {
 
 export class TcpConnection {
   private state: State;
+  private withdrawn = false;
   private readonly decoder;
   private readonly writer;
   private readonly metrics;
@@ -73,7 +74,7 @@ export class TcpConnection {
   }
 
   receive(chunk: Uint8Array) {
-    if (this.state === "closed") return;
+    if (this.state === "closed" || this.flushing) return;
     const now = Date.now();
     if (now >= this.deadline) return this.timeout();
     if (this.partial && now >= this.frameDeadline) return this.close("error");
@@ -228,6 +229,7 @@ export class TcpConnection {
       this.reply({ v: 1, type: "result", id, ok: false, code });
     } finally {
       this.calls.delete(id);
+      this.finishWithdrawal();
     }
   }
 
@@ -253,6 +255,7 @@ export class TcpConnection {
   drain() {
     if (!this.current()) return;
     this.writer.drain();
+    if (this.flushing && !this.writer.pending) return this.close();
     this.sentReady();
   }
 
@@ -266,11 +269,29 @@ export class TcpConnection {
   }
 
   withdraw() {
+    if (this.withdrawn) return;
     if (this.state !== "ready") return this.close();
-    // Core waits for accepted operations before close(). Their own deadlines
-    // and grant expiration remain in force while the listener drains.
+    this.withdrawn = true;
+    // Keep reading cancel until the last reply, even if the idle timer expires.
     clearTimeout(this.timer);
     this.deadline = Infinity;
+    this.finishWithdrawal();
+  }
+
+  private get flushing() {
+    return this.withdrawn && this.calls.size === 0;
+  }
+
+  private finishWithdrawal() {
+    if (!this.flushing) return;
+    if (!this.writer.pending) return this.close();
+    // Core may still be waiting for a handler that ignored cancellation.
+    // Neither late input nor partial writes extend this final drain window.
+    clearTimeout(this.partial);
+    this.timer = setTimeout(
+      () => this.close("slow"),
+      this.server.settings.idleTimeoutMs,
+    );
   }
 
   close(reason?: Failure) {

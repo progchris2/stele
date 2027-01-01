@@ -96,11 +96,18 @@ policy or explicitly select `access: "public"`. Core creates a new scope and
 checks access on each dispatch. Grant expiry closes the connection.
 
 Honor the authenticator's abort signal and the handler's `ctx.signal`.
-Watch `ctx.draining` for shutdown. Withdrawal stops admission and allows
-accepted work to drain. Cancellation cannot stop code that ignores its
-signal. A pending authenticator retains its slot until it settles. If a
-shutdown deadline expires, check `app.hasPendingWork()` and await `stop()`
-again after work settles.
+Watch `ctx.draining` for shutdown. Withdrawal closes idle connections.
+While a peer still has accepted calls, it can send `cancel` and new calls
+receive `unavailable`. The connection closes after the last reply is
+written. Any queued output has at most one `idleTimeoutMs` window to drain
+after the last call ends. Late input cannot extend it. Grant expiry or
+final transport closure can end this window sooner.
+
+Cancellation cannot stop code that ignores its signal. Core tracks the
+handler until it settles, even if its peer has already received `cancelled`
+and disconnected. A pending authenticator also retains its slot until it
+settles. If a shutdown deadline expires, check `app.hasPendingWork()` and
+await `stop()` again after work settles.
 
 ## Limits
 
@@ -212,11 +219,15 @@ bun run packages/stele-tcp/scripts/measure.ts
 The load check sends 100 calls per fast client across nine connections.
 A tenth client stops reading after `ready`. Only its replies are large.
 Bursts of 16 stay below the 32-call limit even with all fast clients busy.
+The slow reader can hit its queue limit and disconnect on the first burst.
 The check requires 900 distinct fast replies, no replay, one slow closure
-and no pending work or queued bytes after shutdown. It reports p95 in
-milliseconds, RSS in bytes, losses, refusals and errors. The HTTP comparison
-runs the same route in separate processes with Core alone and with an idle
-TCP listener. Each runs 100 warmups and three series of 1,000 requests.
+and no pending work or queued bytes after shutdown. The latency p95 in
+milliseconds covers all 900 fast calls, including those after the slow
+reader disconnects. The script samples RSS in bytes after shutdown and
+does not measure peak memory. It also reports losses, refusals and errors.
+The HTTP comparison runs the same route in separate processes with Core
+alone and with an idle TCP listener. Each runs 100 warmups and three series
+of 1,000 requests.
 
 For release qualification, repeat pressure and shutdown tests three times
 on macOS and Linux. Use OpenSSL for disposable test certificates, a browser
