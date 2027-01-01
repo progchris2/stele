@@ -58,7 +58,11 @@ export async function digest(file: string) {
 type Dependencies = Record<string, string>;
 type LockEntry = [
   string,
-  { dependencies?: Dependencies; bin?: Dependencies },
+  {
+    dependencies?: Dependencies;
+    peerDependencies?: Dependencies;
+    bin?: Dependencies;
+  },
   string,
 ];
 
@@ -67,14 +71,19 @@ async function localPackage(name: string, archive: string) {
     command("tar", ["-xOzf", archive, "package/package.json"]),
   );
   assert.equal(manifest.name, name);
-  const { dependencies, bin } = manifest;
+  const { dependencies, peerDependencies, bin } = manifest;
   const data = await readFile(archive);
   // Bun can reuse an older file: tarball from its cache when the path stays the same.
   const checksum = createHash("sha256").update(data).digest("hex");
-  const vendor = "vendor/" + name.replace("@progchris/", "progchris-") + "-" + checksum + ".tgz";
+  const vendor =
+    "vendor/" +
+    name.replace("@progchris/", "progchris-") +
+    "-" +
+    checksum +
+    ".tgz";
   const entry: LockEntry = [
     name + "@" + vendor,
-    { dependencies, bin },
+    { dependencies, peerDependencies, bin },
     "sha512-" + createHash("sha512").update(data).digest("base64"),
   ];
   return { name, archive, vendor, entry, checksum };
@@ -94,22 +103,24 @@ export class Distribution {
 
   private async manifests(
     directory: string,
-    framework: LocalPackage,
+    direct: LocalPackage[],
     tools: LocalPackage[],
   ) {
     const manifest = JSON.parse(
       await readFile(join(directory, "package.json"), "utf8"),
     );
-    const reference: string = manifest.dependencies["stele-core"];
-    assert.match(reference, /^file:vendor\/stele-core-[a-f0-9]{64}\.tgz$/);
-    const previous = reference.slice(5);
     const source = await readFile(join(directory, "bun.lock"), "utf8");
     const lock = Bun.JSONC.parse(source) as {
       packages: Record<string, LockEntry>;
       workspaces: Record<string, { dependencies: Dependencies }>;
       overrides?: Dependencies;
     };
-    assert.equal(lock.workspaces[""]?.dependencies["stele-core"], reference);
+    const workspace = lock.workspaces[""]!;
+    assert.deepEqual(workspace.dependencies, manifest.dependencies);
+    assert.match(
+      manifest.dependencies["stele-core"],
+      /^file:vendor\/stele-core-[a-f0-9]{64}\.tgz$/,
+    );
     // Preserve all locked registry packages, including transitive versions
     // and integrity. Pilots prepared before extraction only have the core.
     const overrides: Dependencies = { ...manifest.overrides };
@@ -120,12 +131,16 @@ export class Distribution {
           ([dep]) => !tools.some((tool) => tool.name === dep),
         ),
       );
-    for (const { name, entry } of [framework, ...tools]) {
+    for (const { name, entry } of [...direct, ...tools]) {
       const current = lock.packages[name];
-      const path = name === "stele-core" ? previous : overrides[name]?.slice(5);
+      const reference: string | undefined =
+        manifest.dependencies[name] ?? overrides[name];
+      const path = reference?.slice(5);
       if (current || path) {
         assert.ok(
-          current && path && current[0] === name + "@" + path,
+          current &&
+            reference?.startsWith("file:vendor/") &&
+            current[0] === name + "@" + path,
           "Missing local " + name + " in pilot lock",
         );
         assert.match(current[2], /^sha512-[A-Za-z0-9+/]{86}==$/);
@@ -137,9 +152,10 @@ export class Distribution {
       );
       lock.packages[name] = entry;
     }
-    manifest.dependencies["stele-core"] = "file:" + framework.vendor;
-    lock.workspaces[""]!.dependencies["stele-core"] =
-      "file:" + framework.vendor;
+    for (const { name, vendor } of direct) {
+      manifest.dependencies[name] = "file:" + vendor;
+      workspace.dependencies[name] = "file:" + vendor;
+    }
     for (const { name, vendor } of tools) overrides[name] = "file:" + vendor;
     manifest.overrides = overrides;
     lock.overrides = overrides;
@@ -149,7 +165,10 @@ export class Distribution {
     };
   }
 
-  async build(selection: readonly Name[], prepare = false) {
+  private async pack(directory: string) {
+    const path = join(root, "packages", directory);
+    const { name, version } = await Bun.file(join(path, "package.json")).json();
+    assert.match(version, versionPattern);
     command(
       process.execPath,
       [
@@ -160,28 +179,36 @@ export class Distribution {
         "--ignore-scripts",
         "--quiet",
       ],
-      join(root, "packages/core"),
+      path,
     );
+    return localPackage(name, join(this.stage, name + "-" + version + ".tgz"));
+  }
+
+  async build(selection: readonly Name[], prepare = false) {
     // Benchmark containers only include the prepared archives and the runtime.
     const { packTooling } = await import("./tooling-archives");
-    const framework = await localPackage("stele-core", join(this.stage, core));
+    const framework = await this.pack("core");
+    const sse = selection.includes("vigie")
+      ? await this.pack("stele-sse")
+      : undefined;
+    if (sse)
+      assert.deepEqual(sse.entry[1].peerDependencies, {
+        "stele-core": coreManifest.version,
+      });
     const tools = await Promise.all(
       Object.entries(packTooling(this.stage)).map(([name, reference]) =>
         localPackage(name, reference.slice(5)),
       ),
     );
-    const packages = [framework, ...tools];
     const checksums = [framework.checksum + "  " + core];
     const archives = [core];
     const staging = join(this.stage, "sources");
     for (const name of selection) {
       const directory = join(root, "pilots", name);
       const project = join(staging, name);
-      const { manifest, lock } = await this.manifests(
-        directory,
-        framework,
-        tools,
-      );
+      const direct = name === "vigie" && sse ? [framework, sse] : [framework];
+      const packages = [...direct, ...tools];
+      const { manifest, lock } = await this.manifests(directory, direct, tools);
       const sources = [
         ".env.example",
         ".gitignore",
@@ -278,6 +305,20 @@ export class Distribution {
     const manifest = await Bun.file(join(installed, "package.json")).json();
     assert.equal(manifest.name, "stele-core");
     assert.equal(manifest.version, coreManifest.version);
+    const extension = join(cwd, "node_modules/stele-sse");
+    if (name === "vigie") {
+      const sse = await Bun.file(join(extension, "package.json")).json();
+      assert.equal(sse.name, "stele-sse");
+      assert.equal(sse.peerDependencies["stele-core"], manifest.version);
+      assert.equal(
+        await realpath(Bun.resolveSync("stele-core", extension)),
+        await realpath(join(installed, "index.ts")),
+      );
+    } else
+      assert.equal(
+        await Bun.file(join(extension, "package.json")).exists(),
+        false,
+      );
     for (const path of command("tar", ["-tzf", join(this.stage, core)]).split(
       "\n",
     )) {
@@ -308,6 +349,24 @@ export class Distribution {
       const route =
         name === "atelier" ? "/bookings" : "/stations/{station}/readings";
       assert.equal(schema.paths[route].post.requestBody.required, true);
+      if (name === "vigie") {
+        assert.ok(
+          schema.paths["/stations/{station}/snapshot"].get.responses[200],
+        );
+        const events = schema.paths["/stations/{station}/events"].get;
+        assert.ok(events.responses[200]);
+        for (const [location, name] of [
+          ["query", "v"],
+          ["query", "after"],
+          ["header", "last-event-id"],
+        ])
+          assert.ok(
+            events.parameters.some(
+              (p: { name: string; in: string }) =>
+                p.name === name && p.in === location,
+            ),
+          );
+      }
     }
     await writeFile(
       join(output, name + ".openapi.json"),

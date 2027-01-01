@@ -1,13 +1,24 @@
 import { ConfigService, HttpException, Probe, Service } from "stele-core";
 import Redis from "ioredis";
+import { z } from "zod";
 
-export type Reading = { temperature: number; humidity: number };
+export const reading = z.strictObject({
+  temperature: z.number().min(-80).max(80),
+  humidity: z.number().min(0).max(100),
+});
+export type Reading = z.infer<typeof reading>;
 export type Sample = Reading & { id: string };
+export type Mode = "legacy" | "resume";
+type Result = { kind: "batch"; samples: Sample[] } | { kind: "reset" };
+const retention = 500;
+const rows = z.array(
+  z.tuple([z.string(), z.tuple([z.literal("reading"), z.string()])]),
+);
 
 export class History extends Service {
   static readonly inject = [ConfigService];
   private client?: Redis;
-  private readonly pending = new Map<string, Promise<Sample[]>>();
+  private readonly pending = new Map<string, Promise<Result>>();
   private readonly polls = new Map<string, Promise<void>>();
   private readonly namespace: string;
 
@@ -58,7 +69,7 @@ export class History extends Service {
         this.key(station),
         "MAXLEN",
         "=",
-        "500",
+        String(retention),
         "*",
         "reading",
         JSON.stringify(reading),
@@ -72,9 +83,9 @@ export class History extends Service {
     }
   }
 
-  private samples(rows: [string, string[]][]): Sample[] {
-    return rows.map(([id, fields]) => ({
-      ...(JSON.parse(fields[1]!) as Reading),
+  private samples(result: unknown): Sample[] {
+    return rows.parse(result).map(([id, fields]) => ({
+      ...reading.parse(JSON.parse(fields[1])),
       id,
     }));
   }
@@ -89,12 +100,16 @@ export class History extends Service {
       });
     }
   }
+  async snapshot(station: string) {
+    const samples = await this.latest(station, 20);
+    return { samples, cursor: samples[0]?.id ?? "0-0" };
+  }
   // Readers following the same position share work only until the read settles.
-  after(station: string, id: string) {
-    const key = this.key(station) + ":" + id;
+  after(station: string, id: string, mode: Mode) {
+    const key = this.key(station) + ":" + mode + ":" + id;
     const running = this.pending.get(key);
     if (running) return running;
-    const read = this.range(station, id).finally(() => {
+    const read = this.range(station, id, mode).finally(() => {
       this.pending.delete(key);
     });
     this.pending.set(key, read);
@@ -109,11 +124,35 @@ export class History extends Service {
     this.polls.set(station, wait);
     return wait;
   }
-  private async range(station: string, id: string) {
+  private async range(
+    station: string,
+    id: string,
+    mode: Mode,
+  ): Promise<Result> {
     try {
-      return this.samples(
-        await this.redis.xrange(this.key(station), "(" + id, "+", "COUNT", 25),
-      );
+      const key = this.key(station);
+      if (id === "0-0" && mode === "legacy") {
+        const available = await this.redis.xrange(key, "-", "+", "COUNT", 25);
+        return { kind: "batch", samples: this.samples(available) };
+      }
+      // Check the previous boundary and read its successors atomically. An
+      // empty snapshot has no row to check, so a full stream may hide a gap.
+      const tx = this.redis.multi();
+      if (id === "0-0") tx.xlen(key);
+      else tx.xrange(key, id, id, "COUNT", 1);
+      const result = await tx.xrange(key, "(" + id, "+", "COUNT", 25).exec();
+      if (!result || result.length !== 2 || result.some(([error]) => error))
+        throw new Error("Redis transaction failed");
+      const boundary = result[0]![1];
+      if (id === "0-0") {
+        if (typeof boundary !== "number")
+          throw new Error("Invalid stream length");
+        if (boundary >= retention) return { kind: "reset" };
+      } else {
+        if (!Array.isArray(boundary)) throw new Error("Invalid stream range");
+        if (!boundary.length) return { kind: "reset" };
+      }
+      return { kind: "batch", samples: this.samples(result[1]![1]) };
     } catch {
       throw HttpException.serviceUnavailable(1, {
         code: "HISTORY_UNAVAILABLE",

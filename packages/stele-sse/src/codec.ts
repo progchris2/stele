@@ -111,7 +111,8 @@ class EventParser {
 }
 
 class EventReader implements AsyncIterableIterator<WireEvent> {
-  private reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  private reader:
+    Pick<ReadableStreamDefaultReader<Uint8Array>, "cancel"> | undefined;
   private readonly events = this.read();
 
   constructor(

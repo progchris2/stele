@@ -13,12 +13,18 @@
     "test": "bun test --timeout 15000"
   },
   "dependencies": {
-    "stele-core": "file:vendor/stele-core-1c276777b6eeb27d0609b19bc0f904c964b8f2e1e58051b85c6faf3ada502fb5.tgz",
+    "stele-core": "file:vendor/stele-core-8bae1d8e3ae5adf4fbbee486f991815e5b3d70ed64aa015e7aa7f25e429156e8.tgz",
     "zod": "^4.1.0",
-    "ioredis": "6.0.0"
+    "ioredis": "6.0.0",
+    "stele-sse": "file:vendor/stele-sse-139e3eca6a13216e8d1555a6bfde7e4acf87a261693dbe5601415e250f45af0f.tgz"
   },
   "devDependencies": {
     "typescript": "5.9.3",
     "@types/bun": "1.4.5"
+  },
+  "overrides": {
+    "stele-scheduler": "file:vendor/stele-scheduler-34ef226ee829fc67f6e1a2bc823f753e99c0a7ca3ad4cc6a9aae79bbc465832d.tgz",
+    "stele-migrations": "file:vendor/stele-migrations-c54786ffb93a6fe8629677faca08620129184f5b733278b3ac04b84693f674e1.tgz",
+    "@progchris/stele-cli": "file:vendor/progchris-stele-cli-76edea6207ed5fb0603fec33ef69b05cc7ea2df0c44191296647e1e7a89f77cc.tgz"
   }
 }

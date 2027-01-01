@@ -1,19 +1,21 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
+import core from "../package.json";
 import { Distribution, names } from "./pilot-runtime";
 import { tooling } from "./tooling-archives";
 
 async function lock(path: string) {
   return Bun.JSONC.parse(await readFile(join(path, "bun.lock"), "utf8")) as {
     overrides: Record<string, string>;
+    workspaces: Record<string, { dependencies: Record<string, string> }>;
     packages: Record<string, [string, unknown, string]>;
   };
 }
 
-it("pins the four local archives in each pilot and preserves the registry lock", async () => {
+it("pins SSE with its Core peer only for Vigie and preserves all registry locks", async () => {
   const stage = await mkdtemp(join(tmpdir(), "stele-pilot-pack-"));
   try {
     const distribution = new Distribution(stage);
@@ -28,13 +30,32 @@ it("pins the four local archives in each pilot and preserves the registry lock",
         await readFile(join(directory, "package.json"), "utf8"),
       );
       expect(candidate.overrides).toEqual(pkg.overrides);
-      for (const key of ["stele-core", ...tooling.map((p) => p.name)]) {
-        const path = (key === "stele-core" ? pkg.dependencies : pkg.overrides)[
+      expect(candidate.workspaces[""]!.dependencies).toEqual(pkg.dependencies);
+      const direct = ["stele-core"];
+      const files = await readdir(join(directory, "vendor"));
+      if (name === "vigie") {
+        expect(candidate.packages["stele-sse"]?.[1]).toEqual({
+          peerDependencies: { "stele-core": core.version },
+        });
+        direct.push("stele-sse");
+      } else {
+        expect(pkg.dependencies["stele-sse"]).toBeUndefined();
+        expect(candidate.packages["stele-sse"]).toBeUndefined();
+      }
+      expect(files).toHaveLength(direct.length + tooling.length);
+      for (const key of [...direct, ...tooling.map((p) => p.name)]) {
+        const path = (direct.includes(key) ? pkg.dependencies : pkg.overrides)[
           key
         ].slice(5);
         const data = await readFile(join(directory, path));
         const sha = createHash("sha256").update(data).digest("hex");
-        expect(path).toBe("vendor/" + key.replace("@progchris/", "progchris-") + "-" + sha + ".tgz");
+        expect(path).toBe(
+          "vendor/" +
+            key.replace("@progchris/", "progchris-") +
+            "-" +
+            sha +
+            ".tgz",
+        );
         const entry = candidate.packages[key]!;
         expect(entry[0]).toBe(key + "@" + path);
         expect(entry[2]).toBe(

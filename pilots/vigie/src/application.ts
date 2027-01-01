@@ -12,9 +12,10 @@ import {
   Service,
   Validator,
 } from "stele-core";
+import { sse } from "stele-sse";
 import { z } from "zod";
-import { History, StoreProbe } from "./history";
-import { ReadingFeed } from "./feed";
+import { History, reading, StoreProbe } from "./history";
+import { cursorFor, position, readings } from "./feed";
 
 class AccessKey extends Service {
   static readonly inject = [ConfigService];
@@ -50,6 +51,8 @@ class Writer extends Guard {
   }
 }
 
+// Both stations are public for every read, including reconnects. A cursor
+// only selects a position within the station validated for this request.
 class Station extends Validator {
   protected readonly station = z.object({
     station: z.enum(["north", "south"]),
@@ -60,10 +63,7 @@ class Measure extends Station {
   override readonly bodyRequired = true;
   override readonly schemas = {
     params: this.station,
-    body: z.strictObject({
-      temperature: z.number().min(-80).max(80),
-      humidity: z.number().min(0).max(100),
-    }),
+    body: reading,
   };
 }
 class Latest extends Station {
@@ -80,11 +80,12 @@ class Latest extends Station {
 class Resume extends Station {
   override readonly schemas = {
     params: this.station,
+    query: z.strictObject({
+      v: z.literal("2").optional(),
+      after: z.string().max(256).optional(),
+    }),
     headers: z.object({
-      "last-event-id": z
-        .string()
-        .regex(/^[0-9]{1,16}-[0-9]{1,10}$/)
-        .optional(),
+      "last-event-id": z.string().max(256).optional(),
     }),
   };
 }
@@ -101,27 +102,47 @@ class Observations extends Controller {
   }
   async recent(ctx: HttpContext<"/:station/readings", Latest>) {
     const { params, query } = ctx.validated;
+    if (ctx.method === "HEAD") return this.head();
     return Response.json(
       await this.history.latest(params.station, Number(query.limit ?? 20)),
       { headers: { "Cache-Control": "no-store" } },
     );
   }
-  async stream(ctx: HttpContext<"/:station/events", Resume>) {
-    const { params, headers } = ctx.validated;
-    if (ctx.method === "HEAD")
-      return new Response(null, {
-        headers: { "Content-Type": "text/event-stream" },
-      });
+  private head() {
+    return new Response(null, {
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+  async snapshot(ctx: HttpContext<"/:station/snapshot", Station>) {
+    if (ctx.method === "HEAD") return this.head();
+    const { station } = ctx.validated.params;
+    const { samples, cursor } = await this.history.snapshot(station);
+    return Response.json(
+      { samples, cursor: cursorFor(station, cursor) },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  stream(ctx: HttpContext<"/:station/events", Resume>) {
+    const {
+      params: { station },
+      query,
+      headers,
+    } = ctx.validated;
+    const mode = query.v === "2" ? "resume" : "legacy";
+    if (mode === "legacy" && query.after !== undefined)
+      throw HttpException.badRequest();
+    const supplied = headers["last-event-id"] ?? query.after;
     const cursor =
-      headers["last-event-id"] ??
-      (await this.history.latest(params.station, 1))[0]?.id ??
-      "0-0";
-    return new ReadingFeed(
-      this.history,
-      params.station,
-      AbortSignal.any([ctx.signal, ctx.draining]),
-      cursor,
-    ).response(ctx);
+      supplied === undefined ? "" : position(station, supplied, mode);
+    if (cursor === undefined) throw HttpException.badRequest();
+    return sse(
+      ctx,
+      (signal) => readings(this.history, station, cursor, mode, signal),
+      { serialize: JSON.stringify, heartbeatMs: 2000 },
+    );
   }
 }
 class Monitoring extends RouteGroup {
@@ -143,11 +164,21 @@ class Monitoring extends RouteGroup {
       validator: Latest,
       docs: { summary: "Historique du plus récent au plus ancien" },
     });
+    router.get("/:station/snapshot", Observations, "snapshot", {
+      validator: Station,
+      docs: {
+        summary: "Lire les 20 dernières mesures et leur curseur de reprise",
+        responses: { 200: "Vue et curseur", 503: "Stockage indisponible" },
+      },
+    });
     router.get("/:station/events", Observations, "stream", {
       validator: Resume,
       docs: {
         summary: "Suivre les mesures SSE",
-        responses: { 200: "text/event-stream" },
+        responses: {
+          200: "text/event-stream",
+          400: "Curseur ou profil invalide",
+        },
       },
     });
   }

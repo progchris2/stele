@@ -1,8 +1,18 @@
 import { test, expect } from "bun:test";
 import { ConfigService } from "stele-core";
 import Redis from "ioredis";
-import { History } from "../src/history";
+import { History, type Sample } from "../src/history";
+import { readings } from "../src/feed";
 import { Vigie } from "../src/application";
+
+class PausedHistory extends History {
+  readonly empty = Promise.withResolvers<void>();
+  readonly resume = Promise.withResolvers<void>();
+  override waitForPoll() {
+    this.empty.resolve();
+    return this.resume.promise;
+  }
+}
 
 class StationScenario {
   private readonly token = crypto.randomUUID();
@@ -41,6 +51,155 @@ class StationScenario {
       },
       body: JSON.stringify({ temperature, humidity: 57 }),
     });
+  }
+  private async snapshot(station = "north") {
+    const response = await this.request("/stations/" + station + "/snapshot");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const view = (await response.json()) as {
+      samples: Sample[];
+      cursor: string;
+    };
+    expect(view.cursor).toBeString();
+    expect(Buffer.byteLength(view.cursor)).toBeLessThanOrEqual(256);
+    expect(view.cursor).not.toMatch(/^\d+-\d+$/);
+    return view;
+  }
+  private events(after: string, last?: string) {
+    return this.request(
+      "/stations/north/events?v=2&after=" + encodeURIComponent(after),
+      {
+        headers: last === undefined ? {} : { "Last-Event-ID": last },
+      },
+    );
+  }
+  private async firstReading(response: Response) {
+    expect(response.status).toBe(200);
+    const reader = response.body!.getReader();
+    const decoder = new TextDecoder();
+    let data = "";
+    try {
+      while (!data.includes("\n\n")) {
+        const { value, done } = await reader.read();
+        if (done) throw new Error("Missing reading");
+        data += decoder.decode(value, { stream: true });
+        data = data.replace(/^:[^\n]*\n\n/, "");
+      }
+      const match = data.match(/^id: (.+)\nevent: reading\ndata: (.+)\n\n/);
+      expect(match).not.toBeNull();
+      return { cursor: match![1]!, sample: JSON.parse(match![2]!) as Sample };
+    } finally {
+      await reader.cancel();
+    }
+  }
+  private async reset(response: Response) {
+    expect(response.status).toBe(200);
+    const body = await response.text();
+    const events = [...body.matchAll(/^event: (.+)$/gm)].map(
+      (match) => match[1],
+    );
+    expect(events).toEqual(["reset"]);
+    expect(body).toBe("event: reset\ndata: {}\n\n");
+  }
+  async resume() {
+    const app = await this.serve();
+    const redis = new Redis(this.redis!, { maxRetriesPerRequest: 0 });
+    const key = this.prefix + ":samples:north";
+    try {
+      const empty = await this.snapshot();
+      expect(empty.samples).toEqual([]);
+      const first = (await (await this.post(12)).json()) as Sample;
+      const frame = await this.firstReading(await this.events(empty.cursor));
+      expect(frame.sample).toEqual(first);
+      const view = await this.snapshot();
+      expect(view).toEqual({ samples: [first], cursor: frame.cursor });
+      const next = (await (await this.post(13)).json()) as Sample;
+      const latest = await this.snapshot();
+      expect(latest.samples).toEqual([next, first]);
+      expect(await this.firstReading(await this.events(view.cursor))).toEqual({
+        cursor: latest.cursor,
+        sample: next,
+      });
+      expect(
+        await this.firstReading(await this.events(empty.cursor, frame.cursor)),
+      ).toEqual({
+        cursor: latest.cursor,
+        sample: next,
+      });
+      const south = await this.snapshot("south");
+      expect(south.samples).toEqual([]);
+      expect(south.cursor).not.toBe(empty.cursor);
+      await redis.del(key);
+      await this.reset(await this.events(latest.cursor));
+      await redis.xadd(
+        key,
+        "9999999999999-0",
+        "reading",
+        '{"temperature":17,"humidity":57}',
+      );
+      await this.reset(await this.events(latest.cursor));
+    } finally {
+      await app.stop();
+      await redis.del(key);
+      redis.disconnect();
+    }
+  }
+  async validation() {
+    const app = await this.serve();
+    const redis = new Redis(this.redis!, { maxRetriesPerRequest: 0 });
+    const key = this.prefix + ":samples:north";
+    const path = "/stations/north/events";
+    try {
+      const { cursor } = await this.snapshot();
+      const south = await this.snapshot("south");
+      await redis.set(key, "wrong type");
+      const malformed = [
+        "1:north:0-0",
+        "2:north:0-0:extra",
+        "2:north:bogus",
+      ].map((value) => Buffer.from(value).toString("base64url"));
+      for (const invalid of [
+        "",
+        "0-0",
+        "bogus",
+        south.cursor,
+        cursor + "=",
+        "a".repeat(257),
+        ...malformed,
+      ]) {
+        expect((await this.events(invalid)).status).toBe(400);
+        expect((await this.events(cursor, invalid)).status).toBe(400);
+      }
+      for (const query of ["?after=" + cursor, "?v=1", "?v=2&after=a&after=b"])
+        expect((await this.request(path + query)).status).toBe(400);
+      expect(
+        (await this.request(path, { headers: { "Last-Event-ID": cursor } }))
+          .status,
+      ).toBe(400);
+      for (const suffix of [
+        "events",
+        "events?v=2&after=" + cursor,
+        "snapshot",
+        "readings",
+      ]) {
+        const head = await this.request("/stations/north/" + suffix, {
+          method: "HEAD",
+        });
+        expect(head.status).toBe(200);
+        expect(await head.text()).toBe("");
+      }
+      expect((await this.request("/stations/north/snapshot")).status).toBe(503);
+      expect(await (await this.events(cursor)).text()).toBe(
+        "event: unavailable\ndata: {}\n\n",
+      );
+      expect(await (await this.request(path)).text()).toBe(
+        "event: unavailable\ndata: {}\n\n",
+      );
+    } finally {
+      await app.stop();
+      await redis.del(key);
+      redis.disconnect();
+    }
   }
   async run() {
     const app = await this.serve();
@@ -104,6 +263,12 @@ class StationScenario {
       } finally {
         await stream.cancel();
       }
+      const direct = await this.request("/stations/north/events");
+      const fresh = (await (await this.post(28)).json()) as Sample;
+      expect(await this.firstReading(direct)).toEqual({
+        cursor: fresh.id,
+        sample: fresh,
+      });
     } finally {
       await app.stop();
       const redis = new Redis(this.redis!, { maxRetriesPerRequest: 0 });
@@ -120,38 +285,148 @@ class StationScenario {
     );
     await history.start();
     try {
-      const first = history.after("north", "0-0");
-      const same = history.after("north", "0-0");
-      const other = history.after("south", "0-0");
-      const later = history.after("north", "1-0");
-      await Promise.all([first, same, other, later]);
+      const first = history.after("north", "0-0", "legacy");
+      const same = history.after("north", "0-0", "legacy");
+      const other = history.after("south", "0-0", "legacy");
+      const later = history.after("north", "1-0", "legacy");
+      const resume = history.after("north", "0-0", "resume");
+      await Promise.all([first, same, other, later, resume]);
       expect(first).toBe(same);
       expect(first).not.toBe(later);
       expect(first).not.toBe(other);
-      const next = history.after("north", "0-0");
+      expect(first).not.toBe(resume);
+      const next = history.after("north", "0-0", "legacy");
       expect(next).not.toBe(first);
-      expect(await next).toEqual([]);
+      expect(await next).toEqual({ kind: "batch", samples: [] });
+      const wait = history.waitForPoll("north");
+      expect(wait).toBe(history.waitForPoll("north"));
+      await wait;
     } finally {
       await history.stop();
     }
   }
+  async initiallyEmpty(count: number) {
+    const history = new PausedHistory(
+      new ConfigService({ REDIS_URL: this.redis, REDIS_PREFIX: this.prefix }),
+    );
+    const redis = new Redis(this.redis!, { maxRetriesPerRequest: 0 });
+    const control = new AbortController();
+    const reader = readings(history, "north", "", "legacy", control.signal)[
+      Symbol.asyncIterator
+    ]();
+    await history.start();
+    try {
+      const first = reader.next();
+      await history.empty.promise;
+      const samples = await Promise.all(
+        Array.from({ length: count }, () =>
+          history.record("north", { temperature: 15, humidity: 55 }),
+        ),
+      );
+      history.resume.resolve();
+      if (count === 1) {
+        expect((await first).value).toEqual({
+          event: "reading",
+          id: samples[0]!.id,
+          data: samples[0],
+        });
+      } else {
+        expect((await first).value).toEqual({ event: "reset", data: {} });
+        expect((await reader.next()).done).toBe(true);
+      }
+    } finally {
+      control.abort();
+      history.resume.resolve();
+      await reader.return?.();
+      await history.stop();
+      await redis.del(this.prefix + ":samples:north");
+      redis.disconnect();
+    }
+  }
+  async trimmedBetweenBatches() {
+    const history = new History(
+      new ConfigService({ REDIS_URL: this.redis, REDIS_PREFIX: this.prefix }),
+    );
+    const redis = new Redis(this.redis!, { maxRetriesPerRequest: 0 });
+    const key = this.prefix + ":samples:north";
+    await history.start();
+    try {
+      const rows = await Promise.all(
+        Array.from({ length: 28 }, (_, temperature) =>
+          history.record("north", { temperature, humidity: 55 }),
+        ),
+      );
+      const previous = rows[0]!.id;
+      expect(await history.after("north", previous, "resume")).toEqual({
+        kind: "batch",
+        samples: rows.slice(1, 26),
+      });
+      const reader = readings(
+        history,
+        "north",
+        previous,
+        "resume",
+        AbortSignal.timeout(3000),
+      )[Symbol.asyncIterator]();
+      for (const sample of rows.slice(1, 26)) {
+        const item = await reader.next();
+        expect(item.value.data).toEqual(sample);
+      }
+      await redis.xtrim(key, "MAXLEN", "=", 1);
+      expect(await reader.next()).toEqual({
+        value: { event: "reset", data: {} },
+        done: false,
+      });
+      expect((await reader.next()).done).toBe(true);
+    } finally {
+      await history.stop();
+      await redis.del(key);
+      redis.disconnect();
+    }
+  }
   async retention() {
-    const app = await this.serve(510);
+    const app = await this.serve(520);
     const redis = new Redis(this.redis!, { maxRetriesPerRequest: 0 });
     const key = this.prefix + ":samples:north";
     try {
+      const empty = await this.snapshot();
       const first = (await (await this.post(-5)).json()) as { id: string };
       expect(first.id).toBeString();
+      const initial = await this.snapshot();
       for (let group = 0; group < 25; group++) {
         const writes: Promise<Response>[] = [];
-        for (let i = 0; i < 20; i++) writes.push(this.post(group));
+        const count = group === 24 ? 19 : 20;
+        for (let i = 0; i < count; i++) writes.push(this.post(group));
         for (const response of await Promise.all(writes)) {
           expect(response.status).toBe(201);
           await response.arrayBuffer();
         }
       }
+      const view = await this.snapshot();
+      expect(view.samples).toHaveLength(20);
+      const latest = (await (await this.post(32)).json()) as Sample;
       expect(await redis.xlen(key)).toBe(500);
       expect(await redis.xrange(key, first.id, first.id)).toEqual([]);
+      await this.reset(await this.events(initial.cursor));
+      await this.reset(await this.events(empty.cursor));
+      const legacy = (id: string) =>
+        this.request("/stations/north/events", {
+          headers: { "Last-Event-ID": id },
+        });
+      await this.reset(await legacy(first.id));
+      const [oldest] = await redis.xrange(key, "-", "+", "COUNT", 1);
+      expect((await this.firstReading(await legacy("0-0"))).cursor).toBe(
+        oldest![0],
+      );
+      expect(
+        await this.firstReading(await legacy(view.samples[0]!.id)),
+      ).toEqual({
+        cursor: latest.id,
+        sample: latest,
+      });
+      expect(
+        (await this.firstReading(await this.events(view.cursor))).sample,
+      ).toEqual(latest);
     } finally {
       try {
         await app.stop();
@@ -194,12 +469,29 @@ class StationScenario {
 }
 const suite = new StationScenario();
 test(
+  "resets a live legacy feed when 501 readings arrive after its first empty poll",
+  suite.initiallyEmpty.bind(suite, 501),
+);
+test(
+  "keeps raw legacy IDs for the first live reading after an empty poll",
+  suite.initiallyEmpty.bind(suite, 1),
+);
+test("resumes after the last retained reading", suite.resume.bind(suite));
+test(
+  "rejects foreign or malformed cursors and keeps HEAD independent of Redis",
+  suite.validation.bind(suite),
+);
+test(
+  "checks retention again before each batch",
+  suite.trimmedBetweenBatches.bind(suite),
+);
+test(
   "shares only simultaneous Redis reads for the same station and cursor",
   suite.sharing.bind(suite),
 );
 const retention = new StationScenario();
 test(
-  "only the last 500 measurements survive 501 writes",
+  "resets rather than skipping trimmed readings",
   retention.retention.bind(retention),
 );
 test(
