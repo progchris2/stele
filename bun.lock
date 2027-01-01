@@ -92,6 +92,19 @@
         "stele-core": "^1.1.1",
       },
     },
+    "packages/stele-events": {
+      "name": "stele-events",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "stele-core": "workspace:*",
+        "stele-database": "workspace:*",
+        "typescript": "^5.9.3",
+      },
+      "peerDependencies": {
+        "stele-core": "1.3.0",
+      },
+    },
     "packages/stele-migrations": {
       "name": "stele-migrations",
       "version": "0.2.0",
@@ -680,6 +693,8 @@
     "stele-core": ["stele-core@workspace:packages/core"],
 
     "stele-database": ["stele-database@workspace:packages/stele-database"],
+
+    "stele-events": ["stele-events@workspace:packages/stele-events"],
 
     "stele-migrations": ["stele-migrations@workspace:packages/stele-migrations"],
 

@@ -194,6 +194,7 @@ import { CleanupScheduler } from "stele-core/scheduler";
 throws(() => Bun.resolveSync("stele-transport", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-sse", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-websocket", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+throws(() => Bun.resolveSync("stele-events", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 if (!(CleanupScheduler.prototype instanceof stele.Service)) throw new Error("Missing scheduler service");
 defineConfig({simulation:{comparison:{cleanupSchedule:{dailyAtUtc:"03:15"}}}});
 defineConfig({simulation:{comparison:{cleanupSchedule:{everyMinutes:60, persistence:"all", allDialects:true}}}});
@@ -332,7 +333,12 @@ for (const subpath of ["kernel", "server", "testing", "router", "http", "DI/appl
 console.log("class-only package smoke passed");
 `;
 
-const experimental = new Set(["stele-transport", "stele-sse", "stele-websocket"]);
+const experimental = new Set([
+  "stele-transport",
+  "stele-sse",
+  "stele-websocket",
+  "stele-events",
+]);
 
 // Inspect the archived identities, including renamed or pre-existing files.
 async function checkCandidates(stage: string) {
@@ -357,7 +363,8 @@ async function verifyExtensionPackage(
     | "stele-redis"
     | "stele-transport"
     | "stele-sse"
-    | "stele-websocket",
+    | "stele-websocket"
+    | "stele-events",
 ) {
   const root = join(packageRoot, "..", name);
   const manifest = JSON.parse(
@@ -648,6 +655,7 @@ console.log("OpenAPI structural validation passed");
   await verifyExtensionPackage(tempRoot, "stele-transport");
   await verifyExtensionPackage(tempRoot, "stele-sse");
   await verifyExtensionPackage(tempRoot, "stele-websocket");
+  await verifyExtensionPackage(tempRoot, "stele-events");
   const stage = process.env.STELE_CANDIDATE_DIR;
   if (stage) {
     const load = run("bun", ["run", "load.ts"], consumerRoot, true);
