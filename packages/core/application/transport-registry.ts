@@ -5,8 +5,10 @@ import {
   getOperationSpec,
   OperationHandler,
   OperationPolicy,
+  UpgradeHandshake,
   type OperationBinding,
   type TransportDefinition,
+  type UpgradeOptions,
 } from "./transport-contract";
 
 export interface TransportRegistry {
@@ -78,6 +80,36 @@ function reservationPath(path: string) {
   return "/" + path.split("/").filter(Boolean).join("/");
 }
 
+function snapshotUpgrade(options: UpgradeOptions): UpgradeOptions {
+  const { handshake, origins, allowMissingOrigin } = options;
+  if (
+    typeof handshake !== "function" ||
+    !(handshake.prototype instanceof UpgradeHandshake)
+  )
+    throw new TypeError("Invalid upgrade handshake");
+  Injection.method(Object.create(handshake.prototype), "accept");
+  if (
+    !Array.isArray(origins) ||
+    (allowMissingOrigin !== undefined &&
+      typeof allowMissingOrigin !== "boolean")
+  )
+    throw new TypeError("Invalid upgrade origin policy");
+  const copy = [...origins];
+  for (const origin of copy) {
+    if (
+      typeof origin !== "string" ||
+      !/^https?:\/\/[^*]+$/.test(origin) ||
+      new URL(origin).origin !== origin
+    )
+      throw new TypeError("Expected an exact HTTP upgrade origin");
+  }
+  return Object.freeze({
+    handshake,
+    origins: Object.freeze(copy),
+    ...(allowMissingOrigin !== undefined && { allowMissingOrigin }),
+  });
+}
+
 export function compileTransports(
   defs: readonly TransportDefinition[],
   router: HttpRouter,
@@ -116,15 +148,25 @@ export function compileTransports(
         break;
       }
       case "http": {
-        const path = reservationPath(source.path);
+        const declaredPath = source.path;
+        const path = reservationPath(declaredPath);
         if (
           paths.has(path) ||
           router.matches("GET", path) ||
           router.matches("HEAD", path)
         )
           throw new Error(`Conflicting HTTP path "${path}"`);
+        // The listener admits only exact paths, unlike the HTTP router.
+        const { upgrade } = source;
+        if (upgrade !== undefined && declaredPath !== path)
+          throw new TypeError(
+            `Expected a canonical HTTP upgrade path "${path}"`,
+          );
         paths.add(path);
-        endpoint = { kind, path };
+        endpoint =
+          upgrade === undefined
+            ? { kind, path }
+            : { kind, path, upgrade: snapshotUpgrade(upgrade) };
         break;
       }
       default:

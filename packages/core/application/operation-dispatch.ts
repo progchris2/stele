@@ -78,6 +78,10 @@ export class OperationDispatcher {
     this.drain.abort();
   }
 
+  get sessionMetrics() {
+    return this.metrics.sessions;
+  }
+
   abort(reason: Error): void {
     this.withdraw();
     this.shutdown.abort(reason);

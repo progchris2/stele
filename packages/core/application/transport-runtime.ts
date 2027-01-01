@@ -4,6 +4,7 @@ import {
   OperationError,
   type TransportHost,
   type TransportInstance,
+  type UpgradeAdapter,
 } from "./transport-contract";
 import type { TransportRegistry } from "./transport-registry";
 
@@ -14,6 +15,7 @@ export class TransportRuntime {
   private state: State = "idle";
   private readonly stop = new AbortController();
   private readonly instances = new Set<TransportInstance>();
+  private readonly upgrades = new Map<string, UpgradeAdapter>();
   private errors: unknown[] = [];
   private opening: Promise<void> | undefined;
   private closing: Promise<unknown[]> | undefined;
@@ -64,6 +66,10 @@ export class TransportRuntime {
         mode,
         signal: this.stop.signal,
         draining: dispatcher.draining,
+        ...(definition.endpoint.kind === "http" &&
+          definition.endpoint.upgrade && {
+            sessionMetrics: dispatcher.sessionMetrics,
+          }),
         dispatch: (operation, input, meta) =>
           this.accepting()
             ? dispatcher.dispatch(operation, input, meta)
@@ -78,7 +84,26 @@ export class TransportRuntime {
       this.stop.signal.throwIfAborted();
       await instance.open();
       this.stop.signal.throwIfAborted();
+      const { endpoint } = definition;
+      if (endpoint.kind === "http" && endpoint.upgrade) {
+        const adapter = instance.upgrade;
+        if (
+          !adapter ||
+          typeof adapter.tryReserve !== "function" ||
+          typeof adapter.releaseReservation !== "function" ||
+          typeof adapter.open !== "function" ||
+          typeof adapter.message !== "function" ||
+          typeof adapter.drain !== "function" ||
+          typeof adapter.close !== "function"
+        )
+          throw new TypeError(`Invalid upgrade adapter for ${definition.name}`);
+        this.upgrades.set(endpoint.path, adapter);
+      }
     }
+  }
+
+  upgradeFor(path: string): UpgradeAdapter | undefined {
+    return this.accepting() ? this.upgrades.get(path) : undefined;
   }
 
   activate(): void {
@@ -97,6 +122,7 @@ export class TransportRuntime {
   private retire(reason: unknown) {
     if (this.state === "withdrawn") return;
     this.state = "withdrawn";
+    this.upgrades.clear();
     this.withdrawal.removeEventListener("abort", this.withdraw);
     for (const dispatcher of this.dispatchers.values()) dispatcher.withdraw();
     this.stop.abort(reason);

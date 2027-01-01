@@ -10,6 +10,7 @@ export {
   OperationError,
   OperationHandler,
   OperationPolicy,
+  UpgradeHandshake,
 } from "./application/transport-contract";
 export type {
   Access,
@@ -17,10 +18,15 @@ export type {
   OperationContext,
   OperationErrorCode,
   OperationMeta,
+  Peer,
   Principal,
+  SessionGrant,
+  SessionMetrics,
   TransportDefinition,
   TransportHost,
   TransportInstance,
+  UpgradeAdapter,
+  UpgradeOptions,
 } from "./application/transport-contract";
 export {
   Controller,

@@ -1,4 +1,5 @@
 import { HttpException, type ProblemDetails } from "./http.exception";
+import { copyUpgrade, revokeUpgrade } from "../application/upgrade";
 import { BufferedResponse, transferResponseWork } from "./response-work";
 import type { Middleware } from "../router/definitions";
 import type { Logger } from "../services/logger";
@@ -54,8 +55,12 @@ export class HttpErrorInterceptor {
         response.headers.set("x-request-id", context.requestId);
         return response;
       }
-      return this.withRequestId(response, context.requestId);
+      return copyUpgrade(
+        request, response, this.withRequestId(response, context.requestId),
+      );
     } catch (error) {
+      // An application error formatter can return a cached downstream response.
+      revokeUpgrade(request);
       // The router already parses successful requests. Only Problem Details
       // needs the path here, and it must never include query parameters.
       try {

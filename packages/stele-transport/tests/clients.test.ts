@@ -11,6 +11,7 @@ import {
   RouteGroup,
   Service,
   Token,
+  UpgradeHandshake,
   type OperationContext,
   type Router,
   type TransportDefinition,
@@ -349,6 +350,48 @@ it("copies declarations while preserving the original class factory and its rece
     await app.stop();
   }
   await expect(unary.client.call("late")).rejects.toThrow(OperationError);
+});
+
+it("copies validated, immutable upgrade options for HTTP adapters", () => {
+  class Session extends UpgradeHandshake {
+    async accept() {
+      return { principal, expiresAtMs: Date.now() + 1000 };
+    }
+  }
+  const { definition } = unaryHarness(options);
+  const upgrade = {
+    handshake: Session,
+    origins: ["https://shop.example"],
+    allowMissingOrigin: false,
+  };
+  const source = { kind: "http", path: "/stock", upgrade } as const;
+  const { endpoint } = defineTransport({ ...definition, endpoint: source });
+  upgrade.origins.length = 0;
+  upgrade.allowMissingOrigin = true;
+  if (endpoint.kind !== "http") throw new Error("Missing HTTP endpoint");
+  expect(endpoint.upgrade).toEqual({
+    handshake: Session,
+    origins: ["https://shop.example"],
+    allowMissingOrigin: false,
+  });
+  expect(Object.isFrozen(endpoint.upgrade)).toBe(true);
+  expect(Object.isFrozen(endpoint.upgrade?.origins)).toBe(true);
+  for (const change of [
+    { handshake: null },
+    { origins: "bad" },
+    { origins: ["null"] },
+    { origins: ["*"] },
+    { origins: ["https://*.example"] },
+    { origins: ["https://shop.example/path"] },
+    { allowMissingOrigin: 1 },
+  ]) {
+    expect(() =>
+      defineTransport({
+        ...definition,
+        endpoint: { ...source, upgrade: { ...upgrade, ...change } as never },
+      }),
+    ).toThrow();
+  }
 });
 
 it("rejects invalid declaration shapes before registration", () => {

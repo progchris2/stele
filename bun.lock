@@ -226,6 +226,21 @@
         "stele-core": "^1.0.1",
       },
     },
+    "packages/stele-websocket": {
+      "name": "stele-websocket",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "playwright": "1.66.1",
+        "stele-core": "workspace:*",
+        "stele-transport": "workspace:*",
+        "typescript": "^5.9.3",
+      },
+      "peerDependencies": {
+        "stele-core": "1.3.0",
+        "stele-transport": "0.1.0",
+      },
+    },
   },
   "overrides": {
     "locutus": "3.0.36",
@@ -683,6 +698,8 @@
     "stele-upload": ["stele-upload@workspace:packages/stele-upload"],
 
     "stele-view": ["stele-view@workspace:packages/stele-view"],
+
+    "stele-websocket": ["stele-websocket@workspace:packages/stele-websocket"],
 
     "strip-json-comments": ["strip-json-comments@5.0.3", "", {}, "sha512-1tB5mhVo7U+ETBKNf92xT4hrQa3pm0MZ0PQvuDnWgAAGHDsfp4lPSpiS6psrSiet87wyGPh9ft6wmhOMQ0hDiw=="],
 

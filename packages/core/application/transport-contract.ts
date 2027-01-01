@@ -1,7 +1,22 @@
-import { Service, type Component } from "./components";
+import { Service, type Component, type HttpContext } from "./components";
 import type { ExtensionManifest } from "./extension";
 
 export type Principal = Readonly<{ tenant: string; subject: string }>;
+
+export type SessionGrant = Readonly<{
+  principal: Principal;
+  expiresAtMs: number;
+}>;
+
+export abstract class UpgradeHandshake extends Service {
+  abstract accept(ctx: HttpContext): Promise<SessionGrant>;
+}
+
+export type UpgradeOptions = Readonly<{
+  handshake: Component<UpgradeHandshake>;
+  origins: readonly string[];
+  allowMissingOrigin?: boolean;
+}>;
 
 export type OperationErrorCode =
   | "invalid"
@@ -94,10 +109,21 @@ export function getOperationSpec(binding: OperationBinding) {
   return spec;
 }
 
+/** Per declared transport. Counters survive restarts, gauges track live work. */
+export interface SessionMetrics {
+  activeSessions: number;
+  queuedMessages: number;
+  queuedBytes: number;
+  rejected: number;
+  slowClosures: number;
+  errors: number;
+}
+
 export interface TransportHost {
   readonly mode: "memory" | "network";
   readonly signal: AbortSignal;
   readonly draining: AbortSignal;
+  readonly sessionMetrics?: SessionMetrics;
   /** Only the adapter may supply a principal, after authentication. */
   dispatch(
     operation: string,
@@ -107,7 +133,30 @@ export interface TransportHost {
   fatal(error: Error): void;
 }
 
+export interface Peer {
+  /** Positive bytes written, -1 accepted under pressure, or 0 dropped. */
+  send(frame: string): number;
+  close(code: number): void;
+  terminate(): void;
+}
+
+/**
+ * All callbacks are synchronous. Start async work separately and track it
+ * through TransportInstance.hasPendingWork() and close(). Core never awaits
+ * a returned Promise, including during reservation and release.
+ */
+export interface UpgradeAdapter {
+  /** Core pairs each true result with exactly one release, even if open never runs. */
+  tryReserve(): boolean;
+  releaseReservation(): void;
+  open(peer: Peer, grant: SessionGrant): void;
+  message(peer: Peer, frame: string | Uint8Array): void;
+  drain(peer: Peer): void;
+  close(peer: Peer, code: number): void;
+}
+
 export interface TransportInstance {
+  readonly upgrade?: UpgradeAdapter;
   open(): Promise<void>;
   withdraw(): void;
   close(): Promise<void>;
@@ -122,7 +171,7 @@ export interface TransportDefinition {
   readonly endpoint:
     | { kind: "local" }
     | { kind: "listener"; port: number }
-    | { kind: "http"; path: string };
+    | { kind: "http"; path: string; upgrade?: UpgradeOptions };
   readonly operations: readonly OperationBinding[];
   create(host: TransportHost): TransportInstance;
 }

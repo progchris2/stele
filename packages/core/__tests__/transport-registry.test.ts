@@ -206,6 +206,15 @@ describe("transport registry", () => {
     expect(calls).toBe(0);
   });
 
+  it("normalizes empty segments for a plain HTTP reservation", () => {
+    const def = transport("test", { kind: "http", path: "/stock//42/" });
+    const registry = compileTransports([def], new Router());
+    expect(registry.definitions[0]?.endpoint).toEqual({
+      kind: "http",
+      path: "/stock/42",
+    });
+  });
+
   it("allows unrelated HTTP methods and paths", () => {
     const router = new Router();
     router.addRoute("POST", "/stock/42", () => new Response());

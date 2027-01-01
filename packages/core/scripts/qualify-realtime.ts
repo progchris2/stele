@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import sockets from "../../stele-websocket/package.json";
+import { packTooling } from "./tooling-archives";
 import {
   Distribution,
   output,
@@ -212,9 +215,57 @@ async function qualify(dir: string, vigie: Server) {
   }
 }
 
-const stage = await mkdtemp(join(tmpdir(), "stele-realtime-"));
-const redis = new RedisFixture();
-try {
+// Run the drivers themselves outside the workspace. A cwd alone would still
+// resolve imports relative to the original script and pick up workspace links.
+async function qualifySockets(stage: string, load: boolean) {
+  const dir = join(stage, "websocket");
+  await mkdir(dir);
+  const packages = join(import.meta.dir, "../..");
+  const dependencies: Record<string, string> = {};
+  for (const name of [
+    "stele-core",
+    "stele-transport",
+    "stele-sse",
+    "stele-websocket",
+  ]) {
+    const archive = join(dir, name + ".tgz");
+    execFileSync(
+      process.execPath,
+      ["pm", "pack", "--filename", archive, "--ignore-scripts", "--quiet"],
+      {
+        cwd: join(packages, name === "stele-core" ? "core" : name),
+      },
+    );
+    dependencies[name] = "file:./" + name + ".tgz";
+  }
+  await Bun.write(
+    join(dir, "package.json"),
+    JSON.stringify({
+      private: true,
+      type: "module",
+      dependencies,
+      overrides: { ...dependencies, ...packTooling(dir) },
+      ...(!load && {
+        devDependencies: { playwright: sockets.devDependencies.playwright },
+      }),
+    }),
+  );
+  const root = join(packages, "stele-websocket");
+  await copyFile(join(root, "tests/consumer.ts.txt"), join(dir, "consumer.ts"));
+  for (const file of ["load.ts", "browser.mjs"])
+    await copyFile(join(root, "scripts", file), join(dir, file));
+  const run = (...args: string[]) =>
+    execFileSync(process.execPath, args, {
+      cwd: dir,
+      timeout: 90_000,
+      stdio: "inherit",
+    });
+  run("install", "--ignore-scripts");
+  run("run", "consumer.ts");
+  run("run", load ? "load.ts" : "browser.mjs");
+}
+
+async function qualifyVigie(stage: string, redis: RedisFixture) {
   const distribution = new Distribution(stage);
   await distribution.build(["vigie"]);
   await mkdir(output, { recursive: true });
@@ -233,6 +284,14 @@ try {
   } finally {
     await vigie.stop();
   }
+}
+
+const load = process.argv[2] === "--load";
+const stage = await mkdtemp(join(tmpdir(), "stele-realtime-"));
+const redis = new RedisFixture();
+try {
+  if (!load) await qualifyVigie(stage, redis);
+  await qualifySockets(stage, load);
 } finally {
   try {
     await redis.stop();

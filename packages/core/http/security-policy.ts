@@ -1,4 +1,5 @@
 import { HttpException } from "./http.exception";
+import { copyUpgrade } from "../application/upgrade";
 import { BufferedResponse, transferResponseWork } from "./response-work";
 
 const DEFAULT_METHODS = [
@@ -152,13 +153,14 @@ export class HttpSecurityPolicy {
       options &&
       origin !== null &&
       request.headers.has("access-control-request-method");
-    return this.decorate(
+    const decorated = this.decorate(
       response,
       corsOrigin,
       options,
       preflight,
       BufferedResponse.owns(request, response),
     );
+    return copyUpgrade(request, response, decorated);
   }
 
   private corsResponseOrigin(origin: string): string | undefined {

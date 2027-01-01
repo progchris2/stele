@@ -10,6 +10,12 @@ import { bufferedBlob, bufferedRequest, largeBodyBytes } from "./http/request-bo
 import { HttpException } from "./http/http.exception";
 import { BufferedResponse, getResponseWork } from "./http/response-work";
 import type { DispatchOptions, HttpApplication } from "./DI/http-container";
+import type { UpgradeAdapter } from "./application/transport-contract";
+import {
+  dispatchUpgrade,
+  UpgradeConnections,
+  type UpgradeSession,
+} from "./application/upgrade";
 
 export type HttpTransportOptions = Readonly<{
   /** Maximum accepted request body size in bytes (default: MAX_REQUEST_BODY_BYTES env or 16_384). */
@@ -22,6 +28,10 @@ export type HttpTransportOptions = Readonly<{
   tls?: Bun.Serve.Options<unknown>["tls"];
   /** Buffer incoming request bodies before dispatch (default: true). Set false to stream directly to handlers. */
   bufferRequestBody?: boolean;
+  /** Shared native WebSocket message limit in bytes (default: 65_536). */
+  maxPayloadLength?: number;
+  /** Shared native WebSocket write buffer limit in bytes (default: 262_144). */
+  backpressureLimit?: number;
 }>;
 
 export type TransportOptions = HttpTransportOptions & {
@@ -72,6 +82,9 @@ export class HttpTransport {
   private readonly idleTimeoutSeconds: number;
   private readonly tls: Bun.Serve.Options<unknown>["tls"];
   private readonly bufferRequestBody: boolean;
+  private readonly maxPayloadLength: number;
+  private readonly backpressureLimit: number;
+  private upgrades: UpgradeConnections | undefined;
   get port(): number | undefined {
     return this.instance?.port;
   }
@@ -80,6 +93,7 @@ export class HttpTransport {
     options: TransportOptions,
     private readonly resolveContainer: () => Container,
     private readonly accepting: () => boolean = () => true,
+    private readonly upgradeFor?: (path: string) => UpgradeAdapter | undefined,
   ) {
     this.requestedPort = options.port;
     this.excludeHealth = options.excludeHealth === true;
@@ -121,6 +135,13 @@ export class HttpTransport {
     }
     this.tls = options.tls;
     this.bufferRequestBody = options.bufferRequestBody ?? true;
+    this.maxPayloadLength = options.maxPayloadLength ?? 65_536;
+    this.backpressureLimit = options.backpressureLimit ?? 262_144;
+    for (const key of ["maxPayloadLength", "backpressureLimit"] as const) {
+      const limit = this[key];
+      if (!Number.isInteger(limit) || limit < 1 || limit > 2_147_483_647)
+        throw new RangeError(`Invalid WebSocket ${key}`);
+    }
   }
 
   async start(): Promise<void> {
@@ -149,7 +170,7 @@ export class HttpTransport {
   }
 
   hasPendingWork(): boolean {
-    return this.active > 0 || this.uncertainStreamWork;
+    return this.active > 0 || this.uncertainStreamWork || !!this.upgrades?.size;
   }
 
   async stop(deadline = performance.now() + this.shutdownTimeoutMs): Promise<void> {
@@ -208,13 +229,20 @@ export class HttpTransport {
     let metricsServer: ReturnType<typeof Bun.serve> | undefined;
 
     try {
-      primaryServer = Bun.serve({
+      const upgrades = this.upgradeFor
+        ? new UpgradeConnections(
+            () => !this.draining && this.accepting(),
+            () => logger.error("WebSocket adapter callback failed"),
+          )
+        : undefined;
+      this.upgrades = upgrades;
+      const listener = {
         hostname,
         port,
         maxRequestBodySize,
         idleTimeout: this.idleTimeoutSeconds,
         ...(this.tls !== undefined ? { tls: this.tls } : {}),
-        fetch: async (request, bunServer) => {
+        fetch: async (request: Request, bunServer: Bun.Server<UpgradeSession>) => {
           if (this.draining || !this.accepting())
             return new Response(null, { status: 503 });
           this.active += 1;
@@ -312,7 +340,35 @@ export class HttpTransport {
               },
             };
             if (clientIp !== undefined) options.clientIp = clientIp;
-            const response = await app.dispatch(input, options);
+            const adapter =
+              upgrades && input.method === "GET" && input.headers.has("upgrade")
+                ? this.upgradeFor?.(new URL(input.url).pathname)
+                : undefined;
+            let response: Response;
+            if (adapter && upgrades) {
+              const decision = await dispatchUpgrade(input, () =>
+                app.dispatch(input, options),
+              );
+              response = decision.response;
+              if (decision.grant) {
+                // Middleware can attach work even to a bodyless response.
+                // Its request scope must settle before handing off the socket.
+                const pending = getResponseWork(response);
+                if (pending) await pending;
+                status = upgrades.handoff(
+                  bunServer,
+                  request,
+                  signal,
+                  adapter,
+                  decision.grant,
+                  response.headers,
+                );
+                if (status === 101) return;
+                return new Response(null, { status, headers: response.headers });
+              }
+            } else {
+              response = await app.dispatch(input, options);
+            }
             status = response.status;
             if (route === "rejected") {
               if (status === 404 || status === 405) route = "unmatched";
@@ -330,10 +386,27 @@ export class HttpTransport {
             if (!retained) finish();
           }
         },
-        error(error) {
+        error(error: Error) {
           return interceptor.handleBunError(error);
         },
-      });
+      };
+      // Only a successful handoff can return undefined. Keep the HTTP-only
+      // listener free of WebSocket callbacks and extra async dispatch layers.
+      type HttpFetch = (
+        ...args: Parameters<typeof listener.fetch>
+      ) => Promise<Response>;
+      primaryServer = Bun.serve<UpgradeSession>(
+        upgrades
+          ? {
+              ...listener,
+              websocket: {
+                ...upgrades.handler,
+                maxPayloadLength: this.maxPayloadLength,
+                backpressureLimit: this.backpressureLimit,
+              },
+            }
+          : { ...listener, fetch: listener.fetch as HttpFetch },
+      );
       this.instance = primaryServer;
 
       if (metricsPort) {
@@ -350,6 +423,7 @@ export class HttpTransport {
       logger.info("Server started", { hostname, port });
     } catch (error) {
       this.draining = true;
+      this.upgrades?.terminate();
       const cleanupErrors = await this.forceStopServers([
         metricsServer,
         primaryServer,
@@ -538,6 +612,7 @@ export class HttpTransport {
     }
 
     this.draining = true;
+    this.upgrades?.withdraw();
     const errors: unknown[] = [];
     if (metricsServer) {
       try {
@@ -552,13 +627,14 @@ export class HttpTransport {
       try {
         await withDeadline(async () => {
           await primaryServer.stop(false);
-          while (waiting && this.active > 0) {
+          while (waiting && (this.active > 0 || this.upgrades?.size)) {
             await new Promise((resolve) => setTimeout(resolve, 10));
           }
         }, Math.max(0, deadline - performance.now()));
       } catch (error) {
         waiting = false;
         errors.push(error);
+        this.upgrades?.terminate();
         // A raw stream does not expose hidden producer work. Do not infer quiescence
         // from socket cancellation when no producer lifetime was declared.
         if ([...this.responseBodies].some((body) => !body.tracked))

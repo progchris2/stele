@@ -10,6 +10,7 @@ import {
 } from "../http/response-work";
 import type { Registration, OperationInfo } from "./catalog";
 import { Injection } from "./injection";
+import { revokeUpgrade } from "./upgrade";
 import {
   Controller,
   Guard,
@@ -331,11 +332,14 @@ export class GroupRouter extends Router {
               if (!(response instanceof Response))
                 throw new TypeError("Middleware must return a Response");
               const downstream = await next.close();
+              // An outer layer can still return the saved controller response.
+              if (downstream && downstream !== response) revokeUpgrade(request);
               return downstream
                 ? transferResponseWork(downstream, response)
                 : response;
             } catch (error) {
               const downstream = await next.close();
+              revokeUpgrade(request);
               if (downstream) await getResponseWork(downstream);
               throw error;
             }

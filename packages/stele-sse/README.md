@@ -177,7 +177,7 @@ URLs, station names, IDs or payloads.
 
 ### Local qualification
 
-From the repository root, run `bun install --frozen-lockfile`, then install
+From the repository root with Bun and Node.js, run `bun install --frozen-lockfile`, then install
 the matching Chromium headless shell and pull the Redis image used by
 the pilot fixtures. Docker must be running.
 
@@ -187,5 +187,13 @@ docker pull redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c
 bun run realtime:browser
 ```
 
-The check installs an isolated Vigie archive, cuts the two local streams,
-trims Redis history, then compares both client views with a new snapshot.
+The check installs an isolated Vigie archive. A write between the snapshot
+and the first stream must appear in both clients. After disconnecting both
+readers, the check inspects their last confirmed IDs and trims the Redis
+history past that point. Each reader must reload once on `reset`, resume
+with the new cursor and match a fresh snapshot. Vigie retains 500 entries
+per station and displays the newest 20 readings.
+
+The same command exercises the private WebSocket reservation example in
+both runtimes. WebSocket groups carry live updates only. Use a snapshot
+and a replayable source when consumers need to catch up after a gap.
