@@ -133,7 +133,8 @@ export abstract class Application extends Module {
   private listening = false;
   private starting: Promise<void> | undefined;
   private acquisition: Promise<void> | undefined;
-  private withdrawn = false;
+  private lateStartupFailure: { error: unknown } | undefined;
+  private withdrawn: "stop" | "failure" | undefined;
   private readonly memory = new Set<AbortController>();
   private stopping: Promise<void> | undefined;
   private readonly inFlight = new Set<Promise<void>>();
@@ -229,11 +230,15 @@ export abstract class Application extends Module {
         new Error("Previous shutdown requires a successful stop retry"),
       );
     this.listening = listen;
-    this.withdrawn = false;
+    this.withdrawn = undefined;
+    this.lateStartupFailure = undefined;
     const cancelled = new Error("Application startup withdrawn");
     const failure = Promise.withResolvers<never>();
+    let earlyFailure: Error | undefined;
     const fail = (error: Error) => {
-      this.withdrawn = true;
+      if (earlyFailure) return;
+      earlyFailure = error;
+      this.withdrawn ??= "failure";
       failure.reject(error);
       this.runtime?.drain.abort(error);
     };
@@ -280,8 +285,20 @@ export abstract class Application extends Module {
               { cause: rollback },
             );
           }
-          if (error !== cancelled) throw error;
+          // TransportRuntime propagates the drain reason when open finishes
+          // after stop(). An adapter's own AbortError is still a failure.
+          const stoppedDuringOpen =
+            opening &&
+            this.withdrawn === "stop" &&
+            error === runtime.drain.signal.reason;
+          if (error !== cancelled && !stoppedDuringOpen) throw error;
         }
+      })
+      .catch((error: unknown) => {
+        if (!earlyFailure) throw error;
+        // start() already rejected. Keep any additional failure for stop(),
+        // even if rollback disposed the runtime before stop() is called.
+        if (error !== earlyFailure) this.lateStartupFailure = { error };
       })
       .finally(() => {
         clearTimeout(timer);
@@ -542,7 +559,7 @@ export abstract class Application extends Module {
   stop(): Promise<void> {
     if (this.stopping) return this.stopping;
     this.running = false;
-    this.withdrawn = true;
+    this.withdrawn ??= "stop";
     const starting = this.acquisition;
     const deadline = this.shutdownDeadline();
     this.stopping = Promise.resolve()
@@ -552,7 +569,11 @@ export abstract class Application extends Module {
             () => starting.catch(() => undefined),
             Math.max(0, deadline - performance.now()),
           );
-        if (this.runtime) await this.release(this.runtime, deadline);
+        const late = this.lateStartupFailure;
+        this.lateStartupFailure = undefined;
+        if (this.runtime)
+          await this.release(this.runtime, deadline, late ? [late.error] : []);
+        else if (late) throw late.error;
       })
       .finally(() => {
         this.stopping = undefined;
@@ -565,9 +586,12 @@ export abstract class Application extends Module {
     return performance.now() + (this.options.shutdownTimeoutMs ?? 10_000);
   }
 
-  private async release(runtime: Runtime, deadline = this.shutdownDeadline()) {
+  private async release(
+    runtime: Runtime,
+    deadline = this.shutdownDeadline(),
+    errors: unknown[] = [],
+  ) {
     runtime.drain.abort();
-    const errors: unknown[] = [];
     // Drain all channels concurrently. Only forced socket teardown has its
     // own safety window beyond the common deadline.
     const drains = [runtime.kernel.stop(deadline)];

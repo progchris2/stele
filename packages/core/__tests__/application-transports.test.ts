@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   Application,
   ConfigService,
@@ -21,6 +21,7 @@ function fixture(
   endpoint: TransportDefinition["endpoint"] = { kind: "listener", port: 0 },
   opening?: (host: TransportHost) => Promise<void>,
   hasPendingWork = () => false,
+  closing?: () => void,
 ) {
   const events: string[] = [];
   const hosts: TransportHost[] = [];
@@ -70,6 +71,7 @@ function fixture(
         },
         async close() {
           events.push("close");
+          closing?.();
         },
         hasPendingWork,
       };
@@ -309,6 +311,96 @@ describe("application transports", () => {
       await app.stop();
     }
     expect(events.slice(-2)).toEqual(["close", "stop"]);
+  });
+
+  it.each(["fatal", "timeout"])(
+    "reports late rollback once at stop after a startup %s",
+    async (trigger) => {
+      const entered = Promise.withResolvers<TransportHost>();
+      const gate = Promise.withResolvers<void>();
+      const fatal = new Error("listener failed");
+      const rollback = new Error("late close");
+      let firstClose = true;
+      const { definition, events } = fixture(
+        undefined,
+        async (host) => {
+          entered.resolve(host);
+          await gate.promise;
+        },
+        () => false,
+        () => {
+          if (!firstClose) return;
+          firstClose = false;
+          throw rollback;
+        },
+      );
+      const app = new App({
+        config,
+        startupTimeoutMs: 100,
+        transports: [definition],
+      });
+      try {
+        const startup = app.start();
+        const host = await entered.promise;
+        if (trigger === "fatal") {
+          host.fatal(fatal);
+          await expect(startup).rejects.toBe(fatal);
+        } else {
+          await expect(startup).rejects.toThrow(/startup deadline/);
+          gate.resolve();
+          await vi.waitFor(() => expect(app.hasPendingWork()).toBe(false));
+        }
+        const stopping = app.stop();
+        expect(app.stop()).toBe(stopping);
+        gate.resolve();
+        await expect(stopping).rejects.toMatchObject({
+          errors: [host.signal.reason, rollback],
+        });
+        expect(events).toEqual(["start", "memory", "withdraw", "close", "stop"]);
+        expect(app.hasPendingWork()).toBe(false);
+        await app.stop();
+        await app.start();
+        expect(await app.ready()).toBe(true);
+      } finally {
+        gate.resolve();
+        await app.stop();
+      }
+    },
+  );
+
+  it("preserves both late rollback and retry failures while releasing services", async () => {
+    const fatal = new Error("fatal");
+    const rollback = new Error("rollback");
+    const retry = new Error("retry");
+    const gate = Promise.withResolvers<void>();
+    let attempts = 0;
+    const { definition, events } = fixture(
+      undefined,
+      async (host) => {
+        host.fatal(fatal);
+        await gate.promise;
+      },
+      () => attempts === 1,
+      () => {
+        throw ++attempts === 1 ? rollback : retry;
+      },
+    );
+    const app = new App({ config, transports: [definition] });
+    try {
+      await expect(app.start()).rejects.toBe(fatal);
+      gate.resolve();
+      await expect(app.stop()).rejects.toMatchObject({
+        errors: [
+          expect.objectContaining({ errors: [fatal, rollback] }),
+          expect.objectContaining({ errors: [retry] }),
+        ],
+      });
+      expect(events.slice(-3)).toEqual(["close", "close", "stop"]);
+      expect(app.hasPendingWork()).toBe(false);
+    } finally {
+      gate.resolve();
+      await app.stop();
+    }
   });
 
   it("retains services when rollback leaves an adapter pending until stop", async () => {
