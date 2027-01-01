@@ -59,7 +59,7 @@ const callKeys = new Set([
 ]);
 
 export function decodeRequest(text: string): CallFrame | GroupFrame {
-  const frame: unknown = JSON.parse(text);
+  const frame: unknown = parseFrame(text);
   if (!frame || typeof frame !== "object" || Array.isArray(frame))
     throw new TypeError("Invalid call");
   const call = frame as Record<string, unknown>;
@@ -93,7 +93,9 @@ export function decodeCall(text: string): CallFrame {
 }
 
 // Do not let JSON.stringify silently remove a missing value or turn NaN into null.
-export function encodeResult(frame: ResultFrame | EventFrame): string {
+export function encodeFrame(
+  frame: ResultFrame | EventFrame | CallFrame | GroupFrame,
+): string {
   return JSON.stringify(frame, (_, value: unknown) => {
     if (
       value === undefined ||
@@ -104,4 +106,49 @@ export function encodeResult(frame: ResultFrame | EventFrame): string {
       throw new TypeError("Invalid JSON result");
     return value;
   });
+}
+
+export { encodeFrame as encodeResult };
+
+function parseFrame(text: unknown): unknown {
+  if (typeof text !== "string") throw new TypeError("Expected text");
+  return JSON.parse(text, (_, value: unknown) => {
+    if (typeof value === "number" && !Number.isFinite(value))
+      throw new TypeError("Non-finite JSON number");
+    return value;
+  });
+}
+
+export function decodeResponse(
+  text: unknown,
+  maxBytes = 65_536,
+): ResultFrame | EventFrame {
+  if (
+    typeof text === "string" &&
+    (text.length > maxBytes || encoder.encode(text).byteLength > maxBytes)
+  )
+    throw new RangeError("WebSocket response exceeds maxResponseBytes");
+  const raw = parseFrame(text);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw new TypeError("Invalid response");
+  const frame = raw as Record<string, unknown>;
+  const size = Object.keys(frame).length;
+  if (
+    frame.v === 1 &&
+    frame.type === "event" &&
+    size === 4 &&
+    isIdentifier(frame.group) &&
+    Object.hasOwn(frame, "data")
+  )
+    return frame as EventFrame;
+  if (
+    frame.v === 1 &&
+    frame.type === "result" &&
+    size === 5 &&
+    isIdentifier(frame.id) &&
+    ((frame.ok === true && Object.hasOwn(frame, "value")) ||
+      (frame.ok === false && isResultCode(frame.code)))
+  )
+    return frame as ResultFrame;
+  throw new TypeError("Invalid response");
 }

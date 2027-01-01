@@ -71,3 +71,104 @@ capacity returns HTTP 503. The adapter closes binary messages with 1003,
 invalid envelopes with 1007, duplicate active IDs or expired grants with
 1008, and failed sends with 1011. When even an error cannot fit it closes
 with 1009. Shutdown uses 1001.
+
+## Portable client
+
+Import `connect` and the `Method<I, O>` type from `stele-websocket/client`.
+The client and the example contract use Web APIs only. A method supplies a
+name and two synchronous parsers, `parseInput(raw)` and `parseOutput(raw)`.
+Throw on invalid input or output. The client sends the parsed input and
+resolves the call with the parsed output. Every request has a new correlation
+ID. Late replies to expired or cancelled requests are ignored.
+
+- Calls accept `{ commandId?, signal?, timeoutMs? }`. The default deadline is
+  10 seconds, also used for opening a socket and for group acknowledgements.
+  Aborting a call stops the local wait. The server may still finish it.
+- Pass a stable application `commandId` for writes. A sent command without a
+  usable reply rejects with `SocketError` carrying `code: "indeterminate"`,
+  the same `commandId` and the underlying `cause`. The server can report
+  `internal` or `cancelled` after a write has committed, for example when
+  its receipt is too large. These command outcomes are also indeterminate,
+  with the server code in `cause.code`. Other server refusals and calls
+  without a command ID retain their protocol error code. Check the business
+  outcome before deciding what to do next. The client never retries a call.
+  The example keeps no durable receipt or deduplication history.
+- `maxResponseBytes` defaults to 65,536 UTF-8 bytes per incoming text frame.
+  Oversized, non-text and malformed envelopes close the client.
+- Reconnection is off by default. With `reconnect: { maxAttempts: 2, delayMs: 250 }`
+  the client can open at most two additional sockets over its lifetime.
+  Each attempt authenticates again. Calls during downtime fail immediately.
+  Pass a connection-wide `signal` or call `await client.close()` to cancel
+  retries, release pending requests and initiate socket closure.
+- `subscribe(group, parse, receive)` resolves after authorization and returns
+  an idempotent unsubscribe function. Use one subscription per group on a
+  client. Reconnection requests fresh authorization for each desired group.
+  Only live events after its acknowledgement are delivered. A denied group
+  is removed. Set `onSubscriptionError(group, error)` for failures during
+  restoration, delivery or departure. An unconfirmed departure retires that
+  session to avoid retaining a subscription on the server.
+
+## Local reservation demo
+
+This loopback fixture has three **test accounts**. It accepts a test name
+without a password and issues a random, one-minute HttpOnly cookie. Never
+expose this login in production. Alice and Bob share the north tenant.
+Carol belongs to the south tenant. Each tenant starts with one unit of SKU A.
+Choose an available port before constructing the application so the HTTP
+and WebSocket origin checks include the exact port.
+
+```ts
+import { reservationDemo } from "stele-websocket/examples/reservation";
+
+const demo = reservationDemo(4603);
+await demo.app.listen(4603);
+// Use demo.revoke("alice") or demo.move("alice", "south") during the test.
+// Call await demo.app.stop() when the test ends.
+```
+
+Open `http://127.0.0.1:4603/` for the same-origin test page. Load the
+following browser code from a same-origin bundle. The page itself only
+provides the origin. Both HTTP and WebSocket requests use the session cookie.
+
+```ts
+import { connect } from "stele-websocket/client";
+import { parseAvailability, reserve } from "stele-websocket/examples/contract";
+
+const login = await fetch("/session", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ user: "alice" }),
+});
+if (!login.ok) throw new Error("Test login failed");
+
+const url = new URL("/ws", location.href);
+url.protocol = "ws:";
+const client = await connect(url);
+try {
+  const leave = await client.subscribe("availability", parseAvailability, (item) => {
+    document.title = item.sku + " remaining " + item.remaining;
+  });
+  const result = await client.call(reserve, { sku: "A" }, {
+    commandId: crypto.randomUUID(),
+  });
+  leave();
+  if (!result.confirmed) throw new Error("Out of stock");
+} finally {
+  await client.close();
+}
+```
+
+For Bun, use `createSocket(url)` in the connection options. Create a fresh
+Bun WebSocket with `Origin` set to `demo.origin` and `Cookie` set to the
+cookie pair returned by the test login. Keep credentials out of URLs and
+logs. See `tests/reservation.test.ts` for an executable example with three
+independent sessions. Run it from the workspace root with
+`bun --bun vitest run packages/stele-websocket/tests/reservation.test.ts`.
+
+`POST /reservations` accepts the same JSON input as `reserve`. Both paths
+use the same policy and stock service, scoped to this application. The
+first reservation returns `{ sku: "A", confirmed: true, remaining: 0 }` and
+publishes `{ sku: "A", remaining: 0 }` to authorized subscribers of
+`availability` in the same tenant. The next reservation in that tenant
+returns `confirmed: false`. Another SKU, revoked access or a changed tenant
+produces `denied` (HTTP 403). New connections with stale cookies are refused.
