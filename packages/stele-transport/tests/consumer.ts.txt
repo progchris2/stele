@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import {
+  Application,
+  operation,
+  OperationHandler,
+  OperationPolicy,
+  Service,
+  type OperationContext,
+} from "stele-core";
+import { defineTransport } from "stele-transport";
+import { sessionHarness, unaryHarness } from "stele-transport/testing";
+
+class Stock extends Service {
+  remaining = 10;
+}
+
+class Buyer extends OperationPolicy<number> {
+  async allows(_amount: number, ctx: OperationContext) {
+    return (
+      ctx.principal?.tenant === "shop" && ctx.principal.subject === "buyer"
+    );
+  }
+}
+
+class Reserve extends OperationHandler<number, number> {
+  static inject = [Stock] as const;
+  constructor(private stock: Stock) {
+    super();
+  }
+  async handle(amount: number) {
+    if (amount > this.stock.remaining) throw new Error("Insufficient stock");
+    return (this.stock.remaining -= amount);
+  }
+}
+
+function parse(raw: unknown) {
+  if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw <= 0)
+    throw new TypeError("Invalid amount");
+  return raw;
+}
+
+const options = {
+  operation: operation({
+    name: "reserve",
+    parse,
+    handler: Reserve,
+    access: Buyer,
+  }),
+  principal: { tenant: "shop", subject: "buyer" },
+  parseResponse(raw: unknown) {
+    if (typeof raw !== "number") throw new TypeError("Invalid stock");
+    return raw;
+  },
+};
+const unary = unaryHarness({ ...options, name: "unary" });
+const sessions = sessionHarness({ ...options, name: "sessions" });
+
+if (false) {
+  // @ts-expect-error The input must be a number.
+  await unary.client.call("2");
+  // @ts-expect-error Every operation must explicitly declare access.
+  operation({ name: "unprotected", parse, handler: Reserve });
+  const forged = { correlationId: "test", principal: options.principal };
+  // @ts-expect-error Even a variable cannot pass an identity to send().
+  await sessions.client.connect().send(1, forged);
+}
+
+class Shop extends Application {}
+const app = new Shop({
+  transports: [
+    defineTransport({ ...unary.definition, maxInFlight: 1 }),
+    sessions.definition,
+  ],
+});
+await app.start();
+try {
+  const first: number = await unary.client.call(2);
+  assert.equal(first, 8);
+  const session = sessions.client.connect();
+  try {
+    const second: number = await session.send(3);
+    assert.equal(second, 5);
+  } finally {
+    await session.close();
+  }
+} finally {
+  await app.stop();
+}
+await assert.rejects(unary.client.call(1), { code: "unavailable" });
+console.log("Packed transport clients passed");
