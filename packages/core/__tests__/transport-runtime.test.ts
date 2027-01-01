@@ -21,6 +21,7 @@ function setup(
   adapters: Record<string, (host: TransportHost) => Partial<TransportInstance>>,
   handle: (ctx: OperationContext) => Promise<unknown> = async (ctx) =>
     ctx.transport,
+  endpoint: TransportDefinition["endpoint"] = { kind: "local" },
 ) {
   class Action extends OperationHandler<unknown, unknown> {
     async handle(_: unknown, ctx: OperationContext) {
@@ -32,7 +33,6 @@ function setup(
   const hosts = new Map<string, TransportHost>();
   const closed: string[] = [];
   const fatal: Error[] = [];
-  const owner = new AbortController();
   const binding = operation({
     name: "read",
     parse: (raw) => raw,
@@ -43,7 +43,7 @@ function setup(
     ([name, create]): TransportDefinition => ({
       name,
       manifest: { name, version: "1.0.0", coreRange: "*" },
-      endpoint: { kind: "local" },
+      endpoint,
       operations: [binding],
       create(host) {
         hosts.set(name, host);
@@ -64,24 +64,114 @@ function setup(
   const registry = compileTransports(definitions, new Router());
   const graph = new Injection(new ConfigService());
   const metrics = new Metrics();
-  const dispatchers = new Map(
-    registry.definitions.map((definition) => [
-      definition.name,
-      new OperationDispatcher(definition, graph, metrics),
-    ]),
-  );
-  const runtime = new TransportRuntime(
-    registry,
-    dispatchers,
-    owner.signal,
-    (error) => {
-      fatal.push(error);
-    },
-  );
-  return { runtime, owner, hosts, closed, fatal, calls: () => calls };
+  function execution() {
+    const owner = new AbortController();
+    const dispatchers = new Map(
+      registry.definitions.map((definition) => [
+        definition.name,
+        new OperationDispatcher(definition, graph, metrics),
+      ]),
+    );
+    const runtime = new TransportRuntime(
+      registry,
+      dispatchers,
+      owner.signal,
+      (error) => {
+        fatal.push(error);
+      },
+    );
+    return { runtime, owner };
+  }
+  return {
+    ...execution(),
+    execution,
+    hosts,
+    closed,
+    fatal,
+    metrics,
+    calls: () => calls,
+  };
 }
 
 describe("transport runtime", () => {
+  it("exposes listener admission only after activation", async () => {
+    const states: (boolean | undefined)[] = [];
+    const failure = new Error("second listener failed");
+    let fail = false;
+    const { runtime, execution, hosts } = setup(
+      {
+        first: (host) => ({
+          async open() {
+            states.push(host.accepting?.());
+          },
+          withdraw() {
+            states.push(host.accepting?.());
+          },
+        }),
+        second: () => ({
+          async open() {
+            if (fail) throw failure;
+          },
+        }),
+      },
+      undefined,
+      { kind: "listener", port: 0 },
+    );
+    await runtime.open("network");
+    const first = hosts.get("first")!;
+    expect(first.accepting?.()).toBe(false);
+    runtime.activate();
+    states.push(first.accepting?.());
+    runtime.withdraw();
+    await runtime.close(deadline());
+    expect(states).toEqual([false, true, false]);
+
+    states.length = 0;
+    fail = true;
+    await expect(execution().runtime.open("network")).rejects.toBe(failure);
+    expect(states).toEqual([false, false]);
+
+    fail = false;
+    const restarted = execution().runtime;
+    await restarted.open("network");
+    restarted.activate();
+    expect(hosts.get("first")!.accepting?.()).toBe(true);
+    expect(first.accepting?.()).toBe(false);
+    await restarted.close(deadline());
+  });
+
+  it("registers listener session metrics on first access in network mode", async () => {
+    const { runtime, hosts, metrics } = setup(
+      { socket: () => ({}) },
+      undefined,
+      {
+        kind: "listener",
+        port: 0,
+      },
+    );
+    await runtime.open("network");
+    runtime.activate();
+    expect(metrics.render()).not.toContain("stele_transport_");
+    const sessions = hosts.get("socket")!.sessionMetrics;
+    expect(sessions).toBeDefined();
+    sessions!.rejected++;
+    expect(metrics.render()).toContain(
+      'stele_transport_rejected_total{transport="socket"} 1',
+    );
+    await runtime.close(deadline());
+  });
+
+  it("leaves plain HTTP transports without session metrics", async () => {
+    const { runtime, hosts, metrics } = setup({ http: () => ({}) }, undefined, {
+      kind: "http",
+      path: "/events",
+    });
+    await runtime.open("network");
+    expect(hosts.get("http")!.sessionMetrics).toBeUndefined();
+    expect(metrics.render()).not.toContain("stele_transport_");
+    await runtime.close(deadline());
+  });
+
   it("rolls back partial acquisition in reverse", async () => {
     const failure = new Error("reservation failed");
     const { runtime, closed, calls, hosts } = setup({

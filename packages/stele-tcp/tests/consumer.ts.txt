@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { realpath } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  Application,
+  ConfigService,
+  InMemoryLoggerAdapter,
+  operation,
+  OperationHandler,
+  type TransportHost,
+} from "stele-core";
+import { tcp } from "stele-tcp";
+import { connectTcp, type TcpMethod } from "stele-tcp/client";
+
+type Admission = Pick<TransportHost, "accepting">;
+const legacy: Admission = {};
+const available: Admission = { accepting: () => true };
+// @ts-expect-error Admission must be a synchronous boolean decision.
+const deferred: Admission = { accepting: async () => true };
+assert.equal(legacy.accepting?.(), undefined);
+assert.equal(available.accepting?.(), true);
+
+const root = await realpath(import.meta.dir);
+const tcpRoot = join(root, "node_modules/stele-tcp");
+for (const name of ["stele-core", "stele-transport", "stele-tcp"]) {
+  const installed = join(root, "node_modules", name);
+  assert.equal(await realpath(installed), installed);
+  const manifest = await Bun.file(join(installed, "package.json")).json();
+  assert.equal(manifest.name, name);
+  if (name !== "stele-core") assert.equal(manifest.private, true);
+  const entry = await realpath(Bun.resolveSync(name, root));
+  assert.ok(entry.startsWith(installed + "/"), entry);
+  assert.equal(await realpath(Bun.resolveSync(name, tcpRoot)), entry);
+}
+assert.ok(
+  (await realpath(Bun.resolveSync("stele-tcp/client", root))).startsWith(
+    tcpRoot + "/",
+  ),
+);
+
+function integer(raw: unknown) {
+  if (typeof raw !== "number" || !Number.isSafeInteger(raw))
+    throw new TypeError("Expected integer");
+  return raw;
+}
+const double: TcpMethod<number, number> = {
+  name: "double",
+  parseInput: integer,
+  parseOutput: integer,
+};
+class Double extends OperationHandler<number, number> {
+  async handle(n: number) {
+    return n * 2;
+  }
+}
+let port = 0;
+class App extends Application {}
+const app = new App({
+  config: new ConfigService({ METRICS_PORT: "0" }),
+  logger: new InMemoryLoggerAdapter("error"),
+  httpListen: false,
+  transports: [
+    tcp({
+      name: "packed",
+      port: 0,
+      onBound: (bound) => (port = bound),
+      authenticate: "public",
+      operations: [
+        operation({
+          name: double.name,
+          parse: double.parseInput,
+          handler: Double,
+          access: "public",
+        }),
+      ],
+    }),
+  ],
+});
+try {
+  await app.listen();
+  assert.equal(app.port, undefined);
+  assert.ok(port > 0);
+  const client = await connectTcp({ port });
+  try {
+    if (false) {
+      // @ts-expect-error The input comes from the method.
+      await client.call(double, "6");
+      await client.call(double, 6, {
+        // @ts-expect-error The peer cannot provide a principal.
+        principal: { subject: "a", tenant: "b" },
+      });
+      // @ts-expect-error Output is inferred from the method.
+      const wrong: string = await client.call(double, 6);
+    }
+    const value: number = await client.call(double, 6);
+    assert.equal(value, 12);
+  } finally {
+    await client.close();
+  }
+} finally {
+  await app.stop();
+}
+console.log("Packed TCP server and typed client passed");

@@ -62,12 +62,14 @@ export class TransportRuntime {
       const dispatcher = this.dispatchers.get(definition.name);
       if (!dispatcher)
         throw new Error(`Missing dispatcher for ${definition.name}`);
-      const instance = definition.create({
+      const { endpoint } = definition;
+      const host: TransportHost = {
         mode,
         signal: this.stop.signal,
         draining: dispatcher.draining,
-        ...(definition.endpoint.kind === "http" &&
-          definition.endpoint.upgrade && {
+        accepting: () => this.accepting(),
+        ...(endpoint.kind === "http" &&
+          endpoint.upgrade && {
             sessionMetrics: dispatcher.sessionMetrics,
           }),
         dispatch: (operation, input, meta) =>
@@ -79,12 +81,17 @@ export class TransportRuntime {
           this.retire(error);
           this.onFatal(error);
         },
-      });
+      };
+      if (mode === "network" && endpoint.kind === "listener")
+        Object.defineProperty(host, "sessionMetrics", {
+          enumerable: true,
+          get: () => dispatcher.sessionMetrics,
+        });
+      const instance = definition.create(host);
       this.instances.add(instance);
       this.stop.signal.throwIfAborted();
       await instance.open();
       this.stop.signal.throwIfAborted();
-      const { endpoint } = definition;
       if (endpoint.kind === "http" && endpoint.upgrade) {
         const adapter = instance.upgrade;
         if (
