@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { realpath } from "node:fs/promises";
+import { join } from "node:path";
+import type {
+  HttpTransportOptions,
+  Peer,
+  SessionGrant,
+  SessionMetrics,
+  UpgradeAdapter,
+  UpgradeOptions,
+} from "stele-core";
+import * as websocket from "stele-websocket";
+import {
+  connect,
+  SocketError,
+  type SocketClient,
+} from "stele-websocket/client";
+import {
+  reserve,
+  parseAvailability,
+  type Receipt,
+} from "stele-websocket/examples/contract";
+import { reservationDemo } from "stele-websocket/examples/reservation";
+
+function check(client: SocketClient) {
+  const receipt: Promise<Receipt> = client.call(reserve, { sku: "A" });
+  const principal = { subject: "alice", tenant: "north" };
+  // @ts-expect-error The input type comes from reserve.parseInput.
+  client.call(reserve, { sku: 123 });
+  // @ts-expect-error Only the server can supply a principal.
+  client.call(reserve, { sku: "A" }, { principal });
+  // @ts-expect-error A session principal is not part of the command input either.
+  client.call(reserve, { sku: "A", principal });
+  // @ts-expect-error The availability decoder does not produce a receipt.
+  client.subscribe("availability", parseAvailability, (value: Receipt) => {});
+  return receipt;
+}
+
+assert.deepEqual(Object.keys(websocket).sort(), [
+  "LocalGroups",
+  "decodeCall",
+  "decodeRequest",
+  "websocket",
+]);
+assert.equal(typeof connect, "function");
+assert.equal(typeof SocketError, "function");
+const { app } = reservationDemo(4603);
+await app.inspect();
+assert.equal(app.port, undefined);
+const root = await realpath(import.meta.dir);
+for (const name of [
+  "stele-core",
+  "stele-transport",
+  "stele-sse",
+  "stele-websocket",
+]) {
+  const installed = join(root, "node_modules", name);
+  assert.equal(await realpath(installed), installed);
+  const manifest = await Bun.file(join(installed, "package.json")).json();
+  assert.equal(manifest.name, name);
+  if (name !== "stele-core") assert.equal(manifest.private, true);
+  const entry = await realpath(Bun.resolveSync(name, root));
+  assert.ok(entry.startsWith(installed + "/"), entry);
+  assert.equal(
+    await realpath(Bun.resolveSync("stele-core", installed)),
+    join(root, "node_modules/stele-core/index.ts"),
+  );
+}
+assert.equal(
+  await realpath(
+    Bun.resolveSync(
+      "stele-transport",
+      join(root, "node_modules/stele-websocket"),
+    ),
+  ),
+  await realpath(Bun.resolveSync("stele-transport", root)),
+);
+
+const bundle = await Bun.build({
+  entrypoints: [
+    "stele-websocket/client",
+    "stele-websocket/examples/contract",
+  ].map((path) => Bun.resolveSync(path, root)),
+  target: "browser",
+  outdir: join(root, "browser"),
+  naming: "[name].[ext]",
+  metafile: true,
+});
+assert.ok(bundle.success && bundle.metafile);
+assert.equal(bundle.outputs.length, 2);
+for (const [file, input] of Object.entries(bundle.metafile.inputs)) {
+  assert.match(
+    file,
+    /^node_modules\/stele-websocket\/(src\/(client|protocol)|examples\/contract)\.ts$/,
+  );
+  assert.ok(input.imports.every((item) => !item.external));
+}
+for (const output of Object.values(bundle.metafile.outputs))
+  assert.deepEqual(output.imports, []);
+console.log(
+  "Packed WebSocket server, typed client and isolated browser bundles passed",
+);

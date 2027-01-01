@@ -231,6 +231,7 @@
       "version": "0.1.0",
       "devDependencies": {
         "@types/bun": "1.4.4",
+        "playwright": "1.66.1",
         "stele-core": "workspace:*",
         "stele-transport": "workspace:*",
         "typescript": "^5.9.3",

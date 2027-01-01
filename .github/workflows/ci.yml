@@ -30,10 +30,11 @@ jobs:
           bun install --frozen-lockfile --ignore-scripts
           (cd packages/stele-view && bun run playwright install --with-deps chromium --only-shell)
           bun run view:verify --browser
-      - name: Check packaged SSE clients with Vigie, Redis and Chromium
+      - name: Check packaged SSE and WebSocket clients with Bun, Redis and Chromium
         run: |
           docker pull redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
           bun run realtime:browser
+          bun run realtime:load
 
   verify:
     name: ${{ github.event_name == 'pull_request' && 'PR quality' || 'Quality' }} (${{ matrix.os }})

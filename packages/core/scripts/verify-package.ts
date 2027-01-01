@@ -193,6 +193,7 @@ import { defineConfig, type SteleConfig } from "stele-core/cli";
 import { CleanupScheduler } from "stele-core/scheduler";
 throws(() => Bun.resolveSync("stele-transport", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-sse", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+throws(() => Bun.resolveSync("stele-websocket", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 if (!(CleanupScheduler.prototype instanceof stele.Service)) throw new Error("Missing scheduler service");
 defineConfig({simulation:{comparison:{cleanupSchedule:{dailyAtUtc:"03:15"}}}});
 defineConfig({simulation:{comparison:{cleanupSchedule:{everyMinutes:60, persistence:"all", allDialects:true}}}});
@@ -331,6 +332,19 @@ for (const subpath of ["kernel", "server", "testing", "router", "http", "DI/appl
 console.log("class-only package smoke passed");
 `;
 
+const experimental = new Set(["stele-transport", "stele-sse", "stele-websocket"]);
+
+// Inspect the archived identities, including renamed or pre-existing files.
+async function checkCandidates(stage: string) {
+  for (const file of await readdir(stage)) {
+    if (!file.endsWith(".tgz")) continue;
+    const json = run("tar", ["-xOf", resolve(stage, file), "package/package.json"], packageRoot, true);
+    const manifest = JSON.parse(json);
+    if (manifest.private || experimental.has(manifest.name))
+      throw new Error("Private package in release candidates: " + file);
+  }
+}
+
 // Keep the core-only consumer independent of optional extensions.
 async function verifyExtensionPackage(
   tempRoot: string,
@@ -342,7 +356,8 @@ async function verifyExtensionPackage(
     | "stele-upload"
     | "stele-redis"
     | "stele-transport"
-    | "stele-sse",
+    | "stele-sse"
+    | "stele-websocket",
 ) {
   const root = join(packageRoot, "..", name);
   const manifest = JSON.parse(
@@ -371,6 +386,10 @@ async function verifyExtensionPackage(
   };
   if (name === "stele-orm")
     overrides["stele-database"] = "file:../stele-database.tgz";
+  if (name === "stele-websocket") {
+    overrides["stele-transport"] = "file:../stele-transport.tgz";
+    overrides["stele-sse"] = "file:../stele-sse.tgz";
+  }
   const dependencies = { ...overrides, [name]: "file:../" + name + ".tgz" };
   await writeFile(
     join(dir, "package.json"),
@@ -400,6 +419,13 @@ async function verifyExtensionPackage(
       ["subscription.ts", "Resume a snapshot"],
     ] as const)
       await writeFile(join(dir, file), readLiteralSnippet(readme, heading));
+  }
+  if (name === "stele-sse" || name === "stele-websocket") {
+    if (name === "stele-websocket")
+      await writeFile(
+        join(dir, "browser.ts"),
+        'export * from "stele-websocket/client";\nexport * from "stele-websocket/examples/contract";\n',
+      );
     await writeFile(
       join(dir, "tsconfig.browser.json"),
       JSON.stringify({
@@ -407,9 +433,10 @@ async function verifyExtensionPackage(
         compilerOptions: {
           ...consumerTsconfig.compilerOptions,
           types: [],
+          skipLibCheck: false,
           lib: ["ESNext", "DOM", "DOM.Iterable"],
         },
-        include: ["subscription.ts"],
+        include: [name === "stele-sse" ? "subscription.ts" : "browser.ts"],
       }),
     );
   }
@@ -421,7 +448,7 @@ async function verifyExtensionPackage(
   }
   run("bun", ["install", "--ignore-scripts"], dir);
   run("bun", ["run", "typecheck"], dir);
-  if (name === "stele-sse")
+  if (name === "stele-sse" || name === "stele-websocket")
     run("bun", ["run", "typecheck", "-p", "tsconfig.browser.json"], dir);
   run("bun", ["run", "consumer.ts"], dir);
   if (name === "stele-transport") run("bun", ["run", "reservation.ts"], dir);
@@ -437,7 +464,7 @@ async function verifyExtensionPackage(
   }
   const stage = process.env.STELE_CANDIDATE_DIR;
   // Experimental archives are only for their isolated consumers.
-  if (name === "stele-transport" || name === "stele-sse") {
+  if (experimental.has(name)) {
     if (manifest.private !== true)
       throw new Error(name + " must remain private");
     return;
@@ -620,6 +647,7 @@ console.log("OpenAPI structural validation passed");
   await verifyExtensionPackage(tempRoot, "stele-redis");
   await verifyExtensionPackage(tempRoot, "stele-transport");
   await verifyExtensionPackage(tempRoot, "stele-sse");
+  await verifyExtensionPackage(tempRoot, "stele-websocket");
   const stage = process.env.STELE_CANDIDATE_DIR;
   if (stage) {
     const load = run("bun", ["run", "load.ts"], consumerRoot, true);
@@ -635,6 +663,7 @@ console.log("OpenAPI structural validation passed");
       await readFile(archivePath),
       { flag: "wx" },
     );
+    await checkCandidates(stage);
   }
   if (evidencePath) {
     const logQualification: unknown = JSON.parse(

@@ -306,6 +306,12 @@ it("returns closed error codes for unknown operations, invalid input and handler
     });
   }
   expect(server.effects).toHaveLength(1);
+  expect(server.app.metrics).toContain(
+    'stele_transport_errors_total{transport="socket"} 1\n',
+  );
+  expect(server.app.metrics).toContain(
+    'stele_transport_rejected_total{transport="socket"} 2\n',
+  );
 });
 
 it("refuses a duplicate active ID without sending an ambiguous result", async () => {
@@ -376,14 +382,24 @@ it.each([undefined, 256])(
   },
 );
 
-it("closes when even a public error cannot fit in a response", async () => {
-  const server = await serve({ maxResponseBytes: 16 });
-  const client = await server.connect();
-  client.socket.send(call("a"));
-  expect(await client.closed).toBe(1009);
-  expect(client.messages).toEqual([]);
-  expect(server.effects).toHaveLength(1);
-});
+it.each(["ok", "invalid return", "handler error"])(
+  "counts just one error when even the fallback for %s cannot fit",
+  async (input) => {
+    const server = await serve({ maxResponseBytes: 1 }, async (value) => {
+      if (value === "handler error") throw new Error("private");
+      if (value === "invalid return") return undefined;
+      return value;
+    });
+    const client = await server.connect();
+    client.socket.send(call("a", input));
+    expect(await client.closed).toBe(1009);
+    expect(client.messages).toEqual([]);
+    expect(server.effects).toHaveLength(1);
+    expect(server.app.metrics).toContain(
+      'stele_transport_errors_total{transport="socket"} 1\n',
+    );
+  },
+);
 
 it("bounds encoded responses in bytes and masks serialization failures", async () => {
   const server = await serve({ maxResponseBytes: 128 }, async (input) => {
@@ -407,6 +423,9 @@ it("bounds encoded responses in bytes and masks serialization failures", async (
   client.socket.send(call("a"));
   expect(await client.read()).toMatchObject({ ok: true, value: "ok" });
   expect(server.effects).toHaveLength(5);
+  expect(server.app.metrics).toContain(
+    'stele_transport_errors_total{transport="socket"} 4\n',
+  );
 });
 
 function negotiate(port: number, withKey: boolean) {
@@ -445,19 +464,24 @@ it("reserves before upgrade and releases on failed negotiation and disconnect", 
   expect(await next.read()).toMatchObject({ ok: true });
 });
 
-it("expires silent sessions and cancels operations on disconnect and shutdown", async () => {
-  class Short extends UpgradeHandshake {
-    async accept() {
-      return { principal, expiresAtMs: Date.now() + 200 };
-    }
+it("expires silent sessions at the grant deadline", async () => {
+  const server = await serve();
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  try {
+    const silent = await server.connect();
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(server.app.metrics).toContain(
+      'stele_transport_active_sessions{transport="socket"} 1\n',
+    );
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await silent.closed).toBe(1008);
+    expect(server.effects).toHaveLength(0);
+  } finally {
+    vi.useRealTimers();
   }
-  const expiring = await serve({
-    upgrade: { ...options.upgrade, handshake: Short },
-  });
-  const silent = await expiring.connect();
-  expect(await silent.closed).toBe(1008);
-  expect(expiring.effects).toHaveLength(0);
+});
 
+it("cancels operations on disconnect and shutdown", async () => {
   const started = [
     Promise.withResolvers<void>(),
     Promise.withResolvers<void>(),

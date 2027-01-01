@@ -80,6 +80,22 @@ async function checkReleased(port: number) {
 }
 
 describe("shared Bun HTTP upgrade", () => {
+  it("only negotiates the exact declared upgrade path", async () => {
+    const { definition, events } = upgradeAdapter("one/two");
+    const app = new App({ ...defaults, transports: [definition] });
+    await app.listen(0);
+    try {
+      for (const alias of ["/one/two/", "/one//two"])
+        expect(await negotiate(app.port!, alias).status).toBe(426);
+      expect(events.handshakes).toBe(0);
+      expect(events.reserved).toBe(0);
+      expect(await negotiate(app.port!, "/one/two?room=1").status).toBe(101);
+      expect(events.opened).toBe(1);
+    } finally {
+      await app.stop();
+    }
+  });
+
   it("shares the HTTP listener without bypassing admission", async () => {
     const chat = upgradeAdapter("chat");
     const other = upgradeAdapter("other");

@@ -1113,7 +1113,27 @@ The `transports` array defaults to empty. The singular `transport` option still 
 | `listen(port?)` with `httpListen: true` (default) | HTTP, configured metrics and any adapters | HTTP alone or alongside adapters. Use `listen(0)` for a free HTTP port and read `app.port` |
 | `listen()` with `httpListen: false` | Adapters only, including at least one endpoint of kind `listener` | Adapter traffic, in-memory `fetch()` and `ready()`. No HTTP or metrics socket |
 
-With HTTP disabled, passing a port or listening with only local adapters fails. Use `start()` for the two test clients alone. Core rejects conflicting fixed ports before acquisition. An endpoint of kind `http` can reserve a path during inspection, but `listen()` rejects it in this phase. Production network adapters will follow later.
+With HTTP disabled, passing a port or listening with only local adapters fails. Use `start()` for the two test clients alone. Core rejects conflicting fixed ports before acquisition. An endpoint of kind `http` reserves a path during inspection and needs an upgrade policy and adapter to serve WebSocket traffic. The handshake, HTTP routes and SSE streams share the application port.
+
+Declare an upgrade on a literal absolute path without empty segments or a trailing slash (except for `/`). Inspection rejects paths such as `/ws/` and `/one//two`. A request must match the declared path exactly, even when the HTTP router would consider two paths equivalent.
+
+### Real-time examples
+
+The private `stele-sse` package streams an HTTP response and tracks producer cleanup. Its browser and Bun clients can resume after a snapshot. Authorize every connection, validate the cursor for that stream and request a fresh snapshot with `reset` when continuity is lost. Vigie demonstrates bounded replay with Redis.
+
+The private `stele-websocket` package uses `stele-transport`. Declare the exact origins in both the HTTP security policy and the upgrade policy. An `UpgradeHandshake` returns the authenticated tenant, subject and expiry. Set `transport.maxPayloadLength` (65,536 bytes by default) and `transport.backpressureLimit` (262,144 bytes) for the shared Bun listener. The adapter limits each session's outgoing queue separately. On withdrawal it closes sessions and cancels their operations. Reconnecting clients must authenticate again and check the outcome of unanswered writes.
+
+From a repository checkout with Bun 1.4.2, Node.js and Docker running, run the installed examples with the following commands. The private test packages stay outside the release candidates.
+
+```sh
+bun install --frozen-lockfile
+(cd packages/stele-websocket && bun run playwright install chromium --only-shell)
+docker pull redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
+bun run realtime:browser
+bun run realtime:load
+```
+
+`realtime:browser` exercises Vigie and the reservation demo in Bun and Chromium. `realtime:load` measures WebSocket calls and shutdown on loopback. Run `bun run benchmark:load --runs=3` separately for HTTP.
 
 ### Message operations
 

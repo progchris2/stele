@@ -353,10 +353,9 @@ class SocketRuntime<T> implements TransportInstance {
 
   private reply(session: Session, result: ResultFrame) {
     if (!this.current(session)) return;
-    if (!result.ok && this.host.sessionMetrics) {
-      if (result.code === "internal") this.host.sessionMetrics.errors++;
-      else this.host.sessionMetrics.rejected++;
-    }
+    const metrics = this.host.sessionMetrics;
+    let internalError = !result.ok && result.code === "internal";
+    if (!result.ok && !internalError && metrics) metrics.rejected++;
     let frame: string | undefined;
     try {
       frame = encodeResult(result);
@@ -364,7 +363,7 @@ class SocketRuntime<T> implements TransportInstance {
       // Only a public failure may escape the serialization boundary.
     }
     if (!frame || Buffer.byteLength(frame) > this.limits.maxResponseBytes) {
-      if (this.host.sessionMetrics) this.host.sessionMetrics.errors++;
+      internalError = true;
       frame = encodeResult({
         v: 1,
         type: "result",
@@ -375,6 +374,8 @@ class SocketRuntime<T> implements TransportInstance {
       if (Buffer.byteLength(frame) > this.limits.maxResponseBytes)
         return this.end(session, 1009);
     }
+    // A 1009 close already accounts for the failed response in end().
+    if (internalError && metrics) metrics.errors++;
     session.queue.write(frame, { id: result.id });
   }
 }

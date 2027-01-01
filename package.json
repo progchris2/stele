@@ -10,6 +10,7 @@
     "view:verify": "bun packages/stele-view/scripts/qualify.ts",
     "view:browser": "bun run view:verify --browser",
     "realtime:browser": "bun run packages/core/scripts/qualify-realtime.ts",
+    "realtime:load": "bun run packages/core/scripts/qualify-realtime.ts --load",
     "view:bench": "LOG_LEVEL=error bun run view:verify --bench",
     "site:install": "bun install --cwd apps/playground --frozen-lockfile --ignore-scripts && npm --prefix apps/website ci --ignore-scripts --no-fund --no-audit",
     "site:build": "npm --prefix apps/website run build",

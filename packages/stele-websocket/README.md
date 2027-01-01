@@ -12,25 +12,33 @@ application-owned `Authenticate` class extending `UpgradeHandshake` and a
 ```ts
 import { websocket } from "stele-websocket";
 
+const origins = ["https://shop.example"];
 const socket = websocket({
   name: "stock",
   path: "/ws",
   upgrade: {
     handshake: Authenticate,
-    origins: ["https://shop.example"],
+    origins,
   },
   operations: [reserve],
 });
 
-const app = new Shop({ transports: [socket] });
+const app = new Shop({
+  security: { allowedOrigins: origins },
+  transports: [socket],
+});
 await app.listen(0);
 ```
 
-The HTTP listener checks the origin and runs the handshake before opening
-the session. Use a server-side credential check and return a grant containing
-`principal: { tenant, subject }` and an absolute Unix `expiresAtMs`. An absent
-Origin needs an explicit `allowMissingOrigin: true` for non-browser clients.
-Use WSS in production.
+Declare a literal absolute path with no repeated or trailing slashes, except
+for the root `/`. Inspection rejects `/ws/` and `/one//two`. Only the exact
+declared path can open a session.
+
+Both the HTTP security policy and the upgrade policy must allow the browser's
+origin. Check credentials on the server during the handshake. Return a grant
+containing `principal: { tenant, subject }` and an absolute Unix `expiresAtMs`.
+An absent Origin needs an explicit `allowMissingOrigin: true` for non-browser
+clients. Use WSS in production.
 
 Core parses the input and runs the binding's access policy for **each** call.
 Use a policy that checks current permissions for the authenticated principal
@@ -65,12 +73,40 @@ operation. If a reply is lost, the effect may already have occurred.
 | `maxSessions` | 256 | Reserved or connected peers per transport |
 | `maxCallsPerSession` | 16 | Active IDs per socket |
 | `maxInFlight` | 64 | Operations per transport, including cleanup |
+| `maxGroupsPerSession` | 32 | Memberships per socket |
+| `maxQueuedMessages` | 32 | Frames waiting to be sent per socket |
+| `maxQueuedBytes` | 262,144 bytes | Total encoded size of those waiting frames |
+| `transport.backpressureLimit` on the application | 262,144 bytes | Native Bun write buffer per socket |
 
 Excess calls receive `overloaded` without waiting for a slot. Full session
 capacity returns HTTP 503. The adapter closes binary messages with 1003,
 invalid envelopes with 1007, duplicate active IDs or expired grants with
 1008, and failed sends with 1011. When even an error cannot fit it closes
 with 1009. Shutdown uses 1001.
+
+## Live groups and slow readers
+
+Set `groups.access` to an `OperationPolicy<GroupDecision>` that checks the
+authenticated principal and group for both `join` and `receive`. The
+`groups.onOpen(groups, signal)` callback provides a local publisher for
+one application run. Keep it in an application service and release it on
+abort. Authorize the publisher and derive the tenant on the server before
+calling `await groups.publish(tenant, group, data)`. The return value counts
+local admissions. Delivery can still fail or be refused when the queue drains.
+Each policy check consumes an operation slot. Leave capacity for these checks
+when publishing from another operation.
+
+Once Bun accepts a frame under pressure, only subsequent frames wait in
+the application queue. Queued events require fresh authorization before
+delivery. Exceeding either queue limit closes that reader with 1013 and
+discards its backlog. A broken connection can hide the close code from the
+client. Read `stele_transport_active_sessions`, `stele_transport_queued_messages`,
+`stele_transport_queued_bytes`, `stele_transport_slow_closures_total`,
+`stele_transport_rejected_total` and `stele_transport_errors_total` on
+`app.metrics` by transport name. The queue gauges exclude Bun's native buffers.
+
+Memberships and events live in one process. After a gap, reload the current
+state or use a replayable source such as the Vigie SSE example.
 
 ## Portable client
 
@@ -172,3 +208,26 @@ publishes `{ sku: "A", remaining: 0 }` to authorized subscribers of
 `availability` in the same tenant. The next reservation in that tenant
 returns `confirmed: false`. Another SKU, revoked access or a changed tenant
 produces `denied` (HTTP 403). New connections with stale cookies are refused.
+
+## Run from the repository root
+
+Use Bun 1.4.2 and Node.js. The browser check also needs Docker for the Vigie
+Redis fixture. On Linux, add `--with-deps` when installing Chromium if the
+system libraries are missing.
+
+```sh
+bun install --frozen-lockfile
+(cd packages/stele-websocket && bun run playwright install chromium --only-shell)
+docker pull redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
+bun run realtime:browser
+bun run realtime:load
+```
+
+Both commands install temporary archives of Core and the three private
+packages. The browser check runs the example in Bun and Chromium, including
+a revoked session, a foreign origin with a valid cookie, a slow reader and
+shutdown. The load check needs only Bun. It pauses one of ten readers,
+checks 100 identified calls per fast reader across a reconnection, and
+stops the app with nine additional requests in progress. The JSON report
+includes client p95, process RSS, queue peaks, errors, losses, duplicates
+and remaining sessions. These local measurements describe this scenario.

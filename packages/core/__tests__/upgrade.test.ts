@@ -122,6 +122,22 @@ async function pipeline(
 }
 
 describe("HTTP upgrades", () => {
+  it.each(["/ws/", "/one//two"])(
+    "rejects a noncanonical upgrade path %s during inspection",
+    async (path) => {
+      const app = new App({
+        transports: [
+          {
+            ...definition(),
+            endpoint: { kind: "http", path, upgrade: options },
+          },
+        ],
+      });
+      await expect(app.inspect()).rejects.toThrow(/canonical.*upgrade path/i);
+      expect(app.port).toBeUndefined();
+    },
+  );
+
   it.each([
     ["get", path],
     ["head", path],

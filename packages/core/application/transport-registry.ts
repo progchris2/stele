@@ -148,15 +148,21 @@ export function compileTransports(
         break;
       }
       case "http": {
-        const path = reservationPath(source.path);
+        const declaredPath = source.path;
+        const path = reservationPath(declaredPath);
         if (
           paths.has(path) ||
           router.matches("GET", path) ||
           router.matches("HEAD", path)
         )
           throw new Error(`Conflicting HTTP path "${path}"`);
-        paths.add(path);
+        // The listener admits only exact paths, unlike the HTTP router.
         const { upgrade } = source;
+        if (upgrade !== undefined && declaredPath !== path)
+          throw new TypeError(
+            `Expected a canonical HTTP upgrade path "${path}"`,
+          );
+        paths.add(path);
         endpoint =
           upgrade === undefined
             ? { kind, path }
