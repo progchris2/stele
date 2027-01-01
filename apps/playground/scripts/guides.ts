@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import core from "../../../packages/core/package.json";
 import generator from "../../../packages/create-stele/package.json";
 import site from "../../website/package.json";
 import manifest from "../package.json";
@@ -9,15 +10,20 @@ export class Guides {
   private static readonly root = resolve(import.meta.dir, "../../..");
   private static readonly docs = "apps/website/src/content/docs/";
 
-  // The packaged README targets the candidate while the site uses the published CLI.
-  private static cliVersion(path: string) {
-    return path === "packages/create-stele/README.md"
-      ? generator.version
-      : site.devDependencies["create-stele"];
+  // The two packaged guides target the candidates. The site and playground
+  // keep their published versions until the release is available on npm.
+  private static versions(path: string) {
+    const candidate =
+      path === "packages/core/README.md" || path === "packages/create-stele/README.md";
+    return {
+      "stele-core": candidate ? core.version : manifest.dependencies["stele-core"],
+      "stele-view": manifest.devDependencies["stele-view"],
+      "create-stele": candidate ? generator.version : site.devDependencies["create-stele"],
+    };
   }
 
   private static quickstart(path: string, name: string, template: string) {
-    const cli = this.cliVersion(path);
+    const cli = this.versions(path)["create-stele"];
     return [
       `bunx create-stele@${cli} ${name} --template ${template} --package-manager bun --install`,
       `cd ${name}`,
@@ -39,11 +45,6 @@ export class Guides {
       this.docs + "getting-started.md",
       this.docs + "fr/getting-started.md",
     ];
-    const versions = {
-      "stele-core": manifest.dependencies["stele-core"],
-      "stele-view": manifest.devDependencies["stele-view"],
-      "create-stele": site.devDependencies["create-stele"],
-    };
     for (const path of [
       ...paths,
       "packages/stele-view/README.md",
@@ -53,13 +54,13 @@ export class Guides {
       this.docs + "fr/changelog.md",
     ]) {
       const text = this.read(path);
-      for (const [name, pinned] of Object.entries(versions)) {
-        const version = name === "create-stele" ? this.cliVersion(path) : pinned;
+      for (const [name, version] of Object.entries(this.versions(path))) {
         const link = "https://www.npmjs.com/package/" + name + "/v/" + version;
         assert.ok(text.includes(link), path + " needs " + link);
       }
     }
 
+    const versions = this.versions("README.md");
     for (const locale of ["", "fr/"]) {
       const prefix = this.docs + locale;
       const hexagonal = `bunx create-stele@${versions["create-stele"]} people --template hexagonal --package-manager bun --install`;

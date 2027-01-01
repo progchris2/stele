@@ -4,7 +4,7 @@ Generate a class-based TypeScript API or web application for Bun. The CLI runs o
 
 ## Quickstart
 
-Install [Bun](https://bun.sh/) 1.4.2 or newer. These examples use [create-stele 1.4.0](https://www.npmjs.com/package/create-stele), [stele-core 1.3.0](https://www.npmjs.com/package/stele-core) and [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). For database support, see [optional packages](#optional-packages).
+Install [Bun](https://bun.sh/) 1.4.2 or newer. These examples target [create-stele 1.4.0](https://www.npmjs.com/package/create-stele/v/1.4.0), [stele-core 1.3.0](https://www.npmjs.com/package/stele-core/v/1.3.0) and [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). For database support, see [optional packages](#optional-packages).
 
 Run these commands where `demo` does not exist. The module template includes a working route, and the flags skip all prompts.
 

@@ -22,7 +22,7 @@ curl http://127.0.0.1:4444/hello/Stele
 
 Expect `{"message":"Hello, Stele!"}`. Stop the server with Ctrl+C. If the port is busy, use `PORT=4500 bun run dev` and change the URL accordingly.
 
-These examples use [create-stele 1.4.0](https://www.npmjs.com/package/create-stele) and [stele-core 1.3.0](https://www.npmjs.com/package/stele-core) from npm. The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). ORM projects require `stele-core@^1.3.0` and `stele-orm@^0.2.0`. Without ORM, the hexagonal template uses `stele-core@^1.2.0`. Other non-ORM templates use `stele-core@^1.0.1` by default, `stele-core@^1.1.1` with persistence and `stele-view@^1.0.0` with View. Commit `bun.lock` to keep the resolved versions.
+These examples target [create-stele 1.4.0](https://www.npmjs.com/package/create-stele/v/1.4.0) and [stele-core 1.3.0](https://www.npmjs.com/package/stele-core/v/1.3.0). The four web templates also use [stele-view 1.0.1](https://www.npmjs.com/package/stele-view/v/1.0.1). ORM projects require `stele-core@^1.3.0` and `stele-orm@^0.2.0`. Without ORM, the hexagonal template uses `stele-core@^1.2.0`. Other non-ORM templates use `stele-core@^1.0.1` by default, `stele-core@^1.1.1` with persistence and `stele-view@^1.0.0` with View. Commit `bun.lock` to keep the resolved versions.
 
 Read the [English](https://progchris2.github.io/stele/migration/) or [French](https://progchris2.github.io/stele/fr/migration/) migration guide before upgrading an existing API.
 
