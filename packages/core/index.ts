@@ -21,6 +21,7 @@ export type {
   Peer,
   Principal,
   SessionGrant,
+  SessionMetrics,
   TransportDefinition,
   TransportHost,
   TransportInstance,

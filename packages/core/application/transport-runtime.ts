@@ -66,6 +66,10 @@ export class TransportRuntime {
         mode,
         signal: this.stop.signal,
         draining: dispatcher.draining,
+        ...(definition.endpoint.kind === "http" &&
+          definition.endpoint.upgrade && {
+            sessionMetrics: dispatcher.sessionMetrics,
+          }),
         dispatch: (operation, input, meta) =>
           this.accepting()
             ? dispatcher.dispatch(operation, input, meta)

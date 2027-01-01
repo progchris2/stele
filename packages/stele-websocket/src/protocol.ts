@@ -7,6 +7,20 @@ export type CallFrame = {
   commandId?: string;
 };
 
+export type GroupFrame = {
+  v: 1;
+  type: "join" | "leave";
+  id: string;
+  group: string;
+};
+
+export type EventFrame<T = unknown> = {
+  v: 1;
+  type: "event";
+  group: string;
+  data: T;
+};
+
 const codes = [
   "invalid",
   "denied",
@@ -44,11 +58,21 @@ const callKeys = new Set([
   "commandId",
 ]);
 
-export function decodeCall(text: string): CallFrame {
+export function decodeRequest(text: string): CallFrame | GroupFrame {
   const frame: unknown = JSON.parse(text);
   if (!frame || typeof frame !== "object" || Array.isArray(frame))
     throw new TypeError("Invalid call");
   const call = frame as Record<string, unknown>;
+  if (call.type === "join" || call.type === "leave") {
+    if (
+      call.v !== 1 ||
+      !isIdentifier(call.id) ||
+      !isIdentifier(call.group) ||
+      Object.keys(call).length !== 4
+    )
+      throw new TypeError("Invalid group action");
+    return call as GroupFrame;
+  }
   if (
     Object.keys(call).some((key) => !callKeys.has(key)) ||
     call.v !== 1 ||
@@ -62,8 +86,14 @@ export function decodeCall(text: string): CallFrame {
   return call as CallFrame;
 }
 
+export function decodeCall(text: string): CallFrame {
+  const frame = decodeRequest(text);
+  if (frame.type !== "call") throw new TypeError("Expected a call");
+  return frame;
+}
+
 // Do not let JSON.stringify silently remove a missing value or turn NaN into null.
-export function encodeResult(frame: ResultFrame): string {
+export function encodeResult(frame: ResultFrame | EventFrame): string {
   return JSON.stringify(frame, (_, value: unknown) => {
     if (
       value === undefined ||

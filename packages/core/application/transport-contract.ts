@@ -109,10 +109,21 @@ export function getOperationSpec(binding: OperationBinding) {
   return spec;
 }
 
+/** Per declared transport. Counters survive restarts, gauges track live work. */
+export interface SessionMetrics {
+  activeSessions: number;
+  queuedMessages: number;
+  queuedBytes: number;
+  rejected: number;
+  slowClosures: number;
+  errors: number;
+}
+
 export interface TransportHost {
   readonly mode: "memory" | "network";
   readonly signal: AbortSignal;
   readonly draining: AbortSignal;
+  readonly sessionMetrics?: SessionMetrics;
   /** Only the adapter may supply a principal, after authentication. */
   dispatch(
     operation: string,

@@ -1,5 +1,8 @@
 import { Service } from "../application/components";
-import type { OperationErrorCode } from "../application/transport-contract";
+import type {
+  OperationErrorCode,
+  SessionMetrics,
+} from "../application/transport-contract";
 
 const methods = new Set([
   "GET",
@@ -25,8 +28,28 @@ const maxPatterns = 1024;
 
 type Outcome = "success" | OperationErrorCode;
 
+const sessionFields = [
+  ["active_sessions", "activeSessions", "gauge"],
+  ["queued_messages", "queuedMessages", "gauge"],
+  ["queued_bytes", "queuedBytes", "gauge"],
+  ["rejected_total", "rejected", "counter"],
+  ["slow_closures_total", "slowClosures", "counter"],
+  ["errors_total", "errors", "counter"],
+] as const;
+
 export class TransportMetrics {
   active = 0;
+  sessionMetrics?: SessionMetrics;
+  get sessions(): SessionMetrics {
+    return (this.sessionMetrics ??= {
+      activeSessions: 0,
+      queuedMessages: 0,
+      queuedBytes: 0,
+      rejected: 0,
+      slowClosures: 0,
+      errors: 0,
+    });
+  }
   readonly durations = new Map<Outcome, { count: number; seconds: number }>();
 
   observe(outcome: Outcome, started: number) {
@@ -119,9 +142,18 @@ export class Metrics extends Service {
     if (this.transports.size) {
       lines.push("# TYPE stele_operation_active gauge");
       lines.push("# TYPE stele_operation_duration_seconds summary");
+      let sessionTypes = false;
       for (const [name, metrics] of this.transports) {
         const label = `transport="${escapeLabel(name)}"`;
         lines.push(`stele_operation_active{${label}} ${metrics.active}`);
+        if (metrics.sessionMetrics) {
+          for (const [suffix, field, kind] of sessionFields) {
+            const metric = `stele_transport_${suffix}`;
+            if (!sessionTypes) lines.push(`# TYPE ${metric} ${kind}`);
+            lines.push(`${metric}{${label}} ${metrics.sessionMetrics[field]}`);
+          }
+          sessionTypes = true;
+        }
         for (const [outcome, value] of metrics.durations) {
           const labels = `${label},outcome="${outcome}"`;
           lines.push(
