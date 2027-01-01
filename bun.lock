@@ -185,6 +185,20 @@
         "stele-core": "1.3.0",
       },
     },
+    "packages/stele-tcp": {
+      "name": "stele-tcp",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "stele-core": "workspace:*",
+        "stele-transport": "workspace:*",
+        "typescript": "^5.9.3",
+      },
+      "peerDependencies": {
+        "stele-core": "1.3.0",
+        "stele-transport": "0.1.0",
+      },
+    },
     "packages/stele-transport": {
       "name": "stele-transport",
       "version": "0.1.0",
@@ -707,6 +721,8 @@
     "stele-scheduler": ["stele-scheduler@workspace:packages/stele-scheduler"],
 
     "stele-sse": ["stele-sse@workspace:packages/stele-sse"],
+
+    "stele-tcp": ["stele-tcp@workspace:packages/stele-tcp"],
 
     "stele-transport": ["stele-transport@workspace:packages/stele-transport"],
 
