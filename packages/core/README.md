@@ -1104,7 +1104,7 @@ Use `STELE_EXTENSION_API_VERSION` (`1`), `isCompatibleCoreVersion(coreVersion, r
 
 ## Experimental transports
 
-The `transports` array defaults to empty. The singular `transport` option still configures HTTP. Core works on its own. The optional, private `stele-transport` package provides two in-memory test clients for this Core candidate. Use both local archives together or use the workspace. Compatibility with published Core packages remains unverified.
+The `transports` array defaults to empty. The singular `transport` option still configures HTTP. Core works on its own. The optional, private `stele-transport` package provides in-memory test clients for unary calls, sessions and streams. Use both local archives together or use the workspace. Compatibility with published Core packages remains unverified.
 
 Existing adapters need no migration. The experimental `TransportHost.accepting?.()` reports whether Core can admit work, and network listeners can use `host.sessionMetrics` for connection and queue counters. The private `stele-tcp` adapter requires admission support. Use matching local archives of Core, `stele-transport` and `stele-tcp` from the same checkout.
 
@@ -1115,7 +1115,7 @@ Existing adapters need no migration. The experimental `TransportHost.accepting?.
 | `listen(port?)` with `httpListen: true` (default) | HTTP, configured metrics and any adapters | HTTP alone or alongside adapters. Use `listen(0)` for a free HTTP port and read `app.port` |
 | `listen()` with `httpListen: false` | Adapters only, including at least one endpoint of kind `listener` | Adapter traffic, in-memory `fetch()` and `ready()`. No HTTP or metrics socket |
 
-With HTTP disabled, passing a port or listening with only local adapters fails. Use `start()` for the two test clients alone. Core rejects conflicting fixed ports before acquisition. An endpoint of kind `http` reserves a path during inspection and needs an upgrade policy and adapter to serve WebSocket traffic. The handshake, HTTP routes and SSE streams share the application port.
+With HTTP disabled, passing a port or listening with only local adapters fails. Use `start()` for local test clients alone. Core rejects conflicting fixed ports before acquisition. An endpoint of kind `http` reserves a path during inspection and needs an upgrade policy and adapter to serve WebSocket traffic. The handshake, HTTP routes and SSE streams share the application port.
 
 Declare an upgrade on a literal absolute path without empty segments or a trailing slash (except for `/`). Inspection rejects paths such as `/ws/` and `/one//two`. A request must match the declared path exactly, even when the HTTP router would consider two paths equivalent.
 
@@ -1144,6 +1144,14 @@ Use `operation({ name, parse, handler, access })` from `stele-core`. Share the b
 Core snapshots the input before calling `parse`. Send Bun-serializable data and avoid relying on custom prototypes. Uncloneable input and parser failures produce `invalid`. Validate the snapshot before using it. Each message gets its own operation context and request-scoped providers. Application singletons are shared with HTTP. A message dependency on `HttpContext`, even indirectly, fails during compilation.
 
 Each transport accepts up to `maxInFlight` concurrent operations (default 64, positive safe integer). Excess calls fail immediately with `overloaded`. A slot stays occupied through cleanup, even if cancellation has ended the caller's wait. Observe `ctx.signal` for cancellation and `ctx.draining` for withdrawal. Core exposes failures through `OperationError.code` and omits the original error and stack. Transport metrics group outcomes by declared transport, without message data or identities. Keep sensitive data out of names and logs.
+
+### Streaming operations
+
+Declare a stream with `streamOperation({ name, parse, handler, access })`. Extend `StreamHandler<I, O>` and implement `async handle(call: OperationStream<I, O>, ctx: OperationContext)`. Core opens one injection scope for the entire call. For a protected stream, set `access: { open: OpenPolicy, message: MessagePolicy }`. Core checks the authenticated principal and `OperationPolicy<void>` before it invokes the handler. Each read copies and parses one value and runs `OperationPolicy<I>` before delivering it. Public streams require `access: "public"`.
+
+Read `call.input` with `for await` and await every `call.send(output)`. One read and one write may run concurrently. Output requires an authorized input or observed end of an empty input. A server subscription must supply exactly one request and check its resource before emitting any data. A failed parse or denied message ends the stream, even if the handler catches the error. Previously delivered output remains visible.
+
+Adapters route bindings marked `stream: true` to `host.dispatchStream(name, { input, send }, meta)`. Check for that optional method at opening when declaring any streams. Unary routes continue to use `host.dispatch`. Drivers must interrupt blocked I/O on cancellation and release the source on iterator `return()`. Core copies each output and retains the shared `maxInFlight` slot until the handler, pending I/O, iterator cleanup and scoped services have all settled.
 
 ## Lifecycle
 

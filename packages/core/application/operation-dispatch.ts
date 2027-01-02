@@ -1,6 +1,7 @@
 import { deserialize, serialize } from "node:v8";
 import type { Metrics, TransportMetrics } from "../services/metrics-registry";
 import type { Injection } from "./injection";
+import { runStream } from "./stream-dispatch";
 import {
   getOperationSpec,
   OperationError,
@@ -8,16 +9,31 @@ import {
   type OperationContext,
   type OperationErrorCode,
   type OperationMeta,
+  type OperationPolicy,
+  type OperationStream,
   type TransportDefinition,
 } from "./transport-contract";
 
 function prepare(binding: OperationBinding, graph: Injection) {
-  const { parse, access, handler } = getOperationSpec(binding);
+  const { parse, access, handler, stream } = getOperationSpec(binding);
+  if (stream)
+    return {
+      stream,
+      parse,
+      policy:
+        access === "public" ? undefined : graph.prepareOperation(access.open),
+      message:
+        access === "public"
+          ? undefined
+          : graph.prepareOperation(access.message),
+      handler: graph.prepareOperation(handler),
+    } as const;
   return {
+    stream,
     parse,
     policy: access === "public" ? undefined : graph.prepareOperation(access),
     handler: graph.prepareOperation(handler),
-  };
+  } as const;
 }
 
 type Prepared = ReturnType<typeof prepare>;
@@ -100,6 +116,23 @@ export class OperationDispatcher {
     raw: unknown,
     meta: OperationMeta = {},
   ): Promise<unknown> {
+    return this.admit(name, raw, meta, false);
+  }
+
+  async dispatchStream(
+    name: string,
+    io: OperationStream<unknown, unknown>,
+    meta: OperationMeta = {},
+  ): Promise<void> {
+    await this.admit(name, io, meta, true);
+  }
+
+  private admit(
+    name: string,
+    raw: unknown,
+    meta: OperationMeta,
+    stream: boolean,
+  ): Promise<unknown> {
     const started = performance.now();
     const refuse = (code: OperationErrorCode) => {
       this.metrics.observe(code, started);
@@ -109,7 +142,7 @@ export class OperationDispatcher {
     if (this.pending.size >= (this.definition.maxInFlight ?? 64))
       return refuse("overloaded");
     const operation = this.operations.get(name);
-    if (!operation) return refuse("invalid");
+    if (!operation || operation.stream !== stream) return refuse("invalid");
 
     // Reserve before any user code runs. Cancellation ends the caller's wait,
     // but only the owner's cleanup can release the slot.
@@ -169,12 +202,14 @@ export class OperationDispatcher {
     try {
       if (cancelled()) return { code: "cancelled" };
       let input: unknown;
-      try {
-        // Snapshot synchronously, before parsing or yielding to the caller.
-        // On Bun this also copies shared bytes that structuredClone aliases.
-        input = await operation.parse(deserialize(serialize(raw)));
-      } catch {
-        return { code: "invalid" };
+      if (!operation.stream) {
+        try {
+          // Snapshot synchronously, before parsing or yielding to the caller.
+          // On Bun this also copies shared bytes that structuredClone aliases.
+          input = await operation.parse(deserialize(serialize(raw)));
+        } catch {
+          return { code: "invalid" };
+        }
       }
       if (cancelled()) return { code: "cancelled" };
       if (!principal && (operation.policy || commandId !== undefined))
@@ -195,7 +230,9 @@ export class OperationDispatcher {
       const scope = this.graph.operation();
       const result = await scope.run<Result>(async () => {
         if (operation.policy) {
-          const policy = await scope.get(operation.policy);
+          const policy: OperationPolicy<unknown> = await scope.get(
+            operation.policy,
+          );
           if (cancelled()) return { code: "cancelled" };
           try {
             if ((await policy.allows(input, ctx)) !== true)
@@ -205,6 +242,14 @@ export class OperationDispatcher {
           }
           if (cancelled()) return { code: "cancelled" };
         }
+        if (operation.stream)
+          return runStream(
+            operation,
+            raw as OperationStream<unknown, unknown>,
+            scope,
+            ctx,
+            cancelled,
+          );
         const handler = await scope.get(operation.handler);
         if (cancelled()) return { code: "cancelled" };
         try {

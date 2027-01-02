@@ -5,10 +5,19 @@ import {
   OperationHandler,
   OperationPolicy,
   Service,
+  StreamHandler,
+  streamOperation,
   type OperationContext,
+  type OperationStream,
+  type StreamAccess,
+  type StreamBinding,
 } from "stele-core";
 import { defineTransport } from "stele-transport";
-import { sessionHarness, unaryHarness } from "stele-transport/testing";
+import {
+  sessionHarness,
+  streamHarness,
+  unaryHarness,
+} from "stele-transport/testing";
 
 class Stock extends Service {
   remaining = 10;
@@ -55,6 +64,45 @@ const options = {
 const unary = unaryHarness({ ...options, name: "unary" });
 const sessions = sessionHarness({ ...options, name: "sessions" });
 
+class Open extends OperationPolicy<void> {
+  async allows(_: void, ctx: OperationContext) {
+    return ctx.principal?.tenant === "shop";
+  }
+}
+class Watch extends StreamHandler<number, number> {
+  static inject = [Stock] as const;
+  constructor(private stock: Stock) {
+    super();
+  }
+  async handle(call: OperationStream<number, number>) {
+    for await (const amount of call.input)
+      await call.send(this.stock.remaining - amount);
+  }
+}
+const access: StreamAccess<number> = { open: Open, message: Buyer };
+const watch: StreamBinding<number, number> = streamOperation({
+  name: "watch",
+  parse,
+  handler: Watch,
+  access,
+});
+const streams = streamHarness({
+  ...options,
+  name: "streams",
+  operation: watch,
+});
+async function* amounts() {
+  yield 1;
+  yield 2;
+}
+const replies: number[] = [];
+const io = {
+  input: amounts(),
+  async send(n: number) {
+    replies.push(n);
+  },
+};
+
 if (false) {
   // @ts-expect-error The input must be a number.
   await unary.client.call("2");
@@ -63,6 +111,24 @@ if (false) {
   const forged = { correlationId: "test", principal: options.principal };
   // @ts-expect-error Even a variable cannot pass an identity to send().
   await sessions.client.connect().send(1, forged);
+  // @ts-expect-error A unary binding cannot create a stream harness.
+  streamHarness({ ...options, name: "unary-as-stream" });
+  streamOperation({
+    name: "invalid",
+    parse,
+    handler: Watch,
+    // @ts-expect-error A protected stream also requires a message policy.
+    access: { open: Open },
+  });
+  await streams.client.call({
+    ...io,
+    // @ts-expect-error The input must be an async iterable of numbers.
+    input: (async function* () {
+      yield "1";
+    })(),
+  });
+  // @ts-expect-error Only the fixture can supply the trusted principal.
+  await streams.client.call(io, forged);
 }
 
 class Shop extends Application {}
@@ -70,6 +136,7 @@ const app = new Shop({
   transports: [
     defineTransport({ ...unary.definition, maxInFlight: 1 }),
     sessions.definition,
+    streams.definition,
   ],
 });
 await app.start();
@@ -83,6 +150,17 @@ try {
   } finally {
     await session.close();
   }
+  await streams.client.call(io);
+  assert.deepEqual(replies, [4, 3]);
+  await assert.rejects(
+    streams.client.call({
+      ...io,
+      input: (async function* () {
+        yield 0;
+      })(),
+    }),
+    { code: "invalid" },
+  );
 } finally {
   await app.stop();
 }

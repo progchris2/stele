@@ -2,6 +2,10 @@
 
 The [English migration guide](../apps/website/src/content/docs/migration.md) and [French translation](../apps/website/src/content/docs/fr/migration.md) cover each starting version. Preserve your previous source, lockfile, configuration and deployable artifact before changing dependencies.
 
+## Experimental transport adapters
+
+Existing HTTP, unary and session applications need no changes. Streaming requires matching local builds of Core and the private transport packages. An adapter that declares a stream must check for `host.dispatchStream` at opening and reject startup if the method is absent. Continue using `host.dispatch` for unary bindings. For a stream, register a `StreamHandler`, declare both opening and message policies or explicit public access, and await each write. Request-scoped services live until the whole stream and its cleanup finish.
+
 ## Replace legacy extensions
 
 | Earlier API | Stele 1.x |
