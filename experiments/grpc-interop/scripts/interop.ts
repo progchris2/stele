@@ -2,15 +2,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { exercise, fixtures } from "./experiment";
 import {
   assess,
-  type Engine,
   engines,
   key,
   matrix,
   type RecordRow,
+  selectedEngine,
 } from "./matrix";
 
-// Set only after reviewing both hosted operating systems on this PR.
-const selected: Engine | null = null;
 const fixture = fixtures();
 const entries = matrix();
 const rows: RecordRow[] = [];
@@ -40,7 +38,7 @@ try {
     JSON.stringify({
       os: process.platform,
       versions: fixture.versions,
-      selected,
+      selected: selectedEngine,
     }),
   );
   await Promise.all(Array.from({ length: 4 }, () => worker()));
@@ -83,13 +81,8 @@ try {
     }
   }
   if (failures) throw new Error(`${failures} broken probes`);
-  const qualified = assess(rows, selected);
-  console.log(
-    JSON.stringify({
-      qualified,
-      mode: selected ? "qualification" : "collection",
-    }),
-  );
+  const qualified = assess(rows);
+  console.log(JSON.stringify({ qualified, mode: "qualification" }));
 } finally {
   fixture.dispose();
 }

@@ -267,11 +267,17 @@ test("requires each direction on both runtimes in all three trials", () => {
   }
 });
 
-test("never treats unrecognized failures, failed controls or a failed selection as qualified", () => {
+test("qualifies only Connect-Node from a complete comparison", () => {
   const rows = report();
-  expect(assess(rows, null)).toEqual([]);
-  expect(() => assess(rows, "unrecognized" as RecordRow["engine"])).toThrow();
-  expect(assess(rows, "grpc-js")).toEqual(["grpc-js"]);
+  expect(assess(rows)).toEqual(["connect-node"]);
+  for (const engine of ["grpc-js", "connect-node"]) {
+    expect(() => assess(rows.filter((r) => r.engine !== engine))).toThrow(
+      /missing/,
+    );
+  }
+});
+
+test("never exempts a failed Connect-Node trial or Node control", () => {
   const fail = (row: RecordRow): RecordRow => {
     const source = row.evidence;
     if (!source) throw new Error("test fixture missing evidence");
@@ -282,16 +288,26 @@ test("never treats unrecognized failures, failed controls or a failed selection 
       evidence: { ...source, client: { ...source.client, status: "UNKNOWN" } },
     };
   };
-  rows[0] = fail(rows[0]);
-  expect(() => assess(rows, null)).toThrow();
-  expect(() => assess(rows, rows[0].engine)).toThrow();
-  const reviewed = new Set(["grpc-js/client/reserve/status/UNKNOWN"]);
-  expect(assess(rows, null, reviewed)).toEqual([]);
-  expect(assess(rows, "connect-node", reviewed)).toEqual(["connect-node"]);
-  expect(() => assess(rows, "grpc-js", reviewed)).toThrow();
-  const control = rows.findIndex((r) => r.runtime === "node");
-  rows[control] = fail(rows[control]);
-  expect(() => assess(rows, null, reviewed)).toThrow();
+  for (const engine of ["grpc-js", "connect-node"]) {
+    for (const runtime of ["bun", "node"]) {
+      const rows = report().map((row) =>
+        row.engine === engine &&
+        row.runtime === runtime &&
+        row.direction === "client" &&
+        row.scenario === "reserve" &&
+        row.trial === 1
+          ? fail(row)
+          : row,
+      );
+      const reviewed = new Set([`${engine}/client/reserve/status/UNKNOWN`]);
+      expect(() => assess(rows)).toThrow(/unqualified measurement/);
+      if (engine === "grpc-js" && runtime === "bun") {
+        expect(assess(rows, reviewed)).toEqual(["connect-node"]);
+      } else {
+        expect(() => assess(rows, reviewed)).toThrow(/unqualified measurement/);
+      }
+    }
+  }
 });
 
 test.each(["grpc-js", "connect-node"] as const)(

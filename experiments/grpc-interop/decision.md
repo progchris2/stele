@@ -1,9 +1,10 @@
 # Native gRPC on Bun — phase 5A
 
-**Collecting evidence. No engine selected.** The initial macOS run exposed
-a DNS-dependent failure in the Node control. Both hosted systems must
-validate the corrected probe before phase 5B. A green collection run
-has an empty `qualified` list. No Stele package depends on either candidate.
+**Selected for phase 5B: Connect-Node 2.4.2 with Protobuf-ES 2.17.0 in
+native gRPC mode.** Both candidates passed on Ubuntu and macOS after the
+Node control was corrected. Connect-Node uses the generated service
+descriptors directly, which gives it the simpler generation step. The lab
+keeps grpc-js as a comparison. No Stele package depends on either engine.
 
 ## Reproduce
 
@@ -21,7 +22,7 @@ Connect-Node 2.4.2 with Protobuf-ES 2.17.0, Buf 1.76.0, grpcio and grpcio-tools
 as a control. The generated RPCs use native gRPC over HTTP/2. Connect and
 gRPC-Web routing are disabled. Python uses grpcio in both directions.
 
-## Preliminary runs
+## Results
 
 Each cell gives the number of passing rows out of 84, followed by their
 summed durations in milliseconds. One cell covers 14 scenarios in both
@@ -35,14 +36,18 @@ load and cannot be read as RPC latency.
 | Debian 13 arm64 in Docker, 3.14.11 | 84/84 · 17,903 | 84/84 · 21,335 | 84/84 · 17,398 | 84/84 · 20,319 |
 | [Ubuntu, 54d9c3a](https://github.com/progchris2/stele/actions/runs/53222956583/job/164817767908), 3.14.6 | 84/84 · 24,694 | 84/84 · 39,714 | 84/84 · 26,427 | 84/84 · 46,759 |
 | [macOS, 54d9c3a](https://github.com/progchris2/stele/actions/runs/53222956583/job/164817768168), 3.14.6 | 84/84 · 32,741 | 78/84 · 48,699 | 84/84 · 34,222 | 84/84 · 56,440 |
+| [Ubuntu, 3bde0d3](https://github.com/progchris2/stele/actions/runs/53224417465/job/164822483251), 3.14.6 | 84/84 · 35,441 | 84/84 · 60,211 | 84/84 · 39,564 | 84/84 · 72,363 |
+| [macOS, 3bde0d3](https://github.com/progchris2/stele/actions/runs/53224417465/job/164822483089), 3.14.6 | 84/84 · 33,626 | 84/84 · 45,274 | 84/84 · 30,984 | 84/84 · 53,209 |
 
-Both preliminary runs recorded 48 live cancellation acknowledgements,
-24 successful TLS calls carrying a credential and 48 failed handshakes
-with no credential observed at the server. After successful preparation,
-hosted jobs run the matrix even if Vitest fails and retain the sanitized
-per-case artifact for 14 days even if the matrix fails. Either failure
-fails the job. Keep both sets of aggregate results and any failure signatures
-in this record after review.
+The decision uses the paired runs on `3bde0d3`. Both ran in collection
+mode and passed 18 tests and 336 measurements each. Each matrix includes
+48 live cancellation acknowledgements, 24 successful TLS calls carrying
+a credential and 48 failed handshakes with zero credential headers.
+The [Ubuntu report](https://github.com/progchris2/stele/actions/runs/53224417465/artifacts/18435546694)
+and [macOS report](https://github.com/progchris2/stele/actions/runs/53224417465/artifacts/18435796216)
+are retained for 14 days. After successful preparation, CI runs the matrix
+even if Vitest fails and saves the sanitized observations even if the
+matrix fails. Either failure fails the job.
 
 ### Initial hosted macOS failure
 
@@ -111,13 +116,17 @@ An undifferentiated `UNAVAILABLE` still fails the negative probes.
   saw 18 CANCELLED. All 36 calls met the same execution and delivery checks.
   The effect remains uncertain to the caller. Never replay the command.
 
-## Decision rule
+## Decision and limits
 
-Reject a candidate for a functional failure, leak, private API dependency
-or TLS bypass. Keep the failed rows for diagnosis. If both pass on both
-hosted platforms, compare generation simplicity first. The current schema
-produces one 180-line Protobuf-ES file with `target=ts` and one 709-line
-ts-proto file with three options. The latter includes dedicated grpc-js
-bindings, whereas Connect consumes service descriptors directly. Use
-measured cost only as the next tie-breaker. If neither candidate qualifies,
-stop after the 5A diagnosis and revisit the strategy before 5B.
+The agreed tie-breaker was generation simplicity, then measured cost.
+For this schema, Protobuf-ES produces one 180-line file with `target=ts`.
+The 709-line ts-proto output includes dedicated grpc-js bindings and
+requires three options in [the generator configuration](buf.gen.yaml).
+Both stacks preserve 64-bit values. The difference in generation settled
+the choice. The Bun duration totals favor grpc-js on Ubuntu and Connect-Node
+on macOS, so these runs give no consistent speed advantage.
+
+The checker now qualifies only Connect-Node. Every Connect-Node trial and
+every Node control must pass. Both engines still run and no failures are
+exempted. Phase 5A covers interoperability on loopback. Framework integration,
+production capacity and behavior under sustained load remain to be tested.

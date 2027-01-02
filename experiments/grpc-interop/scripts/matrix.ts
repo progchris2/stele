@@ -19,6 +19,7 @@ export const statuses = [
 ];
 export const engines = ["grpc-js", "connect-node"] as const;
 export type Engine = (typeof engines)[number];
+export const selectedEngine: Engine = "connect-node";
 
 // Expected terminal status, client messages, server calls, committed mutations,
 // server-side cancellation acknowledgements. Each row uses fresh processes.
@@ -224,16 +225,12 @@ export function validate(rows: RecordRow[]) {
   if (pending.size) throw new Error("missing cases");
 }
 
-// Collection and qualification are distinct. Only signatures reproduced on Bun
-// and explicitly reviewed here can be retained as known rejections.
+// Only reviewed failures of the comparison engine on Bun can be exempted.
 export function assess(
   rows: RecordRow[],
-  selected: Engine | null,
   rejections: ReadonlySet<string> = new Set(),
 ) {
   validate(rows);
-  if (selected !== null && !engines.includes(selected))
-    throw new Error("unknown selected engine");
   for (const row of rows) {
     if (row.result === "pass") continue;
     const signature = [
@@ -245,10 +242,10 @@ export function assess(
     ].join("/");
     if (
       row.runtime !== "bun" ||
-      row.engine === selected ||
+      row.engine === selectedEngine ||
       !rejections.has(signature)
     )
       throw new Error(`unqualified measurement: ${signature}`);
   }
-  return selected ? [selected] : [];
+  return [selectedEngine];
 }

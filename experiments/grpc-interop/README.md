@@ -82,12 +82,9 @@ roles against Python for a partial response, the grpc-js Node client with
 both DNS orders for TLS, and both Bun roles for cancellation, deadlines
 and all three TLS cases.
 
-Read [the decision record](decision.md) before interpreting a successful
-command. Collection produces an empty `qualified` list. The checker rejects
-incomplete evidence, duplicate or skipped rows, process failures, missed
-cleanup, non-green Node controls, and unrecognized failures. After reviewing
-both hosted reports, set `selected` in `scripts/interop.ts` on this PR and
-record the decision here. A selected engine must pass every trial. Any
-accepted rejection for the other candidate must be explicitly reviewed and
-listed by exact engine, direction, scenario, result and status in the call to
-`assess`. The current list is empty.
+The [decision record](decision.md) explains why phase 5B will use Connect-Node
+with Protobuf-ES. A successful run ends with
+`{"qualified":["connect-node"],"mode":"qualification"}`. The checker requires
+all 336 rows, rejects missing, duplicate or skipped cases, and fails on
+process or cleanup errors. Every Connect-Node trial and every Node control
+must pass. The lab keeps grpc-js as a comparison with no exemptions.
