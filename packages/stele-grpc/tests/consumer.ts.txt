@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
-import { connectGrpc, GrpcError } from "stele-grpc/client";
+import { connectGrpc, GrpcError, type BidiCall } from "stele-grpc/client";
 import {
   bidi,
   clientStream,
@@ -11,7 +11,11 @@ import {
 } from "stele-grpc";
 import { countStock, type CountSummary } from "stele-grpc/examples/count-stock";
 import { checkStock } from "stele-grpc/examples/check-stock";
-import { watchStock, type StockLevel } from "stele-grpc/examples/watch-stock";
+import {
+  watchStock,
+  type StockLevel,
+  type StockQuery,
+} from "stele-grpc/examples/watch-stock";
 import {
   reserve,
   type Reservation,
@@ -28,6 +32,18 @@ import {
 
 const root = await realpath(import.meta.dir);
 const grpcRoot = join(root, "node_modules/stele-grpc");
+// Mixed listener tests must not bring either adapter into this application.
+for (const from of [root, grpcRoot]) {
+  for (const name of ["stele-tcp", "stele-udp"]) {
+    assert.throws(() => Bun.resolveSync(name, from), {
+      code: "ERR_MODULE_NOT_FOUND",
+    });
+  }
+}
+// @ts-expect-error The gRPC package must not require TCP adapter types.
+type NoTcp = typeof import("stele-tcp");
+// @ts-expect-error The gRPC package must not require UDP adapter types.
+type NoUdp = typeof import("stele-udp");
 for (const name of ["stele-core", "stele-transport", "stele-grpc"]) {
   const installed = join(root, "node_modules", name);
   assert.equal(await realpath(installed), installed);
@@ -108,13 +124,16 @@ try {
   assert.equal(serverStream(watchStock, watchOperation).method.kind, "server");
   assert.equal(clientStream(countStock, countOperation).method.kind, "client");
   assert.equal(bidi(checkStock, checkOperation).method.kind, "bidi");
-  async function* lines() {
-    yield unit;
-    yield { sku: "A", quantity: 2 };
+  async function* lines(...quantities: number[]) {
+    for (const quantity of quantities) yield { sku: "A", quantity };
   }
-  const summary: CountSummary = await inventory.countStock(lines(), options);
-  assert.deepEqual(summary, { total: 3n });
-  const call = inventory.checkStock(options);
+  assert.deepEqual(await inventory.countStock(lines(), options), { total: 0n });
+  const summary: CountSummary = await inventory.countStock(
+    lines(0xffff_ffff, 1),
+    options,
+  );
+  assert.deepEqual(summary, { total: 4_294_967_296n });
+  const call: BidiCall<StockQuery, StockLevel> = inventory.checkStock(options);
   const responses = call.responses[Symbol.asyncIterator]();
   await call.send({ sku: "A" });
   assert.equal((await responses.next()).value.available, 1);
@@ -134,9 +153,24 @@ try {
   });
   await items.return!();
   await call.send({ sku: "A" });
-  await call.end();
-  assert.equal((await responses.next()).value.available, 0);
+  await Promise.all([call.end(), call.end()]);
+  await assert.rejects(
+    call.send({ sku: "A" }),
+    (e) => e instanceof GrpcError && e.status === 9,
+  );
+  assert.deepEqual((await responses.next()).value, {
+    sku: "A",
+    available: 0,
+    revision: 1n,
+  });
   assert.ok((await responses.next()).done);
+  const cancelled = inventory.checkStock(options);
+  const waiting = cancelled.responses[Symbol.asyncIterator]().next();
+  cancelled.cancel();
+  await assert.rejects(
+    waiting,
+    (e) => e instanceof GrpcError && e.status === 1,
+  );
   assert.ok(receipt.confirmed && receipt.reservationId);
   assert.deepEqual(
     await inventory.reserve(unit, { credential: "Bearer bob" }),
@@ -149,4 +183,6 @@ try {
 } finally {
   await service.stop().finally(() => app.stop());
 }
-console.log("Packed gRPC server and generated Inventory client passed");
+console.log(
+  "Packed gRPC server and generated Inventory client passed all four RPC modes",
+);

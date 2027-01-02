@@ -1,8 +1,11 @@
 # stele-grpc
 
 Private workspace extension for Bun 1.4.2, with `stele-core` 1.3.0 and
-`stele-transport` 0.1.0 from the same checkout. The runtime uses Protobuf-ES
-descriptors and Connect-Node in native gRPC mode.
+`stele-transport` 0.1.0 from the same checkout. Install matching local
+archives. This experimental package is private. The runtime uses Protobuf-ES
+descriptors and Connect-Node in native gRPC mode over HTTP/2. Neither Core
+nor an HTTP-only application needs the RPC engine. The TCP and UDP adapters
+are development dependencies for mixed listener tests.
 
 ## Bind a generated method
 
@@ -19,18 +22,35 @@ decoding the payload.
 cardinality from the generated method. The Stele operation has its own
 name, handler and access policy. For instance, given an operation binding
 named `allocate`, `unary(reserve, allocate)` routes
-`/stele.inventory.v1.Inventory/Reserve` to that binding. Use
-`serverStream(watchStock, watchOperation)` for a single request followed by
-zero or more responses. The binding helpers check the descriptor, codecs
-and operation kind before the listener opens.
+`/stele.inventory.v1.Inventory/Reserve` to that binding. The helpers check
+the descriptor, codecs and operation kind before the listener opens.
+
+| Inventory method | Server binding from `stele-grpc` | `GrpcClient` call and result |
+| --- | --- | --- |
+| Reserve | `unary(reserve, reserveOperation)` | `unary(method, input, options)` → `Promise<O>` |
+| WatchStock | `serverStream(watchStock, watchOperation)` | `serverStream(method, input, options)` → `AsyncIterable<O>` |
+| CountStock | `clientStream(countStock, countOperation)` | `clientStream(method, source, options)` → `Promise<O>` |
+| CheckStock | `bidi(checkStock, checkOperation)` | `bidi(method, options)` → `BidiCall<I, O>` |
+
+Use Core's `operation` for unary methods and `streamOperation<I, O>` for
+the others. One injection scope covers the whole RPC, including handler
+cleanup. A protected stream checks access on opening and for each input
+before the handler sees it.
 
 ## Regenerate the example
 
 Follow the [interop lab installation instructions](../../experiments/grpc-interop/README.md)
 and run `bun run --cwd experiments/grpc-interop generate` from the repository
-root. This rebuilds `examples/generated/inventory_pb.ts` from the lab's single
-Inventory schema. The generated example is tracked so workspace tests can
-run without Python or the lab tools.
+root. This rebuilds `examples/generated/inventory_pb.ts` and the lab's
+Python bindings from [inventory.proto](../../experiments/grpc-interop/proto/stele/inventory/v1/inventory.proto).
+The generated TypeScript example is tracked so workspace tests can run
+without Python or the lab tools.
+
+Evolve messages additively. Give new fields fresh numbers, tolerate unknown
+fields on the wire and reserve both the names and numbers of removed fields.
+Keep existing RPC paths, cardinalities and field types stable. Generation
+checks Buf compatibility against the lab's tracked baseline. Regenerate
+both peers and rerun the matrix after a schema change.
 
 ## Serve a unary operation
 
@@ -48,21 +68,27 @@ separate ephemeral port too. The listener defaults to `127.0.0.1`.
 Set `port: 0` and use `onBound(port)` to discover its port in tests.
 Outside numeric loopback, set `tls: { cert, key }` on the listener.
 
-The server checks framing, a one-message limit and access before dispatch.
+The server checks framing, unary cardinality and credentials before dispatch.
 By default there are 64 active calls, 65,536 bytes per uncompressed
 message in either direction, 8,192 bytes per metadata block (sum of raw
 header names and values, including transport headers), and 5,000 ms per
 unary RPC. The matching client and server options are `maxInFlight`,
-`maxMessageBytes`, `maxMetadataBytes` and `timeoutMs`. Unary calls and
-subscriptions share the admission limit. Excess calls fail immediately.
-Compression, client streaming and bidirectional streaming are unsupported.
+`maxMessageBytes`, `maxMetadataBytes` and `timeoutMs`. All four modes share
+the admission limit. Excess calls fail immediately. Compression, gRPC-Web
+and the Connect wire protocol are unsupported.
 
-At shutdown the listener stops admitting work. After Core settles its
-dispatchers, a final response gets up to 25 ms to flush within its existing
-RPC deadline. A blocked writer then resets its stream. Core may time out
-earlier if the application has less shutdown time left. Monitor the
-transport's active sessions, in-flight operations, queued messages and
-queued bytes until cleanup finishes.
+An occupied port rolls back startup. Losing a required listener withdraws
+the whole application. During `app.stop()`, new RPCs are refused even on
+an existing connection. Streams receive cancellation immediately. An
+admitted unary handler can finish during the drain budget. Core signals
+cancellation at the shutdown deadline. After dispatchers settle, a final
+response gets up to 25 ms to flush within its RPC deadline. A blocked
+writer then resets its stream.
+
+Observe `ctx.draining` and `ctx.signal` in handlers. If work outlives the
+budget, `stop()` can reject while Core retains its dependencies. Let the
+work settle and retry `stop()` before restarting. Monitor active sessions,
+in-flight operations, queued messages and queued bytes until cleanup finishes.
 
 ## Follow stock changes
 
@@ -80,26 +106,34 @@ sending anything. Await each `call.send(level)` and release local subscriptions
 in `finally` when `ctx.signal` aborts. A host running streaming routes needs
 `dispatchStream` at open. Older hosts can still serve unary routes.
 
-Both client and listener use these limits per direction and per stream.
+## Stream limits
+
+The client and listener apply these defaults to all three streaming modes.
 
 | Option | Default | Scope |
 | --- | ---: | --- |
 | `streamTimeoutMs` | 60,000 ms | Total budget including authentication and blocked writes |
-| `maxQueuedMessages` | 32 | Complete envelopes and the one being assembled |
-| `maxQueuedBytes` | 262,144 | Encoded bytes including each five-byte gRPC prefix |
+| `maxQueuedMessages` | 32 | Per direction per stream, including a write in progress or a partial frame |
+| `maxQueuedBytes` | 262,144 | Per direction per stream, including each five-byte gRPC prefix |
 
 An explicit `timeoutMs` sets both local budgets unless `streamTimeoutMs`
-overrides it for subscriptions. The remaining call budget and credential
+overrides it for streams. The remaining call budget and credential
 expiry can shorten the deadline. Delivering an event never resets it.
 
-The server accepts exactly one request and waits for each HTTP/2 write
-before pulling the next event. The client pauses the response while it
-has complete frames waiting for a reader. A declared length over budget or
-a burst that cannot fit fails with `RESOURCE_EXHAUSTED`. A push source
+The server reads at most one incoming stream envelope at a time and
+waits for each HTTP/2 write before pulling the next event. The client
+pauses the response while it has complete frames waiting for a reader.
+The queue limits cover adapter buffers. HTTP/2 and socket buffers, decoded
+objects and the application's own queues use additional memory. The example
+client also limits `checkStock` to 32 sends waiting for its shared channel
+to open. A declared length over budget or a burst that cannot fit fails
+with `RESOURCE_EXHAUSTED`. A push source
 that cannot pause should throw `new OperationError("overloaded")` at
 its own bound. If a blocked write prevents sending trailers at shutdown
 or expiry, the listener resets that HTTP/2 stream and leaves its neighbours
 open.
+
+## Read a server stream
 
 Call `client.serverStream(method, input, options)` or use the generated
 `inventory.watchStock` method. The call starts immediately. Consume the
@@ -110,6 +144,57 @@ use the iterator's `return()` even if a `next()` is pending. A concurrent
 `next()` fails with `RESOURCE_EXHAUSTED` while the first read stays active.
 The parent signal applies to queued events through response validation,
 including events buffered before the network call ended.
+
+## Send a client stream
+
+Pass an `AsyncIterable<I>` to `client.clientStream(method, source, options)`.
+The writer awaits each send before requesting another value. Normal
+exhaustion closes the send side. The handler must read to the peer's
+half-close and send exactly one response. A missing, premature or second
+response fails the RPC.
+
+The [CountStock example](examples/count-stock.ts) validates each positive
+`uint32` quantity, adds it to a checked `uint64` total and discards the line.
+`await inventory.countStock(lines(), options)` yields `{ total: 0n }` for
+an empty stream.
+
+Pass the same abort signal to the RPC and to any blocking work in your
+source. On cancellation the client requests iterator cleanup with
+`return()`. A source stuck in `next()` or ignoring `return()` can outlive
+the RPC. The network result does not wait for that cleanup.
+
+## Exchange messages in both directions
+
+The [CheckStock example](examples/check-stock.ts) uses the generated
+`inventory` client from [the service below](#call-from-a-service).
+`inventory.checkStock()` returns a `BidiCall<StockQuery, StockLevel>`,
+whose type is exported by `stele-grpc/client`. Read `responses` once.
+Run the reader alongside the writer so either side can make progress
+while its peer waits for space.
+
+```ts
+const call = inventory.checkStock({ credential: "Bearer alice" });
+try {
+  const replies = Array.fromAsync(call.responses);
+  const write = async () => {
+    await call.send({ sku: "A" });
+    await call.send({ sku: "A" });
+    await call.end();
+  };
+  const [levels] = await Promise.all([replies, write()]);
+  console.log(levels.length);
+} finally {
+  call.cancel();
+}
+```
+
+`send(input): Promise<void>` captures a validated input and waits for its
+write. `end(): Promise<void>` is idempotent and closes only the send side
+after queued writes. Later sends fail with `FAILED_PRECONDITION`. Continue
+reading through the final status, including replies after half-close.
+Use `for await` for long streams instead of collecting the whole response.
+`cancel(): void`, an aborted parent signal or early exit from the response
+iterator stops both directions and wakes pending reads and writes.
 
 ## Call from a service
 
@@ -163,8 +248,8 @@ Each call accepts a `signal`, `timeoutMs`, `credential`, `correlationId`
 and `commandId`. The client sends credentials and correlation IDs as
 `authorization` and `x-correlation-id`. It validates `commandId` on all
 calls and sends `x-command-id` only for unary calls. The listener passes
-a command ID to Core only for an authenticated unary call. A subscription
-retains its correlation ID even when a peer also supplies a command ID.
+a command ID to Core only for an authenticated unary call. Streams retain
+their correlation IDs even when a peer also supplies a command ID.
 Use a single printable ASCII value without commas or surrounding spaces.
 For nested RPCs, pass
 the parent signal and its remaining budget, for example
@@ -187,14 +272,16 @@ Other errors after transmission can follow a commit. These include lost
 responses, timeouts, cancellation, invalid output, a remote size limit,
 grant expiry and an error after partial data. When `indeterminate` is
 true, check authoritative state before issuing a new command. A command
-ID does not provide persistent deduplication. No command is replayed,
-even when a later call needs a new connection.
+ID does not provide persistent deduplication. The adapter never retries
+a command or resumes a stream, even when a later call needs a new connection.
 
 ## Run from the repository root
 
 ```sh
 bun run packages/stele-grpc/examples/reservation.ts
 bun run packages/stele-grpc/examples/watch-stock.ts
+bun run packages/stele-grpc/examples/count-stock.ts
+bun run packages/stele-grpc/examples/check-stock.ts
 bun run --cwd packages/stele-grpc test
 bun run packages/stele-grpc/scripts/load.ts
 bun run packages/stele-grpc/scripts/measure.ts
@@ -202,13 +289,20 @@ bun run packages/core/scripts/verify-package.ts
 ```
 
 Each of the three load trials runs 1,000 unary calls across ten clients.
-It then stalls one reader, checks a neighbouring unary call and a healthy
-subscription, leaves that subscription early, saturates admission and stops
-the application. The HTTP comparison uses separate processes with and
-without a gRPC listener. The package check installs matching local archives
-into an isolated consumer and verifies types, a reservation and stock events.
+With one reader stalled, a healthy channel concurrently runs a unary
+call, counts 128 lines and receives 128 duplex replies. The trial also
+checks early exit from a subscription, saturation and shutdown. The HTTP
+comparison measures the same route in separate processes, HTTP alone and
+HTTP with an idle gRPC listener declaring four methods. Each process warms
+up with 100 requests then runs three series of 1,000. The package check
+installs matching local archives into an isolated consumer and verifies
+types, all four modes and the absence of TCP and UDP adapters.
 
 After [setting up the independent Python peer](../../experiments/grpc-interop/README.md),
 run `bun run --cwd experiments/grpc-interop interop --target stele` for
-72 trials. Seven unary and five streaming scenarios each run three times
-with Bun and Python taking turns as the client.
+84 trials per operating system. Fourteen scenarios run three times each
+with Bun and Python taking turns as the client. The Bun peer runs from
+isolated installations of the local production archives. The duplex probe
+requires the first reply before sending a second query, reads and writes
+concurrently, verifies 64 ordered replies and receives the last one only
+after half-close.
