@@ -6,3 +6,4 @@ export {
   type Query,
   type Spec,
 } from "./contract";
+export { cqrs, type CqrsBus, type ReadOptions, type WriteOptions } from "./bus";

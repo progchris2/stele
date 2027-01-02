@@ -4,10 +4,8 @@ import {
   InMemoryLoggerAdapter,
   OperationHandler,
   Service,
-  type TransportDefinition,
-  type TransportHost,
 } from "stele-core";
-import { command, query, type Message } from "stele-cqrs";
+import { command, cqrs, query, type Message } from "stele-cqrs";
 import { bindingOf, outputParserOf } from "../src/contract";
 
 class Echo extends OperationHandler<string, string> {
@@ -27,7 +25,6 @@ const spec = {
 
 function local(messages: readonly Message[]) {
   let starts = 0;
-  let active: TransportHost | undefined;
   class Probe extends Service {
     override async start() {
       starts++;
@@ -36,24 +33,7 @@ function local(messages: readonly Message[]) {
   class App extends Application {
     override readonly services = [Probe];
   }
-  const transport: TransportDefinition = {
-    name: "cqrs",
-    manifest: { name: "test", version: "1.0.0", coreRange: "*" },
-    endpoint: { kind: "local" },
-    operations: messages.map((message) => bindingOf(message)),
-    create(host) {
-      return {
-        async open() {
-          active = host;
-        },
-        withdraw() {
-          active = undefined;
-        },
-        async close() {},
-        hasPendingWork: () => false,
-      };
-    },
-  };
+  const { transport, bus } = cqrs({ messages });
   return {
     app: new App({
       logger: new InMemoryLoggerAdapter(),
@@ -62,10 +42,7 @@ function local(messages: readonly Message[]) {
     get starts() {
       return starts;
     },
-    dispatch(name: string, input: unknown) {
-      if (!active) throw new Error("Inactive transport");
-      return active.dispatch(name, input);
-    },
+    bus,
   };
 }
 
@@ -131,8 +108,8 @@ it("shares a handler across names and snapshots the original parsers", async () 
   await fixture.app.start();
   try {
     expect(fixture.starts).toBe(1);
-    expect(await fixture.dispatch("stock.reserve", 7)).toBe("7");
-    expect(await fixture.dispatch("stock.read", 8)).toBe("8");
+    expect(await fixture.bus.execute(reserve, "7")).toBe("7");
+    expect(await fixture.bus.ask(read, "8")).toBe("8");
     expect(outputParserOf(reserve)(9)).toBe("9");
   } finally {
     await fixture.app.stop();
@@ -150,7 +127,7 @@ it("rejects asynchronous parser results even from untyped callers", async () => 
   const fixture = local([message]);
   await fixture.app.start();
   try {
-    await expect(fixture.dispatch(message.name, 1)).rejects.toMatchObject({
+    await expect(fixture.bus.ask(message, "a")).rejects.toMatchObject({
       code: "invalid",
     });
     expect(() => outputParserOf(message)(2)).toThrow(TypeError);
