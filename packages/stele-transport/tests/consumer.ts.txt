@@ -129,6 +129,52 @@ if (false) {
   });
   // @ts-expect-error Only the fixture can supply the trusted principal.
   await streams.client.call(io, forged);
+  await streams.client.call({
+    ...io,
+    // @ts-expect-error A writer must accept every number the handler sends.
+    async send(_onlyZero: 0) {},
+  });
+
+  type Query = { sku: string };
+  type Zoned = Query & { zone: string };
+  class Read<I> extends StreamHandler<I, number> {
+    async handle(_call: OperationStream<I, number>) {}
+  }
+  class Allow<I> extends OperationPolicy<I> {
+    async allows(_input: I) {
+      return true;
+    }
+  }
+  const query = {
+    name: "query",
+    parse: (raw: unknown): Query => ({ sku: String(raw) }),
+    handler: Read<unknown>,
+    access: { open: Open, message: Allow<unknown> },
+  };
+  const inferred = streamOperation(query);
+  inferred satisfies StreamBinding<Query, number>;
+  // @ts-expect-error The parser does not supply a zone to the handler.
+  streamOperation({ ...query, handler: Read<Zoned> });
+  streamOperation<Query, number>({
+    ...query,
+    // @ts-expect-error Explicit generics must also reject the narrower handler.
+    handler: Read<Zoned>,
+  });
+  streamOperation({
+    ...query,
+    // @ts-expect-error The parser does not supply a zone to the policy.
+    access: { open: Open, message: Allow<Zoned> },
+  });
+  streamOperation<Query, number>({
+    ...query,
+    // @ts-expect-error Explicit generics must also reject the narrower policy.
+    access: { open: Open, message: Allow<Zoned> },
+  });
+  streamOperation({
+    ...query,
+    // @ts-expect-error The opening policy must accept void.
+    access: { open: Allow<never>, message: Allow<Query> },
+  });
 }
 
 class Shop extends Application {}

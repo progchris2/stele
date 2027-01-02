@@ -61,7 +61,7 @@ export abstract class OperationHandler<I, O> extends Service {
 
 export interface OperationStream<I, O> {
   readonly input: AsyncIterable<I>;
-  send(output: O): Promise<void>;
+  readonly send: (output: O) => Promise<void>;
 }
 
 export abstract class StreamHandler<I, O> extends Service {
@@ -77,11 +77,25 @@ export abstract class OperationPolicy<I> extends Service {
 
 export type Access<I> = "public" | Component<OperationPolicy<I>>;
 
+// Methods are bivariant even in strict mode. Check the concrete components
+// as function properties at declaration time, keeping method overrides valid.
+type StreamPolicyComponent<I> = Component<
+  OperationPolicy<I> & {
+    allows: (input: I, ctx: OperationContext) => Promise<boolean>;
+  }
+>;
+
+type StreamHandlerComponent<I, O> = Component<
+  StreamHandler<NoInfer<I>, O> & {
+    handle: (call: OperationStream<I, O>, ctx: OperationContext) => Promise<void>;
+  }
+>;
+
 export type StreamAccess<I> =
   | "public"
   | Readonly<{
-      open: Component<OperationPolicy<void>>;
-      message: Component<OperationPolicy<I>>;
+      open: StreamPolicyComponent<void>;
+      message: StreamPolicyComponent<I>;
     }>;
 
 declare const bindingTypes: unique symbol;
@@ -107,8 +121,15 @@ type OperationSpec<I, O> = {
 type StreamSpec<I, O> = {
   name: string;
   parse(raw: unknown): I;
-  handler: Component<StreamHandler<I, O>>;
-  access: StreamAccess<I>;
+  handler: StreamHandlerComponent<I, O>;
+  access: StreamAccess<NoInfer<I>>;
+};
+
+// Each parser is stored with its own consumers. No single input type is
+// safe to pass to every consumer in the registry.
+type StoredStreamSpec = Omit<StreamSpec<never, unknown>, "parse"> & {
+  stream: true;
+  parse(raw: unknown): unknown;
 };
 
 // Only the original binding can recover its declaration inside Core. No
@@ -116,7 +137,7 @@ type StreamSpec<I, O> = {
 const specs = new WeakMap<
   OperationBinding,
   | Readonly<OperationSpec<unknown, unknown> & { stream: false }>
-  | Readonly<StreamSpec<unknown, unknown> & { stream: true }>
+  | Readonly<StoredStreamSpec>
 >();
 
 export function operation<I, O>(
