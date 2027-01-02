@@ -1,0 +1,25 @@
+{
+  "name": "stele-grpc-interop",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "generate": "bun scripts/generate.ts",
+    "reference": "bun scripts/reference.ts",
+    "test": "bun --bun vitest run",
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --target esnext --module esnext --moduleResolution bundler --types bun vitest.config.ts scripts/*.ts tests/*.ts",
+    "lint": "buf lint && biome lint scripts tests vitest.config.ts && .venv/bin/ruff check python/peer.py",
+    "format:check": "buf format -d --exit-code && biome format --indent-style=space package.json scripts tests vitest.config.ts && .venv/bin/ruff format --check python/peer.py"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@bufbuild/buf": "1.76.0",
+    "@bufbuild/protobuf": "2.17.0",
+    "@bufbuild/protoc-gen-es": "2.17.0",
+    "@grpc/grpc-js": "1.14.7",
+    "@types/bun": "1.4.4",
+    "ts-proto": "2.25.26",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

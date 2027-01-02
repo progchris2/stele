@@ -1,0 +1,59 @@
+# Inventory gRPC interop lab
+
+This private project sits outside the Stele workspaces. Its only schema is
+[`inventory.proto`](proto/stele/inventory/v1/inventory.proto). Run all commands
+from the repository root with Bun 1.4.2, Node.js (tested with 26.0.0 for the
+local Buf and plugin wrappers) and standard CPython 3.14. The Python lock covers
+macOS arm64 and glibc Linux x86_64 and arm64.
+
+## Install and run
+
+```sh
+lab=experiments/grpc-interop
+bun install --cwd "$lab" --frozen-lockfile
+python3.14 -m venv "$lab/.venv"
+"$lab/.venv/bin/python" -m pip install --require-hashes -r "$lab/python/requirements.lock"
+bun run --cwd "$lab" generate
+bun run --cwd "$lab" reference
+bun run --cwd "$lab" test
+bun run --cwd "$lab" typecheck
+bun run --cwd "$lab" lint
+bun run --cwd "$lab" format:check
+```
+
+`generate` lints the schema and checks Buf FILE compatibility against
+`tests/baseline.binpb` before rebuilding the ignored `gen/` directory.
+The baseline is the initial FileDescriptorSet, kept under version control.
+Generation never refreshes it. The tests renumber a field in a temporary
+copy and require Buf to report the break. The local generators produce
+Protobuf-ES messages and service descriptors in `gen/es`, ts-proto messages
+and grpc-js bindings in `gen/grpc`, Python bindings in `gen/python`, and the
+current descriptor set in `gen/inventory.binpb`.
+
+Check that two generations are byte-for-byte identical after installation.
+
+```sh
+(
+  set -eu
+  stage=$(mktemp -d)
+  trap 'rm -rf "$stage"' EXIT
+  bun run --cwd "$lab" generate
+  cp -R "$lab/gen" "$stage/first"
+  bun run --cwd "$lab" generate
+  diff -r "$stage/first" "$lab/gen"
+)
+```
+
+## Python reference
+
+`reference` starts two Python processes. The server announces its ephemeral
+loopback port after starting. The client uses one channel with retries disabled
+and a five-second timeout per RPC. The supervisor caps each process at 15 seconds.
+
+The fixture gives each tenant one unit of SKU A. Two accounts race to reserve
+the same unit. The client checks the initial revision of 9,007,199,254,740,993
+and the stock change, then cancels the subscription. It also checks empty and
+nonempty counts, and reads duplex responses before a second write and after
+closing its send side. The expected terminal statuses are `OK` for Reserve,
+CountStock and CheckStock, and `CANCELLED` for WatchStock. Only statuses go
+to stdout. The test accounts are local fixtures for loopback use.
