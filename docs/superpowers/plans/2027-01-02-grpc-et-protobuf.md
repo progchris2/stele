@@ -153,7 +153,7 @@ Le fichier unique `lab/proto/stele/inventory/v1/inventory.proto` déclare le pac
 - [x] **1.** Écrire `stops producing for a slow reader` et `keeps non-OK trailers after valid messages`. Faire lire un seul événement puis quitter la boucle. Exiger l’annulation côté serveur, la fin de l’abonnement et la disponibilité d’un appel unaire voisin.
 - [x] **2.** Lancer `bun --bun vitest run packages/stele-grpc/tests`. Vérifier que les nouveaux tests échouent sur la cardinalité manquante.
 - [x] **3.** Implémenter `WatchStock` avec une source locale bornée. Suspendre la production sous pression, limiter aussi les octets et terminer par `RESOURCE_EXHAUSTED` si la source ne peut ralentir. Sur retrait, signaler la fin au producteur. Sur [annulation](https://grpc.io/docs/guides/cancellation/) ou expiration de l’accès, interrompre les lectures et écritures en attente. Tester le [contrôle de flux](https://grpc.io/docs/guides/flow-control/) du moteur sans continuer à remplir une file applicative. Tester les deux limites séparément et un consommateur qui ne lit plus.
-- [ ] **4.** Vérifier sur Bun et avec Python l’état initial, les changements ordonnés, le refus inter-locataires, le statut final, la fin anticipée et le redémarrage. Qualifier l’archive et les performances 5C. Commit `feat(grpc): stream stock changes with bounded flow control`.
+- [x] **4.** Vérifier sur Bun et avec Python l’état initial, les changements ordonnés, le refus inter-locataires, le statut final, la fin anticipée et le redémarrage. Qualifier l’archive et les performances 5C. Commit `feat(grpc): stream stock changes with bounded flow control`.
 
 ### Task 8 — 5D, flux client et échanges bidirectionnels
 
