@@ -236,7 +236,7 @@ function receive(
     failed = true;
     result.reject(new GrpcError(code, uncertain));
   }
-  function block(raw: string[]) {
+  function block(raw: string[], terminal: boolean) {
     let size = 0;
     for (let i = 0; i < raw.length; i += 2) {
       const key = raw[i]!,
@@ -245,12 +245,18 @@ function receive(
       if (size > settings.maxMetadataBytes)
         return reject(Code.ResourceExhausted);
       if (key === "grpc-status") {
-        if (status !== undefined || !/^(?:[0-9]|1[0-6])$/.test(value))
+        if (
+          !terminal ||
+          status !== undefined ||
+          !/^(?:[0-9]|1[0-6])$/.test(value)
+        )
           return reject(Code.Internal);
         status = Number(value);
       }
     }
   }
+  // HTTP/2 can carry multiple 1xx blocks before the final HTTP response.
+  stream.on("headers", (_headers, _flags, raw: string[]) => block(raw, false));
   stream.on("response", (headers, flags, raw: string[]) => {
     if (
       headers[":status"] !== 200 ||
@@ -259,12 +265,10 @@ function receive(
     )
       return reject(Code.Internal);
     initial = true;
-    block(raw);
     // A status in the initial block is legal only for trailers-only replies.
-    if (status !== undefined && !(flags & constants.NGHTTP2_FLAG_END_STREAM))
-      reject(Code.Internal);
+    block(raw, Boolean(flags & constants.NGHTTP2_FLAG_END_STREAM));
   });
-  stream.on("trailers", (_headers, _flags, raw: string[]) => block(raw));
+  stream.on("trailers", (_headers, _flags, raw: string[]) => block(raw, true));
   stream.on("data", (chunk: Buffer) => {
     if (failed) return;
     session.notifyResponseByteRead(stream);

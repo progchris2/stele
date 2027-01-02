@@ -92,6 +92,38 @@ it.each([
     });
   },
 );
+
+it.each([
+  ["a premature status", { "grpc-status": "7" }, 13],
+  ["an oversized field", { "x-hint": "x".repeat(513) }, 8],
+  [
+    "a premature status and an oversized field",
+    { "x-hint": "x".repeat(513), "grpc-status": "7" },
+    8,
+  ],
+] as const)(
+  "rejects an informational block containing %s",
+  async (_name, fields, status) => {
+    let calls = 0;
+    const client = await open(
+      await peer((res) => {
+        res.stream.additionalHeaders({ ":status": 103, "x-hint": "allowed" });
+        if (++calls === 1)
+          res.stream.additionalHeaders({ ":status": 103, ...fields });
+        res.writeHead(200, { "content-type": "application/grpc" });
+        res.addTrailers({ "grpc-status": "0" });
+        res.end(frame(reserve.output.encode(success)));
+      }),
+      { maxMetadataBytes: 512 },
+    );
+    await expect(client.unary(reserve, unit)).rejects.toMatchObject({
+      status,
+      indeterminate: true,
+    });
+    await expect(client.unary(reserve, unit)).resolves.toEqual(success);
+  },
+);
+
 it("limits both response header blocks and rejects an oversized frame before decoding", async () => {
   for (const block of ["header", "trailer", "frame"]) {
     const client = await open(

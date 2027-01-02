@@ -15,10 +15,11 @@ import {
   type Principal,
   type Router,
 } from "stele-core";
-import { makeAnyClient } from "@connectrpc/connect";
+import { Code, makeAnyClient } from "@connectrpc/connect";
 import { grpc, unary } from "stele-grpc";
 import {
   connectGrpc,
+  GrpcError,
   type CallOptions,
   type GrpcClient,
 } from "stele-grpc/client";
@@ -140,22 +141,71 @@ export function reservationDemo(onBound: (port: number) => void): Application {
 export class ReservationClient extends Service {
   private connection?: Promise<GrpcClient>;
   private closing?: Promise<void>;
+  private opened = false;
+  private readonly waiting = new Set<PromiseWithResolvers<void>>();
   constructor(private readonly open: () => Promise<GrpcClient>) {
     super();
+  }
+
+  // One observer on the opening promise. A cancelled call must not retain
+  // its input or credential while other callers are still waiting.
+  private async acquire(deadline: number, signal?: AbortSignal) {
+    if (!this.connection) {
+      this.connection = this.open();
+      const settle = () => {
+        this.opened = true;
+        for (const waiter of this.waiting) waiter.resolve();
+      };
+      void this.connection.then(settle, settle);
+    }
+    if (!this.opened) {
+      const waiter = Promise.withResolvers<void>();
+      this.waiting.add(waiter);
+      const abort = () => waiter.reject(new GrpcError(Code.Canceled, false));
+      const timer = setTimeout(
+        () => waiter.reject(new GrpcError(Code.DeadlineExceeded, false)),
+        Math.max(0, deadline - Date.now()),
+      );
+      signal?.addEventListener("abort", abort, { once: true });
+      if (signal?.aborted) abort();
+      try {
+        await waiter.promise;
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", abort);
+        this.waiting.delete(waiter);
+      }
+    }
+    return this.connection;
   }
 
   readonly inventory = makeAnyClient(Inventory, (method) => {
     if (method !== reserve.descriptor) return null;
     return async (input: Reservation, options?: CallOptions) => {
-      if (this.closing) throw new Error("Reservation client stopped");
-      const client = await (this.connection ??= this.open());
-      return client.unary(reserve, input, options);
+      const { signal, timeoutMs = 5000 } = options ?? {};
+      if (this.closing) throw new GrpcError(Code.Unavailable, false);
+      if (
+        !Number.isSafeInteger(timeoutMs) ||
+        (signal !== undefined && !(signal instanceof AbortSignal))
+      )
+        throw new GrpcError(Code.InvalidArgument, false);
+      if (signal?.aborted) throw new GrpcError(Code.Canceled, false);
+      if (timeoutMs <= 0) throw new GrpcError(Code.DeadlineExceeded, false);
+      const deadline = Date.now() + Math.min(timeoutMs, 0x7fff_ffff);
+      const client = await this.acquire(deadline, signal);
+      if (this.closing) throw new GrpcError(Code.Unavailable, false);
+      if (signal?.aborted) throw new GrpcError(Code.Canceled, false);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new GrpcError(Code.DeadlineExceeded, false);
+      return client.unary(reserve, input, { ...options, timeoutMs: remaining });
     };
   }) as {
     reserve(input: Reservation, options?: CallOptions): Promise<Receipt>;
   };
 
   override stop() {
+    for (const waiter of this.waiting)
+      waiter.reject(new GrpcError(Code.Unavailable, false));
     return (this.closing ??=
       this.connection?.then(
         (client) => client.close(),

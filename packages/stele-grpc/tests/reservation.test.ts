@@ -1,7 +1,8 @@
 import { expect, it, onTestFinished } from "vitest";
 import { Application, InMemoryLoggerAdapter } from "stele-core";
 import { unaryHarness } from "stele-transport/testing";
-import { connectGrpc } from "stele-grpc/client";
+import { fixture, success } from "./fixture";
+import { connectGrpc, GrpcError } from "stele-grpc/client";
 import { reserve } from "../examples/inventory";
 import {
   ReservationClient,
@@ -111,4 +112,90 @@ it("applies the same denial over HTTP, gRPC and the unary harness", async () => 
   expect(
     await service.inventory.reserve(unit, { credential: "Bearer alice" }),
   ).toMatchObject({ confirmed: true });
+});
+
+async function delayedOpen() {
+  const opening = Promise.withResolvers<void>();
+  const server = fixture();
+  await server.app.listen();
+  let opens = 0;
+  const service = new ReservationClient(async () => {
+    opens++;
+    await opening.promise;
+    return connectGrpc({ port: server.ports[0]! });
+  });
+  onTestFinished(() => {
+    opening.resolve();
+    return service.stop();
+  });
+  return { service, server, release: opening.resolve, opens: () => opens };
+}
+
+it("rejects pre-aborted and expired reservations before opening", async () => {
+  const { service, opens } = await delayedOpen();
+  const first = service.inventory.reserve(unit, {
+    signal: AbortSignal.abort(),
+  });
+  const second = service.inventory.reserve(unit, { timeoutMs: 0 });
+  void first.catch(() => {});
+  void second.catch(() => {});
+  expect(opens()).toBe(0);
+  await expect(first).rejects.toMatchObject({
+    status: 1,
+    indeterminate: false,
+  });
+  await expect(second).rejects.toMatchObject({
+    status: 4,
+    indeterminate: false,
+  });
+});
+
+it.each(["timeout", "abort", "stop"] as const)(
+  "settles %s before the shared opening completes and never emits that command",
+  async (reason) => {
+    const { service, server, opens, release } = await delayedOpen();
+    const control = new AbortController();
+    const pending = service.inventory.reserve(unit, {
+      signal: control.signal,
+      timeoutMs: reason === "timeout" ? 100 : 3000,
+    });
+    const neighbor =
+      reason === "stop"
+        ? undefined
+        : service.inventory.reserve({ ...unit, quantity: 2 });
+    const result = pending.catch((error: unknown) => error);
+    if (reason === "abort") control.abort();
+    const stopped = reason === "stop" ? service.stop() : undefined;
+    expect(opens()).toBe(1);
+    // Keep the opening blocked until the cancellation is observable.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const guard = new Promise<"pending">((resolve) => {
+      timer = setTimeout(() => resolve("pending"), 500);
+    });
+    const outcome = await Promise.race([result, guard]);
+    clearTimeout(timer);
+    release();
+    if (neighbor) await expect(neighbor).resolves.toEqual(success);
+    await stopped;
+    await result;
+    expect(outcome).toBeInstanceOf(GrpcError);
+    expect(outcome).toMatchObject({
+      status: reason === "timeout" ? 4 : reason === "abort" ? 1 : 14,
+      indeterminate: false,
+    });
+    expect(server.inputs).toEqual(neighbor ? [{ ...unit, quantity: 2 }] : []);
+    expect(opens()).toBe(1);
+  },
+);
+
+it("forwards only the remaining budget after the shared opening", async () => {
+  const { service, server, release } = await delayedOpen();
+  const started = Date.now();
+  const pending = service.inventory.reserve(unit, { timeoutMs: 2000 });
+  await Bun.sleep(200);
+  release();
+  await expect(pending).resolves.toEqual(success);
+  expect(server.calls).toHaveLength(1);
+  // Allow for transport latency between building and receiving the headers.
+  expect(server.calls[0]!.deadlineMs!).toBeLessThan(started + 2100);
 });
