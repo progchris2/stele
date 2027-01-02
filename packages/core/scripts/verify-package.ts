@@ -196,6 +196,9 @@ throws(() => Bun.resolveSync("stele-transport", import.meta.dir), { code: "ERR_M
 throws(() => Bun.resolveSync("stele-sse", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-websocket", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-events", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+throws(() => Bun.resolveSync("stele-cqrs", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+// @ts-expect-error Core alone must not supply CQRS types.
+type NoCqrs = typeof import("stele-cqrs");
 throws(() => Bun.resolveSync("stele-tcp", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-tcp/client", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-udp", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
@@ -375,6 +378,7 @@ const experimental = new Set([
   "stele-tcp",
   "stele-udp",
   "stele-grpc",
+  "stele-cqrs",
 ]);
 
 // Inspect the archived identities, including renamed or pre-existing files.
@@ -404,7 +408,8 @@ async function verifyExtensionPackage(
     | "stele-events"
     | "stele-tcp"
     | "stele-udp"
-    | "stele-grpc",
+    | "stele-grpc"
+    | "stele-cqrs",
 ) {
   const root = join(packageRoot, "..", name);
   const manifest = JSON.parse(
@@ -451,6 +456,13 @@ async function verifyExtensionPackage(
     join(dir, "consumer.ts"),
     await readFile(join(root, "tests/consumer.ts.txt")),
   );
+  if (name === "stele-cqrs") {
+    const readme = run("tar", ["-xOf", archive, "package/README.md"], root, true);
+    await writeFile(
+      join(dir, "counter.ts"),
+      readLiteralSnippet(readme, "Run a local counter"),
+    );
+  }
   if (name === "stele-transport") {
     const readme = run("tar", ["-xOf", archive, "package/README.md"], root, true);
     await writeFile(
@@ -502,6 +514,7 @@ async function verifyExtensionPackage(
   if (name === "stele-sse" || name === "stele-websocket")
     run("bun", ["run", "typecheck", "-p", "tsconfig.browser.json"], dir);
   run("bun", ["run", "consumer.ts"], dir);
+  if (name === "stele-cqrs") run("bun", ["run", "counter.ts"], dir);
   if (name === "stele-transport") {
     run("bun", ["run", "reservation.ts"], dir);
     run("bun", ["run", "stream.ts"], dir);
@@ -706,11 +719,14 @@ console.log("OpenAPI structural validation passed");
   await verifyExtensionPackage(tempRoot, "stele-tcp");
   await verifyExtensionPackage(tempRoot, "stele-udp");
   await verifyExtensionPackage(tempRoot, "stele-grpc");
-  const quarantine = join(tempRoot, "quarantine");
-  await mkdir(quarantine);
-  await rename(join(tempRoot, "stele-grpc.tgz"), join(quarantine, "renamed.tgz"));
-  await rejects(checkCandidates(quarantine), /Private package in release candidates: renamed\.tgz/);
-  console.log("Rejected renamed private gRPC archive");
+  await verifyExtensionPackage(tempRoot, "stele-cqrs");
+  for (const name of ["stele-grpc", "stele-cqrs"]) {
+    const quarantine = join(tempRoot, "quarantine-" + name);
+    await mkdir(quarantine);
+    await rename(join(tempRoot, name + ".tgz"), join(quarantine, "renamed.tgz"));
+    await rejects(checkCandidates(quarantine), /Private package in release candidates: renamed\.tgz/);
+    console.log("Rejected renamed private archive", name);
+  }
   const stage = process.env.STELE_CANDIDATE_DIR;
   if (stage) {
     const load = run("bun", ["run", "load.ts"], consumerRoot, true);

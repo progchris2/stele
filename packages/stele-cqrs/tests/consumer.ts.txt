@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import {
+  Application, Controller, OperationError, OperationHandler, RouteGroup,
+  Token, value, type Router,
+} from "stele-core";
+import { command, cqrs, query, type CqrsBus } from "stele-cqrs";
+
+for (const name of [
+  "stele-transport", "stele-websocket", "stele-events", "stele-database", "stele-grpc",
+]) {
+  assert.throws(() => Bun.resolveSync(name, import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+}
+
+let count = 0;
+class Increment extends OperationHandler<null, number> {
+  async handle() { return ++count; }
+}
+class Read extends OperationHandler<null, number> {
+  async handle() { return count; }
+}
+const contract = {
+  parseInput(raw: unknown) {
+    if (raw !== null) throw new TypeError();
+    return raw;
+  },
+  parseOutput(raw: unknown) {
+    if (typeof raw !== "number") throw new TypeError();
+    return raw;
+  },
+  access: "public" as const,
+};
+const increment = command({ ...contract, name: "counter.increment", handler: Increment });
+const read = query({ ...contract, name: "counter.read", handler: Read });
+const unregistered = query({ ...contract, name: "counter.read", handler: Read });
+const shop = cqrs({ messages: [increment, read] });
+const Inventory = new Token<CqrsBus>("Inventory");
+class Show extends Controller {
+  static readonly inject = [Inventory] as const;
+  constructor(private readonly bus: CqrsBus) { super(); }
+  async show() {
+    return new Response(String(await this.bus.ask(read, null)));
+  }
+}
+class Routes extends RouteGroup {
+  register(router: Router) { router.get("/count", Show, "show"); }
+}
+class CounterApp extends Application {
+  override readonly groups = [Routes];
+  override readonly providers = [value(Inventory, shop.bus)];
+}
+
+const app = new CounterApp({ transports: [shop.transport] });
+await app.start();
+try {
+  assert.equal(app.port, undefined);
+  const input = null;
+  assert.equal(await shop.bus.ask(read, input), 0);
+  await shop.bus.execute(increment, input);
+  assert.equal(await shop.bus.ask(read, input), 1);
+  await assert.rejects(shop.bus.ask(unregistered, input),
+    (error) => error instanceof OperationError && error.code === "invalid");
+  const response = await app.fetch(new Request("http://archive/count"));
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "1");
+  assert.equal(app.port, undefined);
+} finally {
+  await app.stop();
+}
+console.log("CQRS packed consumer passed");
