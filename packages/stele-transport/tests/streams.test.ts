@@ -208,3 +208,75 @@ it("checks each output before delivery and stops the input producer on an invali
     await app.stop();
   }
 });
+
+it("drains yields from the producer's finally without delivering them or releasing admission", async () => {
+  const cleaning = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const events: string[] = [];
+  async function* input() {
+    try {
+      yield 1;
+    } finally {
+      yield 2;
+      yield 3;
+      cleaning.resolve();
+      await release.promise;
+      events.push("closed");
+    }
+  }
+  class Watch extends StreamHandler<number, number> {
+    async handle(call: OperationStream<number, number>) {
+      for await (const n of call.input) {
+        await call.send(n);
+        break;
+      }
+    }
+  }
+  const stream = streamHarness({
+    name: "test",
+    operation: streamOperation({
+      name: "watch",
+      handler: Watch,
+      parse(value) {
+        events.push("parse:" + value);
+        return Number(value);
+      },
+      access: "public",
+    }),
+    parseResponse: Number,
+  });
+  const app = new App({
+    logger: new InMemoryLoggerAdapter(),
+    transports: [{ ...stream.definition, maxInFlight: 1 }],
+  });
+  await app.start();
+  try {
+    const io = {
+      input: input(),
+      async send(n: number) {
+        events.push("send:" + n);
+      },
+    };
+    const work = stream.client.call(io);
+    try {
+      expect(
+        await Promise.race([
+          work.then(() => "finished"),
+          cleaning.promise.then(() => "cleaning"),
+        ]),
+      ).toBe("cleaning");
+      expect(app.hasPendingWork()).toBe(true);
+      await expect(
+        stream.client.call({ ...io, input: numbers() }),
+      ).rejects.toMatchObject({ code: "overloaded" });
+      expect(events).toEqual(["parse:1", "send:1"]);
+    } finally {
+      release.resolve();
+      await work;
+    }
+    expect(events).toEqual(["parse:1", "send:1", "closed"]);
+    expect(app.hasPendingWork()).toBe(false);
+  } finally {
+    await app.stop();
+  }
+});

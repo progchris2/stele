@@ -719,3 +719,70 @@ it("shares admission with a running unary operation and rejects invalid metadata
   ).rejects.toMatchObject({ code: "invalid" });
   expect(events).toEqual([]);
 });
+
+it("interrupts a break on cancellation while the producer still owns the scope", async () => {
+  const closing = Promise.withResolvers<void>();
+  const handlerLeft = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const abort = new AbortController();
+  const events: string[] = [];
+  async function* input() {
+    try {
+      yield 1;
+    } finally {
+      closing.resolve();
+      await handlerLeft.promise;
+      await release.promise;
+      events.push("producer");
+    }
+  }
+  class Watch extends StreamHandler<number, number> {
+    static inject = [local] as const;
+    async handle(call: OperationStream<number, number>) {
+      try {
+        for await (const n of call.input) {
+          await call.send(n);
+          break;
+        }
+      } finally {
+        events.push("handler");
+        handlerLeft.resolve();
+      }
+    }
+    override async stop() {
+      events.push("stop");
+    }
+  }
+  const { dispatcher } = compile(
+    read,
+    streamOperation({
+      name: "watch",
+      handler: Watch,
+      parse: Number,
+      access: "public",
+    }),
+  );
+  const work = dispatcher.dispatchStream(
+    "watch",
+    {
+      input: input(),
+      async send() {},
+    },
+    { signal: abort.signal },
+  );
+  try {
+    await closing.promise;
+    abort.abort();
+    await expect(work).rejects.toMatchObject({ code: "cancelled" });
+    await expect.poll(() => [...events]).toEqual(["handler"]);
+    await expect(dispatcher.dispatch("read", 1)).rejects.toMatchObject({
+      code: "overloaded",
+    });
+  } finally {
+    handlerLeft.resolve();
+    release.resolve();
+    await dispatcher.settled();
+  }
+  expect(events).toEqual(["handler", "producer", "stop"]);
+  await expect(dispatcher.dispatch("read", 1)).resolves.toBe(1);
+});

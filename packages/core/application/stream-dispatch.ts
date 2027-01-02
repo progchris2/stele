@@ -63,7 +63,11 @@ export async function runStream(
   function close() {
     return (closing ??= Promise.resolve()
       .then(async () => {
-        if (!ended) await source.return?.();
+        if (ended) return;
+        // A generator can yield from finally. Resume cleanup without exposing
+        // those values or interrupting the rest of finally with another return.
+        let step = await source.return?.();
+        while (step && !step.done) step = await source.next();
       })
       .catch(() => {
         failure = "internal";
@@ -148,7 +152,7 @@ export async function runStream(
     },
     next: () => track(read),
     async return() {
-      await close();
+      await track(close);
       return { done: true, value: undefined };
     },
   };
