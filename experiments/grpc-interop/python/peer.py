@@ -27,7 +27,7 @@ ACCOUNTS = {
 async def authorize(context):
     metadata = {}
     for key, value in context.invocation_metadata():
-        if key == "user-agent" or key.startswith("grpc-"):
+        if key in {"user-agent", "accept-encoding"} or key.startswith("grpc-"):
             continue
         if key in metadata or key not in {
             "authorization",

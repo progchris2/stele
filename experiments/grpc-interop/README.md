@@ -3,7 +3,8 @@
 This private project sits outside the Stele workspaces. Its only schema is
 [`inventory.proto`](proto/stele/inventory/v1/inventory.proto). Run all commands
 from the repository root with Bun 1.4.2, Node.js (tested with 26.0.0 for the
-local Buf and plugin wrappers) and standard CPython 3.14. The Python lock covers
+local Buf and plugin wrappers as well as the control probes), OpenSSL and
+standard CPython 3.14. The Python lock covers
 macOS arm64 and glibc Linux x86_64 and arm64.
 
 ## Install and run
@@ -19,6 +20,7 @@ bun run --cwd "$lab" test
 bun run --cwd "$lab" typecheck
 bun run --cwd "$lab" lint
 bun run --cwd "$lab" format:check
+bun run --cwd "$lab" interop
 ```
 
 `generate` lints the schema and checks Buf FILE compatibility against
@@ -57,3 +59,31 @@ nonempty counts, and reads duplex responses before a second write and after
 closing its send side. The expected terminal statuses are `OK` for Reserve,
 CountStock and CheckStock, and `CANCELLED` for WatchStock. Only statuses go
 to stdout. The test accounts are local fixtures for loopback use.
+
+## Interoperability matrix
+
+Run `bun run --cwd experiments/grpc-interop interop` after generation. Each
+of the 336 rows pairs one generated TypeScript endpoint with the independent
+grpcio endpoint. The same candidate files run directly under Bun and Node.
+Direction names describe the TypeScript role. Four workers run isolated
+pairs with fresh loopback ports. A port announcement gates the client and a
+server signal gates the TCP cut. Each client has a 10-second watchdog and
+each server an 18-second watchdog. After both exit cleanly the harness binds
+the server port again. Ephemeral certificates live in a private temporary
+directory removed on exit.
+
+The ignored `.tmp/matrix.json` contains per-case status, timing, versions and
+observations. CI uploads only this file. Standard output includes the totals,
+status counts and any rejected observations. Neither raw peer output nor
+request or response bodies go into the report. The lab tests also exercise
+both Node roles against Python for the partial-response scenario.
+
+Read [the decision record](decision.md) before interpreting a successful
+command. Collection produces an empty `qualified` list. The checker rejects
+incomplete evidence, duplicate or skipped rows, process failures, missed
+cleanup, non-green Node controls, and unrecognized failures. After reviewing
+both hosted reports, set `selected` in `scripts/interop.ts` on this PR and
+record the decision here. A selected engine must pass every trial. Any
+accepted rejection for the other candidate must be explicitly reviewed and
+listed by exact engine, direction, scenario, result and status in the call to
+`assess`. The current list is empty.

@@ -1,0 +1,94 @@
+# Native gRPC on Bun — phase 5A
+
+**Collecting evidence. No engine selected.** The first PR run must exercise
+both hosted operating systems. Record the results of both candidates here
+and freeze the decision on that PR before phase 5B. A green collection run
+has an empty `qualified` list. No Stele package depends on either candidate.
+
+## Reproduce
+
+Follow the [isolated installation and generation steps](README.md), then run
+
+```sh
+bun run --cwd experiments/grpc-interop reference
+bun run --cwd experiments/grpc-interop test
+bun run --cwd experiments/grpc-interop interop
+```
+
+The lab pins Bun 1.4.2, grpc-js 1.14.7 with ts-proto 2.25.26, Connect and
+Connect-Node 2.4.2 with Protobuf-ES 2.17.0, Buf 1.76.0, grpcio and grpcio-tools
+1.86.1 and Python Protobuf 7.37.1. Node 26.0.0 runs the same TypeScript files
+as a control. The generated RPCs use native gRPC over HTTP/2. Connect and
+gRPC-Web routing are disabled. Python uses grpcio in both directions.
+
+## Preliminary runs
+
+Each cell gives the number of passing rows out of 84, followed by their
+summed durations in milliseconds. One cell covers 14 scenarios in both
+directions, each repeated three times. Four workers overlap. These durations
+include process startup, work, cleanup and rebinding. They vary with system
+load and cannot be read as RPC latency.
+
+| System and Python | grpc-js on Bun | grpc-js on Node | Connect-Node on Bun | Connect-Node on Node |
+| --- | ---: | ---: | ---: | ---: |
+| macOS arm64, 3.14.6 | 84/84 · 16,428 | 84/84 · 25,396 | 84/84 · 16,652 | 84/84 · 27,873 |
+| Debian 13 arm64 in Docker, 3.14.11 | 84/84 · 18,969 | 84/84 · 19,241 | 84/84 · 16,939 | 84/84 · 20,677 |
+| Hosted ubuntu-latest | pending | pending | pending | pending |
+| Hosted macos-latest | pending | pending | pending | pending |
+
+The preliminary Linux run preceded the final TLS diagnostic checks. Hosted
+jobs retain the sanitized per-case artifact for 14 days. Keep both sets of
+aggregate results and any failure signatures in this record after review.
+
+## What was measured
+
+- `reserve` checks the receipt and distinct initial and trailing metadata.
+  `watch` races two reservations, checks the initial and changed 64-bit
+  revisions, then requires cancellation at both peers. `count` checks empty
+  and nonempty streams. `duplex` gates the second write on the first read
+  and the second response on the client closing its sending side.
+- `partial` requires one valid response plus initial metadata followed by
+  `PERMISSION_DENIED` and the trailing marker. `cancel-server` terminates
+  after one message with `CANCELLED`. An HTTP success or an early end of
+  iteration cannot satisfy either check.
+- `expired` requires zero service calls. Connect uses an already aborted
+  signal carrying the elapsed deadline. `deadline` checks a live call,
+  one response and server cancellation. An early prototype ended a Connect
+  generator normally on abort, occasionally sending OK on both runtimes.
+  Propagating the signal reason fixed the adapter. `slow` pauses consumption
+  for a second RPC on the channel, then yields between 128 ordered 32 KiB
+  values. Production memory bounds remain untested.
+- `oversize` calibrates a small request before sending a request larger than
+  65,536 bytes. Only the test sender raises its cap. Require
+  `RESOURCE_EXHAUSTED`, one service invocation and no further decoder
+  access. The `decoded` counter observes the public request deserializer
+  for grpcio and grpc-js. Connect exposes shared binary options. Its public
+  read option is accessed once before the calibration handler and copied
+  once by the response writer. The final count must stay at two. This
+  diagnostic depends on the pinned Protobuf-ES version.
+- `tls` checks a temporary trusted authority. `unknown-ca` and `wrong-name`
+  require the corresponding certificate error and zero codec and service
+  calls. The endpoints verify the localhost DNS name or the loopback IP,
+  both present on the valid certificate. The negative certificate has only
+  a mismatched DNS subject alternative name. Connect clients report these
+  local handshake errors as INTERNAL. The other clients report UNAVAILABLE.
+- `loss` cuts the TCP relay on the mutation signal, before a response.
+  The server stays reachable and must count exactly one invocation, one
+  mutation and one cancellation. The client must receive no message or
+  application metadata. grpcio and grpc-js disable retries explicitly.
+  Connect has no retry interceptor. A severed connection has no remote
+  status. Connect clients observed CANCELLED or UNAVAILABLE. In an
+  additional Linux sample, Node saw 17 CANCELLED and one UNAVAILABLE, Bun
+  saw 18 CANCELLED. All 36 calls met the same execution and delivery checks.
+  The effect remains uncertain to the caller. Never replay the command.
+
+## Decision rule
+
+Reject a candidate for a functional failure, leak, private API dependency
+or TLS bypass. Keep the failed rows for diagnosis. If both pass on both
+hosted platforms, compare generation simplicity first. The current schema
+produces one 180-line Protobuf-ES file with `target=ts` and one 709-line
+ts-proto file with three options. The latter includes dedicated grpc-js
+bindings, whereas Connect consumes service descriptors directly. Use
+measured cost only as the next tie-breaker. If neither candidate qualifies,
+stop after the 5A diagnosis and revisit the strategy before 5B.

@@ -76,9 +76,24 @@ test("rejects incompatible field renumbering against the committed baseline", ()
     copyFileSync("buf.yaml", join(dir, "buf.yaml"));
     mkdirSync(dirname(join(dir, proto)), { recursive: true });
     const text = readFileSync(proto, "utf8");
+    const occupied = new Set(
+      Array.from(text.matchAll(/=\s*(\d+)\s*;/g), ([, tag]) => Number(tag)),
+    );
+    let free = 4;
+    while (occupied.has(free)) free++;
+    const revision = "uint64 revision = 3;";
+    const additive = text.replace(
+      revision,
+      `${revision} uint32 additive_test_only = ${free};`,
+    );
+    writeFileSync(join(dir, proto), additive);
+    expect(breaking(dir).status).toBe(0);
+    do {
+      free++;
+    } while (occupied.has(free));
     writeFileSync(
       join(dir, proto),
-      text.replace("uint64 revision = 3;", "uint64 revision = 4;"),
+      additive.replace(revision, `uint64 revision = ${free};`),
     );
     const result = breaking(dir);
     expect(result.status).toBe(100);

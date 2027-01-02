@@ -6,16 +6,19 @@
   "scripts": {
     "generate": "bun scripts/generate.ts",
     "reference": "bun scripts/reference.ts",
+    "interop": "bun scripts/interop.ts",
     "test": "bun --bun vitest run",
-    "typecheck": "tsc --noEmit --strict --skipLibCheck --target esnext --module esnext --moduleResolution bundler --types bun vitest.config.ts scripts/*.ts tests/*.ts",
-    "lint": "buf lint && biome lint scripts tests vitest.config.ts && .venv/bin/ruff check python/peer.py",
-    "format:check": "buf format -d --exit-code && biome format --indent-style=space package.json scripts tests vitest.config.ts && .venv/bin/ruff format --check python/peer.py"
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --target esnext --module esnext --moduleResolution bundler --allowImportingTsExtensions --types bun vitest.config.ts scripts/*.ts tests/*.ts candidates/*.ts",
+    "lint": "buf lint && biome lint scripts tests candidates vitest.config.ts && .venv/bin/ruff check python",
+    "format:check": "buf format -d --exit-code && biome format --indent-style=space package.json scripts tests candidates vitest.config.ts && .venv/bin/ruff format --check python"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@bufbuild/buf": "1.76.0",
     "@bufbuild/protobuf": "2.17.0",
     "@bufbuild/protoc-gen-es": "2.17.0",
+    "@connectrpc/connect": "2.4.2",
+    "@connectrpc/connect-node": "2.4.2",
     "@grpc/grpc-js": "1.14.7",
     "@types/bun": "1.4.4",
     "ts-proto": "2.25.26",

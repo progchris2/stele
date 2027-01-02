@@ -1,0 +1,285 @@
+import { expect, test } from "vitest";
+import {
+  assess,
+  evaluate,
+  matrix,
+  type Observation,
+  type RecordRow,
+  validate,
+} from "../scripts/matrix";
+
+const partial: Observation = {
+  status: "PERMISSION_DENIED",
+  messages: 1,
+  initial: true,
+  trailers: true,
+  valid: true,
+};
+const served = { calls: 1, mutations: 0, cancelled: 0, valid: true };
+
+test("requires a real client and a server even in collection mode", () => {
+  expect(() => evaluate("partial", undefined, served)).toThrow(/client/);
+  expect(() => evaluate("partial", partial, undefined)).toThrow(/server/);
+});
+
+test("only accepts the final gRPC status after the first valid message", () => {
+  expect(evaluate("partial", partial, served)).toBe("pass");
+  for (const change of [
+    { status: "OK" },
+    { messages: 0 },
+    { trailers: false },
+    { initial: false },
+    { valid: false },
+  ]) {
+    expect(evaluate("partial", { ...partial, ...change }, served)).not.toBe(
+      "pass",
+    );
+  }
+});
+
+test("counts application attempts behind a broken connection and rejects credential leaks", () => {
+  const lost = {
+    ...partial,
+    status: "UNAVAILABLE",
+    messages: 0,
+    initial: false,
+    trailers: false,
+  };
+  expect(
+    evaluate("loss", lost, { ...served, mutations: 1, cancelled: 1 }),
+  ).toBe("pass");
+  expect(
+    evaluate("loss", lost, { ...served, calls: 2, mutations: 2, cancelled: 2 }),
+  ).not.toBe("pass");
+  const once = { ...served, mutations: 1, cancelled: 1, decoded: 1 };
+  for (const status of ["CANCELLED", "UNAVAILABLE"])
+    expect(
+      evaluate("loss", { ...lost, status }, once, "connect-node", "client"),
+    ).toBe("pass");
+  for (const patch of [
+    { status: "OK" },
+    { status: "INTERNAL" },
+    { messages: 1 },
+    { initial: true },
+    { trailers: true },
+  ])
+    expect(
+      evaluate("loss", { ...lost, ...patch }, once, "connect-node", "client"),
+    ).not.toBe("pass");
+  expect(evaluate("unknown-ca", lost, served)).not.toBe("pass");
+  expect(evaluate("wrong-name", lost, served)).not.toBe("pass");
+  for (const scenario of ["wrong-name", "unknown-ca"] as const) {
+    const rejected = { ...lost, tlsFailure: scenario };
+    expect(
+      evaluate(scenario, rejected, { ...served, calls: 0, decoded: 0 }),
+    ).toBe("pass");
+    expect(
+      evaluate(scenario, rejected, { ...served, calls: 0, decoded: 1 }),
+    ).not.toBe("pass");
+    expect(
+      evaluate(scenario, lost, { ...served, calls: 0, decoded: 0 }),
+    ).not.toBe("pass");
+  }
+  expect(
+    evaluate(
+      "oversize",
+      { ...lost, status: "RESOURCE_EXHAUSTED" },
+      { ...served, calls: 0, decoded: 1 },
+    ),
+  ).not.toBe("pass");
+});
+
+function report(): RecordRow[] {
+  return matrix().map((entry) => {
+    const [messages, calls, mutations, cancelled] = {
+      reserve: [1, 1, 1, 0],
+      watch: [2, 3, 1, 1],
+      count: [2, 2, 0, 0],
+      duplex: [2, 1, 0, 0],
+      partial: [1, 1, 0, 0],
+      "cancel-server": [1, 1, 0, 0],
+      expired: [0, 0, 0, 0],
+      deadline: [1, 1, 0, 1],
+      slow: [128, 2, 0, 0],
+      loss: [0, 1, 1, 1],
+      oversize: [0, 1, 0, 0],
+      tls: [1, 1, 1, 0],
+      "unknown-ca": [0, 0, 0, 0],
+      "wrong-name": [0, 0, 0, 0],
+    }[entry.scenario];
+    const tlsFailure =
+      entry.scenario === "unknown-ca" || entry.scenario === "wrong-name"
+        ? entry.scenario
+        : undefined;
+    return {
+      ...entry,
+      os: process.platform,
+      versions: {
+        bun: "1.4.2",
+        node: "26.0.0",
+        python: "3.14.6",
+        grpcio: "1.86.1",
+        "grpc-js": "1.14.7",
+        "connect-node": "2.4.2",
+        protobuf: "7.37.1",
+        "ts-proto": "2.25.26",
+        "protobuf-es": "2.17.0",
+      },
+      result: "pass",
+      status: entry.expected.split("|")[0],
+      ms: 10,
+      evidence: {
+        client: {
+          ...partial,
+          messages,
+          status: entry.expected.split("|")[0],
+          tlsFailure,
+          initial: !tlsFailure && entry.scenario !== "loss",
+          trailers: !tlsFailure && entry.scenario !== "loss",
+        },
+        server: {
+          ...served,
+          calls,
+          mutations,
+          cancelled,
+          decoded: tlsFailure
+            ? 0
+            : entry.engine === "connect-node" && entry.direction === "server"
+              ? 2
+              : 1,
+        },
+      },
+    };
+  });
+}
+
+test("requires each direction on both runtimes in all three trials", () => {
+  const rows = report();
+  expect(rows).toHaveLength(2 * 2 * 2 * 3 * 14);
+  for (const engine of ["grpc-js", "connect-node"]) {
+    for (const runtime of ["bun", "node"]) {
+      for (const direction of ["client", "server"]) {
+        for (const trial of [1, 2, 3]) {
+          const cases = rows.filter(
+            (r) =>
+              r.engine === engine &&
+              r.runtime === runtime &&
+              r.direction === direction &&
+              r.trial === trial,
+          );
+          expect(cases.map((r) => r.scenario).sort()).toEqual([
+            "cancel-server",
+            "count",
+            "deadline",
+            "duplex",
+            "expired",
+            "loss",
+            "oversize",
+            "partial",
+            "reserve",
+            "slow",
+            "tls",
+            "unknown-ca",
+            "watch",
+            "wrong-name",
+          ]);
+        }
+      }
+    }
+  }
+  expect(() => validate(rows)).not.toThrow();
+  const tampered = report();
+  delete tampered[0].evidence.server.decoded;
+  expect(() => validate(tampered)).toThrow();
+  expect(() => validate(rows.slice(1))).toThrow(/missing/);
+  expect(() => validate([rows[1], ...rows.slice(1)])).toThrow(/duplicate/);
+  for (const patch of [
+    { evidence: undefined },
+    { evidence: { client: partial, server: served } },
+    { result: "skipped" },
+    { status: "UNKNOWN" },
+    { ms: -1 },
+    { versions: {} },
+    { scenario: "unexpected" },
+  ]) {
+    expect(() =>
+      validate([{ ...rows[0], ...patch } as RecordRow, ...rows.slice(1)]),
+    ).toThrow();
+  }
+});
+
+test("never treats unrecognized failures, failed controls or a failed selection as qualified", () => {
+  const rows = report();
+  expect(assess(rows, null)).toEqual([]);
+  expect(() => assess(rows, "unrecognized" as RecordRow["engine"])).toThrow();
+  expect(assess(rows, "grpc-js")).toEqual(["grpc-js"]);
+  const fail = (row: RecordRow): RecordRow => {
+    const source = row.evidence;
+    if (!source) throw new Error("test fixture missing evidence");
+    return {
+      ...row,
+      result: "status",
+      status: "UNKNOWN",
+      evidence: { ...source, client: { ...source.client, status: "UNKNOWN" } },
+    };
+  };
+  rows[0] = fail(rows[0]);
+  expect(() => assess(rows, null)).toThrow();
+  expect(() => assess(rows, rows[0].engine)).toThrow();
+  const reviewed = new Set(["grpc-js/client/reserve/status/UNKNOWN"]);
+  expect(assess(rows, null, reviewed)).toEqual([]);
+  expect(assess(rows, "connect-node", reviewed)).toEqual(["connect-node"]);
+  expect(() => assess(rows, "grpc-js", reviewed)).toThrow();
+  const control = rows.findIndex((r) => r.runtime === "node");
+  rows[control] = fail(rows[control]);
+  expect(() => assess(rows, null, reviewed)).toThrow();
+});
+
+test.each(["grpc-js", "connect-node"] as const)(
+  "probes both %s roles against grpcio and checks port release",
+  async (engine) => {
+    const { exercise, fixtures } = await import("../scripts/experiment");
+    const fixture = fixtures();
+    try {
+      for (const direction of ["client", "server"] as const) {
+        const row = await exercise(
+          {
+            engine,
+            runtime: "node",
+            direction,
+            trial: 1,
+            scenario: "partial",
+            mode: "WatchStock",
+            expected: "PERMISSION_DENIED",
+          },
+          fixture,
+        );
+        expect(row.result).toBe("pass");
+        expect(row.status).toBe("PERMISSION_DENIED");
+      }
+    } finally {
+      fixture.dispose();
+    }
+  },
+  40000,
+);
+
+test("keeps local transport codes distinct from received gRPC trailers", () => {
+  const cases = matrix().filter(
+    (r) =>
+      r.engine === "connect-node" &&
+      r.runtime === "node" &&
+      r.direction === "client" &&
+      r.trial === 1,
+  );
+  const statuses = Object.fromEntries(
+    cases.map((c) => [c.scenario, c.expected]),
+  );
+  expect(statuses).toMatchObject({
+    loss: "CANCELLED|UNAVAILABLE",
+    "unknown-ca": "INTERNAL",
+    "wrong-name": "INTERNAL",
+    "cancel-server": "CANCELLED",
+    partial: "PERMISSION_DENIED",
+  });
+});
