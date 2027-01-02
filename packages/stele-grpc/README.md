@@ -111,6 +111,9 @@ the parent signal and its remaining budget, for example
 `Math.max(0, ctx.deadlineMs - Date.now())` when a deadline is present.
 The client budget includes validation and TLS. The listener uses the
 earliest of the remaining client budget, its own limit and access expiry.
+The example's `inventory.reserve` defaults to 5 seconds, including the
+wait for the shared channel. To allow 10 seconds, set `timeoutMs: 10_000`
+on both `connectGrpc` and the call to `inventory.reserve`.
 
 ## Handle an uncertain result
 

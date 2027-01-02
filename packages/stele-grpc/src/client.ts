@@ -102,6 +102,11 @@ function configure({
     : undefined;
   function session() {
     let handshake: TLSSocket | undefined;
+    function destroyHandshake() {
+      const socket = handshake;
+      handshake = undefined;
+      socket?.destroy();
+    }
     const manager = new Http2SessionManager(
       `${scheme}://${authority}`,
       {},
@@ -109,6 +114,7 @@ function configure({
         createConnection() {
           // On Bun, destroying an HTTP/2 session during the TLS handshake does
           // not release its socket. Retain the dialing socket until secureConnect.
+          destroyHandshake();
           const socket = secure({
             ...trust,
             host: hostname,
@@ -143,12 +149,14 @@ function configure({
         waiting.add(notify);
         if (waiting.size === 1)
           void manager.connect().then((state) => {
+            // The manager's own timeout can win before any RPC deadline.
+            if (state === "error") destroyHandshake();
             for (const complete of waiting) complete(state !== "error");
             waiting.clear();
           });
       },
       abort() {
-        handshake?.destroy();
+        destroyHandshake();
         manager.abort();
       },
     };

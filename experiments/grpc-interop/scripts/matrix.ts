@@ -118,6 +118,10 @@ export function evaluate(
     return "uncertainty";
   if (scenario === "loss" && (client.initial || client.trailers))
     return "metadata";
+  if (scenario === "loss" && engine === "stele") {
+    if (server.authHeaders !== 1) return "metadata";
+    if (server.decoded !== 1) return "decoder";
+  }
   if (!client.valid || client.messages !== messages) return "payload";
   if (!server.valid || server.calls !== calls || server.mutations !== mutations)
     return "execution";

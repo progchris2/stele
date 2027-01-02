@@ -5,7 +5,7 @@ import {
   type Http2ServerResponse,
 } from "node:http2";
 import { createServer as tcp, type Server, type Socket } from "node:net";
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { connectGrpc, type GrpcClientOptions } from "stele-grpc/client";
 import { reserve } from "../examples/inventory";
 import { certificates } from "../../stele-tcp/tests/certificates";
@@ -278,6 +278,47 @@ it("bounds handshakes and cancels while establishing TLS", async () => {
     });
     await closed;
   }
+});
+
+it("closes a TLS socket when the session manager times out first", async () => {
+  const sockets: Socket[] = [];
+  const connected = Promise.withResolvers<void>();
+  let closed = 0;
+  const port = await listen(
+    tcp((socket) => {
+      sockets.push(socket);
+      socket.on("close", () => closed++);
+      socket.resume();
+      connected.resolve();
+    }),
+  );
+  onTestFinished(() => {
+    for (const socket of sockets) socket.destroy();
+  });
+  const client = await open(port, {
+    timeoutMs: 25_000,
+    tls: { serverName: "localhost" },
+  });
+  // Use real TCP and TLS, advancing only the 20 s connection timer.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const failed = expect(client.unary(reserve, unit)).rejects.toMatchObject({
+      status: 14,
+      indeterminate: false,
+    });
+    await connected.promise;
+    await vi.advanceTimersByTimeAsync(20_000);
+    await failed;
+  } finally {
+    vi.useRealTimers();
+  }
+  await vi.waitFor(() => expect(closed).toBe(1));
+  await expect(
+    client.unary(reserve, unit, { timeoutMs: 150 }),
+  ).rejects.toMatchObject({ status: 4, indeterminate: false });
+  await client.close();
+  expect(sockets).toHaveLength(2);
+  await vi.waitFor(() => expect(closed).toBe(2));
 });
 
 it("rejects saturation immediately and propagates remote expiry", async () => {

@@ -136,6 +136,34 @@ export function reservationDemo(onBound: (port: number) => void): Application {
   });
 }
 
+// Keep a caller's request, identity and cancellation signal together even if
+// the same objects are reused while the shared channel is still opening.
+function reservationCall(input: Reservation, options: CallOptions) {
+  if (!options || typeof options !== "object" || Array.isArray(options))
+    throw new GrpcError(Code.InvalidArgument, false);
+  let request: Reservation;
+  let call: CallOptions;
+  try {
+    call = { ...options };
+    request = reserve.input.parse(input);
+  } catch {
+    throw new GrpcError(Code.InvalidArgument, false);
+  }
+  for (const [key, value] of Object.entries(call)) {
+    if (key === "signal" || key === "timeoutMs") continue;
+    if (
+      !["credential", "commandId", "correlationId"].includes(key) ||
+      (value !== undefined &&
+        (typeof value !== "string" ||
+          !value ||
+          value.trim() !== value ||
+          /[^\x20-\x7e]|,/.test(value)))
+    )
+      throw new GrpcError(Code.InvalidArgument, false);
+  }
+  return { request, call };
+}
+
 // Build only the unary binding from the generated Inventory descriptor.
 // Each Service owns a channel for a single endpoint and trust configuration.
 export class ReservationClient extends Service {
@@ -181,23 +209,26 @@ export class ReservationClient extends Service {
 
   readonly inventory = makeAnyClient(Inventory, (method) => {
     if (method !== reserve.descriptor) return null;
-    return async (input: Reservation, options?: CallOptions) => {
-      const { signal, timeoutMs = 5000 } = options ?? {};
+    return async (input: Reservation, options: CallOptions = {}) => {
+      const started = Date.now();
       if (this.closing) throw new GrpcError(Code.Unavailable, false);
+      const { request, call } = reservationCall(input, options);
+      const { signal, timeoutMs = 5000 } = call;
       if (
         !Number.isSafeInteger(timeoutMs) ||
         (signal !== undefined && !(signal instanceof AbortSignal))
       )
         throw new GrpcError(Code.InvalidArgument, false);
       if (signal?.aborted) throw new GrpcError(Code.Canceled, false);
-      if (timeoutMs <= 0) throw new GrpcError(Code.DeadlineExceeded, false);
-      const deadline = Date.now() + Math.min(timeoutMs, 0x7fff_ffff);
+      const deadline = started + Math.min(timeoutMs, 0x7fff_ffff);
+      if (deadline <= Date.now())
+        throw new GrpcError(Code.DeadlineExceeded, false);
       const client = await this.acquire(deadline, signal);
       if (this.closing) throw new GrpcError(Code.Unavailable, false);
       if (signal?.aborted) throw new GrpcError(Code.Canceled, false);
       const remaining = deadline - Date.now();
       if (remaining <= 0) throw new GrpcError(Code.DeadlineExceeded, false);
-      return client.unary(reserve, input, { ...options, timeoutMs: remaining });
+      return client.unary(reserve, request, { ...call, timeoutMs: remaining });
     };
   }) as {
     reserve(input: Reservation, options?: CallOptions): Promise<Receipt>;

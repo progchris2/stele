@@ -462,7 +462,7 @@ test("qualifies only a complete three-trial Stele unary matrix", async () => {
   expect(matrix()).toHaveLength(336);
 });
 
-test("requires actual uncertainty after losing a Stele command response", () => {
+function lostSteleResponse() {
   const lost = {
     ...partial,
     status: "UNAVAILABLE",
@@ -477,6 +477,11 @@ test("requires actual uncertainty after losing a Stele command response", () => 
     decoded: 1,
     authHeaders: 1,
   };
+  return { lost, once };
+}
+
+test("requires actual uncertainty after losing a Stele command response", () => {
+  const { lost, once } = lostSteleResponse();
   expect(evaluate("loss", lost, once, "stele", "client")).not.toBe("pass");
   const uncertain = { ...lost, indeterminate: true };
   expect(evaluate("loss", uncertain, once, "stele", "client")).toBe("pass");
@@ -487,3 +492,33 @@ test("requires actual uncertainty after losing a Stele command response", () => 
     evaluate("loss", uncertain, { ...once, mutations: 2 }, "stele", "server"),
   ).not.toBe("pass");
 });
+
+test.each(["client", "server"] as const)(
+  "detects a repeated Stele %s attempt before the handler after response loss",
+  (direction) => {
+    const { lost, once } = lostSteleResponse();
+    const client =
+      direction === "client" ? { ...lost, indeterminate: true } : lost;
+    expect(evaluate("loss", client, once, "stele", direction)).toBe("pass");
+    for (const count of [2, 0]) {
+      expect(
+        evaluate(
+          "loss",
+          client,
+          { ...once, authHeaders: count },
+          "stele",
+          direction,
+        ),
+      ).toBe("metadata");
+      expect(
+        evaluate(
+          "loss",
+          client,
+          { ...once, decoded: count },
+          "stele",
+          direction,
+        ),
+      ).toBe("decoder");
+    }
+  },
+);
