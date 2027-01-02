@@ -195,6 +195,57 @@ it.each([
   },
 );
 
+it("honors inherited and non-enumerable call limits before opening", async () => {
+  class Cancelled {
+    get signal() {
+      return AbortSignal.abort();
+    }
+  }
+  const { service, opens } = await demo();
+  const expired = Object.defineProperty({}, "timeoutMs", { value: 0 });
+  await expect(
+    service.inventory.reserve(unit, new Cancelled()),
+  ).rejects.toMatchObject({
+    status: 1,
+    indeterminate: false,
+  });
+  await expect(service.inventory.reserve(unit, expired)).rejects.toMatchObject({
+    status: 4,
+    indeterminate: false,
+  });
+  expect(opens()).toBe(0);
+});
+
+it("captures metadata getters once before waiting for a channel", async () => {
+  const { service, server, release } = await delayedOpen({
+    authenticate: async (token) => grant(token),
+  });
+  let account = "A";
+  let reads = 0;
+  class Options {
+    get credential() {
+      reads++;
+      return account;
+    }
+    get commandId() {
+      return "cmd-" + account;
+    }
+    get correlationId() {
+      return "trace-" + account;
+    }
+  }
+  const pending = service.inventory.reserve(unit, new Options());
+  account = "B";
+  release();
+  await expect(pending).resolves.toEqual(success);
+  expect(reads).toBe(1);
+  expect(server.calls[0]).toMatchObject({
+    principal: { subject: "A" },
+    commandId: "cmd-A",
+    correlationId: "trace-A",
+  });
+});
+
 it("rejects pre-aborted and expired reservations before opening", async () => {
   const { service, opens } = await delayedOpen();
   const first = service.inventory.reserve(unit, {

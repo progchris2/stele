@@ -136,32 +136,38 @@ export function reservationDemo(onBound: (port: number) => void): Application {
   });
 }
 
+const metadataKeys = ["credential", "commandId", "correlationId"] as const;
+const callKeys = new Set(["signal", "timeoutMs", ...metadataKeys]);
+
 // Keep a caller's request, identity and cancellation signal together even if
 // the same objects are reused while the shared channel is still opening.
 function reservationCall(input: Reservation, options: CallOptions) {
   if (!options || typeof options !== "object" || Array.isArray(options))
     throw new GrpcError(Code.InvalidArgument, false);
-  let request: Reservation;
-  let call: CallOptions;
   try {
-    call = { ...options };
-    request = reserve.input.parse(input);
+    if (Object.keys(options).some((key) => !callKeys.has(key)))
+      throw new TypeError("Unknown call option");
+    // A class getter or non-enumerable field still counts as a call option.
+    const { signal, timeoutMs } = options;
+    const call: CallOptions = {};
+    if (signal !== undefined) call.signal = signal;
+    if (timeoutMs !== undefined) call.timeoutMs = timeoutMs;
+    for (const key of metadataKeys) {
+      const value = options[key];
+      if (value === undefined) continue;
+      if (
+        typeof value !== "string" ||
+        !value ||
+        value.trim() !== value ||
+        /[^\x20-\x7e]|,/.test(value)
+      )
+        throw new TypeError("Invalid call metadata");
+      call[key] = value;
+    }
+    return { request: reserve.input.parse(input), call };
   } catch {
     throw new GrpcError(Code.InvalidArgument, false);
   }
-  for (const [key, value] of Object.entries(call)) {
-    if (key === "signal" || key === "timeoutMs") continue;
-    if (
-      !["credential", "commandId", "correlationId"].includes(key) ||
-      (value !== undefined &&
-        (typeof value !== "string" ||
-          !value ||
-          value.trim() !== value ||
-          /[^\x20-\x7e]|,/.test(value)))
-    )
-      throw new GrpcError(Code.InvalidArgument, false);
-  }
-  return { request, call };
 }
 
 // Build only the unary binding from the generated Inventory descriptor.
