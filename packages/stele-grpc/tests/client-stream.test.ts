@@ -259,3 +259,54 @@ it("rejects a handler that emits a total while the input is still open", async (
   call.stream.write(frame(request));
   await call.result(13);
 });
+
+it("does not mistake local iterator closure for the peer's half-close", async () => {
+  class StopReading extends StreamHandler<CountLine, CountSummary> {
+    async handle(call: OperationStream<CountLine, CountSummary>) {
+      const input = call.input[Symbol.asyncIterator]();
+      const first = await input.next();
+      const pending = input.next();
+      await input.return!();
+      await pending;
+      await call.send({ total: BigInt(first.value.quantity) });
+    }
+  }
+  const route = clientStream(
+    countStock,
+    streamOperation<CountLine, CountSummary>({
+      name: "stopReading",
+      parse: countStock.input.parse,
+      access: "public",
+      handler: StopReading,
+    }),
+  );
+  const server = fixture({ extraRoutes: [route] });
+  const call = rpc(await server.open(), { ":path": countStock.path });
+  call.stream.write(frame(request));
+  await call.result(13);
+  expect(call.stream.writableEnded).toBe(false);
+});
+
+it("closes a producer that cancels its own call while opening the iterator", async () => {
+  const client = await inventory();
+  const controller = new AbortController();
+  const returned = Promise.withResolvers<void>();
+  const input: AsyncIterable<CountLine> = {
+    [Symbol.asyncIterator]() {
+      controller.abort();
+      return {
+        async next() {
+          throw new Error("Cannot pull after cancellation");
+        },
+        async return() {
+          returned.resolve();
+          return { done: true, value: undefined };
+        },
+      };
+    },
+  };
+  await expect(
+    client.countStock(input, { ...options, signal: controller.signal }),
+  ).rejects.toMatchObject({ status: 1 });
+  await returned.promise;
+});

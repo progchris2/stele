@@ -53,6 +53,7 @@ export class ServerCall {
   private readonly started = Date.now();
   private readonly controller = new AbortController();
   private inputClosed?: AbortController;
+  private peerHalfClosed = false;
   private readonly sent = Promise.withResolvers<void>();
   private readonly metrics;
   private deadline = Infinity;
@@ -240,6 +241,9 @@ export class ServerCall {
           this.metrics,
           this.server.settings,
           validate,
+          () => {
+            this.peerHalfClosed = true;
+          },
         );
       } else {
         const bytes = await this.readFrame();
@@ -328,7 +332,7 @@ export class ServerCall {
   }
 
   // One dispatch owns all messages, including the empty client stream.
-  duplex(messages: AsyncIterable<unknown>, halfClosed?: () => void) {
+  duplex(messages: AsyncIterable<unknown>) {
     this.check();
     this.admitted = true;
     const source = messages[Symbol.asyncIterator]();
@@ -340,10 +344,7 @@ export class ServerCall {
         try {
           const step = await source.next();
           this.check();
-          if (step.done) {
-            halfClosed?.();
-            return { done: true, value: undefined };
-          }
+          if (step.done) return { done: true, value: undefined };
           return { done: false, value: this.admit(step.value) };
         } catch (error) {
           this.end(
@@ -364,12 +365,9 @@ export class ServerCall {
   }
 
   async aggregate(messages: AsyncIterable<unknown>) {
-    let ended = false;
     let summary;
-    for await (const message of this.duplex(messages, () => {
-      ended = true;
-    })) {
-      if (!ended || summary) {
+    for await (const message of this.duplex(messages)) {
+      if (!this.peerHalfClosed || summary) {
         this.end(Code.Internal);
         fail(Code.Internal);
       }

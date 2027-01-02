@@ -9,7 +9,12 @@ import {
   type OperationStream,
 } from "stele-core";
 import { bidi, clientStream, rpcMethod, messageCodec } from "stele-grpc";
-import { connectGrpc } from "stele-grpc/client";
+import {
+  connectGrpc,
+  type BidiCall,
+  type GrpcClientOptions,
+} from "stele-grpc/client";
+import { reserve } from "../examples/inventory";
 import { checkStock } from "../examples/check-stock";
 import { countStock } from "../examples/count-stock";
 import {
@@ -27,7 +32,7 @@ import {
   type StockQuery,
   type StockLevel,
 } from "../examples/watch-stock";
-import { hostname, fixture, grant, level } from "./fixture";
+import { hostname, fixture, grant, level, frame, success } from "./fixture";
 
 it("reads replies while input remains open", async () => {
   let port = 0;
@@ -268,3 +273,141 @@ it("cancels the generated reader and queued writes while the shared channel is s
     { ...level, sku: "AY" },
   ]);
 });
+
+async function duplexPeer(
+  reply: Buffer,
+  settings: Partial<GrpcClientOptions> = {},
+) {
+  const received: Buffer[] = [];
+  const server = createServer((req, res) => {
+    req.on("data", (chunk: Buffer) => received.push(chunk));
+    req.once("end", () => {
+      if (req.aborted) return;
+      res.writeHead(200, { "content-type": "application/grpc" });
+      res.addTrailers({ "grpc-status": "0" });
+      res.end(
+        req.url === reserve.path
+          ? frame(reserve.output.encode(success))
+          : reply,
+      );
+    });
+  });
+  server.listen(0, hostname);
+  await once(server, "listening");
+  const client = await connectGrpc({
+    port: (server.address() as AddressInfo).port,
+    ...settings,
+  });
+  onTestFinished(async () => {
+    await client.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+  return { client, received };
+}
+
+function whileParsing(hook: (sku: string) => void) {
+  return rpcMethod(
+    Inventory.method.checkStock,
+    messageCodec(StockQuerySchema, {
+      parse(raw) {
+        const query = checkStock.input.parse(raw);
+        hook(query.sku);
+        return query;
+      },
+      fromMessage: ({ sku }) => ({ sku }),
+      toMessage: (value) => value,
+    }),
+    checkStock.output,
+  );
+}
+
+it("blocks a reentrant send before it can exceed both quotas or reorder messages", async () => {
+  const { client, received } = await duplexPeer(Buffer.alloc(0), {
+    maxQueuedMessages: 1,
+    maxQueuedBytes: 8,
+  });
+  let nested: Promise<void> | undefined;
+  const call: BidiCall<StockQuery, StockLevel> = client.bidi(
+    whileParsing((sku) => {
+      if (sku === "A") nested = call.send({ sku: "B" });
+    }),
+  );
+  const first = call.send({ sku: "A" });
+  const results = await Promise.allSettled([first, nested!]);
+  await call.end();
+  await Array.fromAsync(call.responses);
+  expect(results).toMatchObject([
+    { status: "fulfilled" },
+    { status: "rejected", reason: { status: 8 } },
+  ]);
+  expect(Buffer.concat(received)).toEqual(
+    frame(checkStock.input.encode({ sku: "A" })),
+  );
+});
+
+it.each(["end", "cancel"] as const)(
+  "rechecks %s during input validation before enqueueing",
+  async (mode) => {
+    const { client, received } = await duplexPeer(Buffer.alloc(0));
+    const parsed: string[] = [];
+    let ending: Promise<void> | undefined;
+    const call: BidiCall<StockQuery, StockLevel> = client.bidi(
+      whileParsing((sku) => {
+        parsed.push(sku);
+        if (mode === "cancel") call.cancel();
+        else ending = call.end();
+      }),
+    );
+    const sent = call.send({ sku: "A" });
+    const after = call.send({ sku: "B" });
+    const status = mode === "cancel" ? 1 : 9;
+    for (const result of await Promise.allSettled([sent, after]))
+      expect(result).toMatchObject({ status: "rejected", reason: { status } });
+    if (mode === "end") {
+      await ending;
+      expect(await Array.fromAsync(call.responses)).toEqual([]);
+    } else {
+      await expect(Array.fromAsync(call.responses)).rejects.toMatchObject({
+        status: 1,
+      });
+    }
+    expect(parsed).toEqual(["A"]);
+    expect(Buffer.concat(received)).toHaveLength(0);
+  },
+);
+
+it.each(["before", "during"] as const)(
+  "honours local cancellation %s final decode after OK trailers",
+  async (timing) => {
+    const { client } = await duplexPeer(
+      frame(checkStock.output.encode(level)),
+      { maxInFlight: 1 },
+    );
+    let decoded = 0;
+    const method = {
+      ...checkStock,
+      output: {
+        ...checkStock.output,
+        decode(bytes: Uint8Array) {
+          decoded++;
+          if (timing === "during") call.cancel();
+          return checkStock.output.decode(bytes);
+        },
+      },
+    };
+    const call: BidiCall<StockQuery, StockLevel> = client.bidi(method);
+    const items = call.responses[Symbol.asyncIterator]();
+    await call.send({ sku: "A" });
+    await call.end();
+    // Only the terminal status releases the client's sole network slot.
+    await vi.waitFor(async () => {
+      expect(await client.unary(reserve, { sku: "A", quantity: 1 })).toEqual(
+        success,
+      );
+    });
+    if (timing === "before") call.cancel();
+    await expect(items.next()).rejects.toMatchObject({ status: 1 });
+    expect(decoded).toBe(timing === "before" ? 0 : 1);
+    expect((await items.next()).done).toBe(true);
+  },
+);

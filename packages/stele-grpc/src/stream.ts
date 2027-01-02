@@ -101,6 +101,7 @@ export async function* requestFrames(
   metrics: TransportHost["sessionMetrics"],
   limits: { maxMessageBytes: number; maxQueuedBytes: number },
   validate: (bytes: Uint8Array) => void,
+  halfClose: () => void,
 ) {
   while (true) {
     let frame = Buffer.alloc(5);
@@ -113,7 +114,16 @@ export async function* requestFrames(
         ) as Buffer | null;
         if (chunk === null) {
           if (req.readableEnded) {
-            if (offset || req.rawTrailers.length) fail(Code.InvalidArgument);
+            if (
+              req.aborted ||
+              !req.complete ||
+              offset ||
+              req.rawTrailers.length
+            )
+              fail(Code.InvalidArgument);
+            // Returning an iterator also settles next() with done. Only EOF
+            // on a complete, validated HTTP/2 body is a peer half-close.
+            halfClose();
             return;
           }
           await new Promise<void>((resolve) => {

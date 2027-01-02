@@ -47,6 +47,7 @@ export class RequestWriter<I> {
   private ending?: PromiseWithResolvers<void>;
   private closed?: GrpcError;
   private writing = false;
+  private encoding = false;
   private source?: AsyncIterator<I>;
   private check?: () => void;
   private reject?: (error: GrpcError) => void;
@@ -67,17 +68,34 @@ export class RequestWriter<I> {
     this.flush();
   }
 
-  async send(input: I): Promise<void> {
+  private ensureWritable(size: number) {
     if (this.closed) throw this.closed;
     if (this.ending) throw new GrpcError(Code.FailedPrecondition, false);
-    if (this.queue.length >= this.limits.maxQueuedMessages)
+    if (
+      this.encoding ||
+      this.queue.length >= this.limits.maxQueuedMessages ||
+      this.bytes + size > this.limits.maxQueuedBytes
+    )
       throw new GrpcError(Code.ResourceExhausted, false);
-    const frame = envelope(
-      this.encode,
-      input,
-      this.limits,
-      this.limits.maxQueuedBytes - this.bytes,
-    );
+  }
+
+  async send(input: I): Promise<void> {
+    this.ensureWritable(5);
+    // A user codec can re-enter send(), end() or cancel() synchronously.
+    // Do not admit a nested write ahead of the frame being encoded.
+    this.encoding = true;
+    let frame;
+    try {
+      frame = envelope(
+        this.encode,
+        input,
+        this.limits,
+        this.limits.maxQueuedBytes - this.bytes,
+      );
+    } finally {
+      this.encoding = false;
+    }
+    this.ensureWritable(frame.length);
     const written = Promise.withResolvers<void>();
     this.bytes += frame.length;
     this.queue.push({ frame, written });
@@ -123,6 +141,8 @@ export class RequestWriter<I> {
     try {
       const source = input[Symbol.asyncIterator]();
       this.source = source;
+      // Opening the iterator itself can synchronously abort the call.
+      if (this.closed) return this.closeSource();
       while (!this.closed) {
         const step = await source.next();
         if (this.closed) return;
@@ -152,6 +172,10 @@ export class RequestWriter<I> {
     delete this.stream;
     delete this.check;
     delete this.reject;
+    this.closeSource();
+  }
+
+  private closeSource() {
     const source = this.source;
     delete this.source;
     // Interrupt a producer blocked on next(). A caller-supplied iterator may

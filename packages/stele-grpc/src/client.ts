@@ -439,8 +439,10 @@ export async function connectGrpc(
     function cancel(status: Code) {
       stopped = true;
       responses?.discard(status);
+      const error = new GrpcError(status, sent);
+      writer?.close(error);
       if (connection.waiting.delete(ready.resolve)) ready.resolve(false);
-      done.reject(new GrpcError(status, sent));
+      done.reject(error);
     }
     const abort = () => cancel(Code.Canceled);
     const shutdown = () => cancel(Code.Unavailable);
