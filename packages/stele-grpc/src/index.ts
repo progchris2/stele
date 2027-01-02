@@ -6,3 +6,4 @@ export {
   type RpcKind,
   type RpcMethod,
 } from "./method";
+export { grpc, type GrpcOptions } from "./adapter";
