@@ -73,7 +73,7 @@ the server port again. Ephemeral certificates live in a private temporary
 directory removed on exit.
 
 The ignored `.tmp/matrix.json` contains per-case status, timing, versions and
-observations. CI uploads only this file. Standard output includes the totals,
+observations. The comparison job uploads only this file. Standard output includes the totals,
 status counts and any rejected observations. Neither raw peer output nor
 request or response bodies go into the report. The test script resolves
 Node before `bun --bun` changes the executable search path for Vitest.
@@ -82,9 +82,45 @@ roles against Python for a partial response, the grpc-js Node client with
 both DNS orders for TLS, and both Bun roles for cancellation, deadlines
 and all three TLS cases.
 
-The [decision record](decision.md) explains why phase 5B will use Connect-Node
+The [decision record](decision.md) explains why phase 5B uses Connect-Node
 with Protobuf-ES. A successful run ends with
 `{"qualified":["connect-node"],"mode":"qualification"}`. The checker requires
 all 336 rows, rejects missing, duplicate or skipped cases, and fails on
 process or cleanup errors. Every Connect-Node trial and every Node control
 must pass. The lab keeps grpc-js as a comparison with no exemptions.
+
+## Qualify the Stele unary adapter
+
+For phase 5B, install the root workspaces as well as the lab and generate
+the Python bindings as described above. Run these commands from the full
+checkout.
+
+```sh
+bun install --frozen-lockfile
+bun run --cwd experiments/grpc-interop interop --target stele
+```
+
+The supervisor runs the real Bun endpoint from
+`packages/stele-grpc/scripts/interop.ts` against grpcio. Each of seven
+Reserve cases runs three times with each peer as client, for 42
+measurements. The cases cover a successful receipt, an expired deadline,
+a lost response after mutation, a calibrated oversize request, verified
+TLS, an untrusted CA and a wrong host name. A lost command must have one
+application attempt, one mutation, server cancellation and, for the Stele
+client, an explicitly indeterminate outcome. A failed handshake must
+identify the certificate problem and expose no credential to the verifier.
+The oversized request must reach the receiver without entering the decoder.
+The Stele sender adds a valid unknown payload field to a valid reservation
+to cross the wire limit without bypassing the domain parser.
+
+The Stele client probe observes grpcio's original initial and trailing
+markers on the HTTP/2 stream using the public Connect-Node session API.
+Against the Stele listener, grpcio obtains the protocol status via
+`call.code()` and confirms that both metadata blocks are available. The
+adapter emits no lab-specific markers. The package's wire tests separately
+inspect HTTP 200, content type and the unique terminal status.
+
+The ignored `.tmp/stele.json` contains only case identifiers, platform,
+versions, timing, statuses, flags and counters. A failing or missing trial
+fails the command. The original 336-row comparison stays independent of
+the root install and continues to write `.tmp/matrix.json`.

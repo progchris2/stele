@@ -52,7 +52,7 @@ export type GrpcRoute = Readonly<{
   binding: OperationBinding;
 }>;
 
-function checkUnary(method: GrpcRoute["method"]) {
+export function checkUnary(method: GrpcRoute["method"]) {
   const { descriptor, path, kind, input, output } = method;
   if (
     kind !== "unary" ||

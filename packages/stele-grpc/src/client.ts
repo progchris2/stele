@@ -1,0 +1,453 @@
+import { constants, type ClientHttp2Stream } from "node:http2";
+import { isIP, isIPv4 } from "node:net";
+import {
+  connect as secure,
+  checkServerIdentity,
+  type TLSSocket,
+} from "node:tls";
+import { Code } from "@connectrpc/connect";
+import { Http2SessionManager } from "@connectrpc/connect-node";
+import { checkUnary, type RpcMethod } from "./method";
+
+export type GrpcClientOptions = {
+  port: number;
+  hostname?: string;
+  tls?: {
+    ca?: string | Buffer;
+    serverName?: string;
+    rejectUnauthorized?: true;
+  };
+  maxInFlight?: number;
+  maxMessageBytes?: number;
+  maxMetadataBytes?: number;
+  timeoutMs?: number;
+};
+
+export type CallOptions = {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  credential?: string;
+  correlationId?: string;
+  commandId?: string;
+};
+
+export interface GrpcClient {
+  unary<I, O>(
+    method: RpcMethod<I, O, "unary">,
+    input: NoInfer<I>,
+    options?: CallOptions,
+  ): Promise<O>;
+  close(): Promise<void>;
+}
+
+export class GrpcError extends Error {
+  constructor(
+    readonly status: Code,
+    readonly indeterminate: boolean,
+    readonly tlsFailure?: "unknown-ca" | "wrong-name",
+  ) {
+    super(`gRPC ${Code[status]}`);
+    this.name = "GrpcError";
+  }
+}
+
+function validHost(value: string) {
+  return (
+    typeof value === "string" &&
+    (isIP(value) > 0 || /^[a-z\d](?:[a-z\d.-]*[a-z\d])?$/i.test(value))
+  );
+}
+
+function configure({
+  port,
+  hostname = "127.0.0.1",
+  tls,
+  maxInFlight = 64,
+  maxMessageBytes = 65536,
+  maxMetadataBytes = 8192,
+  timeoutMs = 5000,
+}: GrpcClientOptions) {
+  const local =
+    hostname === "::1" || (isIPv4(hostname) && hostname.startsWith("127."));
+  const serverName = tls?.serverName ?? hostname;
+  if (
+    !validHost(hostname) ||
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65535 ||
+    (!local && !tls) ||
+    (tls !== undefined &&
+      (!tls ||
+        typeof tls !== "object" ||
+        !validHost(serverName) ||
+        (tls.rejectUnauthorized !== undefined &&
+          tls.rejectUnauthorized !== true))) ||
+    ![maxInFlight, maxMessageBytes, maxMetadataBytes, timeoutMs].every(
+      (n) => Number.isSafeInteger(n) && n > 0,
+    ) ||
+    maxMessageBytes > 0xffff_ffff ||
+    timeoutMs > 0x7fff_ffff
+  )
+    throw new GrpcError(Code.InvalidArgument, false);
+  const scheme = tls ? "https" : "http";
+  const host = isIP(hostname) === 6 ? `[${hostname}]` : hostname;
+  const authority = `${host}:${port}`;
+  // Never forward arbitrary TLS options (in particular a custom verifier).
+  const trust = tls
+    ? {
+        servername: serverName,
+        rejectUnauthorized: true,
+        ...(tls.ca !== undefined && { ca: Buffer.from(tls.ca) }),
+      }
+    : undefined;
+  function session() {
+    let handshake: TLSSocket | undefined;
+    const manager = new Http2SessionManager(
+      `${scheme}://${authority}`,
+      {},
+      trust && {
+        createConnection() {
+          // On Bun, destroying an HTTP/2 session during the TLS handshake does
+          // not release its socket. Retain the dialing socket until secureConnect.
+          const socket = secure({
+            ...trust,
+            host: hostname,
+            port,
+            ALPNProtocols: ["h2"],
+          });
+          handshake = socket;
+          const clear = () => {
+            if (handshake === socket) handshake = undefined;
+          };
+          socket.once("close", clear);
+          socket.once("secureConnect", () => {
+            clear();
+            const mismatch = checkServerIdentity(
+              serverName,
+              socket.getPeerCertificate(),
+            );
+            if (!socket.authorized || mismatch || socket.alpnProtocol !== "h2")
+              socket.destroy(mismatch ?? new Error("TLS verification failed"));
+          });
+          return socket;
+        },
+      },
+    );
+    // Keep at most one continuation attached to a stalled handshake.
+    // Cancelled callers must release their frames even while a neighbour waits.
+    const waiting = new Set<(ready: boolean) => void>();
+    return {
+      manager,
+      waiting,
+      connect(notify: (ready: boolean) => void) {
+        waiting.add(notify);
+        if (waiting.size === 1)
+          void manager.connect().then((state) => {
+            for (const complete of waiting) complete(state !== "error");
+            waiting.clear();
+          });
+      },
+      abort() {
+        handshake?.destroy();
+        manager.abort();
+      },
+    };
+  }
+  return {
+    session,
+    scheme,
+    authority,
+    maxInFlight,
+    maxMessageBytes,
+    maxMetadataBytes,
+    timeoutMs,
+  };
+}
+
+type Settings = ReturnType<typeof configure>;
+
+function headers(
+  settings: Settings,
+  path: string,
+  options: CallOptions,
+  remaining: () => number,
+) {
+  const block: Record<string, string> = {
+    ":authority": settings.authority,
+    ":scheme": settings.scheme,
+    "content-type": "application/grpc",
+    te: "trailers",
+    // Recheck the deadline when Connect copies the headers after dialing.
+    get "grpc-timeout"() {
+      const ms = remaining();
+      return ms <= 99_999_999 ? `${ms}m` : `${Math.ceil(ms / 1000)}S`;
+    },
+  };
+  for (const [name, value] of [
+    ["authorization", options.credential],
+    ["x-command-id", options.commandId],
+    ["x-correlation-id", options.correlationId],
+  ] as const) {
+    if (value === undefined) continue;
+    if (
+      typeof value !== "string" ||
+      !value ||
+      value.trim() !== value ||
+      /[^\x20-\x7e]|,/.test(value)
+    )
+      throw new GrpcError(Code.InvalidArgument, false);
+    block[name] = value;
+  }
+  let bytes = Buffer.byteLength(":methodPOST:path" + path);
+  for (const [key, value] of Object.entries(block))
+    bytes += Buffer.byteLength(key) + Buffer.byteLength(value);
+  if (bytes > settings.maxMetadataBytes)
+    throw new GrpcError(Code.ResourceExhausted, false);
+  return block;
+}
+
+function handshakeError(error: unknown) {
+  // Keep the category for callers, never a socket error, hostname or certificate.
+  const reason = String(error);
+  const tlsFailure = /hostname|altnames|peer name|alternate names/i.test(reason)
+    ? "wrong-name"
+    : /unable to verify|issuer|self.signed|unknown ca|untrusted|certificate verify failed/i.test(
+          reason,
+        )
+      ? "unknown-ca"
+      : undefined;
+  return new GrpcError(Code.Unavailable, false, tlsFailure);
+}
+
+// Wait for the terminal status before converting even a valid-looking receipt.
+// The public session API gives us the original bytes before Protobuf coercion.
+function receive(
+  session: Http2SessionManager,
+  stream: ClientHttp2Stream,
+  settings: Settings,
+) {
+  const result = Promise.withResolvers<Uint8Array>();
+  let status: number | undefined;
+  let initial = false;
+  let bytes = Buffer.alloc(5);
+  let offset = 0;
+  let failed = false;
+  function reject(code: Code, uncertain = true) {
+    failed = true;
+    result.reject(new GrpcError(code, uncertain));
+  }
+  function block(raw: string[]) {
+    let size = 0;
+    for (let i = 0; i < raw.length; i += 2) {
+      const key = raw[i]!,
+        value = raw[i + 1]!;
+      size += Buffer.byteLength(key) + Buffer.byteLength(value);
+      if (size > settings.maxMetadataBytes)
+        return reject(Code.ResourceExhausted);
+      if (key === "grpc-status") {
+        if (status !== undefined || !/^(?:[0-9]|1[0-6])$/.test(value))
+          return reject(Code.Internal);
+        status = Number(value);
+      }
+    }
+  }
+  stream.on("response", (headers, flags, raw: string[]) => {
+    if (
+      headers[":status"] !== 200 ||
+      !/^application\/grpc(?:\+proto)?$/i.test(headers["content-type"] ?? "") ||
+      (headers["grpc-encoding"] ?? "identity") !== "identity"
+    )
+      return reject(Code.Internal);
+    initial = true;
+    block(raw);
+    // A status in the initial block is legal only for trailers-only replies.
+    if (status !== undefined && !(flags & constants.NGHTTP2_FLAG_END_STREAM))
+      reject(Code.Internal);
+  });
+  stream.on("trailers", (_headers, _flags, raw: string[]) => block(raw));
+  stream.on("data", (chunk: Buffer) => {
+    if (failed) return;
+    session.notifyResponseByteRead(stream);
+    let start = 0;
+    if (offset < 5) {
+      start = Math.min(5 - offset, chunk.length);
+      bytes.set(chunk.subarray(0, start), offset);
+      offset += start;
+      if (offset < 5) return;
+      if (bytes[0] !== 0) return reject(Code.Internal);
+      const length = bytes.readUInt32BE(1);
+      if (length > settings.maxMessageBytes)
+        return reject(Code.ResourceExhausted);
+      bytes = Buffer.allocUnsafe(length + 5);
+    }
+    if (chunk.length - start > bytes.length - offset)
+      return reject(Code.Internal);
+    bytes.set(chunk.subarray(start), offset);
+    offset += chunk.length - start;
+  });
+  stream.on("error", () => reject(Code.Unavailable));
+  stream.on("close", () => reject(Code.Unavailable));
+  stream.once("end", () => {
+    if (!initial || status === undefined) return reject(Code.Unavailable);
+    if (status !== 0)
+      return reject(
+        status,
+        offset > 0 ||
+          ![
+            Code.InvalidArgument,
+            Code.PermissionDenied,
+            Code.Unimplemented,
+          ].includes(status),
+      );
+    if (offset !== bytes.length) return reject(Code.Internal);
+    result.resolve(bytes.subarray(5));
+  });
+  return result.promise;
+}
+
+export async function connectGrpc(
+  options: GrpcClientOptions,
+): Promise<GrpcClient> {
+  const settings = configure(options);
+  let session = settings.session();
+  let closing: Promise<void> | undefined;
+  const active = new Map<() => void, Promise<unknown>>();
+
+  async function unary<I, O>(
+    method: RpcMethod<I, O, "unary">,
+    input: NoInfer<I>,
+    options: CallOptions = {},
+  ): Promise<O> {
+    const started = Date.now();
+    if (
+      !options ||
+      typeof options !== "object" ||
+      Object.keys(options).some(
+        (key) =>
+          ![
+            "signal",
+            "timeoutMs",
+            "credential",
+            "correlationId",
+            "commandId",
+          ].includes(key),
+      )
+    )
+      throw new GrpcError(Code.InvalidArgument, false);
+    const { signal, timeoutMs = settings.timeoutMs } = options;
+    if (signal !== undefined && !(signal instanceof AbortSignal))
+      throw new GrpcError(Code.InvalidArgument, false);
+    if (closing) throw new GrpcError(Code.Unavailable, false);
+    if (signal?.aborted) throw new GrpcError(Code.Canceled, false);
+    if (!Number.isSafeInteger(timeoutMs))
+      throw new GrpcError(Code.InvalidArgument, false);
+    if (timeoutMs <= 0) throw new GrpcError(Code.DeadlineExceeded, false);
+    if (active.size >= settings.maxInFlight)
+      throw new GrpcError(Code.ResourceExhausted, false);
+    const deadline = started + Math.min(settings.timeoutMs, timeoutMs);
+    const connection = session;
+    const { manager: channel } = connection;
+    const ready = Promise.withResolvers<boolean>();
+    const done = Promise.withResolvers<O>();
+    let stream: ClientHttp2Stream | undefined;
+    let sent = false;
+    let stopped = false;
+    function cancel(status: Code) {
+      stopped = true;
+      if (connection.waiting.delete(ready.resolve)) ready.resolve(false);
+      done.reject(new GrpcError(status, sent));
+    }
+    const abort = () => cancel(Code.Canceled);
+    const shutdown = () => cancel(Code.Unavailable);
+    function check() {
+      const ms = deadline - Date.now();
+      if (ms <= 0) cancel(Code.DeadlineExceeded);
+      if (stopped) throw new GrpcError(Code.Canceled, sent);
+      return ms;
+    }
+    active.set(shutdown, done.promise);
+    signal?.addEventListener("abort", abort, { once: true });
+    const timer = setTimeout(
+      () => cancel(Code.DeadlineExceeded),
+      Math.max(0, deadline - Date.now()),
+    );
+    async function send() {
+      let payload;
+      try {
+        checkUnary(method);
+        payload = method.input.encode(input);
+      } catch {
+        throw new GrpcError(Code.InvalidArgument, false);
+      }
+      if (payload.length > settings.maxMessageBytes)
+        throw new GrpcError(Code.ResourceExhausted, false);
+      const path = method.path;
+      const fields = headers(settings, path, options, check);
+      const wire = Buffer.allocUnsafe(5 + payload.length);
+      wire[0] = 0;
+      wire.writeUInt32BE(payload.length, 1);
+      wire.set(payload, 5);
+      // No request (including credential headers) before a verified connection.
+      check();
+      connection.connect(ready.resolve);
+      if (!(await ready.promise)) throw handshakeError(channel.error());
+      check();
+      stream = await channel.request("POST", path, fields, {
+        endStream: false,
+      });
+      if (stopped) {
+        stream.on("error", () => {});
+        stream.close(constants.NGHTTP2_CANCEL);
+        return;
+      }
+      check();
+      const response = receive(channel, stream, settings);
+      sent = true;
+      stream.end(wire);
+      const bytes = await response;
+      check();
+      let output;
+      try {
+        output = method.output.decode(bytes);
+      } catch {
+        throw new GrpcError(Code.Internal, true);
+      }
+      check();
+      done.resolve(output);
+    }
+    void send().catch((error) =>
+      done.reject(
+        error instanceof GrpcError
+          ? error
+          : new GrpcError(Code.Unavailable, sent),
+      ),
+    );
+    try {
+      return await done.promise;
+    } finally {
+      stopped = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      active.delete(shutdown);
+      if (stream && !stream.closed && !stream.readableEnded)
+        stream.close(constants.NGHTTP2_CANCEL);
+      if (!active.size && channel.state() === "connecting") {
+        connection.abort();
+        session = settings.session();
+      }
+    }
+  }
+
+  return {
+    unary,
+    close() {
+      if (!closing) {
+        closing = Promise.allSettled(active.values()).then(() => {
+          session.abort();
+        });
+        for (const stop of active.keys()) stop();
+      }
+      return closing;
+    },
+  };
+}

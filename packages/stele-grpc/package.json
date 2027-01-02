@@ -9,10 +9,15 @@
     "bun": ">=1.4.2"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./examples/inventory": "./examples/inventory.ts",
+    "./examples/reservation": "./examples/reservation.ts"
   },
   "files": [
     "src/*.ts",
+    "examples/*.ts",
+    "examples/generated",
     "README.md",
     "LICENSE"
   ],

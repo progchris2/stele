@@ -4,7 +4,7 @@
 native gRPC mode.** Both candidates passed on Ubuntu and macOS after the
 Node control was corrected. Connect-Node uses the generated service
 descriptors directly, which gives it the simpler generation step. The lab
-keeps grpc-js as a comparison. No Stele package depends on either engine.
+keeps grpc-js as a comparison. At the end of phase 5A, no Stele package depended on either engine.
 
 ## Reproduce
 

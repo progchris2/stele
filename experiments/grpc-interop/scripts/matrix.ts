@@ -18,7 +18,7 @@ export const statuses = [
   "UNAUTHENTICATED",
 ];
 export const engines = ["grpc-js", "connect-node"] as const;
-export type Engine = (typeof engines)[number];
+export type Engine = (typeof engines)[number] | "stele";
 export const selectedEngine: Engine = "connect-node";
 
 // Expected terminal status, client messages, server calls, committed mutations,
@@ -45,6 +45,7 @@ export type Observation = {
   tlsFailure?: "unknown-ca" | "wrong-name";
   messages: number;
   acknowledged?: boolean;
+  indeterminate?: boolean;
   initial: boolean;
   trailers: boolean;
   valid: boolean;
@@ -108,6 +109,13 @@ export function evaluate(
   const [, , messages, calls, mutations, cancelled] = scenarios[scenario];
   const expected = terminal(scenario, engine, direction);
   if (!expected.split("|").includes(client.status)) return "status";
+  if (
+    engine === "stele" &&
+    direction === "client" &&
+    scenario === "loss" &&
+    client.indeterminate !== true
+  )
+    return "uncertainty";
   if (scenario === "loss" && (client.initial || client.trailers))
     return "metadata";
   if (!client.valid || client.messages !== messages) return "payload";
@@ -167,7 +175,24 @@ export function matrix() {
   return cases;
 }
 
-export type Entry = ReturnType<typeof matrix>[number];
+export type Entry = Omit<ReturnType<typeof matrix>[number], "engine"> & {
+  engine: Engine;
+};
+
+export function steleMatrix(): Entry[] {
+  return matrix()
+    .filter(
+      (row) =>
+        row.runtime === "bun" &&
+        row.engine === selectedEngine &&
+        row.mode === "Reserve",
+    )
+    .map((row) => ({
+      ...row,
+      engine: "stele",
+      expected: terminal(row.scenario, "stele", row.direction),
+    }));
+}
 export type RecordRow = Entry & {
   os: string;
   versions: Record<string, string>;
@@ -188,8 +213,10 @@ export function key(r: Entry) {
   ].join("/");
 }
 
-export function validate(rows: RecordRow[]) {
-  const pending = new Set(matrix().map(key));
+export function validate(rows: RecordRow[], target: "lab" | "stele" = "lab") {
+  const pending = new Set(
+    (target === "stele" ? steleMatrix() : matrix()).map(key),
+  );
   for (const row of rows) {
     if (!pending.delete(key(row))) throw new Error("duplicate or unknown case");
     if (

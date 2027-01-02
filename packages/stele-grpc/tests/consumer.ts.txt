@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { realpath } from "node:fs/promises";
+import { join } from "node:path";
+import { connectGrpc, GrpcError } from "stele-grpc/client";
+import type { RpcMethod } from "stele-grpc";
+import {
+  reserve,
+  type Reservation,
+  type Receipt,
+} from "stele-grpc/examples/inventory";
+import {
+  ReservationClient,
+  reservationDemo,
+} from "stele-grpc/examples/reservation";
+
+const root = await realpath(import.meta.dir);
+const grpcRoot = join(root, "node_modules/stele-grpc");
+for (const name of ["stele-core", "stele-transport", "stele-grpc"]) {
+  const installed = join(root, "node_modules", name);
+  assert.equal(await realpath(installed), installed);
+  const manifest = await Bun.file(join(installed, "package.json")).json();
+  assert.equal(manifest.name, name);
+  assert.equal(manifest.version, name === "stele-core" ? "1.3.0" : "0.1.0");
+  if (name !== "stele-core") assert.equal(manifest.private, true);
+  const entry = await realpath(Bun.resolveSync(name, root));
+  assert.ok(entry.startsWith(installed + "/"), entry);
+  assert.equal(await realpath(Bun.resolveSync(name, grpcRoot)), entry);
+}
+for (const path of ["client", "examples/inventory", "examples/reservation"]) {
+  const entry = await realpath(Bun.resolveSync("stele-grpc/" + path, root));
+  assert.ok(entry.startsWith(grpcRoot + "/"), entry);
+}
+
+declare const stream: RpcMethod<Reservation, Receipt, "server">;
+let port = 0;
+const app = reservationDemo((bound) => (port = bound));
+const service = new ReservationClient(() => connectGrpc({ port }));
+try {
+  await app.listen(0);
+  assert.ok(port > 0);
+  const inventory = service.inventory;
+  const unit = { sku: "A", quantity: 1 };
+  const options = { credential: "Bearer alice", commandId: "first" };
+  if (false) {
+    const client = await connectGrpc({ port });
+    // @ts-expect-error The input is fixed by the generated method.
+    await client.unary(reserve, { sku: "A", quantity: "1" });
+    // @ts-expect-error A stream cannot be called using unary().
+    await client.unary(stream, unit);
+    await client.unary(reserve, unit, {
+      // @ts-expect-error The caller cannot supply an identity.
+      principal: { subject: "a", tenant: "b" },
+    });
+    // @ts-expect-error The generated client requires a quantity.
+    await inventory.reserve({ sku: "A" });
+    // @ts-expect-error Output is inferred from the method.
+    const wrong: string = await client.unary(reserve, unit);
+    // @ts-expect-error Generated clients are also typed on output.
+    const number: number = await inventory.reserve(unit, options);
+    // @ts-expect-error No streaming entry points in this release.
+    await inventory.watchStock({ sku: "A" });
+  }
+  const receipt: Receipt = await inventory.reserve(unit, options);
+  assert.ok(receipt.confirmed && receipt.reservationId);
+  assert.deepEqual(
+    await inventory.reserve(unit, { credential: "Bearer bob" }),
+    { confirmed: false },
+  );
+  await assert.rejects(
+    inventory.reserve(unit),
+    (e) => e instanceof GrpcError && e.status === 16,
+  );
+} finally {
+  await service.stop().finally(() => app.stop());
+}
+console.log("Packed gRPC server and generated Inventory client passed");

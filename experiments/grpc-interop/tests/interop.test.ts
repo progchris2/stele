@@ -433,3 +433,57 @@ test.each(["grpc-js", "connect-node"] as const)(
   },
   70000,
 );
+
+test("qualifies only a complete three-trial Stele unary matrix", async () => {
+  const { steleMatrix } = await import("../scripts/matrix");
+  const entries = steleMatrix();
+  expect(entries).toHaveLength(42);
+  for (const role of ["client", "server"]) {
+    for (const trial of [1, 2, 3]) {
+      const group = entries.filter(
+        (row) => row.direction === role && row.trial === trial,
+      );
+      expect(group.map((row) => row.scenario).sort()).toEqual([
+        "expired",
+        "loss",
+        "oversize",
+        "reserve",
+        "tls",
+        "unknown-ca",
+        "wrong-name",
+      ]);
+      for (const entry of group) {
+        expect(entry.engine).toBe("stele");
+        expect(entry.runtime).toBe("bun");
+        expect(entry.mode).toBe("Reserve");
+      }
+    }
+  }
+  expect(matrix()).toHaveLength(336);
+});
+
+test("requires actual uncertainty after losing a Stele command response", () => {
+  const lost = {
+    ...partial,
+    status: "UNAVAILABLE",
+    messages: 0,
+    initial: false,
+    trailers: false,
+  };
+  const once = {
+    ...served,
+    mutations: 1,
+    cancelled: 1,
+    decoded: 1,
+    authHeaders: 1,
+  };
+  expect(evaluate("loss", lost, once, "stele", "client")).not.toBe("pass");
+  const uncertain = { ...lost, indeterminate: true };
+  expect(evaluate("loss", uncertain, once, "stele", "client")).toBe("pass");
+  expect(
+    evaluate("loss", uncertain, { ...once, calls: 2 }, "stele", "client"),
+  ).not.toBe("pass");
+  expect(
+    evaluate("loss", uncertain, { ...once, mutations: 2 }, "stele", "server"),
+  ).not.toBe("pass");
+});

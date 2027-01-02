@@ -27,6 +27,7 @@ export default defineConfig({
       "stele-tcp": resolve(import.meta.dirname, "packages/stele-tcp/src/index.ts"),
       "stele-udp/client": resolve(import.meta.dirname, "packages/stele-udp/src/client.ts"),
       "stele-udp": resolve(import.meta.dirname, "packages/stele-udp/src/index.ts"),
+      "stele-grpc/client": resolve(import.meta.dirname, "packages/stele-grpc/src/client.ts"),
       "stele-grpc": resolve(import.meta.dirname, "packages/stele-grpc/src/index.ts"),
       "stele-transport/testing": resolve(import.meta.dirname, "packages/stele-transport/src/testing.ts"),
       "stele-transport": resolve(import.meta.dirname, "packages/stele-transport/src/index.ts"),

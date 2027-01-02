@@ -63,11 +63,15 @@ export function rpc(
   const statuses: string[] = [];
   const messages: unknown[] = [];
   let http: number | undefined;
+  let contentType: string | undefined;
   const done = Promise.withResolvers<void>();
   stream.on("data", (chunk: Buffer) => chunks.push(chunk));
   for (const event of ["response", "trailers"] as const) {
     stream.on(event, (block, _flags, raw: string[]) => {
-      if (event === "response") http = Number(block[":status"]);
+      if (event === "response") {
+        http = Number(block[":status"]);
+        contentType = block["content-type"];
+      }
       for (let i = 0; i < raw.length; i += 2)
         if (raw[i] === "grpc-status") statuses.push(raw[i + 1]!);
       if (block["grpc-message"] !== undefined)
@@ -83,6 +87,7 @@ export function rpc(
     async result(code: number) {
       await done.promise;
       expect(http).toBe(200);
+      expect(contentType).toBe("application/grpc");
       expect(statuses).toEqual([String(code)]);
       expect(messages).toEqual([]);
       const body = Buffer.concat(chunks);
