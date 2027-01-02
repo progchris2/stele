@@ -1,17 +1,13 @@
 import { messageCodec, rpcMethod } from "stele-grpc";
-import {
-  Inventory,
-  StockLevelSchema,
-} from "../examples/generated/inventory_pb";
-import { watchStock, type StockLevel } from "../examples/watch-stock";
+import { watchStock, type StockLevel } from "stele-grpc/examples/watch-stock";
 
 // Keep the large payload used to exercise flow control out of the public
 // example's SKU domain. Both peers validate the complete synthetic value.
 export const largeSku = "A".repeat(32_768);
 export const largeStock = rpcMethod(
-  Inventory.method.watchStock,
+  watchStock.descriptor,
   watchStock.input,
-  messageCodec(StockLevelSchema, {
+  messageCodec(watchStock.descriptor.output, {
     parse(raw): StockLevel {
       if (
         !raw ||
