@@ -31,6 +31,7 @@ export default defineConfig({
       "stele-grpc": resolve(import.meta.dirname, "packages/stele-grpc/src/index.ts"),
       "stele-transport/testing": resolve(import.meta.dirname, "packages/stele-transport/src/testing.ts"),
       "stele-transport": resolve(import.meta.dirname, "packages/stele-transport/src/index.ts"),
+      "stele-cqrs": resolve(import.meta.dirname, "packages/stele-cqrs/src/index.ts"),
       "stele-events": resolve(import.meta.dirname, "packages/stele-events/src/index.ts"),
       "stele-upload": resolve(import.meta.dirname, "packages/stele-upload/src/index.ts"),
       "stele-auth": resolve(import.meta.dirname, "packages/stele-auth/src/index.ts"),

@@ -7,6 +7,7 @@
 
 ## Unreleased · optional packages
 
+- The private [stele-cqrs 0.1.0](packages/stele-cqrs/README.md) package adds an injectable local bus for typed commands and queries. Use the matching stele-core 1.3.0 archive from the same checkout. HTTP applications need no new dependency. Repeated commands can perform the same write twice.
 - Core adds `streamOperation` and optional `TransportHost.dispatchStream`. One injection scope covers the whole stream, including cleanup. The private `stele-transport/testing` entry point adds `streamHarness`. Existing unary adapters need no changes.
 - The private `stele-grpc` 0.1.0 package supports all four native gRPC call types. The generated Inventory client can reserve stock, watch changes, count a stream of lines and exchange queries and replies concurrently. Closing the send side leaves replies readable. Cancellation stops both directions. Install matching local Core and transport archives. Existing HTTP applications need no migration or RPC dependency.
 - The private `stele-udp` 0.1.0 experiment adds a bounded loopback listener and a typed, one-way Bun client for independent measurements. Existing applications need no migration or TCP dependency.
