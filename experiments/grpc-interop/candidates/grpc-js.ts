@@ -5,6 +5,7 @@ import {
   Metadata,
   Server,
   ServerCredentials,
+  ServerInterceptingCall,
   type ServerUnaryCall,
   type ServerWritableStream,
   status,
@@ -80,8 +81,10 @@ function create(): Client {
     count: (lines, token) =>
       new Promise((resolve, reject) => {
         const call = observe(
-          channel.countStock(headers(token), options(), (error, total) =>
-            error ? reject(error) : resolve(total),
+          channel.countStock(
+            headers(token),
+            { deadline: Date.now() + 2000 },
+            (error, total) => (error ? reject(error) : resolve(total)),
           ),
         );
         for (const line of lines) call.write(line);
@@ -147,7 +150,22 @@ async function write(
 }
 
 async function listen() {
-  const server = new Server(limits);
+  const server = new Server({
+    ...limits,
+    interceptors: [
+      (_method, call) =>
+        new ServerInterceptingCall(call, {
+          start(next) {
+            next({
+              onReceiveMetadata(metadata, forward) {
+                if (metadata.get("authorization").length) stats.authHeaders++;
+                forward(metadata);
+              },
+            });
+          },
+        }),
+    ],
+  });
   const routes: InventoryServer = {
     async reserve(call, done) {
       const response = await service.reserve(call.request, begin(call));

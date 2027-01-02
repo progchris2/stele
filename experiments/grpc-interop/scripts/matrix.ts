@@ -24,13 +24,13 @@ export type Engine = (typeof engines)[number];
 // server-side cancellation acknowledgements. Each row uses fresh processes.
 const scenarios = {
   reserve: ["Reserve", "OK", 1, 1, 1, 0],
-  watch: ["WatchStock", "CANCELLED", 2, 3, 1, 1],
+  watch: ["WatchStock", "CANCELLED", 2, 4, 1, 1],
   count: ["CountStock", "OK", 2, 2, 0, 0],
   duplex: ["CheckStock", "OK", 2, 1, 0, 0],
   partial: ["WatchStock", "PERMISSION_DENIED", 1, 1, 0, 0],
   "cancel-server": ["WatchStock", "CANCELLED", 1, 1, 0, 0],
   expired: ["Reserve", "DEADLINE_EXCEEDED", 0, 0, 0, 0],
-  deadline: ["WatchStock", "DEADLINE_EXCEEDED", 1, 1, 0, 1],
+  deadline: ["WatchStock", "DEADLINE_EXCEEDED", 1, 2, 0, 1],
   slow: ["WatchStock", "OK", 128, 2, 0, 0],
   loss: ["Reserve", "UNAVAILABLE", 0, 1, 1, 1],
   oversize: ["Reserve", "RESOURCE_EXHAUSTED", 0, 1, 0, 0],
@@ -43,12 +43,14 @@ export type Observation = {
   status: string;
   tlsFailure?: "unknown-ca" | "wrong-name";
   messages: number;
+  acknowledged?: boolean;
   initial: boolean;
   trailers: boolean;
   valid: boolean;
 };
 export type Server = {
   calls: number;
+  authHeaders: number;
   mutations: number;
   cancelled: number;
   valid: boolean;
@@ -83,6 +85,8 @@ export function evaluate(
     client.messages < 0 ||
     (client.tlsFailure !== undefined &&
       !["unknown-ca", "wrong-name"].includes(client.tlsFailure)) ||
+    (client.acknowledged !== undefined &&
+      typeof client.acknowledged !== "boolean") ||
     ![client.initial, client.trailers, client.valid].every(
       (v) => typeof v === "boolean",
     ) ||
@@ -92,9 +96,12 @@ export function evaluate(
   if (
     !server ||
     typeof server.valid !== "boolean" ||
-    ![server.calls, server.cancelled, server.mutations].every(
-      (n) => Number.isSafeInteger(n) && n >= 0,
-    )
+    ![
+      server.calls,
+      server.cancelled,
+      server.mutations,
+      server.authHeaders,
+    ].every((n) => Number.isSafeInteger(n) && n >= 0)
   )
     throw new Error("malformed or missing server");
   const [, , messages, calls, mutations, cancelled] = scenarios[scenario];
@@ -105,10 +112,16 @@ export function evaluate(
   if (!client.valid || client.messages !== messages) return "payload";
   if (!server.valid || server.calls !== calls || server.mutations !== mutations)
     return "execution";
-  if (server.cancelled !== cancelled) return "cancellation";
+  if (
+    server.cancelled !== cancelled ||
+    ((scenario === "watch" || scenario === "deadline") && !client.acknowledged)
+  )
+    return "cancellation";
+  if (scenario === "tls" && server.authHeaders !== 1) return "tls";
   if (
     (scenario === "unknown-ca" || scenario === "wrong-name") &&
     (client.tlsFailure !== scenario ||
+      server.authHeaders !== 0 ||
       server.decoded !== 0 ||
       client.initial ||
       client.trailers)

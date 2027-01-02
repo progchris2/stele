@@ -76,7 +76,8 @@ The ignored `.tmp/matrix.json` contains per-case status, timing, versions and
 observations. CI uploads only this file. Standard output includes the totals,
 status counts and any rejected observations. Neither raw peer output nor
 request or response bodies go into the report. The lab tests also exercise
-both Node roles against Python for the partial-response scenario.
+both Node roles against Python for the partial-response scenario and both
+Bun roles for cancellation, deadlines and all three TLS cases.
 
 Read [the decision record](decision.md) before interpreting a successful
 command. Collection produces an empty `qualified` list. The checker rejects

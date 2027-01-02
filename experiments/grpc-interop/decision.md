@@ -31,14 +31,16 @@ load and cannot be read as RPC latency.
 
 | System and Python | grpc-js on Bun | grpc-js on Node | Connect-Node on Bun | Connect-Node on Node |
 | --- | ---: | ---: | ---: | ---: |
-| macOS arm64, 3.14.6 | 84/84 · 16,428 | 84/84 · 25,396 | 84/84 · 16,652 | 84/84 · 27,873 |
-| Debian 13 arm64 in Docker, 3.14.11 | 84/84 · 18,969 | 84/84 · 19,241 | 84/84 · 16,939 | 84/84 · 20,677 |
+| macOS arm64, 3.14.6 | 84/84 · 16,089 | 84/84 · 22,161 | 84/84 · 16,336 | 84/84 · 26,809 |
+| Debian 13 arm64 in Docker, 3.14.11 | 84/84 · 17,903 | 84/84 · 21,335 | 84/84 · 17,398 | 84/84 · 20,319 |
 | Hosted ubuntu-latest | pending | pending | pending | pending |
 | Hosted macos-latest | pending | pending | pending | pending |
 
-The preliminary Linux run preceded the final TLS diagnostic checks. Hosted
-jobs retain the sanitized per-case artifact for 14 days. Keep both sets of
-aggregate results and any failure signatures in this record after review.
+Both preliminary runs recorded 48 live cancellation acknowledgements,
+24 successful TLS calls carrying a credential and 48 failed handshakes
+with no credential observed at the server. Hosted jobs retain the sanitized
+per-case artifact for 14 days. Keep both sets of aggregate results and any
+failure signatures in this record after review.
 
 ## What was measured
 
@@ -55,9 +57,15 @@ aggregate results and any failure signatures in this record after review.
   signal carrying the elapsed deadline. `deadline` checks a live call,
   one response and server cancellation. An early prototype ended a Connect
   generator normally on abort, occasionally sending OK on both runtimes.
-  Propagating the signal reason fixed the adapter. `slow` pauses consumption
-  for a second RPC on the channel, then yields between 128 ordered 32 KiB
-  values. Production memory bounds remain untested.
+  Propagating the signal reason fixed the adapter.
+- After `watch` and `deadline`, the client keeps its channel open and sends
+  an empty `CountStock` with a fresh two-second deadline. The server waits
+  for the stream's cancellation signal before replying. The original status
+  is captured first. Success requires `acknowledged=true` before channel
+  closure, plus exactly four service calls for `watch` or two for `deadline`.
+- `slow` pauses consumption for a second RPC on the channel, then yields
+  between 128 ordered 32 KiB values. Production memory bounds remain
+  untested.
 - `oversize` calibrates a small request before sending a request larger than
   65,536 bytes. Only the test sender raises its cap. Require
   `RESOURCE_EXHAUSTED`, one service invocation and no further decoder
@@ -67,10 +75,14 @@ aggregate results and any failure signatures in this record after review.
   once by the response writer. The final count must stay at two. This
   diagnostic depends on the pinned Protobuf-ES version.
 - `tls` checks a temporary trusted authority. `unknown-ca` and `wrong-name`
-  require the corresponding certificate error and zero codec and service
-  calls. The endpoints verify the localhost DNS name or the loopback IP,
-  both present on the valid certificate. The negative certificate has only
-  a mismatched DNS subject alternative name. Connect clients report these
+  require the corresponding certificate error and zero incoming credential
+  headers, codec accesses and service calls. The `authHeaders` counter is
+  calibrated to one on the trusted call. It observes metadata before decoding
+  via grpcio's server interceptor, grpc-js's metadata listener or the HTTP/2
+  stream event for Connect. Only the count is retained. The endpoints verify
+  the localhost DNS name or the loopback IP, both present on the valid
+  certificate. The negative certificate has only a mismatched DNS subject
+  alternative name. Connect clients report these
   local handshake errors as INTERNAL. The other clients report UNAVAILABLE.
 - `loss` cuts the TCP relay on the mutation signal, before a response.
   The server stays reachable and must count exactly one invocation, one

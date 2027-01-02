@@ -48,6 +48,7 @@ export type Client = {
 
 export const stats: Server & { decoded: number } = {
   calls: 0,
+  authHeaders: 0,
   mutations: 0,
   cancelled: 0,
   valid: true,
@@ -117,6 +118,8 @@ export const service = {
       validate(line, line.quantity);
       total += BigInt(line.quantity);
     }
+    if (scenario === "watch" || scenario === "deadline")
+      await cancelled.promise;
     return { total };
   },
   async *check(input: AsyncIterable<Query>) {
@@ -228,23 +231,35 @@ export async function run(
   if (role === "client") {
     const client = create();
     try {
-      await probe(client);
-    } catch (error) {
-      const code = client.code(error);
-      if (!statuses[code] || !code) throw error;
-      result.status = statuses[code];
-      if (
-        /unable to verify|issuer|self.signed|unknown ca|untrusted|certificate verify failed/i.test(
-          String(error),
+      try {
+        await probe(client);
+      } catch (error) {
+        const code = client.code(error);
+        if (!statuses[code] || !code) throw error;
+        result.status = statuses[code];
+        if (
+          /unable to verify|issuer|self.signed|unknown ca|untrusted|certificate verify failed/i.test(
+            String(error),
+          )
         )
-      )
-        result.tlsFailure = "unknown-ca";
-      if (/hostname|altnames|peer name|alternate names/i.test(String(error)))
-        result.tlsFailure = "wrong-name";
+          result.tlsFailure = "unknown-ca";
+        if (/hostname|altnames|peer name|alternate names/i.test(String(error)))
+          result.tlsFailure = "wrong-name";
+      }
+      // Snapshot the original stream before the same-channel witness RPC can
+      // update any of its metadata observers. Closing the channel comes last.
+      const evidence = { ...result };
+      if (scenario === "watch" || scenario === "deadline") {
+        try {
+          evidence.acknowledged = (await client.count([], token)).total === 0n;
+        } catch {
+          evidence.acknowledged = false;
+        }
+      }
+      console.log(JSON.stringify(evidence));
     } finally {
       client.close();
     }
-    console.log(JSON.stringify(result));
     return;
   }
   if (role !== "server") throw new Error("unknown role");
@@ -254,7 +269,7 @@ export async function run(
   );
   console.log(server.port);
   await stopped;
-  if (["watch", "deadline", "loss"].includes(scenario) && stats.calls) {
+  if (scenario === "loss" && stats.calls) {
     const timer = setTimeout(() => {
       stats.valid = false;
       cancelled.resolve();

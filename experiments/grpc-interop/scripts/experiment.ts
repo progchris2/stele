@@ -255,9 +255,16 @@ export async function exercise(
       entry.engine,
       entry.direction,
     );
-    const { messages, initial, trailers, valid, status, tlsFailure } =
-      observation;
-    const { calls, mutations, cancelled, decoded } = served;
+    const {
+      messages,
+      initial,
+      trailers,
+      valid,
+      status,
+      tlsFailure,
+      acknowledged,
+    } = observation;
+    const { calls, mutations, cancelled, decoded, authHeaders } = served;
     if (!Number.isSafeInteger(decoded) || (decoded ?? -1) < 0)
       throw new Error("malformed codec evidence");
     return {
@@ -268,8 +275,23 @@ export async function exercise(
       result,
       ms: Math.round(performance.now() - start),
       evidence: {
-        client: { messages, initial, trailers, valid, status, tlsFailure },
-        server: { calls, mutations, cancelled, decoded, valid: served.valid },
+        client: {
+          messages,
+          initial,
+          trailers,
+          valid,
+          status,
+          tlsFailure,
+          acknowledged,
+        },
+        server: {
+          calls,
+          mutations,
+          cancelled,
+          decoded,
+          authHeaders,
+          valid: served.valid,
+        },
       },
     };
   } finally {

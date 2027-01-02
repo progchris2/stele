@@ -15,7 +15,13 @@ const partial: Observation = {
   trailers: true,
   valid: true,
 };
-const served = { calls: 1, mutations: 0, cancelled: 0, valid: true };
+const served = {
+  calls: 1,
+  mutations: 0,
+  cancelled: 0,
+  authHeaders: 0,
+  valid: true,
+};
 
 test("requires a real client and a server even in collection mode", () => {
   expect(() => evaluate("partial", undefined, served)).toThrow(/client/);
@@ -89,17 +95,53 @@ test("counts application attempts behind a broken connection and rejects credent
   ).not.toBe("pass");
 });
 
+test("requires a live-channel acknowledgement after cancellation or expiry", () => {
+  for (const [scenario, status, messages, calls, mutations] of [
+    ["watch", "CANCELLED", 2, 3, 1],
+    ["deadline", "DEADLINE_EXCEEDED", 1, 1, 0],
+  ] as const) {
+    const client = { ...partial, status, messages };
+    const closed = { ...served, calls, mutations, cancelled: 1 };
+    // A disconnect after the local error can produce this final server count.
+    expect(evaluate(scenario, client, closed)).not.toBe("pass");
+    const live = { ...closed, calls: calls + 1 };
+    expect(evaluate(scenario, client, live)).not.toBe("pass");
+    expect(evaluate(scenario, { ...client, acknowledged: true }, live)).toBe(
+      "pass",
+    );
+  }
+});
+
+test("requires a calibrated incoming credential counter even before decoding", () => {
+  const valid = { ...partial, status: "OK" };
+  const success = { ...served, mutations: 1, decoded: 1 };
+  expect(evaluate("tls", valid, success)).not.toBe("pass");
+  expect(evaluate("tls", valid, { ...success, authHeaders: 1 })).toBe("pass");
+  for (const scenario of ["wrong-name", "unknown-ca"] as const) {
+    const rejected = {
+      ...partial,
+      status: "UNAVAILABLE",
+      tlsFailure: scenario,
+      messages: 0,
+      initial: false,
+      trailers: false,
+    };
+    const leaked = { ...served, calls: 0, decoded: 0, authHeaders: 1 };
+    expect(evaluate(scenario, rejected, leaked)).not.toBe("pass");
+  }
+});
+
 function report(): RecordRow[] {
   return matrix().map((entry) => {
     const [messages, calls, mutations, cancelled] = {
       reserve: [1, 1, 1, 0],
-      watch: [2, 3, 1, 1],
+      watch: [2, 4, 1, 1],
       count: [2, 2, 0, 0],
       duplex: [2, 1, 0, 0],
       partial: [1, 1, 0, 0],
       "cancel-server": [1, 1, 0, 0],
       expired: [0, 0, 0, 0],
-      deadline: [1, 1, 0, 1],
+      deadline: [1, 2, 0, 1],
       slow: [128, 2, 0, 0],
       loss: [0, 1, 1, 1],
       oversize: [0, 1, 0, 0],
@@ -134,6 +176,8 @@ function report(): RecordRow[] {
           messages,
           status: entry.expected.split("|")[0],
           tlsFailure,
+          acknowledged:
+            entry.scenario === "watch" || entry.scenario === "deadline",
           initial: !tlsFailure && entry.scenario !== "loss",
           trailers: !tlsFailure && entry.scenario !== "loss",
         },
@@ -142,6 +186,7 @@ function report(): RecordRow[] {
           calls,
           mutations,
           cancelled,
+          authHeaders: calls,
           decoded: tlsFailure
             ? 0
             : entry.engine === "connect-node" && entry.direction === "server"
@@ -283,3 +328,46 @@ test("keeps local transport codes distinct from received gRPC trailers", () => {
     partial: "PERMISSION_DENIED",
   });
 });
+
+test.each(["grpc-js", "connect-node"] as const)(
+  "checks live cancellation and incoming TLS metadata in both %s roles",
+  async (engine) => {
+    const { exercise, fixtures } = await import("../scripts/experiment");
+    const fixture = fixtures();
+    try {
+      for (const direction of ["client", "server"] as const) {
+        for (const scenario of [
+          "watch",
+          "deadline",
+          "tls",
+          "unknown-ca",
+          "wrong-name",
+        ] as const) {
+          const entry = matrix().find(
+            (r) =>
+              r.engine === engine &&
+              r.direction === direction &&
+              r.scenario === scenario &&
+              r.runtime === "bun",
+          );
+          if (!entry) throw new Error("missing probe");
+          const row = await exercise(entry, fixture);
+          expect(row.result).toBe("pass");
+          if (scenario === "watch" || scenario === "deadline") {
+            expect(row.evidence.client.acknowledged).toBe(true);
+            expect(row.evidence.server.calls).toBe(
+              scenario === "watch" ? 4 : 2,
+            );
+          } else {
+            expect(row.evidence.server.authHeaders).toBe(
+              scenario === "tls" ? 1 : 0,
+            );
+          }
+        }
+      }
+    } finally {
+      fixture.dispose();
+    }
+  },
+  70000,
+);

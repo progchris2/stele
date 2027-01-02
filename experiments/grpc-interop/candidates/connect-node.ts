@@ -67,7 +67,7 @@ function create(): Client {
         (async function* () {
           yield* lines;
         })(),
-        options(token),
+        { ...options(token), timeoutMs: 2000 },
       ),
     check: (input, token) => client.checkStock(input, options(token)),
     code(error) {
@@ -135,6 +135,10 @@ async function listen() {
   const server = identity
     ? createSecureServer(identity, handler)
     : createServer(handler);
+  // Observe HTTP/2 headers before routing, decoding or invoking the service.
+  server.prependListener("stream", (_stream, headers) => {
+    if ("authorization" in headers) stats.authHeaders++;
+  });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);

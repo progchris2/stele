@@ -24,8 +24,11 @@ class Guard(grpc.aio.ServerInterceptor):
 
     def __init__(self):
         self.decoded = 0
+        self.auth_headers = 0
 
     async def intercept_service(self, continuation, details):
+        if any(key == "authorization" for key, _ in details.invocation_metadata):
+            self.auth_headers += 1
         handler = await continuation(details)
         if details.method != "/stele.inventory.v1.Inventory/Reserve":
             return handler
@@ -93,7 +96,10 @@ class Service(Inventory):
 
     async def CountStock(self, requests, context):
         await self.start(context)
-        return await super().CountStock(requests, context)
+        summary = await super().CountStock(requests, context)
+        if CASE in ("watch", "deadline"):
+            await self.released.wait()
+        return summary
 
     async def CheckStock(self, requests, context):
         await self.start(context)
@@ -128,13 +134,15 @@ async def serve():
     try:
         print(port, flush=True)
         await stop.wait()
-        if CASE in ("watch", "deadline", "loss") and service.stats["calls"]:
+        if CASE == "loss" and service.stats["calls"]:
             try:
                 await asyncio.wait_for(service.released.wait(), 2)
             except TimeoutError:
                 service.stats["valid"] = False
         # Snapshot before forced shutdown so it cannot manufacture cancellation.
-        result = dict(service.stats, decoded=guard.decoded)
+        result = dict(
+            service.stats, decoded=guard.decoded, authHeaders=guard.auth_headers
+        )
     finally:
         await server.stop(0)
     print(json.dumps(result), flush=True)
@@ -232,6 +240,15 @@ async def probe(stub):
     result["trailers"] = ("x-end", "complete") in tuple(
         await call.trailing_metadata() or ()
     )
+    if CASE in ("watch", "deadline"):
+        # Keep this very channel open until the server confirms the stream
+        # cancellation. Use a fresh timeout independent of the original RPC.
+        try:
+            witness = stub.CountStock(**{**options(), "timeout": 2})
+            await witness.done_writing()
+            result["acknowledged"] = (await witness).total == 0
+        except grpc.aio.AioRpcError:
+            result["acknowledged"] = False
     print(json.dumps(result), flush=True)
 
 
