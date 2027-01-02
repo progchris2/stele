@@ -433,3 +433,92 @@ test.each(["grpc-js", "connect-node"] as const)(
   },
   70000,
 );
+
+test("qualifies only a complete three-trial Stele unary matrix", async () => {
+  const { steleMatrix } = await import("../scripts/matrix");
+  const entries = steleMatrix();
+  expect(entries).toHaveLength(42);
+  for (const role of ["client", "server"]) {
+    for (const trial of [1, 2, 3]) {
+      const group = entries.filter(
+        (row) => row.direction === role && row.trial === trial,
+      );
+      expect(group.map((row) => row.scenario).sort()).toEqual([
+        "expired",
+        "loss",
+        "oversize",
+        "reserve",
+        "tls",
+        "unknown-ca",
+        "wrong-name",
+      ]);
+      for (const entry of group) {
+        expect(entry.engine).toBe("stele");
+        expect(entry.runtime).toBe("bun");
+        expect(entry.mode).toBe("Reserve");
+      }
+    }
+  }
+  expect(matrix()).toHaveLength(336);
+});
+
+function lostSteleResponse() {
+  const lost = {
+    ...partial,
+    status: "UNAVAILABLE",
+    messages: 0,
+    initial: false,
+    trailers: false,
+  };
+  const once = {
+    ...served,
+    mutations: 1,
+    cancelled: 1,
+    decoded: 1,
+    authHeaders: 1,
+  };
+  return { lost, once };
+}
+
+test("requires actual uncertainty after losing a Stele command response", () => {
+  const { lost, once } = lostSteleResponse();
+  expect(evaluate("loss", lost, once, "stele", "client")).not.toBe("pass");
+  const uncertain = { ...lost, indeterminate: true };
+  expect(evaluate("loss", uncertain, once, "stele", "client")).toBe("pass");
+  expect(
+    evaluate("loss", uncertain, { ...once, calls: 2 }, "stele", "client"),
+  ).not.toBe("pass");
+  expect(
+    evaluate("loss", uncertain, { ...once, mutations: 2 }, "stele", "server"),
+  ).not.toBe("pass");
+});
+
+test.each(["client", "server"] as const)(
+  "detects a repeated Stele %s attempt before the handler after response loss",
+  (direction) => {
+    const { lost, once } = lostSteleResponse();
+    const client =
+      direction === "client" ? { ...lost, indeterminate: true } : lost;
+    expect(evaluate("loss", client, once, "stele", direction)).toBe("pass");
+    for (const count of [2, 0]) {
+      expect(
+        evaluate(
+          "loss",
+          client,
+          { ...once, authHeaders: count },
+          "stele",
+          direction,
+        ),
+      ).toBe("metadata");
+      expect(
+        evaluate(
+          "loss",
+          client,
+          { ...once, decoded: count },
+          "stele",
+          direction,
+        ),
+      ).toBe("decoder");
+    }
+  },
+);

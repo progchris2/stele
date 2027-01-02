@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import signal
 import sys
 from pathlib import Path
@@ -240,6 +241,14 @@ async def probe(stub):
     result["trailers"] = ("x-end", "complete") in tuple(
         await call.trailing_metadata() or ()
     )
+    if os.getenv("STELE_GRPC_TARGET") == "stele" and CASE in ("reserve", "tls"):
+        # grpcio consumes the protocol headers itself. The application sees
+        # empty metadata blocks and obtains grpc-status through call.code().
+        result["initial"] = await call.initial_metadata() is not None
+        result["trailers"] = (
+            await call.trailing_metadata() is not None
+            and await call.code() == grpc.StatusCode.OK
+        )
     if CASE in ("watch", "deadline"):
         # Keep this very channel open until the server confirms the stream
         # cancellation. Use a fresh timeout independent of the original RPC.

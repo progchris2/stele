@@ -172,13 +172,19 @@ function peer(
     entry.direction === role
       ? [
           entry.runtime === "node" ? node : "bun",
-          `candidates/${entry.engine}.ts`,
+          entry.engine === "stele"
+            ? "../../packages/stele-grpc/scripts/interop.ts"
+            : `candidates/${entry.engine}.ts`,
         ]
       : [python, "-B", "python/matrix.py"];
   const child = spawn(
     [...args, role, entry.scenario, directory, ...(port ? [String(port)] : [])],
     {
-      env: { ...process.env, PYTHONPATH: "gen/python" },
+      env: {
+        ...process.env,
+        PYTHONPATH: "gen/python",
+        STELE_GRPC_TARGET: entry.engine,
+      },
       stdout: "pipe",
       stderr: "ignore",
       timeout: role === "client" ? 10000 : 18000,
@@ -271,6 +277,7 @@ export async function exercise(
       status,
       tlsFailure,
       acknowledged,
+      indeterminate,
     } = observation;
     const { calls, mutations, cancelled, decoded, authHeaders } = served;
     if (!Number.isSafeInteger(decoded) || (decoded ?? -1) < 0)
@@ -291,6 +298,7 @@ export async function exercise(
           status,
           tlsFailure,
           acknowledged,
+          indeterminate,
         },
         server: {
           calls,

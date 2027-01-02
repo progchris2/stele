@@ -1,3 +1,4 @@
+import { rejects } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -199,6 +200,12 @@ throws(() => Bun.resolveSync("stele-tcp", import.meta.dir), { code: "ERR_MODULE_
 throws(() => Bun.resolveSync("stele-tcp/client", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-udp", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
 throws(() => Bun.resolveSync("stele-udp/client", import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+for (const name of ["stele-grpc", "stele-grpc/client", "@connectrpc/connect-node", "@connectrpc/connect", "@bufbuild/protobuf"])
+  throws(() => Bun.resolveSync(name, import.meta.dir), { code: "ERR_MODULE_NOT_FOUND" });
+// @ts-expect-error Core alone must not supply gRPC listener types.
+type NoGrpc = typeof import("stele-grpc");
+// @ts-expect-error Core alone must not supply gRPC client types.
+type NoGrpcClient = typeof import("stele-grpc/client");
 // @ts-expect-error Core alone must not supply UDP listener types.
 type NoUdp = typeof import("stele-udp");
 // @ts-expect-error Core alone must not supply UDP client types.
@@ -348,6 +355,7 @@ const experimental = new Set([
   "stele-events",
   "stele-tcp",
   "stele-udp",
+  "stele-grpc",
 ]);
 
 // Inspect the archived identities, including renamed or pre-existing files.
@@ -376,7 +384,8 @@ async function verifyExtensionPackage(
     | "stele-websocket"
     | "stele-events"
     | "stele-tcp"
-    | "stele-udp",
+    | "stele-udp"
+    | "stele-grpc",
 ) {
   const root = join(packageRoot, "..", name);
   const manifest = JSON.parse(
@@ -405,7 +414,7 @@ async function verifyExtensionPackage(
   };
   if (name === "stele-orm")
     overrides["stele-database"] = "file:../stele-database.tgz";
-  if (name === "stele-websocket" || name === "stele-tcp" || name === "stele-udp")
+  if (["stele-websocket", "stele-tcp", "stele-udp", "stele-grpc"].includes(name))
     overrides["stele-transport"] = "file:../stele-transport.tgz";
   if (name === "stele-websocket")
     overrides["stele-sse"] = "file:../stele-sse.tgz";
@@ -670,6 +679,12 @@ console.log("OpenAPI structural validation passed");
   await verifyExtensionPackage(tempRoot, "stele-events");
   await verifyExtensionPackage(tempRoot, "stele-tcp");
   await verifyExtensionPackage(tempRoot, "stele-udp");
+  await verifyExtensionPackage(tempRoot, "stele-grpc");
+  const quarantine = join(tempRoot, "quarantine");
+  await mkdir(quarantine);
+  await rename(join(tempRoot, "stele-grpc.tgz"), join(quarantine, "renamed.tgz"));
+  await rejects(checkCandidates(quarantine), /Private package in release candidates: renamed\.tgz/);
+  console.log("Rejected renamed private gRPC archive");
   const stage = process.env.STELE_CANDIDATE_DIR;
   if (stage) {
     const load = run("bun", ["run", "load.ts"], consumerRoot, true);
