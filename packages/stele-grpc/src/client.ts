@@ -572,39 +572,26 @@ export async function connectGrpc(
       options?: CallOptions,
     ) {
       const writer = new RequestWriter<I>(method.input.encode, settings);
-      return call(
-        method,
-        { kind: "client", writer, source: input },
-        options,
-        (frame) => {
-          if (!frame) throw new Error("Missing stream response");
-          return method.output.decode(frame);
-        },
-      ).finally(() => writer.close());
+      return writer.finish(
+        call(
+          method,
+          { kind: "client", writer, source: input },
+          options,
+          (frame) => {
+            if (!frame) throw new Error("Missing stream response");
+            return method.output.decode(frame);
+          },
+        ),
+      );
     },
     bidi<I, O>(method: RpcMethod<I, O, "bidi">, options?: CallOptions) {
       const writer = new RequestWriter<I>(method.input.encode, settings);
       const responses = new Responses<O>(
         settings,
-        async (sink) => {
-          try {
-            await call(
-              method,
-              { kind: "bidi", writer },
-              options,
-              () => {},
-              sink,
-            );
-            writer.close();
-          } catch (error) {
-            writer.close(
-              error instanceof GrpcError
-                ? error
-                : new GrpcError(Code.Internal, true),
-            );
-            throw error;
-          }
-        },
+        (sink) =>
+          writer.finish(
+            call(method, { kind: "bidi", writer }, options, () => {}, sink),
+          ),
         (bytes) => method.output.decode(bytes),
       );
       return {

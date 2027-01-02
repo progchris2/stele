@@ -3,6 +3,7 @@ import { createServer } from "node:http2";
 import type { AddressInfo } from "node:net";
 import { expect, it, onTestFinished, vi } from "vitest";
 import {
+  OperationError,
   StreamHandler,
   streamOperation,
   type OperationContext,
@@ -32,7 +33,16 @@ import {
   type StockQuery,
   type StockLevel,
 } from "../examples/watch-stock";
-import { hostname, fixture, grant, level, frame, success } from "./fixture";
+import {
+  hostname,
+  fixture,
+  grant,
+  level,
+  frame,
+  rpc,
+  send,
+  success,
+} from "./fixture";
 
 it("reads replies while input remains open", async () => {
   let port = 0;
@@ -144,6 +154,71 @@ async function echo(maxQueuedBytes = 256 * 1024) {
   onTestFinished(() => client.close());
   return { client, server, calls };
 }
+
+it("keeps FAILED_PRECONDITION after end and successful completion", async () => {
+  const { client } = await echo();
+  const call = client.bidi(checkStock, { credential: "X" });
+  const query = { sku: "A" };
+  await call.send(query);
+  await expect(call.send({ sku: "" })).rejects.toMatchObject({
+    status: 3,
+    indeterminate: false,
+  });
+  await call.end();
+  const closed = { status: 9, indeterminate: false };
+  await expect(call.send(query)).rejects.toMatchObject(closed);
+  expect(await Array.fromAsync(call.responses)).toEqual([
+    { ...level, sku: "AX" },
+  ]);
+  await call.end();
+  await expect(call.send(query)).rejects.toMatchObject(closed);
+});
+
+function denyQueries() {
+  class Deny extends StreamHandler<StockQuery, StockLevel> {
+    async handle(call: OperationStream<StockQuery, StockLevel>) {
+      for await (const _ of call.input) throw new OperationError("denied");
+    }
+  }
+  return bidi(
+    checkStock,
+    streamOperation<StockQuery, StockLevel>({
+      name: "denyQueries",
+      parse: checkStock.input.parse,
+      access: "public",
+      handler: Deny,
+    }),
+  );
+}
+
+it("keeps a duplex refusal indeterminate after a write even without replies", async () => {
+  const server = fixture({ extraRoutes: [denyQueries()] });
+  await server.app.listen();
+  const client = await connectGrpc({ port: server.ports[0]! });
+  onTestFinished(() => client.close());
+  const call = client.bidi(checkStock);
+  await call.send({ sku: "A" });
+  await expect(Array.fromAsync(call.responses)).rejects.toMatchObject({
+    status: 7,
+    indeterminate: true,
+  });
+});
+
+it("rejects a partial prefix outside the queue budget but accepts empty streams", async () => {
+  const server = fixture({
+    extraRoutes: [denyQueries()],
+    maxQueuedBytes: 1,
+    streamTimeoutMs: 500,
+  });
+  const session = await server.open();
+  const headers = { ":path": checkStock.path };
+  const partial = rpc(session, headers);
+  partial.stream.write(Buffer.alloc(4));
+  await partial.result(8);
+  server.metric("queued_messages", 0);
+  server.metric("queued_bytes", 0);
+  expect(await send(session, 0, headers, Buffer.alloc(0))).toHaveLength(0);
+});
 
 it("isolates credentials, captures queued inputs and never forwards command ids on duplex queries", async () => {
   const { client, server, calls } = await echo();

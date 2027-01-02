@@ -266,8 +266,17 @@ on both `connectGrpc` and the call to `inventory.reserve`.
 canonical terminal status and checks the raw response frame before
 Protobuf conversion. HTTP 200 alone cannot confirm a reservation.
 Preflight failures, including local saturation and failed TLS, have
-`indeterminate === false`. An explicit invalid-argument, access-denied
-or unimplemented response with no message is also treated as a refusal.
+`indeterminate === false`. For unary and server-streaming calls, an explicit
+invalid-argument, access-denied or unimplemented response with no message
+is also treated as a refusal.
+
+For client-streaming and bidirectional calls, a local validation failure
+before the first write is definitive. Once a request message may have
+reached the server, a failed call has `indeterminate === true`, even if
+local validation or a remote policy rejects a later message. The status
+still identifies the failure. A local rejection of an individual `send()`
+applies only to that message.
+
 Other errors after transmission can follow a commit. These include lost
 responses, timeouts, cancellation, invalid output, a remote size limit,
 grant expiry and an error after partial data. When `indeterminate` is

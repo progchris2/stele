@@ -3,6 +3,7 @@ import { createServer } from "node:http2";
 import type { AddressInfo } from "node:net";
 import { expect, it, onTestFinished } from "vitest";
 import {
+  OperationPolicy,
   StreamHandler,
   streamOperation,
   type OperationStream,
@@ -16,7 +17,7 @@ import {
   type CountSummary,
 } from "../examples/count-stock";
 import { ReservationClient, reservationDemo } from "../examples/reservation";
-import { fixture, frame, hostname, rpc, send, request } from "./fixture";
+import { fixture, frame, grant, hostname, rpc, send, request } from "./fixture";
 
 async function inventory() {
   let port = 0;
@@ -69,7 +70,66 @@ it("checks access for every count line and at opening for empty streams", async 
   await expect(client.countStock(lines(1, 0), options)).rejects.toMatchObject({
     status: 3,
   });
+  await expect(client.countStock(lines(0), options)).rejects.toMatchObject({
+    status: 3,
+    indeterminate: false,
+  });
 });
+
+it.each([
+  ["local validation", { sku: "A", quantity: 0 }, 3],
+  ["remote policy", { sku: "B", quantity: 1 }, 7],
+] as const)(
+  "keeps a count indeterminate when %s rejects a line after a committed effect",
+  async (_reason, second, status) => {
+    const applied = Promise.withResolvers<void>();
+    const effects: CountLine[] = [];
+    class Open extends OperationPolicy<void> {
+      async allows() {
+        return true;
+      }
+    }
+    class AllowA extends OperationPolicy<CountLine> {
+      async allows(line: CountLine) {
+        return line.sku === "A";
+      }
+    }
+    class Count extends StreamHandler<CountLine, CountSummary> {
+      async handle(call: OperationStream<CountLine, CountSummary>) {
+        for await (const line of call.input) {
+          effects.push(line);
+          applied.resolve();
+        }
+        await call.send({ total: BigInt(effects.length) });
+      }
+    }
+    const route = clientStream(
+      countStock,
+      streamOperation<CountLine, CountSummary>({
+        name: "count",
+        parse: countStock.input.parse,
+        access: { open: Open, message: AllowA },
+        handler: Count,
+      }),
+    );
+    const server = fixture({
+      extraRoutes: [route],
+      authenticate: async () => grant(),
+    });
+    await server.app.listen();
+    const client = await connectGrpc({ port: server.ports[0]! });
+    onTestFinished(() => client.close());
+    async function* input() {
+      yield* lines(1);
+      await applied.promise;
+      yield second;
+    }
+    await expect(
+      client.clientStream(countStock, input(), { ...options, timeoutMs: 1000 }),
+    ).rejects.toMatchObject({ status, indeterminate: true });
+    expect(effects).toEqual([{ sku: "A", quantity: 1 }]);
+  },
+);
 
 it.each([0, 2])("rejects a handler returning %i totals", async (count) => {
   class Bad extends StreamHandler<CountLine, CountSummary> {

@@ -47,6 +47,7 @@ export class RequestWriter<I> {
   private ending?: PromiseWithResolvers<void>;
   private closed?: GrpcError;
   private writing = false;
+  private transmitted = false;
   private encoding = false;
   private source?: AsyncIterator<I>;
   private check?: () => void;
@@ -123,6 +124,8 @@ export class RequestWriter<I> {
         this.stream.end(() => this.ending!.resolve());
         return;
       }
+      // The peer can apply a message before the write callback runs.
+      this.transmitted = true;
       this.stream.write(item.frame, (error?: Error | null) => {
         if (this.closed) return;
         if (error) return failed();
@@ -162,13 +165,36 @@ export class RequestWriter<I> {
     }
   }
 
-  close(error = new GrpcError(Code.Canceled, true)) {
+  async finish<T>(result: Promise<T>): Promise<T> {
+    try {
+      const value = await result;
+      this.close();
+      return value;
+    } catch (error) {
+      const failure =
+        error instanceof GrpcError ? error : new GrpcError(Code.Internal, true);
+      this.close(failure);
+      // A refused item can be definitive even when replaying the whole
+      // request stream could repeat an earlier effect.
+      if (this.transmitted && !failure.indeterminate)
+        throw new GrpcError(failure.status, true, failure.tlsFailure);
+      throw failure;
+    }
+  }
+
+  close(error?: GrpcError) {
     if (this.closed) return;
-    this.closed = error;
-    for (const item of this.queue) item.written.reject(error);
+    // Early OK trailers can interrupt writes admitted before end(). Only
+    // subsequent sends should see the successful half-close as a precondition.
+    const pending = error ?? new GrpcError(Code.Canceled, true);
+    this.closed =
+      !error && this.ending
+        ? new GrpcError(Code.FailedPrecondition, false)
+        : pending;
+    for (const item of this.queue) item.written.reject(pending);
     this.queue.length = 0;
     this.bytes = 0;
-    this.ending?.reject(error);
+    this.ending?.reject(pending);
     delete this.stream;
     delete this.check;
     delete this.reject;

@@ -139,7 +139,12 @@ export async function* requestFrames(
           });
           continue;
         }
-        if (!offset && metrics) metrics.queuedMessages++;
+        // An empty stream needs no prefix. Reserve it on the first byte,
+        // before charging any partial frame to the queue.
+        if (!offset) {
+          if (limits.maxQueuedBytes < 5) fail(Code.ResourceExhausted);
+          if (metrics) metrics.queuedMessages++;
+        }
         frame.set(chunk, offset);
         offset += chunk.length;
         if (metrics) metrics.queuedBytes += chunk.length;
