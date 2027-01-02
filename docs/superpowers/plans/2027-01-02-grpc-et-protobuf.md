@@ -175,7 +175,7 @@ Le fichier unique `lab/proto/stele/inventory/v1/inventory.proto` déclare le pac
 - [x] **1.** Écrire `rolls back HTTP TCP UDP and gRPC` et `drains all four RPC modes`. Tester séparément un port occupé à l’ouverture et la perte d’un écouteur déjà actif. Vérifier retrait de disponibilité, réutilisation des ports et isolation des anciens callbacks au redémarrage.
 - [x] **2.** Lancer `bun --bun vitest run packages/stele-grpc/tests/mixed.test.ts`. Reproduire un arrêt concurrent avec appel unaire, lecteur lent, flux entrant sans fin et duplex actif. Contrôler le refus de nouveaux appels sur canal existant, la fin du travail coopératif et l’annulation à l’échéance. Retenir une dépendance utilisée par un gestionnaire non coopératif jusqu’au second `stop()`.
 - [x] **3.** Corriger tout défaut mis en évidence dans le cycle de vie, puis rejouer les essais mixtes et la matrice complète avec les archives installées hors monorepo. Exiger les deux directions, les quatre modes, zéro test ignoré et aucune dépendance TCP ou UDP en production. Vérifier qu’un projet HTTP seul conserve ses routes et son graphe de dépendances.
-- [ ] **4.** Exécuter la qualification 5D ci-dessous. Documenter les limites observées, les commandes de génération et l’évolution des contrats. Commit `test(grpc): qualify mixed shutdown and cross-language clients`.
+- [x] **4.** Exécuter la qualification 5D ci-dessous. Documenter les limites observées, les commandes de génération et l’évolution des contrats. Commit `test(grpc): qualify mixed shutdown and cross-language clients`.
 
 ## Qualification avant chaque PR
 
