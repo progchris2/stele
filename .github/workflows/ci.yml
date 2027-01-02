@@ -73,6 +73,26 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+      - name: Exercise Stele unary calls against grpcio
+        id: stele
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        working-directory: .
+        run: |
+          bun install --frozen-lockfile
+          bun run view:prepare
+          bun run --cwd experiments/grpc-interop interop --target stele
+      - name: Check gRPC capacity, isolation and shutdown
+        if: ${{ !cancelled() && steps.stele.outcome == 'success' }}
+        working-directory: .
+        run: bun run packages/stele-grpc/scripts/load.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && (steps.stele.outcome == 'success' || steps.stele.outcome == 'failure') }}
+        with:
+          name: grpc-stele-${{ matrix.os }}-${{ github.sha }}
+          path: experiments/grpc-interop/.tmp/stele.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
 
   website:
     name: Static documentation and local playground
