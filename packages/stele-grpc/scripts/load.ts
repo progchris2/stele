@@ -13,14 +13,21 @@ import {
   type OperationStream,
   type TransportDefinition,
 } from "stele-core";
-import { grpc, serverStream, unary } from "stele-grpc";
+import { bidi, clientStream, grpc, serverStream, unary } from "stele-grpc";
 import { connectGrpc, GrpcError, type GrpcClient } from "stele-grpc/client";
 import { reserve, type Receipt, type Reservation } from "../examples/inventory";
 import type { StockLevel, StockQuery } from "../examples/watch-stock";
 import { largeSku, largeStock } from "./large-stock";
+import {
+  countStock,
+  type CountLine,
+  type CountSummary,
+} from "stele-grpc/examples/count-stock";
+import { checkStock } from "stele-grpc/examples/check-stock";
 
 const clients = 10;
 const rounds = 100;
+const streamLength = 128;
 class App extends Application {}
 
 async function until(ready: () => boolean, condition: string) {
@@ -45,6 +52,31 @@ async function qualify(trial: number) {
   let stalledAfterMessages = 0;
   let healthyCancelled = false;
   let slowCancelled = false;
+  let countLines = 0;
+  let duplexReplies = 0;
+  let inboundCalls = 0;
+  let duplexCalls = 0;
+
+  class Count extends StreamHandler<CountLine, CountSummary> {
+    async handle(call: OperationStream<CountLine, CountSummary>) {
+      if (++inboundCalls > 1) replays++;
+      let total = 0n;
+      for await (const line of call.input) {
+        assert.equal(line.quantity, ++countLines);
+        total += BigInt(line.quantity);
+      }
+      await call.send({ total });
+    }
+  }
+
+  class Check extends StreamHandler<StockQuery, StockLevel> {
+    async handle(call: OperationStream<StockQuery, StockLevel>) {
+      if (++duplexCalls > 1) replays++;
+      let revision = 0n;
+      for await (const { sku } of call.input)
+        await call.send({ sku, available: 1, revision: revision++ });
+    }
+  }
 
   class Watch extends StreamHandler<StockQuery, StockLevel> {
     async handle(
@@ -120,6 +152,24 @@ async function qualify(trial: number) {
     authenticate: "public",
     routes: [
       unary(reserve, binding),
+      clientStream(
+        countStock,
+        streamOperation({
+          name: "count",
+          handler: Count,
+          parse: countStock.input.parse,
+          access: "public",
+        }),
+      ),
+      bidi(
+        checkStock,
+        streamOperation({
+          name: "check",
+          handler: Check,
+          parse: checkStock.input.parse,
+          access: "public",
+        }),
+      ),
       serverStream(
         largeStock,
         streamOperation({
@@ -167,6 +217,38 @@ async function qualify(trial: number) {
   }
 
   const channels: GrpcClient[] = [];
+  async function count(client: GrpcClient) {
+    async function* lines() {
+      for (let quantity = 1; quantity <= streamLength; quantity++)
+        yield { sku: "A", quantity };
+    }
+    const result = await client.clientStream(countStock, lines(), {
+      timeoutMs: 5000,
+    });
+    assert.equal(result.total, BigInt((streamLength * (streamLength + 1)) / 2));
+  }
+  async function exchange(client: GrpcClient) {
+    const rpc = client.bidi(checkStock, { timeoutMs: 5000 });
+    async function write() {
+      for (let i = 0; i < streamLength; i++) await rpc.send({ sku: "S-" + i });
+      await rpc.end();
+    }
+    async function read() {
+      for await (const item of rpc.responses) {
+        assert.deepEqual(item, {
+          sku: "S-" + duplexReplies,
+          available: 1,
+          revision: BigInt(duplexReplies),
+        });
+        duplexReplies++;
+      }
+    }
+    try {
+      await Promise.all([write(), read()]);
+    } finally {
+      rpc.cancel();
+    }
+  }
   const times: number[] = [];
   let pressureSuccesses = 0;
   let stopMs = 0;
@@ -192,7 +274,7 @@ async function qualify(trial: number) {
     assert.equal(metric("transport_active_sessions"), clients);
 
     // Deliberately leave a real HTTP/2 stream unread. Production must stop
-    // before exhausting the fixture, without holding up either kind of RPC.
+    // before exhausting the fixture, without holding up any of the four RPC modes.
     const paused = connect("http://127.0.0.1:" + port);
     try {
       const request = paused.request({
@@ -222,7 +304,16 @@ async function qualify(trial: number) {
       assert.ok(previous < 512);
       assert.ok(metric("transport_queued_messages") <= 32);
       assert.ok(metric("transport_queued_bytes") <= 256 * 1024);
-      await call(channels[0]!, "BESIDE-STREAM");
+      // Multiplex all three healthy calls on one channel while the other
+      // peer remains paused. Each response must match its own input stream.
+      const healthy = channels[0]!;
+      await Promise.all([
+        call(healthy, "BESIDE-STREAM"),
+        count(healthy),
+        exchange(healthy),
+      ]);
+      assert.equal(countLines, streamLength);
+      assert.equal(duplexReplies, streamLength);
       let received = 0;
       for await (const event of channels[0]!.serverStream(
         largeStock,
@@ -293,6 +384,8 @@ async function qualify(trial: number) {
     peakQueuedMessages,
     peakQueuedBytes,
     stalledAfterMessages,
+    countLines,
+    duplexReplies,
     subscriptions: subscriptions.size,
     peakSubscriptions,
     activeSubscriptions,

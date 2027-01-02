@@ -53,16 +53,9 @@ async function measure(mode: "core" | "grpc") {
   let port = 0;
   const transports: TransportDefinition[] = [];
   if (mode === "grpc") {
-    const { grpc } = await import("stele-grpc");
-    transports.push(
-      grpc({
-        name: "idle",
-        port: 0,
-        onBound: (bound) => (port = bound),
-        authenticate: "public",
-        routes: [],
-      }),
-    );
+    const { reservationTransport } =
+      await import("stele-grpc/examples/reservation");
+    transports.push(reservationTransport((bound) => (port = bound)));
   }
   const app = new App({
     config: new ConfigService({ HOST: "127.0.0.1", METRICS_PORT: "0" }),
@@ -72,11 +65,15 @@ async function measure(mode: "core" | "grpc") {
   try {
     await app.listen(0);
     assert.equal(port > 0, mode === "grpc");
+    const rpcMethods = transports[0]?.operations?.length ?? 0;
+    assert.equal(rpcMethods, mode === "grpc" ? 4 : 0);
     const url = "http://127.0.0.1:" + app.port + "/echo";
     const warmup = await batch(url, 100);
     const series = [];
     for (let i = 0; i < 3; i++) series.push(await batch(url, 1_000));
-    console.log(JSON.stringify({ mode, pid: process.pid, warmup, series }));
+    console.log(
+      JSON.stringify({ mode, pid: process.pid, rpcMethods, warmup, series }),
+    );
   } finally {
     await app.stop();
   }

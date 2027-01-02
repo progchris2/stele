@@ -100,7 +100,15 @@ bun install --frozen-lockfile
 bun run --cwd experiments/grpc-interop interop --target stele
 ```
 
-The supervisor runs the real Bun endpoint from
+The supervisor packs the local Core, transport, gRPC and tooling packages.
+It installs those archives once in a temporary directory outside the
+workspace, with production dependencies only. The Bun peer imports the
+public packages and their examples from that installation. The lab copies
+only the probe scripts and the scenario table, disables automatic package
+installation for each peer and removes the installation with the fixture.
+The installed graph must exclude the TCP and UDP test packages.
+
+The supervisor runs the Bun endpoint from
 `packages/stele-grpc/scripts/interop.ts` against grpcio. The seven Reserve,
 five WatchStock, one CountStock and one CheckStock cases each run three
 times with each peer as client, for 84 measurements. The unary cases cover

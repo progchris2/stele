@@ -15,7 +15,7 @@ const args = process.argv.slice(2);
 const stele =
   args.length === 2 && args[0] === "--target" && args[1] === "stele";
 if (args.length && !stele) throw new Error("Usage: interop [--target stele]");
-const fixture = fixtures();
+const fixture = fixtures(stele ? "stele" : "lab");
 const entries = stele ? steleMatrix() : matrix();
 const rows: RecordRow[] = [];
 let failures = 0;
@@ -61,6 +61,7 @@ try {
     console.log(
       JSON.stringify({
         qualified: ["stele"],
+        source: "installed archives",
         measured: rows.length,
         modes: [...new Set(rows.map((row) => row.mode))],
       }),
