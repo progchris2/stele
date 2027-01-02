@@ -11,6 +11,7 @@ import grpc
 from peer import OPTIONS, REVISION, Inventory, authorize, level, pb, rpc, validate
 
 ROLE, CASE, DIRECTORY, *ARGS = sys.argv[1:]
+STELE = os.getenv("STELE_GRPC_TARGET") == "stele"
 TLS = CASE in ("tls", "unknown-ca", "wrong-name")
 INITIAL = (("x-start", "accepted"),)
 TRAILERS = (("x-end", "complete"),)
@@ -67,6 +68,9 @@ class Service(Inventory):
 
     async def Reserve(self, request, context):
         await self.start(context)
+        if STELE and CASE in ("watch", "deadline") and request.sku == "ACK":
+            await self.released.wait()
+            return pb.Receipt(confirmed=False, reservation_id="released")
         receipt = await super().Reserve(request, context)
         if receipt.confirmed:
             self.stats["mutations"] += 1
@@ -76,6 +80,8 @@ class Service(Inventory):
         return receipt
 
     async def WatchStock(self, request, context):
+        if STELE and CASE == "watch" and await authorize(context) != "north":
+            await context.abort(grpc.StatusCode.PERMISSION_DENIED, "denied")
         await self.start(context)
         await validate(context, request)
         if CASE == "slow":
@@ -188,6 +194,17 @@ async def probe(stub):
             message(await call.read() == level(False))
             check(await call.read() is grpc.aio.EOF)
         elif CASE in ("watch", "deadline", "partial", "cancel-server", "slow"):
+            if STELE and CASE == "watch":
+                denied = stub.WatchStock(query, **options("c"))
+                try:
+                    await denied.read()
+                    result["tenantDenied"] = False
+                except grpc.aio.AioRpcError as error:
+                    result["tenantDenied"] = (
+                        error.code() == grpc.StatusCode.PERMISSION_DENIED
+                    )
+                finally:
+                    denied.cancel()
             call = stub.WatchStock(query, **options())
             async for item in call:
                 i = result["messages"]
@@ -241,21 +258,28 @@ async def probe(stub):
     result["trailers"] = ("x-end", "complete") in tuple(
         await call.trailing_metadata() or ()
     )
-    if os.getenv("STELE_GRPC_TARGET") == "stele" and CASE in ("reserve", "tls"):
+    if STELE and CASE in ("reserve", "tls", "partial", "cancel-server"):
         # grpcio consumes the protocol headers itself. The application sees
         # empty metadata blocks and obtains grpc-status through call.code().
         result["initial"] = await call.initial_metadata() is not None
-        result["trailers"] = (
-            await call.trailing_metadata() is not None
-            and await call.code() == grpc.StatusCode.OK
-        )
+        result["trailers"] = await call.trailing_metadata() is not None
     if CASE in ("watch", "deadline"):
         # Keep this very channel open until the server confirms the stream
         # cancellation. Use a fresh timeout independent of the original RPC.
         try:
-            witness = stub.CountStock(**{**options(), "timeout": 2})
-            await witness.done_writing()
-            result["acknowledged"] = (await witness).total == 0
+            fresh = {**options(), "timeout": 2}
+            if STELE:
+                # The adapter does not support client streaming yet.
+                reply = await stub.Reserve(
+                    pb.ReserveRequest(sku="ACK", quantity=2), **fresh
+                )
+                result["acknowledged"] = (
+                    not reply.confirmed and reply.reservation_id == "released"
+                )
+            else:
+                witness = stub.CountStock(**fresh)
+                await witness.done_writing()
+                result["acknowledged"] = (await witness).total == 0
         except grpc.aio.AioRpcError:
             result["acknowledged"] = False
     print(json.dumps(result), flush=True)

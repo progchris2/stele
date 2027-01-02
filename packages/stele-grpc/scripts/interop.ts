@@ -3,20 +3,31 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Code } from "@connectrpc/connect";
 import { Http2SessionManager } from "@connectrpc/connect-node";
 import {
   Application,
   ConfigService,
   InMemoryLoggerAdapter,
+  OperationError,
   OperationHandler,
   OperationPolicy,
+  StreamHandler,
   operation,
+  streamOperation,
   type OperationContext,
+  type OperationStream,
 } from "stele-core";
-import { grpc, unary } from "stele-grpc";
-import { connectGrpc, GrpcError } from "stele-grpc/client";
+import { grpc, serverStream, unary } from "stele-grpc";
+import { connectGrpc, GrpcError, type GrpcClient } from "stele-grpc/client";
 import { reserve, type Receipt, type Reservation } from "../examples/inventory";
 import { ReservationClient } from "../examples/reservation";
+import {
+  watchStock,
+  type StockLevel,
+  type StockQuery,
+} from "../examples/watch-stock";
+import { largeSku, largeStock } from "./large-stock";
 import {
   statuses,
   type Observation,
@@ -28,6 +39,73 @@ assert.ok(directory && scenario);
 const tls = ["tls", "wrong-name", "unknown-ca"].includes(scenario);
 const pem = (name: string) => readFileSync(join(directory!, name));
 const credential = "Bearer test-a";
+const streaming = [
+  "watch",
+  "partial",
+  "cancel-server",
+  "slow",
+  "deadline",
+].includes(scenario);
+const witness = scenario === "watch" || scenario === "deadline";
+const methodForWatch = scenario === "slow" ? largeStock : watchStock;
+const revision = 9_007_199_254_740_993n;
+function level(i: number): StockLevel {
+  const slow = scenario === "slow";
+  return {
+    sku: slow ? largeSku : "A",
+    available: slow || i === 0 ? 1 : 0,
+    revision: revision + BigInt(i),
+  };
+}
+
+async function observe(channel: GrpcClient, result: Observation) {
+  const query = { sku: "A" };
+  if (scenario === "watch") {
+    const denied = channel
+      .serverStream(watchStock, query, { credential: "Bearer test-c" })
+      [Symbol.asyncIterator]();
+    try {
+      await assert.rejects(
+        denied.next(),
+        (err) =>
+          err instanceof GrpcError && err.status === Code.PermissionDenied,
+      );
+      result.tenantDenied = true;
+    } finally {
+      await denied.return?.();
+    }
+  }
+  const stop = new AbortController();
+  const events = channel.serverStream(methodForWatch, query, {
+    credential,
+    signal: stop.signal,
+    timeoutMs: scenario === "deadline" ? 750 : 5000,
+  });
+  for await (const event of events) {
+    const index = result.messages++;
+    assert.deepEqual(event, level(index));
+    if (scenario === "watch") {
+      if (index === 0) {
+        const unit = { sku: "A", quantity: 1 };
+        const [a, b] = await Promise.all([
+          channel.unary(reserve, unit, { credential }),
+          channel.unary(reserve, unit, { credential: "Bearer test-b" }),
+        ]);
+        result.valid &&= a.confirmed !== b.confirmed;
+      } else stop.abort();
+    } else if (scenario === "slow") {
+      if (index === 0) {
+        const other = await channel.unary(
+          reserve,
+          { sku: "A", quantity: 2 },
+          { credential },
+        );
+        result.valid &&= !other.confirmed;
+      }
+      await Bun.sleep(0);
+    }
+  }
+}
 
 async function client() {
   const result: Observation = {
@@ -42,13 +120,16 @@ async function client() {
   const request = Http2SessionManager.prototype.request;
   Http2SessionManager.prototype.request = async function (...args) {
     const stream = await request.apply(this, args);
+    if (streaming && args[1] !== watchStock.path) return stream;
     stream.once("response", (headers) => {
       result.initial =
         headers[":status"] === 200 && headers["x-start"] === "accepted";
     });
     stream.once("trailers", (headers) => {
+      const expected =
+        scenario === "partial" ? "7" : scenario === "cancel-server" ? "1" : "0";
       result.trailers =
-        headers["x-end"] === "complete" && headers["grpc-status"] === "0";
+        headers["x-end"] === "complete" && headers["grpc-status"] === expected;
     });
     return stream;
   };
@@ -65,7 +146,9 @@ async function client() {
   const service = new ReservationClient(async () => channel);
   const unit = { sku: "A", quantity: 1 };
   try {
-    if (scenario === "oversize") {
+    if (streaming) {
+      await observe(channel, result);
+    } else if (scenario === "oversize") {
       const calibration = await service.inventory.reserve(
         { ...unit, quantity: 2 },
         { credential },
@@ -102,8 +185,21 @@ async function client() {
     result.indeterminate = error.indeterminate;
     if (error.tlsFailure) result.tlsFailure = error.tlsFailure;
   } finally {
-    await service.stop();
-    Http2SessionManager.prototype.request = request;
+    try {
+      if (witness) {
+        const answer = await channel.unary(
+          reserve,
+          { sku: "ACK", quantity: 2 },
+          { credential, timeoutMs: 2000 },
+        );
+        result.acknowledged =
+          !answer.confirmed && answer.reservationId === "released";
+      }
+    } finally {
+      Http2SessionManager.prototype.request = request;
+      if (streaming) await channel.close();
+      else await service.stop();
+    }
   }
   console.log(JSON.stringify(result));
 }
@@ -118,24 +214,75 @@ async function serve() {
     valid: true,
   };
   const released = Promise.withResolvers<void>();
+  const sold = Promise.withResolvers<void>();
+  function whenStopped(ctx: OperationContext) {
+    const signal = AbortSignal.any([ctx.signal, ctx.draining]);
+    return new Promise<void>((resolve) => {
+      if (signal.aborted) resolve();
+      else signal.addEventListener("abort", () => resolve(), { once: true });
+    });
+  }
   class Allow extends OperationPolicy<Reservation> {
     async allows(input: Reservation, ctx: OperationContext) {
-      return input.sku === "A" && ctx.principal?.tenant === "north";
+      return (
+        (input.sku === "A" || (witness && input.sku === "ACK")) &&
+        ctx.principal?.tenant === "north"
+      );
+    }
+  }
+  class Open extends OperationPolicy<void> {
+    async allows(_: void, ctx: OperationContext) {
+      return ctx.principal?.tenant === "north";
+    }
+  }
+  class AllowStock extends OperationPolicy<StockQuery> {
+    async allows(input: StockQuery) {
+      return input.sku === "A";
+    }
+  }
+  class Watch extends StreamHandler<StockQuery, StockLevel> {
+    async handle(
+      call: OperationStream<StockQuery, StockLevel>,
+      ctx: OperationContext,
+    ) {
+      for await (const query of call.input) {
+        assert.equal(query.sku, "A");
+        stats.calls++;
+        if (scenario === "slow") {
+          for (let i = 0; i < 128; i++) await call.send(level(i));
+          return;
+        }
+        await call.send(level(0));
+        if (scenario === "partial") throw new OperationError("denied");
+        if (scenario === "cancel-server") throw new OperationError("cancelled");
+        const end = whenStopped(ctx);
+        if (scenario === "watch") {
+          await Promise.race([sold.promise, end]);
+          ctx.signal.throwIfAborted();
+          await call.send(level(1));
+        }
+        await end;
+        if (ctx.signal.aborted) {
+          stats.cancelled++;
+          released.resolve();
+        }
+      }
     }
   }
   class Reserve extends OperationHandler<Reservation, Receipt> {
     async handle(input: Reservation, ctx: OperationContext): Promise<Receipt> {
       stats.calls++;
+      if (input.sku === "ACK") {
+        await Promise.race([released.promise, whenStopped(ctx)]);
+        ctx.signal.throwIfAborted();
+        return { confirmed: false, reservationId: "released" };
+      }
       if (input.quantity > 1 || stats.mutations) return { confirmed: false };
       stats.mutations++;
+      sold.resolve();
       if (scenario === "loss") {
         console.log("cut");
-        if (!ctx.signal.aborted)
-          await new Promise<void>((resolve) =>
-            ctx.signal.addEventListener("abort", () => resolve(), {
-              once: true,
-            }),
-          );
+        await whenStopped(ctx);
         stats.cancelled++;
         released.resolve();
       }
@@ -158,6 +305,12 @@ async function serve() {
     access: Allow,
     parse: reserve.input.parse,
   });
+  const watch = streamOperation({
+    name: "watch",
+    handler: Watch,
+    parse: watchStock.input.parse,
+    access: { open: Open, message: AllowStock },
+  });
   let bound = 0;
   class App extends Application {}
   const app = new App({
@@ -171,7 +324,7 @@ async function serve() {
         onBound: (value) => {
           bound = value;
         },
-        routes: [unary(method, binding)],
+        routes: [unary(method, binding), serverStream(methodForWatch, watch)],
         ...(tls && {
           tls: {
             key: pem("key.pem"),
@@ -180,6 +333,17 @@ async function serve() {
         }),
         async authenticate(token) {
           stats.authHeaders++;
+          if (
+            scenario === "watch" &&
+            (token === "Bearer test-b" || token === "Bearer test-c")
+          )
+            return {
+              principal:
+                token === "Bearer test-c"
+                  ? { subject: "carol", tenant: "south" }
+                  : { subject: "bob", tenant: "north" },
+              expiresAtMs: Date.now() + 60000,
+            };
           if (token !== credential) {
             stats.valid = false;
             throw new Error("Invalid lab credential");
@@ -197,6 +361,12 @@ async function serve() {
   let snapshot;
   try {
     await app.listen();
+    if (scenario === "watch") {
+      await app.stop();
+      assert.equal(app.hasPendingWork(), false);
+      await app.listen();
+      stats.restarted = true;
+    }
     console.log(bound);
     await stopped.promise;
     if (scenario === "loss" && stats.calls) {

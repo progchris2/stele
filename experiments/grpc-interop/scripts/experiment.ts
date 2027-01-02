@@ -277,6 +277,7 @@ export async function exercise(
       status,
       tlsFailure,
       acknowledged,
+      tenantDenied,
       indeterminate,
     } = observation;
     const { calls, mutations, cancelled, decoded, authHeaders } = served;
@@ -298,6 +299,7 @@ export async function exercise(
           status,
           tlsFailure,
           acknowledged,
+          tenantDenied,
           indeterminate,
         },
         server: {
@@ -307,6 +309,7 @@ export async function exercise(
           decoded,
           authHeaders,
           valid: served.valid,
+          restarted: served.restarted,
         },
       },
     };

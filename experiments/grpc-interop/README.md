@@ -89,9 +89,9 @@ all 336 rows, rejects missing, duplicate or skipped cases, and fails on
 process or cleanup errors. Every Connect-Node trial and every Node control
 must pass. The lab keeps grpc-js as a comparison with no exemptions.
 
-## Qualify the Stele unary adapter
+## Qualify Stele unary calls and server streams
 
-For phase 5B, install the root workspaces as well as the lab and generate
+Install the root workspaces as well as the lab and generate
 the Python bindings as described above. Run these commands from the full
 checkout.
 
@@ -102,8 +102,8 @@ bun run --cwd experiments/grpc-interop interop --target stele
 
 The supervisor runs the real Bun endpoint from
 `packages/stele-grpc/scripts/interop.ts` against grpcio. Each of seven
-Reserve cases runs three times with each peer as client, for 42
-measurements. The cases cover a successful receipt, an expired deadline,
+Reserve and five WatchStock cases runs three times with each peer as client,
+for 72 measurements. The unary cases cover a successful receipt, an expired deadline,
 a lost response after mutation, a calibrated oversize request, verified
 TLS, an untrusted CA and a wrong host name. A lost command must have one
 application attempt, one mutation, server cancellation and, for the Stele
@@ -112,6 +112,14 @@ identify the certificate problem and expose no credential to the verifier.
 The oversized request must reach the receiver without entering the decoder.
 The Stele sender adds a valid unknown payload field to a valid reservation
 to cross the wire limit without bypassing the domain parser.
+
+The watch probe restarts the Stele listener, denies an account from another
+tenant before any event, then observes the initial stock and the single
+change after two competing reservations. The same channel stays open until
+a read-only fixture request (Reserve with SKU `ACK`) confirms the server
+observed cancellation or deadline expiry. Two other probes check non-OK
+trailers after a valid event. A slow reader verifies all 128 large messages
+in order while a neighbouring unary call completes.
 
 The Stele client probe observes grpcio's original initial and trailing
 markers on the HTTP/2 stream using the public Connect-Node session API.

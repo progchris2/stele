@@ -434,32 +434,88 @@ test.each(["grpc-js", "connect-node"] as const)(
   70000,
 );
 
-test("qualifies only a complete three-trial Stele unary matrix", async () => {
+test("requires three Stele trials per direction for each supported RPC", async () => {
   const { steleMatrix } = await import("../scripts/matrix");
   const entries = steleMatrix();
-  expect(entries).toHaveLength(42);
+  expect(entries).toHaveLength(72);
   for (const role of ["client", "server"]) {
     for (const trial of [1, 2, 3]) {
       const group = entries.filter(
         (row) => row.direction === role && row.trial === trial,
       );
       expect(group.map((row) => row.scenario).sort()).toEqual([
+        "cancel-server",
+        "deadline",
         "expired",
         "loss",
         "oversize",
+        "partial",
         "reserve",
+        "slow",
         "tls",
         "unknown-ca",
+        "watch",
         "wrong-name",
       ]);
       for (const entry of group) {
         expect(entry.engine).toBe("stele");
         expect(entry.runtime).toBe("bun");
-        expect(entry.mode).toBe("Reserve");
+        expect(["Reserve", "WatchStock"]).toContain(entry.mode);
       }
+      expect(group.filter((entry) => entry.mode === "WatchStock")).toHaveLength(
+        5,
+      );
     }
   }
   expect(matrix()).toHaveLength(336);
+});
+
+test("requires isolated access, cancellation and restart for Stele watch", () => {
+  const observed = {
+    ...partial,
+    status: "CANCELLED",
+    messages: 2,
+    acknowledged: true,
+    tenantDenied: true,
+  };
+  const running = {
+    ...served,
+    calls: 4,
+    mutations: 1,
+    cancelled: 1,
+    authHeaders: 5,
+    restarted: true,
+  };
+  for (const role of ["client", "server"] as const) {
+    expect(evaluate("watch", observed, running, "stele", role)).toBe("pass");
+    for (const change of [
+      { acknowledged: false },
+      { tenantDenied: false },
+      { messages: 1 },
+    ]) {
+      expect(
+        evaluate("watch", { ...observed, ...change }, running, "stele", role),
+      ).not.toBe("pass");
+    }
+    for (const change of [
+      { cancelled: 0 },
+      { authHeaders: 4 },
+      { mutations: 2 },
+    ]) {
+      expect(
+        evaluate("watch", observed, { ...running, ...change }, "stele", role),
+      ).not.toBe("pass");
+    }
+  }
+  expect(
+    evaluate(
+      "watch",
+      observed,
+      { ...running, restarted: false },
+      "stele",
+      "server",
+    ),
+  ).not.toBe("pass");
 });
 
 function lostSteleResponse() {
