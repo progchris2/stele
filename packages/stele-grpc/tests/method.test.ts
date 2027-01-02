@@ -137,6 +137,50 @@ describe("gRPC methods", () => {
 });
 
 describe("Inventory conversions", () => {
+  it.each([
+    ["input", "fixed32 sku hiding a quantity", [13, 1, 65, 16, 1]],
+    ["input", "length-delimited quantity", [10, 1, 65, 18, 1, 0]],
+    ["output", "length-delimited confirmation", [10, 1, 18, 1, 65]],
+    ["output", "varint reservation ID", [8, 1, 16, 1, 65]],
+    ["input", "oversized sku length", [10, 129, 128, 128, 128, 16, 65, 16, 1]],
+    ["output", "oversized ID length", [8, 1, 18, 129, 128, 128, 128, 16, 65]],
+    ["output", "oversized unknown length", [26, 129, 128, 128, 128, 16, 65]],
+    [
+      "output",
+      "oversized length in an unknown group",
+      [27, 10, 129, 128, 128, 128, 16, 65, 28],
+    ],
+    ["output", "mismatched group tags", [27, 36]],
+    ["output", "unterminated group", [27]],
+    [
+      "output",
+      "overflowing unknown varint",
+      [24, 128, 128, 128, 128, 128, 128, 128, 128, 128, 2],
+    ],
+    ["input", "overflowing tag", [138, 128, 128, 128, 16, 1, 65, 16, 1]],
+    ["output", "overflowing tag", [136, 128, 128, 128, 16, 1, 18, 1, 65]],
+    ["output", "zero tag", [0, 1]],
+    ["input", "truncated tag", [10, 1, 65, 16, 1, 128]],
+    ["output", "non-boolean confirmation", [8, 2, 18, 1, 65]],
+  ] as const)("rejects %s with %s before decoding", (direction, _, wire) => {
+    const bytes = Uint8Array.from(wire);
+    expect(() => reserve[direction].decode(bytes)).toThrow();
+    expect(() => reserve[direction].validateBinary?.(bytes)).toThrow();
+  });
+
+  it("allows unrelated varints, fixed fields and delimited data on either message", () => {
+    const extra = [
+      24, 129, 128, 128, 128, 16, 33, 1, 2, 3, 4, 5, 6, 7, 8, 42, 3, 13, 1, 65,
+      53, 1, 2, 3, 4, 59, 13, 1, 2, 3, 4, 60,
+    ];
+    expect(
+      reserve.input.decode(Uint8Array.of(...extra, 10, 1, 65, 16, 1)),
+    ).toStrictEqual({ sku: "A", quantity: 1 });
+    expect(
+      reserve.output.decode(Uint8Array.of(8, 1, ...extra, 18, 1, 65)),
+    ).toStrictEqual({ confirmed: true, reservationId: "A" });
+  });
+
   it("rejects a wire quantity of 2^32 + 1 before it can wrap to one unit", () => {
     const bytes = Uint8Array.of(10, 1, 65, 16, 0x81, 0x80, 0x80, 0x80, 0x10);
     expect(() => reserve.input.decode(bytes)).toThrow();

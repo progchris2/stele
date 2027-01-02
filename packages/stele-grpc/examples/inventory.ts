@@ -11,22 +11,63 @@ export type Receipt =
   | { confirmed: true; reservationId: string }
   | { confirmed: false; reservationId?: string };
 
-const request = messageCodec(ReserveRequestSchema, {
-  // Protobuf-ES reads uint32 modulo 2^32. Reject overflow before decoding.
-  validateBinary(bytes) {
+// Each unary Inventory message contains one string and one unsigned scalar.
+// Check tags and lengths before Protobuf-ES can coerce a mismatched field
+// or discard the upper bits of a uint32 varint.
+function inventoryGuard(textField: number, scalarField: number, max: number) {
+  return (bytes: Uint8Array) => {
     const reader = new BinaryReader(bytes);
+    const groups: number[] = [];
+    function uint32() {
+      const start = reader.pos;
+      const value = reader.uint32();
+      const size = reader.pos - start;
+      if (size > 5 || (size === 5 && bytes[start + 4]! > 0x0f))
+        throw new RangeError("Inventory uint32 overflow");
+      return value;
+    }
     while (reader.pos < reader.len) {
       const [number, wire] = reader.tag();
-      const value = reader.skip(wire, number);
       if (
-        number === ReserveRequestSchema.field.quantity.number &&
-        (wire !== WireType.Varint ||
-          value.length > 5 ||
-          (value.length === 5 && value[4]! > 0x0f))
+        !groups.length &&
+        number === textField &&
+        wire !== WireType.LengthDelimited
       )
-        throw new RangeError("Invalid reservation quantity");
+        throw new TypeError("Invalid Inventory string field");
+      if (!groups.length && number === scalarField) {
+        if (wire !== WireType.Varint || uint32() > max)
+          throw new RangeError("Invalid Inventory scalar field");
+      } else if (wire === WireType.LengthDelimited) {
+        const size = uint32();
+        if (size > reader.len - reader.pos)
+          throw new RangeError("Truncated Inventory field");
+        reader.pos += size;
+      } else if (wire === WireType.StartGroup) {
+        if (groups.length >= 100)
+          throw new RangeError("Inventory group nesting limit");
+        groups.push(number);
+      } else if (wire === WireType.EndGroup) {
+        if (groups.pop() !== number)
+          throw new TypeError("Invalid Inventory group");
+      } else {
+        const value = reader.skip(wire, number);
+        if (
+          wire === WireType.Varint &&
+          (value.length > 10 || (value.length === 10 && value[9]! > 1))
+        )
+          throw new RangeError("Inventory varint overflow");
+      }
     }
-  },
+    if (groups.length) throw new TypeError("Unterminated Inventory group");
+  };
+}
+
+const request = messageCodec(ReserveRequestSchema, {
+  validateBinary: inventoryGuard(
+    ReserveRequestSchema.field.sku.number,
+    ReserveRequestSchema.field.quantity.number,
+    0xffff_ffff,
+  ),
   parse(raw): Reservation {
     if (
       !raw ||
@@ -49,6 +90,11 @@ const request = messageCodec(ReserveRequestSchema, {
 });
 
 const receipt = messageCodec(ReceiptSchema, {
+  validateBinary: inventoryGuard(
+    ReceiptSchema.field.reservationId.number,
+    ReceiptSchema.field.confirmed.number,
+    1,
+  ),
   parse(raw): Receipt {
     if (
       !raw ||
