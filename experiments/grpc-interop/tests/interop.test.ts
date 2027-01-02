@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   assess,
   evaluate,
@@ -322,6 +322,38 @@ test.each(["grpc-js", "connect-node"] as const)(
   },
   40000,
 );
+
+test("preserves grpc-js TLS diagnostics under either Node DNS order", async () => {
+  const { exercise, fixtures } = await import("../scripts/experiment");
+  const fixture = fixtures();
+  try {
+    const entries = matrix().filter(
+      (r) =>
+        r.engine === "grpc-js" &&
+        r.runtime === "node" &&
+        r.direction === "client" &&
+        r.trial === 1 &&
+        ["tls", "unknown-ca", "wrong-name"].includes(r.scenario),
+    );
+    expect(entries).toHaveLength(3);
+    for (const order of ["ipv4first", "ipv6first"]) {
+      vi.stubEnv("NODE_OPTIONS", `--dns-result-order=${order}`);
+      for (const entry of entries) {
+        const row = await exercise(entry, fixture);
+        const { client, server } = row.evidence;
+        const trusted = entry.scenario === "tls";
+        expect(client.tlsFailure, `${order} ${entry.scenario}`).toBe(
+          trusted ? undefined : entry.scenario,
+        );
+        expect(server.authHeaders).toBe(trusted ? 1 : 0);
+        expect(row.result).toBe("pass");
+      }
+    }
+  } finally {
+    vi.unstubAllEnvs();
+    fixture.dispose();
+  }
+}, 40000);
 
 test("keeps local transport codes distinct from received gRPC trailers", () => {
   const cases = matrix().filter(

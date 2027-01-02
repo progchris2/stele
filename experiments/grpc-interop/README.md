@@ -75,9 +75,12 @@ directory removed on exit.
 The ignored `.tmp/matrix.json` contains per-case status, timing, versions and
 observations. CI uploads only this file. Standard output includes the totals,
 status counts and any rejected observations. Neither raw peer output nor
-request or response bodies go into the report. The lab tests also exercise
-both Node roles against Python for the partial-response scenario and both
-Bun roles for cancellation, deadlines and all three TLS cases.
+request or response bodies go into the report. The test script resolves
+Node before `bun --bun` changes the executable search path for Vitest.
+The lab rejects a Bun shim as the Node control. Tests exercise both Node
+roles against Python for a partial response, the grpc-js Node client with
+both DNS orders for TLS, and both Bun roles for cancellation, deadlines
+and all three TLS cases.
 
 Read [the decision record](decision.md) before interpreting a successful
 command. Collection produces an empty `qualified` list. The checker rejects

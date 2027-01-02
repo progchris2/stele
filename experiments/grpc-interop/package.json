@@ -7,7 +7,7 @@
     "generate": "bun scripts/generate.ts",
     "reference": "bun scripts/reference.ts",
     "interop": "bun scripts/interop.ts",
-    "test": "bun --bun vitest run",
+    "test": "STELE_GRPC_NODE=\"$(node -p 'process.execPath')\" bun --bun vitest run",
     "typecheck": "tsc --noEmit --strict --skipLibCheck --target esnext --module esnext --moduleResolution bundler --allowImportingTsExtensions --types bun vitest.config.ts scripts/*.ts tests/*.ts candidates/*.ts",
     "lint": "buf lint && biome lint scripts tests candidates vitest.config.ts && .venv/bin/ruff check python",
     "format:check": "buf format -d --exit-code && biome format --indent-style=space package.json scripts tests candidates vitest.config.ts && .venv/bin/ruff format --check python"

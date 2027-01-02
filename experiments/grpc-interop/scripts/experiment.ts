@@ -13,8 +13,16 @@ import {
 } from "./matrix";
 
 const python = ".venv/bin/python";
+// Resolve Node before `bun --bun` puts its own node shim on Vitest's PATH.
+const node = process.env.STELE_GRPC_NODE ?? "node";
 
 export function fixtures() {
+  const nodeVersion = execFileSync(
+    node,
+    ["-p", "process.versions.bun ? '' : process.versions.node"],
+    { encoding: "utf8", timeout: 5000 },
+  ).trim();
+  if (!nodeVersion) throw new Error("The control peer requires real Node.js");
   const directory = mkdtempSync(join(tmpdir(), "stele-grpc-"));
   const dispose = () => rmSync(directory, { recursive: true, force: true });
   const openssl = (...args: string[]) =>
@@ -92,10 +100,7 @@ export function fixtures() {
         .version;
     const versions = {
       bun: Bun.version,
-      node: execFileSync("node", ["-p", "process.versions.node"], {
-        encoding: "utf8",
-        timeout: 5000,
-      }).trim(),
+      node: nodeVersion,
       ...JSON.parse(
         execFileSync(
           python,
@@ -165,7 +170,10 @@ function peer(
 ) {
   const args =
     entry.direction === role
-      ? [entry.runtime, `candidates/${entry.engine}.ts`]
+      ? [
+          entry.runtime === "node" ? node : "bun",
+          `candidates/${entry.engine}.ts`,
+        ]
       : [python, "-B", "python/matrix.py"];
   const child = spawn(
     [...args, role, entry.scenario, directory, ...(port ? [String(port)] : [])],

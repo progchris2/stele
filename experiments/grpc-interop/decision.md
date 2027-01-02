@@ -1,8 +1,8 @@
 # Native gRPC on Bun — phase 5A
 
-**Collecting evidence. No engine selected.** The first PR run must exercise
-both hosted operating systems. Record the results of both candidates here
-and freeze the decision on that PR before phase 5B. A green collection run
+**Collecting evidence. No engine selected.** The initial macOS run exposed
+a DNS-dependent failure in the Node control. Both hosted systems must
+validate the corrected probe before phase 5B. A green collection run
 has an empty `qualified` list. No Stele package depends on either candidate.
 
 ## Reproduce
@@ -33,8 +33,8 @@ load and cannot be read as RPC latency.
 | --- | ---: | ---: | ---: | ---: |
 | macOS arm64, 3.14.6 | 84/84 · 16,089 | 84/84 · 22,161 | 84/84 · 16,336 | 84/84 · 26,809 |
 | Debian 13 arm64 in Docker, 3.14.11 | 84/84 · 17,903 | 84/84 · 21,335 | 84/84 · 17,398 | 84/84 · 20,319 |
-| Hosted ubuntu-latest | pending | pending | pending | pending |
-| Hosted macos-latest | pending | pending | pending | pending |
+| [Ubuntu, 54d9c3a](https://github.com/progchris2/stele/actions/runs/53222956583/job/164817767908), 3.14.6 | 84/84 · 24,694 | 84/84 · 39,714 | 84/84 · 26,427 | 84/84 · 46,759 |
+| [macOS, 54d9c3a](https://github.com/progchris2/stele/actions/runs/53222956583/job/164817768168), 3.14.6 | 84/84 · 32,741 | 78/84 · 48,699 | 84/84 · 34,222 | 84/84 · 56,440 |
 
 Both preliminary runs recorded 48 live cancellation acknowledgements,
 24 successful TLS calls carrying a credential and 48 failed handshakes
@@ -43,6 +43,20 @@ hosted jobs run the matrix even if Vitest fails and retain the sanitized
 per-case artifact for 14 days even if the matrix fails. Either failure
 fails the job. Keep both sets of aggregate results and any failure signatures
 in this record after review.
+
+### Initial hosted macOS failure
+
+The grpc-js Node client lost the certificate diagnostic in all three
+`unknown-ca` and all three `wrong-name` trials. The server received zero
+credential headers and decoded zero requests. With IPv4 first in the DNS
+results, grpc-js tried `::1` after the certificate rejection on IPv4 and
+reported the last connection refusal. The Python server listens only on
+`127.0.0.1`. Reversing the DNS order reproduced the expected TLS errors.
+
+The client now dials that IPv4 address directly and verifies the certificate
+against the fixed name `localhost`. A regression test exercises both DNS
+orders with valid credentials, an untrusted CA and a mismatched name.
+An undifferentiated `UNAVAILABLE` still fails the negative probes.
 
 ## What was measured
 

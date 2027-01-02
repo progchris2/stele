@@ -54,9 +54,15 @@ function observe<T extends Call>(call: T) {
 
 function create(): Client {
   const channel = new InventoryClient(
-    root ? address.replace("127.0.0.1", "localhost") : address,
+    address,
     root ? credentials.createSsl(root) : credentials.createInsecure(),
-    { ...limits, "grpc.enable_retries": 0 },
+    {
+      ...limits,
+      "grpc.enable_retries": 0,
+      // Dial only the IPv4 listener. Keep localhost as the verified TLS name
+      // so an unused ::1 endpoint cannot hide the certificate error.
+      ...(root && { "grpc.ssl_target_name_override": "localhost" }),
+    },
   );
   const options = () => ({
     deadline: Date.now() + (scenario === "expired" ? -1000 : deadlineMs),
