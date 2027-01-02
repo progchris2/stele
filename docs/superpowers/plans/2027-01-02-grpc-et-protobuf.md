@@ -161,9 +161,9 @@ Le fichier unique `lab/proto/stele/inventory/v1/inventory.proto` déclare le pac
 
 **Interfaces.** `clientStream(method, binding)` et `bidi(method, binding)` associent les cardinalités `"client"` et `"bidi"`. `client.clientStream<I,O>(method: RpcMethod<I,O,"client">, input: AsyncIterable<NoInfer<I>>, options?: CallOptions): Promise<O>`. `client.bidi<I,O>(method: RpcMethod<I,O,"bidi">, options?: CallOptions)` expose `send(input: I): Promise<void>`, `end(): Promise<void>`, `responses: AsyncIterable<O>` et `cancel(): void`.
 
-- [ ] **1.** Écrire `returns one total after half-close` et `reads replies while input remains open`. Tester zéro entrée, trois lignes dont le total est connu, refus d’une ligne, zéro ou deux réponses illégales à un flux client et annulation pendant une écriture bloquée.
-- [ ] **2.** Lancer les tests du paquet et constater l’absence de ces deux méthodes. Implémenter `CountStock` avec accumulation bornée, sans mémoriser le flux complet. Rejeter les dépassements de `uint64`. Valider exactement une réponse finale.
-- [ ] **3.** Implémenter `CheckStock` avec lecture et écriture indépendantes. Rendre `end()` idempotent et interdire tout nouvel envoi après celui-ci. Une fin d’écriture laisse la lecture ouverte. Une annulation arrête les deux sens. Fermer les itérateurs, libérer les attentes et transmettre un seul statut final.
+- [x] **1.** Écrire `returns one total after half-close` et `reads replies while input remains open`. Tester zéro entrée, trois lignes dont le total est connu, refus d’une ligne, zéro ou deux réponses illégales à un flux client et annulation pendant une écriture bloquée.
+- [x] **2.** Lancer les tests du paquet et constater l’absence de ces deux méthodes. Implémenter `CountStock` avec accumulation bornée, sans mémoriser le flux complet. Rejeter les dépassements de `uint64`. Valider exactement une réponse finale.
+- [x] **3.** Implémenter `CheckStock` avec lecture et écriture indépendantes. Rendre `end()` idempotent et interdire tout nouvel envoi après celui-ci. Une fin d’écriture laisse la lecture ouverte. Une annulation arrête les deux sens. Fermer les itérateurs, libérer les attentes et transmettre un seul statut final.
 - [ ] **4.** Rejouer les deux directions contre Python, avec alternance puis émission simultanée. Vérifier le plafonnement des files et l’absence d’interblocage quand un sens ralentit. Commit `feat(grpc): support client streams and bidirectional calls`.
 
 ### Task 9 — 5D, arrêt mixte et qualification finale

@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { connectGrpc, GrpcError } from "stele-grpc/client";
-import { serverStream, unary, type RpcMethod } from "stele-grpc";
+import {
+  bidi,
+  clientStream,
+  serverStream,
+  unary,
+  type RpcMethod,
+} from "stele-grpc";
+import { countStock, type CountSummary } from "stele-grpc/examples/count-stock";
+import { checkStock } from "stele-grpc/examples/check-stock";
 import { watchStock, type StockLevel } from "stele-grpc/examples/watch-stock";
 import {
   reserve,
@@ -13,6 +21,8 @@ import {
   ReservationClient,
   reserveOperation,
   watchOperation,
+  countOperation,
+  checkOperation,
   reservationDemo,
 } from "stele-grpc/examples/reservation";
 
@@ -34,6 +44,8 @@ for (const path of [
   "examples/inventory",
   "examples/reservation",
   "examples/watch-stock",
+  "examples/count-stock",
+  "examples/check-stock",
 ]) {
   const entry = await realpath(Bun.resolveSync("stele-grpc/" + path, root));
   assert.ok(entry.startsWith(grpcRoot + "/"), entry);
@@ -82,10 +94,30 @@ try {
     serverStream(watchStock, reserveOperation);
     // @ts-expect-error A unary method cannot bind to a streaming operation.
     unary(reserve, watchOperation);
-    // @ts-expect-error No client streams are exposed.
+    // @ts-expect-error Stock levels cannot supply a count quantity.
     inventory.countStock(levels);
+    // @ts-expect-error A client stream cannot be called using bidi().
+    client.bidi(countStock);
+    // @ts-expect-error A generated duplex method requires a query.
+    inventory.checkStock(options).send({ quantity: 1 });
+    // @ts-expect-error Count results retain their uint64 precision.
+    const total: number = (await inventory.countStock(lines())).total;
+    // @ts-expect-error Client streams consume an async iterable of count lines.
+    await client.clientStream(countStock, levels);
   }
   assert.equal(serverStream(watchStock, watchOperation).method.kind, "server");
+  assert.equal(clientStream(countStock, countOperation).method.kind, "client");
+  assert.equal(bidi(checkStock, checkOperation).method.kind, "bidi");
+  async function* lines() {
+    yield unit;
+    yield { sku: "A", quantity: 2 };
+  }
+  const summary: CountSummary = await inventory.countStock(lines(), options);
+  assert.deepEqual(summary, { total: 3n });
+  const call = inventory.checkStock(options);
+  const responses = call.responses[Symbol.asyncIterator]();
+  await call.send({ sku: "A" });
+  assert.equal((await responses.next()).value.available, 1);
   const items = inventory
     .watchStock({ sku: "A" }, { credential: "Bearer bob" })
     [Symbol.asyncIterator]();
@@ -101,6 +133,10 @@ try {
     revision: 1n,
   });
   await items.return!();
+  await call.send({ sku: "A" });
+  await call.end();
+  assert.equal((await responses.next()).value.available, 0);
+  assert.ok((await responses.next()).done);
   assert.ok(receipt.confirmed && receipt.reservationId);
   assert.deepEqual(
     await inventory.reserve(unit, { credential: "Bearer bob" }),

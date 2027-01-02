@@ -51,25 +51,22 @@ type UnaryBinding<I = unknown, O = unknown> = OperationBinding<I, O> & {
   readonly stream?: never;
 };
 
-export type GrpcRoute =
-  | Readonly<{
-      method: RpcMethod<unknown, unknown, "unary">;
-      binding: UnaryBinding;
-    }>
-  | Readonly<{
-      method: RpcMethod<unknown, unknown, "server">;
-      binding: StreamBinding;
-    }>;
+export type GrpcRoute = {
+  [K in RpcKind]: Readonly<{
+    method: RpcMethod<unknown, unknown, K>;
+    binding: K extends "unary" ? UnaryBinding : StreamBinding;
+  }>;
+}[RpcKind];
 
 export function checkMethod(
-  method: RpcMethod<unknown, unknown, "unary" | "server">,
-  expected: "unary" | "server",
+  method: RpcMethod<unknown, unknown, RpcKind>,
+  expected: RpcKind,
 ) {
   const { descriptor, path, kind, input, output } = method;
   if (
     kind !== expected ||
-    descriptor.methodKind !==
-      (expected === "unary" ? "unary" : "server_streaming") ||
+    !Object.hasOwn(kinds, descriptor.methodKind) ||
+    kinds[descriptor.methodKind] !== expected ||
     descriptor.parent.method[descriptor.localName] !== descriptor ||
     path !== `/${descriptor.parent.typeName}/${descriptor.name}` ||
     input.schema !== descriptor.input ||
@@ -87,15 +84,21 @@ export function unary<I, O>(
   return Object.freeze({ method, binding });
 }
 
-export function serverStream<I, O>(
-  method: RpcMethod<NoInfer<I>, O, "server">,
-  binding: StreamBinding<I, NoInfer<O>>,
-) {
-  checkMethod(method, "server");
-  if (binding.stream !== true)
-    throw new TypeError("Expected a streaming binding");
-  return Object.freeze({ method, binding });
+function streamRoute<K extends Exclude<RpcKind, "unary">>(kind: K) {
+  return <I, O>(
+    method: RpcMethod<NoInfer<I>, O, K>,
+    binding: StreamBinding<I, NoInfer<O>>,
+  ) => {
+    checkMethod(method, kind);
+    if (binding.stream !== true)
+      throw new TypeError("Expected a streaming binding");
+    return Object.freeze({ method, binding });
+  };
 }
+
+export const serverStream = streamRoute("server");
+export const clientStream = streamRoute("client");
+export const bidi = streamRoute("bidi");
 
 export function indexRoutes(
   routes: readonly GrpcRoute[],
@@ -104,7 +107,9 @@ export function indexRoutes(
   for (const declaration of routes) {
     const route = Object.freeze({ ...declaration });
     const { method, binding } = route;
-    checkMethod(method, binding.stream === true ? "server" : "unary");
+    checkMethod(method, method.kind);
+    if ((method.kind !== "unary") !== (binding.stream === true))
+      throw new TypeError("Mismatched gRPC binding");
     const { path } = method;
     if (index.has(path)) throw new TypeError(`Duplicate gRPC path ${path}`);
     index.set(path, route);

@@ -1,12 +1,26 @@
 import type { OperationBinding, StreamBinding } from "stele-core";
-import { rpcMethod, serverStream, unary, type RpcMethod } from "stele-grpc";
+import {
+  bidi,
+  clientStream,
+  rpcMethod,
+  serverStream,
+  unary,
+  type RpcMethod,
+} from "stele-grpc";
+import type { GrpcClient } from "stele-grpc/client";
+import { checkStock } from "../examples/check-stock";
+import {
+  countStock,
+  type CountLine,
+  type CountSummary,
+} from "../examples/count-stock";
+import { Inventory } from "../examples/generated/inventory_pb";
 import { reserve, type Reservation, type Receipt } from "../examples/inventory";
 import {
   watchStock,
   type StockQuery,
   type StockLevel,
 } from "../examples/watch-stock";
-import { Inventory } from "../examples/generated/inventory_pb";
 
 declare const valid: OperationBinding<Reservation, Receipt>;
 declare const wrongInput: OperationBinding<{ sku: number }, Receipt>;
@@ -49,3 +63,39 @@ unary(reserve, streamingReserve);
 serverStream(watchStock, unaryWatch);
 // @ts-expect-error The generated Reserve descriptor is unary.
 serverStream(reserve, streamingReserve);
+
+declare const count: StreamBinding<CountLine, CountSummary>;
+declare const narrowLine: StreamBinding<
+  CountLine & { owner: string },
+  CountSummary
+>;
+declare const lossyTotal: StreamBinding<CountLine, { total: number }>;
+declare const grpcClient: GrpcClient;
+declare const lines: AsyncIterable<CountLine>;
+declare const queries: AsyncIterable<StockQuery>;
+clientStream(countStock, count);
+bidi(checkStock, watch);
+const summary: Promise<CountSummary> = grpcClient.clientStream(
+  countStock,
+  lines,
+);
+const replies: AsyncIterable<StockLevel> =
+  grpcClient.bidi(checkStock).responses;
+// @ts-expect-error A checked query cannot require an undeclared principal.
+bidi(checkStock, narrowQuery);
+// @ts-expect-error The response must match StockLevel.
+bidi(checkStock, wrongLevel);
+// @ts-expect-error A client stream cannot have a narrower message policy.
+clientStream(countStock, narrowLine);
+// @ts-expect-error Totals are unsigned 64-bit integers.
+clientStream(countStock, lossyTotal);
+// @ts-expect-error Streaming cardinalities are distinct even with identical messages.
+bidi(watchStock, watch);
+// @ts-expect-error A unary handler cannot receive a stream of CountLine.
+clientStream(countStock, valid);
+// @ts-expect-error Stock queries carry no quantity.
+grpcClient.clientStream(countStock, queries);
+// @ts-expect-error A client stream cannot be driven in duplex.
+grpcClient.bidi(countStock);
+// @ts-expect-error The generated query fixes the input type.
+grpcClient.bidi(checkStock).send({ sku: 1 });

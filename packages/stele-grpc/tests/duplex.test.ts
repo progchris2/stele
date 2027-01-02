@@ -1,0 +1,270 @@
+import { once } from "node:events";
+import { createServer } from "node:http2";
+import type { AddressInfo } from "node:net";
+import { expect, it, onTestFinished, vi } from "vitest";
+import {
+  StreamHandler,
+  streamOperation,
+  type OperationContext,
+  type OperationStream,
+} from "stele-core";
+import { bidi, clientStream, rpcMethod, messageCodec } from "stele-grpc";
+import { connectGrpc } from "stele-grpc/client";
+import { checkStock } from "../examples/check-stock";
+import { countStock } from "../examples/count-stock";
+import {
+  Inventory,
+  StockQuerySchema,
+} from "../examples/generated/inventory_pb";
+import {
+  ReservationClient,
+  reservationDemo,
+  checkOperation,
+  countOperation,
+} from "../examples/reservation";
+import {
+  watchStock,
+  type StockQuery,
+  type StockLevel,
+} from "../examples/watch-stock";
+import { hostname, fixture, grant, level } from "./fixture";
+
+it("reads replies while input remains open", async () => {
+  let port = 0;
+  const app = reservationDemo((bound) => (port = bound));
+  const service = new ReservationClient(() => connectGrpc({ port }));
+  onTestFinished(() => service.stop().finally(() => app.stop()));
+  await app.listen(0);
+  const options = { credential: "Bearer alice" };
+  const query = { sku: "A" };
+  const call = service.inventory.checkStock(options);
+  const replies = call.responses[Symbol.asyncIterator]();
+  const first = replies.next();
+  await call.send(query);
+  expect(await first).toEqual({
+    done: false,
+    value: { ...query, available: 1, revision: 0n },
+  });
+  await service.inventory.reserve({ ...query, quantity: 1 }, options);
+  await call.send(query);
+  await Promise.all([call.end(), call.end()]);
+  await expect(call.send(query)).rejects.toThrow();
+  expect(await replies.next()).toEqual({
+    done: false,
+    value: { ...query, available: 0, revision: 1n },
+  });
+  expect((await replies.next()).done).toBe(true);
+});
+
+it("rejects crossed streaming cardinalities at declaration and at call time", async () => {
+  expect(() => bidi(countStock as never, checkOperation)).toThrow();
+  expect(() => clientStream(checkStock as never, countOperation)).toThrow();
+  const client = await connectGrpc({ port: 42 });
+  onTestFinished(() => client.close());
+  await expect(
+    client.clientStream(checkStock as never, (async function* () {})()),
+  ).rejects.toMatchObject({ status: 3 });
+  await expect(
+    Array.fromAsync(client.bidi(watchStock as never).responses),
+  ).rejects.toMatchObject({ status: 3 });
+});
+
+it("cancels a blocked write and waiting read without a peer window update", async () => {
+  const received = Promise.withResolvers<void>();
+  const server = createServer((req) => {
+    req.pause();
+    received.resolve();
+  });
+  server.listen(0, hostname);
+  await once(server, "listening");
+  const client = await connectGrpc({
+    port: (server.address() as AddressInfo).port,
+    maxMessageBytes: 2 * 1024 * 1024,
+    maxQueuedBytes: 2 * 1024 * 1024,
+    maxQueuedMessages: 1,
+  });
+  onTestFinished(async () => {
+    await client.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+  const large = rpcMethod(
+    Inventory.method.checkStock,
+    messageCodec(StockQuerySchema, {
+      parse: (raw) => raw as { sku: string },
+      fromMessage: ({ sku }) => ({ sku }),
+      toMessage: (value) => value,
+    }),
+    watchStock.output,
+  );
+  const call = client.bidi(large);
+  const write = call.send({ sku: "A".repeat(1024 * 1024) });
+  const read = call.responses[Symbol.asyncIterator]().next();
+  await received.promise;
+  await expect(call.send({ sku: "B" })).rejects.toMatchObject({ status: 8 });
+  const end = call.end();
+  call.cancel();
+  call.cancel();
+  for (const pending of [write, read, end])
+    await expect(pending).rejects.toMatchObject({ status: 1 });
+});
+
+async function echo(maxQueuedBytes = 256 * 1024) {
+  const calls: OperationContext[] = [];
+  class Echo extends StreamHandler<StockQuery, StockLevel> {
+    async handle(
+      call: OperationStream<StockQuery, StockLevel>,
+      ctx: OperationContext,
+    ) {
+      for await (const { sku } of call.input) {
+        calls.push(ctx);
+        await call.send({ ...level, sku: sku + ctx.principal?.subject });
+      }
+    }
+  }
+  const route = bidi(
+    checkStock,
+    streamOperation<StockQuery, StockLevel>({
+      name: "echo",
+      parse: checkStock.input.parse,
+      access: "public",
+      handler: Echo,
+    }),
+  );
+  const server = fixture({
+    extraRoutes: [route],
+    authenticate: async (token) => grant(token),
+  });
+  await server.app.listen();
+  const client = await connectGrpc({ port: server.ports[0]!, maxQueuedBytes });
+  onTestFinished(() => client.close());
+  return { client, server, calls };
+}
+
+it("isolates credentials, captures queued inputs and never forwards command ids on duplex queries", async () => {
+  const { client, server, calls } = await echo();
+  const options = {
+    credential: "X",
+    correlationId: "first",
+    commandId: "ignored",
+  };
+  const input = { sku: "A" };
+  const first = client.bidi(checkStock, options);
+  const a = first.send(input);
+  options.credential = "Y";
+  options.correlationId = "second";
+  input.sku = "B";
+  const second = client.bidi(checkStock, options);
+  await Promise.all([
+    a,
+    first.send(input),
+    second.send(input),
+    first.end(),
+    second.end(),
+  ]);
+  const results = await Promise.all([
+    Array.fromAsync(first.responses),
+    Array.fromAsync(second.responses),
+  ]);
+  expect(results.map((items) => items.map((item) => item.sku))).toEqual([
+    ["AX", "BX"],
+    ["BY"],
+  ]);
+  expect(calls.map((ctx) => ctx.commandId)).toEqual([
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  expect(calls.map((ctx) => ctx.correlationId).sort()).toEqual([
+    "first",
+    "first",
+    "second",
+  ]);
+  expect(new Set(calls.map((ctx) => ctx.id)).size).toBe(2);
+  server.metric("active_sessions", 1);
+});
+
+it("releases a paused input on iterator return and keeps a neighbour usable", async () => {
+  const { client, server, calls } = await echo();
+  const options = { credential: "X" };
+  const call = client.bidi(checkStock, options);
+  const iterator = call.responses[Symbol.asyncIterator]();
+  await call.send({ sku: "A" });
+  expect((await iterator.next()).value.sku).toBe("AX");
+  const pending = iterator.next();
+  await iterator.return!();
+  expect((await pending).done).toBe(true);
+  await expect(call.send({ sku: "B" })).rejects.toMatchObject({ status: 1 });
+  const next = client.bidi(checkStock, options);
+  await next.end();
+  expect(await Array.fromAsync(next.responses)).toEqual([]);
+  await vi.waitFor(() =>
+    expect(server.app.metrics).toContain(
+      'stele_operation_active{transport="test"} 0\n',
+    ),
+  );
+  expect(calls[0]!.signal.aborted).toBe(true);
+  server.metric("queued_messages", 0);
+  server.metric("queued_bytes", 0);
+});
+
+it("bounds pending request bytes before a shared connection opens", async () => {
+  const { client } = await echo(48);
+  const call = client.bidi(checkStock, { credential: "X" });
+  const writes = [
+    call.send({ sku: "A".repeat(17) }),
+    call.send({ sku: "B".repeat(17) }),
+  ];
+  await expect(call.send({ sku: "D" })).rejects.toMatchObject({ status: 8 });
+  await Promise.all(writes);
+  call.cancel();
+  await expect(Array.fromAsync(call.responses)).rejects.toMatchObject({
+    status: 1,
+  });
+});
+
+it("delivers an authorized reply and then exactly one refusal for the next query", async () => {
+  let port = 0;
+  const app = reservationDemo((bound) => (port = bound));
+  await app.listen(0);
+  const client = await connectGrpc({ port });
+  onTestFinished(() => client.close().finally(() => app.stop()));
+  const call = client.bidi(checkStock, { credential: "Bearer alice" });
+  const items = call.responses[Symbol.asyncIterator]();
+  await call.send({ sku: "A" });
+  expect((await items.next()).value.available).toBe(1);
+  await call.send({ sku: "B" });
+  await expect(items.next()).rejects.toMatchObject({ status: 7 });
+  expect((await items.next()).done).toBe(true);
+});
+
+it("cancels the generated reader and queued writes while the shared channel is still opening", async () => {
+  const opening = Promise.withResolvers<void>();
+  const { client } = await echo();
+  const service = new ReservationClient(async () => {
+    await opening.promise;
+    return client;
+  });
+  onTestFinished(() => {
+    opening.resolve();
+    return service.stop();
+  });
+  const queued = service.inventory.checkStock({ credential: "X" });
+  const write = queued.send({ sku: "A" });
+  const read = queued.responses[Symbol.asyncIterator]().next();
+  const end = queued.end();
+  queued.cancel();
+  for (const pending of [write, read, end])
+    await expect(pending).rejects.toMatchObject({ status: 1 });
+  const options = { credential: "Y" };
+  const query = { sku: "A" };
+  const neighbour = service.inventory.checkStock(options);
+  const sent = neighbour.send(query);
+  query.sku = "B";
+  options.credential = "Z";
+  opening.resolve();
+  await sent;
+  await neighbour.end();
+  expect(await Array.fromAsync(neighbour.responses)).toEqual([
+    { ...level, sku: "AY" },
+  ]);
+});

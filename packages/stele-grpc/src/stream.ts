@@ -1,4 +1,4 @@
-import type { Http2ServerResponse } from "node:http2";
+import type { Http2ServerRequest, Http2ServerResponse } from "node:http2";
 import { Code } from "@connectrpc/connect";
 import type { Message } from "@bufbuild/protobuf";
 import type { OperationMeta, TransportHost } from "stele-core";
@@ -14,7 +14,7 @@ type Step =
 export async function* responses(
   host: TransportHost,
   route: GrpcRoute,
-  input: unknown,
+  input: AsyncIterable<unknown>,
   meta: OperationMeta,
   check: () => void,
   end: (code: Code) => void,
@@ -23,11 +23,7 @@ export async function* responses(
   const dispatch = host.dispatchStream!(
     route.binding.name,
     {
-      input: {
-        async *[Symbol.asyncIterator]() {
-          yield input;
-        },
-      },
+      input,
       async send(output) {
         check();
         let message;
@@ -95,4 +91,68 @@ export function writeFrame(
   return result.promise.finally(() =>
     signal.removeEventListener("abort", abort),
   );
+}
+
+// Pull only the bytes needed for the current envelope. Joined DATA stays in
+// the HTTP/2 readable buffer until Core asks for the next authorized message.
+export async function* requestFrames(
+  req: Http2ServerRequest,
+  signal: AbortSignal,
+  metrics: TransportHost["sessionMetrics"],
+  limits: { maxMessageBytes: number; maxQueuedBytes: number },
+  validate: (bytes: Uint8Array) => void,
+) {
+  while (true) {
+    let frame = Buffer.alloc(5);
+    let offset = 0;
+    try {
+      while (offset < frame.length) {
+        if (signal.aborted) return;
+        const chunk = req.read(
+          Math.min(req.readableLength || 1, frame.length - offset),
+        ) as Buffer | null;
+        if (chunk === null) {
+          if (req.readableEnded) {
+            if (offset || req.rawTrailers.length) fail(Code.InvalidArgument);
+            return;
+          }
+          await new Promise<void>((resolve) => {
+            const wake = () => {
+              req.off("readable", wake);
+              req.off("end", wake);
+              signal.removeEventListener("abort", wake);
+              resolve();
+            };
+            req.once("readable", wake);
+            req.once("end", wake);
+            signal.addEventListener("abort", wake, { once: true });
+          });
+          continue;
+        }
+        if (!offset && metrics) metrics.queuedMessages++;
+        frame.set(chunk, offset);
+        offset += chunk.length;
+        if (metrics) metrics.queuedBytes += chunk.length;
+        if (offset === 5 && frame.length === 5) {
+          if (frame[0] !== 0) fail(Code.Unimplemented);
+          const length = frame.readUInt32BE(1);
+          if (
+            length > limits.maxMessageBytes ||
+            length + 5 > limits.maxQueuedBytes
+          )
+            fail(Code.ResourceExhausted);
+          const bytes = Buffer.allocUnsafe(length + 5);
+          bytes.set(frame);
+          frame = bytes;
+        }
+      }
+      validate(frame.subarray(5));
+    } finally {
+      if (metrics && offset) {
+        metrics.queuedMessages--;
+        metrics.queuedBytes -= offset;
+      }
+    }
+    yield frame;
+  }
 }

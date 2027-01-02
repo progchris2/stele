@@ -19,14 +19,22 @@ import {
   type Router,
 } from "stele-core";
 import { Code, makeAnyClient } from "@connectrpc/connect";
-import { grpc, serverStream, unary } from "stele-grpc";
+import { bidi, clientStream, grpc, serverStream, unary } from "stele-grpc";
 import {
   connectGrpc,
   GrpcError,
   type CallOptions,
   type GrpcClient,
+  type BidiCall,
 } from "stele-grpc/client";
 import { watchStock, type StockQuery, type StockLevel } from "./watch-stock";
+import {
+  countStock,
+  addQuantity,
+  type CountLine,
+  type CountSummary,
+} from "./count-stock";
+import { checkStock } from "./check-stock";
 import { Inventory } from "./generated/inventory_pb";
 import { reserve, type Reservation, type Receipt } from "./inventory";
 
@@ -88,6 +96,12 @@ class Stock extends Service {
       this.watchers.delete(notify);
       signal.removeEventListener("abort", stop);
     }
+  }
+
+  level(tenant: string, sku: string): StockLevel {
+    return this.sold.has(tenant)
+      ? { sku, available: 0, revision: 1n }
+      : { sku, available: 1, revision: 0n };
   }
 
   reserve({ tenant }: Principal, { quantity }: Reservation): Receipt {
@@ -156,6 +170,43 @@ export const watchOperation = streamOperation<StockQuery, StockLevel>({
   handler: WatchStock,
 });
 
+class CountStock extends StreamHandler<CountLine, CountSummary> {
+  async handle(call: OperationStream<CountLine, CountSummary>) {
+    let total = 0n;
+    for await (const { quantity } of call.input)
+      total = addQuantity(total, quantity);
+    await call.send({ total });
+  }
+}
+
+export const countOperation = streamOperation<CountLine, CountSummary>({
+  name: "countStock",
+  parse: countStock.input.parse,
+  access: { open: Subscriber, message: StockAccess },
+  handler: CountStock,
+});
+
+class CheckStock extends StreamHandler<StockQuery, StockLevel> {
+  static readonly inject = [Stock];
+  constructor(private readonly stock: Stock) {
+    super();
+  }
+  async handle(
+    call: OperationStream<StockQuery, StockLevel>,
+    ctx: OperationContext,
+  ) {
+    for await (const { sku } of call.input)
+      await call.send(this.stock.level(ctx.principal!.tenant, sku));
+  }
+}
+
+export const checkOperation = streamOperation<StockQuery, StockLevel>({
+  name: "checkStock",
+  parse: checkStock.input.parse,
+  access: { open: Subscriber, message: StockAccess },
+  handler: CheckStock,
+});
+
 class Shop extends Controller {
   static readonly inject = [Stock, ReserveAccess] as const;
   constructor(
@@ -194,6 +245,8 @@ export function reservationTransport(onBound: (port: number) => void) {
     routes: [
       unary(reserve, reserveOperation),
       serverStream(watchStock, watchOperation),
+      clientStream(countStock, countOperation),
+      bidi(checkStock, checkOperation),
     ],
     async authenticate(credential, signal) {
       signal.throwIfAborted();
@@ -220,11 +273,7 @@ const callKeys = new Set(["signal", "timeoutMs", ...metadataKeys]);
 
 // Keep a caller's request, identity and cancellation signal together even if
 // the same objects are reused while the shared channel is still opening.
-function inventoryCall<I>(
-  parse: (raw: unknown) => I,
-  input: I,
-  options: CallOptions,
-) {
+function inventoryCall<I>(capture: () => I, options: CallOptions) {
   if (!options || typeof options !== "object" || Array.isArray(options))
     throw new GrpcError(Code.InvalidArgument, false);
   try {
@@ -247,7 +296,7 @@ function inventoryCall<I>(
         throw new TypeError("Invalid call metadata");
       call[key] = value;
     }
-    return { request: parse(input), call };
+    return { request: capture(), call };
   } catch {
     throw new GrpcError(Code.InvalidArgument, false);
   }
@@ -297,15 +346,15 @@ export class ReservationClient extends Service {
   }
 
   private async prepare<I>(
-    parse: (raw: unknown) => I,
-    input: I,
+    capture: () => I,
     options: CallOptions,
+    defaultTimeoutMs = 5_000,
     cancel?: AbortSignal,
   ) {
     const started = Date.now();
     if (this.closing) throw new GrpcError(Code.Unavailable, false);
-    const { request, call } = inventoryCall(parse, input, options);
-    const { signal: parent, timeoutMs = cancel ? 60_000 : 5_000 } = call;
+    const { request, call } = inventoryCall(capture, options);
+    const { signal: parent, timeoutMs = defaultTimeoutMs } = call;
     if (
       !Number.isSafeInteger(timeoutMs) ||
       (parent !== undefined && !(parent instanceof AbortSignal))
@@ -330,13 +379,20 @@ export class ReservationClient extends Service {
     // pending read directly, even when there has been no first message.
     const cancel = new AbortController();
     const ready = this.prepare(
-      watchStock.input.parse,
-      input,
+      () => watchStock.input.parse(input),
       options,
+      60_000,
       cancel.signal,
     ).then(({ client, request, call }) =>
       client.serverStream(watchStock, request, call)[Symbol.asyncIterator](),
     );
+    return this.replies(ready, cancel);
+  }
+
+  private replies(
+    ready: Promise<AsyncIterator<StockLevel>>,
+    cancel: AbortController,
+  ) {
     void ready.catch(() => {});
     let closed = false;
     let reading = false;
@@ -369,18 +425,75 @@ export class ReservationClient extends Service {
     return iterator;
   }
 
+  private check(options: CallOptions = {}): BidiCall<StockQuery, StockLevel> {
+    const cancel = new AbortController();
+    const ready = this.prepare(
+      () => undefined,
+      options,
+      60_000,
+      cancel.signal,
+    ).then(({ client, call }) => client.bidi(checkStock, call));
+    const responses = this.replies(
+      ready.then((active) => active.responses[Symbol.asyncIterator]()),
+      cancel,
+    );
+    let ending: Promise<void> | undefined;
+    let waiting = 0;
+    return {
+      async send(input) {
+        if (ending) throw new GrpcError(Code.FailedPrecondition, false);
+        // SKU is bounded to 32 bytes. Bound callers waiting on the shared dial
+        // too, before the channel can enforce its own per-stream limits.
+        if (waiting >= 32) throw new GrpcError(Code.ResourceExhausted, false);
+        let query;
+        try {
+          query = checkStock.input.parse(input);
+        } catch {
+          throw new GrpcError(Code.InvalidArgument, false);
+        }
+        waiting++;
+        try {
+          const active = await ready;
+          return active.send(query);
+        } finally {
+          waiting--;
+        }
+      },
+      end: () => (ending ??= ready.then((active) => active.end())),
+      responses,
+      cancel: () => cancel.abort(),
+    };
+  }
+
   readonly inventory = makeAnyClient(Inventory, (method) => {
+    if (method === checkStock.descriptor) return this.check.bind(this);
+    if (method === countStock.descriptor)
+      return async (
+        input: AsyncIterable<CountLine>,
+        options: CallOptions = {},
+      ) => {
+        const { client, request, call } = await this.prepare(
+          () => input,
+          options,
+          60_000,
+        );
+        return client.clientStream(countStock, request, call);
+      };
     if (method === watchStock.descriptor) return this.watch.bind(this);
     if (method !== reserve.descriptor) return null;
     return async (input: Reservation, options: CallOptions = {}) => {
       const { client, request, call } = await this.prepare(
-        reserve.input.parse,
-        input,
+        () => reserve.input.parse(input),
         options,
       );
       return client.unary(reserve, request, call);
     };
   }) as {
+    countStock(
+      input: AsyncIterable<CountLine>,
+      options?: CallOptions,
+    ): Promise<CountSummary>;
+    checkStock(options?: CallOptions): BidiCall<StockQuery, StockLevel>;
     reserve(input: Reservation, options?: CallOptions): Promise<Receipt>;
     watchStock(
       input: StockQuery,
