@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package stele.inventory.v1;
+
+service Inventory {
+  rpc Reserve(ReserveRequest) returns (Receipt);
+  rpc WatchStock(StockQuery) returns (stream StockLevel);
+  rpc CountStock(stream CountLine) returns (CountSummary);
+  rpc CheckStock(stream StockQuery) returns (stream StockLevel);
+}
+
+message ReserveRequest {
+  string sku = 1;
+  uint32 quantity = 2;
+}
+
+message Receipt {
+  bool confirmed = 1;
+  optional string reservation_id = 2;
+}
+
+message StockQuery {
+  string sku = 1;
+}
+
+message StockLevel {
+  string sku = 1;
+  uint32 available = 2;
+  uint64 revision = 3;
+}
+
+message CountLine {
+  string sku = 1;
+  uint32 quantity = 2;
+}
+
+message CountSummary {
+  uint64 total = 1;
+}

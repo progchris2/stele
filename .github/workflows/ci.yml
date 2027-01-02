@@ -14,6 +14,66 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  grpc-interop:
+    name: gRPC interop (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: experiments/grpc-interop
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '26.0.0'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.6'
+      - name: Install only locked laboratory dependencies
+        run: |
+          bun install --frozen-lockfile
+          bun audit
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes -r python/requirements.lock
+          .venv/bin/python -m pip check
+      - name: Reproduce generated bindings and verify the reference
+        id: prepare
+        run: |
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          bun run generate
+          cp -R gen "$stage/first"
+          bun run generate
+          diff -r "$stage/first" gen
+          bun run reference
+          bun run typecheck
+          bun run lint
+          bun run format:check
+          git diff --exit-code
+      - name: Run laboratory tests
+        run: bun run test
+      - name: Exercise both runtimes against grpcio
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: bun run interop
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        with:
+          name: grpc-interop-${{ matrix.os }}-${{ github.sha }}
+          path: experiments/grpc-interop/.tmp/matrix.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
   website:
     name: Static documentation and local playground
     runs-on: ubuntu-latest
