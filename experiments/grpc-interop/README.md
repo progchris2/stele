@@ -89,7 +89,7 @@ all 336 rows, rejects missing, duplicate or skipped cases, and fails on
 process or cleanup errors. Every Connect-Node trial and every Node control
 must pass. The lab keeps grpc-js as a comparison with no exemptions.
 
-## Qualify Stele unary calls and server streams
+## Qualify all four Stele RPC modes
 
 Install the root workspaces as well as the lab and generate
 the Python bindings as described above. Run these commands from the full
@@ -100,10 +100,19 @@ bun install --frozen-lockfile
 bun run --cwd experiments/grpc-interop interop --target stele
 ```
 
-The supervisor runs the real Bun endpoint from
-`packages/stele-grpc/scripts/interop.ts` against grpcio. Each of seven
-Reserve and five WatchStock cases runs three times with each peer as client,
-for 72 measurements. The unary cases cover a successful receipt, an expired deadline,
+The supervisor packs the local Core, transport, gRPC and tooling packages.
+It installs those archives once in a temporary directory outside the
+workspace, with production dependencies only. The Bun peer imports the
+public packages and their examples from that installation. The lab copies
+only the probe scripts and the scenario table, disables automatic package
+installation for each peer and removes the installation with the fixture.
+The installed graph must exclude the TCP and UDP test packages.
+
+The supervisor runs the Bun endpoint from
+`packages/stele-grpc/scripts/interop.ts` against grpcio. The seven Reserve,
+five WatchStock, one CountStock and one CheckStock cases each run three
+times with each peer as client, for 84 measurements. The unary cases cover
+a successful receipt, an expired deadline,
 a lost response after mutation, a calibrated oversize request, verified
 TLS, an untrusted CA and a wrong host name. A lost command must have one
 application attempt, one mutation, server cancellation and, for the Stele
@@ -120,6 +129,13 @@ a read-only fixture request (Reserve with SKU `ACK`) confirms the server
 observed cancellation or deadline expiry. Two other probes check non-OK
 trailers after a valid event. A slow reader verifies all 128 large messages
 in order while a neighbouring unary call completes.
+
+CountStock checks an empty request stream and a three-line sum above the
+32-bit range. Each call must produce one summary after the client closes
+its send side. CheckStock requires a reply to the first query before the
+second is sent. Independent read and write loops then verify 64 numbered
+queries and their ordered 64-bit revisions. The server withholds the final
+reply until it observes the end of the request stream.
 
 The Stele client probe observes grpcio's original initial and trailing
 markers on the HTTP/2 stream using the public Connect-Node session API.

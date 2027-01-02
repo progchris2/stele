@@ -15,7 +15,7 @@ export type Receipt =
 // Check tags and lengths before Protobuf-ES can coerce a mismatched field
 // or discard the upper bits of a uint32 varint.
 export function inventoryGuard(
-  textField: number,
+  textField: number | undefined,
   scalarField?: number,
   max = 0xffff_ffff,
   revision?: number,

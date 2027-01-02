@@ -18,17 +18,28 @@ import {
   type OperationContext,
   type OperationStream,
 } from "stele-core";
-import { grpc, serverStream, unary } from "stele-grpc";
+import { bidi, clientStream, grpc, serverStream, unary } from "stele-grpc";
 import { connectGrpc, GrpcError, type GrpcClient } from "stele-grpc/client";
-import { reserve, type Receipt, type Reservation } from "../examples/inventory";
-import { ReservationClient } from "../examples/reservation";
+import {
+  reserve,
+  type Receipt,
+  type Reservation,
+} from "stele-grpc/examples/inventory";
+import { ReservationClient } from "stele-grpc/examples/reservation";
+import {
+  countStock,
+  type CountLine,
+  type CountSummary,
+} from "stele-grpc/examples/count-stock";
+import { checkStock } from "stele-grpc/examples/check-stock";
 import {
   watchStock,
   type StockLevel,
   type StockQuery,
-} from "../examples/watch-stock";
+} from "stele-grpc/examples/watch-stock";
 import { largeSku, largeStock } from "./large-stock";
 import {
+  duplexMessages,
   statuses,
   type Observation,
   type Server,
@@ -39,6 +50,7 @@ assert.ok(directory && scenario);
 const tls = ["tls", "wrong-name", "unknown-ca"].includes(scenario);
 const pem = (name: string) => readFileSync(join(directory!, name));
 const credential = "Bearer test-a";
+const exchange = scenario === "count" || scenario === "duplex";
 const streaming = [
   "watch",
   "partial",
@@ -56,6 +68,52 @@ function level(i: number): StockLevel {
     available: slow || i === 0 ? 1 : 0,
     revision: revision + BigInt(i),
   };
+}
+
+function answer(i: number): StockLevel {
+  return { sku: "A-" + i, available: 1, revision: revision + BigInt(i) };
+}
+
+async function count(channel: GrpcClient, result: Observation) {
+  for (const quantities of [[], [2, 3, 0xffff_ffff]]) {
+    async function* lines() {
+      for (const quantity of quantities) yield { sku: "A", quantity };
+    }
+    const response = await channel.clientStream(countStock, lines(), {
+      credential,
+      timeoutMs: 5000,
+    });
+    assert.deepEqual(response, {
+      total: quantities.length ? 4_294_967_300n : 0n,
+    });
+    result.messages++;
+  }
+}
+
+async function duplex(channel: GrpcClient, result: Observation) {
+  const call = channel.bidi(checkStock, { credential, timeoutMs: 5000 });
+  const replies = call.responses[Symbol.asyncIterator]();
+  async function receive(i: number) {
+    const next = await replies.next();
+    assert.equal(next.done, false);
+    assert.deepEqual(next.value, answer(i));
+    result.messages++;
+  }
+  async function writeRest() {
+    for (let i = 1; i < duplexMessages; i++) await call.send({ sku: "A-" + i });
+    await call.end();
+  }
+  async function readRest() {
+    for (let i = 1; i < duplexMessages; i++) await receive(i);
+    assert.equal((await replies.next()).done, true);
+  }
+  try {
+    await call.send({ sku: "A-0" });
+    await receive(0);
+    await Promise.all([writeRest(), readRest()]);
+  } finally {
+    call.cancel();
+  }
 }
 
 async function observe(channel: GrpcClient, result: Observation) {
@@ -146,7 +204,11 @@ async function client() {
   const service = new ReservationClient(async () => channel);
   const unit = { sku: "A", quantity: 1 };
   try {
-    if (streaming) {
+    if (scenario === "count") {
+      await count(channel, result);
+    } else if (scenario === "duplex") {
+      await duplex(channel, result);
+    } else if (streaming) {
       await observe(channel, result);
     } else if (scenario === "oversize") {
       const calibration = await service.inventory.reserve(
@@ -197,7 +259,7 @@ async function client() {
       }
     } finally {
       Http2SessionManager.prototype.request = request;
-      if (streaming) await channel.close();
+      if (streaming || exchange) await channel.close();
       else await service.stop();
     }
   }
@@ -238,6 +300,36 @@ async function serve() {
   class AllowStock extends OperationPolicy<StockQuery> {
     async allows(input: StockQuery) {
       return input.sku === "A";
+    }
+  }
+  class AllowQuery extends OperationPolicy<StockQuery> {
+    async allows(input: StockQuery) {
+      return /^A-[0-9]+$/.test(input.sku);
+    }
+  }
+  class Count extends StreamHandler<CountLine, CountSummary> {
+    async handle(call: OperationStream<CountLine, CountSummary>) {
+      stats.calls++;
+      let total = 0n;
+      for await (const line of call.input) {
+        total += BigInt(line.quantity);
+        if (total > 0xffff_ffff_ffff_ffffn) throw new OperationError("invalid");
+      }
+      await call.send({ total });
+    }
+  }
+  class Check extends StreamHandler<StockQuery, StockLevel> {
+    async handle(call: OperationStream<StockQuery, StockLevel>) {
+      stats.calls++;
+      let received = 0;
+      for await (const { sku } of call.input) {
+        assert.equal(sku, "A-" + received);
+        received++;
+        if (received < duplexMessages) await call.send(answer(received - 1));
+      }
+      assert.equal(received, duplexMessages);
+      // Only a peer that has half-closed its input can read the last reply.
+      await call.send(answer(received - 1));
     }
   }
   class Watch extends StreamHandler<StockQuery, StockLevel> {
@@ -311,6 +403,18 @@ async function serve() {
     parse: watchStock.input.parse,
     access: { open: Open, message: AllowStock },
   });
+  const tally = streamOperation<CountLine, CountSummary>({
+    name: "count",
+    handler: Count,
+    parse: countStock.input.parse,
+    access: { open: Open, message: AllowStock },
+  });
+  const check = streamOperation<StockQuery, StockLevel>({
+    name: "check",
+    handler: Check,
+    parse: checkStock.input.parse,
+    access: { open: Open, message: AllowQuery },
+  });
   let bound = 0;
   class App extends Application {}
   const app = new App({
@@ -324,7 +428,12 @@ async function serve() {
         onBound: (value) => {
           bound = value;
         },
-        routes: [unary(method, binding), serverStream(methodForWatch, watch)],
+        routes: [
+          unary(method, binding),
+          serverStream(methodForWatch, watch),
+          clientStream(countStock, tally),
+          bidi(checkStock, check),
+        ],
         ...(tls && {
           tls: {
             key: pem("key.pem"),

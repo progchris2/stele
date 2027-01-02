@@ -33,6 +33,14 @@ function handlers({ routes, maxMessageBytes }: Settings) {
       router.rpc(method.descriptor, (input, ctx) =>
         ctx.values.get(current)!.stream(input),
       );
+    else if (method.kind === "client")
+      router.rpc(method.descriptor, (input, ctx) =>
+        ctx.values.get(current)!.aggregate(input),
+      );
+    else if (method.kind === "bidi")
+      router.rpc(method.descriptor, (input, ctx) =>
+        ctx.values.get(current)!.duplex(input),
+      );
     else
       router.rpc(method.descriptor, (input, ctx) =>
         ctx.values.get(current)!.invoke(input),
@@ -74,12 +82,10 @@ export class GrpcServer implements TransportInstance {
     if (
       typeof host.dispatchStream !== "function" &&
       Array.from(this.settings.routes.values()).some(
-        ({ method }) => method.kind === "server",
+        ({ method }) => method.kind !== "unary",
       )
     )
-      throw new TypeError(
-        "gRPC server streams require TransportHost.dispatchStream",
-      );
+      throw new TypeError("gRPC streams require TransportHost.dispatchStream");
     if (host.mode !== "network" || host.signal.aborted || this.withdrawn)
       return;
     if (typeof host.accepting !== "function")

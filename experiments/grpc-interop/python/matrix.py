@@ -12,6 +12,7 @@ from peer import OPTIONS, REVISION, Inventory, authorize, level, pb, rpc, valida
 
 ROLE, CASE, DIRECTORY, *ARGS = sys.argv[1:]
 STELE = os.getenv("STELE_GRPC_TARGET") == "stele"
+DUPLEX_MESSAGES = 64
 TLS = CASE in ("tls", "unknown-ca", "wrong-name")
 INITIAL = (("x-start", "accepted"),)
 TRAILERS = (("x-end", "complete"),)
@@ -110,6 +111,28 @@ class Service(Inventory):
 
     async def CheckStock(self, requests, context):
         await self.start(context)
+        if STELE:
+            if await authorize(context) != "north":
+                await context.abort(grpc.StatusCode.PERMISSION_DENIED, "denied")
+            received = 0
+            async for request in requests:
+                # This ordering probe uses numbered SKUs instead of the
+                # reference inventory's single SKU.
+                if request.sku != f"A-{received}" or received >= DUPLEX_MESSAGES:
+                    await context.abort(
+                        grpc.StatusCode.INVALID_ARGUMENT, "out of order"
+                    )
+                reply = pb.StockLevel(
+                    sku=request.sku, available=1, revision=REVISION + received
+                )
+                received += 1
+                if received < DUPLEX_MESSAGES:
+                    yield reply
+            if received != DUPLEX_MESSAGES:
+                raise RuntimeError("incomplete duplex exchange")
+            # The last reply is observable only after the client half-closes.
+            yield reply
+            return
         received = 0
         async for message in super().CheckStock(requests, context):
             received += 1
@@ -179,12 +202,38 @@ async def probe(stub):
 
     try:
         if CASE == "count":
-            for lines, total in (([], 0), ([2, 3], 5)):
+            lines_to_count = [2, 3, 0xFFFFFFFF] if STELE else [2, 3]
+            for lines in ([], lines_to_count):
                 call = stub.CountStock(**options())
                 for quantity in lines:
                     await call.write(pb.CountLine(sku="A", quantity=quantity))
                 await call.done_writing()
-                message((await call).total == total)
+                message((await call).total == sum(lines))
+        elif CASE == "duplex" and STELE:
+            call = stub.CheckStock(**options())
+
+            async def receive(i):
+                message(
+                    await call.read()
+                    == pb.StockLevel(sku=f"A-{i}", available=1, revision=REVISION + i)
+                )
+
+            # Demand a response before sending the second query. Then run
+            # independent read and write loops on the same HTTP/2 stream.
+            await call.write(pb.StockQuery(sku="A-0"))
+            await receive(0)
+
+            async def write_rest():
+                for i in range(1, DUPLEX_MESSAGES):
+                    await call.write(pb.StockQuery(sku=f"A-{i}"))
+                await call.done_writing()
+
+            async def read_rest():
+                for i in range(1, DUPLEX_MESSAGES):
+                    await receive(i)
+                check(await call.read() is grpc.aio.EOF)
+
+            await asyncio.gather(write_rest(), read_rest())
         elif CASE == "duplex":
             call = stub.CheckStock(**options())
             await call.write(query)
@@ -258,7 +307,14 @@ async def probe(stub):
     result["trailers"] = ("x-end", "complete") in tuple(
         await call.trailing_metadata() or ()
     )
-    if STELE and CASE in ("reserve", "tls", "partial", "cancel-server"):
+    if STELE and CASE in (
+        "reserve",
+        "tls",
+        "partial",
+        "cancel-server",
+        "count",
+        "duplex",
+    ):
         # grpcio consumes the protocol headers itself. The application sees
         # empty metadata blocks and obtains grpc-status through call.code().
         result["initial"] = await call.initial_metadata() is not None
@@ -269,7 +325,7 @@ async def probe(stub):
         try:
             fresh = {**options(), "timeout": 2}
             if STELE:
-                # The adapter does not support client streaming yet.
+                # Keep the cancellation witness independent of inbound streaming.
                 reply = await stub.Reserve(
                     pb.ReserveRequest(sku="ACK", quantity=2), **fresh
                 )

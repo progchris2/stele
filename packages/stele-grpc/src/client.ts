@@ -7,10 +7,11 @@ import {
 } from "node:tls";
 import { Code } from "@connectrpc/connect";
 import { Http2SessionManager } from "@connectrpc/connect-node";
-import { checkMethod, type RpcMethod } from "./method";
+import { checkMethod, type RpcKind, type RpcMethod } from "./method";
 import { GrpcError, Responses } from "./flow-control";
+import { RequestWriter, envelope, type BidiCall } from "./duplex";
 
-export { GrpcError };
+export { GrpcError, type BidiCall };
 
 export type GrpcClientOptions = {
   port: number;
@@ -48,6 +49,15 @@ export interface GrpcClient {
     input: NoInfer<I>,
     options?: CallOptions,
   ): AsyncIterable<O>;
+  clientStream<I, O>(
+    method: RpcMethod<I, O, "client">,
+    input: AsyncIterable<NoInfer<I>>,
+    options?: CallOptions,
+  ): Promise<O>;
+  bidi<I, O>(
+    method: RpcMethod<I, O, "bidi">,
+    options?: CallOptions,
+  ): BidiCall<I, O>;
   close(): Promise<void>;
 }
 
@@ -191,7 +201,7 @@ type Settings = ReturnType<typeof configure>;
 function headers(
   settings: Settings,
   path: string,
-  kind: "unary" | "server",
+  kind: RpcKind,
   options: CallOptions,
   remaining: () => number,
 ) {
@@ -219,7 +229,7 @@ function headers(
       /[^\x20-\x7e]|,/.test(value)
     )
       throw new GrpcError(Code.InvalidArgument, false);
-    if (kind === "server" && name === "x-command-id") continue;
+    if (kind !== "unary" && name === "x-command-id") continue;
     block[name] = value;
   }
   let bytes = Buffer.byteLength(":methodPOST:path" + path);
@@ -250,6 +260,7 @@ function receive<O>(
   stream: ClientHttp2Stream,
   settings: Settings,
   responses?: Responses<O>,
+  singleStreamReply = false,
 ) {
   const result = Promise.withResolvers<Uint8Array | undefined>();
   let status: number | undefined;
@@ -297,6 +308,8 @@ function receive<O>(
   stream.on("trailers", (_headers, _flags, raw: string[]) => block(raw, true));
   stream.on("data", (chunk: Buffer) => {
     if (failed) return;
+    if (singleStreamReply && chunk.length && !stream.writableEnded)
+      return reject(Code.Internal);
     received ||= chunk.length > 0;
     session.notifyResponseByteRead(stream);
     if (responses) {
@@ -315,7 +328,10 @@ function receive<O>(
       if (offset < 5) return;
       if (bytes[0] !== 0) return reject(Code.Internal);
       const length = bytes.readUInt32BE(1);
-      if (length > settings.maxMessageBytes)
+      if (
+        length > settings.maxMessageBytes ||
+        (singleStreamReply && length + 5 > settings.maxQueuedBytes)
+      )
         return reject(Code.ResourceExhausted);
       bytes = Buffer.allocUnsafe(length + 5);
     }
@@ -348,6 +364,25 @@ function receive<O>(
   return result.promise;
 }
 
+// On Bun, close(CANCEL) first emits END_STREAM on an open request. The
+// server can then mistake cancellation for a successful client half-close.
+// Destroying with an AbortError sends RST_STREAM(CANCEL) directly.
+function cancelRequest(stream: ClientHttp2Stream) {
+  if (stream.writableEnded) stream.close(constants.NGHTTP2_CANCEL);
+  else
+    stream.destroy(
+      Object.assign(new Error("gRPC request cancelled"), {
+        name: "AbortError",
+        code: "ABORT_ERR",
+      }),
+    );
+}
+
+type RequestBody<I> =
+  | { kind: "unary" | "server"; input: I; writer?: never; source?: never }
+  | { kind: "client"; writer: RequestWriter<I>; source: AsyncIterable<I> }
+  | { kind: "bidi"; writer: RequestWriter<I>; source?: never };
+
 export async function connectGrpc(
   options: GrpcClientOptions,
 ): Promise<GrpcClient> {
@@ -357,12 +392,13 @@ export async function connectGrpc(
   const active = new Map<() => void, Promise<unknown>>();
 
   async function call<I, O, T>(
-    method: RpcMethod<I, O, "unary" | "server">,
-    input: NoInfer<I>,
+    method: RpcMethod<I, O, RpcKind>,
+    body: RequestBody<NoInfer<I>>,
     options: CallOptions = {},
     finish: (frame: Uint8Array | undefined) => T,
     responses?: Responses<O>,
   ): Promise<T> {
+    const { writer, source } = body;
     const started = Date.now();
     if (
       !options ||
@@ -379,7 +415,8 @@ export async function connectGrpc(
       )
     )
       throw new GrpcError(Code.InvalidArgument, false);
-    const cap = responses ? settings.streamTimeoutMs : settings.timeoutMs;
+    const cap =
+      responses || writer ? settings.streamTimeoutMs : settings.timeoutMs;
     const { signal, timeoutMs = cap } = options;
     if (signal !== undefined && !(signal instanceof AbortSignal))
       throw new GrpcError(Code.InvalidArgument, false);
@@ -402,8 +439,10 @@ export async function connectGrpc(
     function cancel(status: Code) {
       stopped = true;
       responses?.discard(status);
+      const error = new GrpcError(status, sent);
+      writer?.close(error);
       if (connection.waiting.delete(ready.resolve)) ready.resolve(false);
-      done.reject(new GrpcError(status, sent));
+      done.reject(error);
     }
     const abort = () => cancel(Code.Canceled);
     const shutdown = () => cancel(Code.Unavailable);
@@ -423,24 +462,26 @@ export async function connectGrpc(
       Math.max(0, deadline - Date.now()),
     );
     async function send() {
-      let payload;
       try {
-        checkMethod(method, responses ? "server" : "unary");
-        payload = method.input.encode(input);
+        checkMethod(method, body.kind);
+        if (
+          body.kind === "client" &&
+          typeof source?.[Symbol.asyncIterator] !== "function"
+        )
+          throw new TypeError("Missing request source");
       } catch {
         throw new GrpcError(Code.InvalidArgument, false);
       }
-      if (
-        payload.length > settings.maxMessageBytes ||
-        (responses && payload.length + 5 > settings.maxQueuedBytes)
-      )
-        throw new GrpcError(Code.ResourceExhausted, false);
+      const wire = writer
+        ? undefined
+        : envelope(
+            method.input.encode,
+            body.input,
+            settings,
+            responses ? settings.maxQueuedBytes : Infinity,
+          );
       const path = method.path;
       const fields = headers(settings, path, method.kind, options, check);
-      const wire = Buffer.allocUnsafe(5 + payload.length);
-      wire[0] = 0;
-      wire.writeUInt32BE(payload.length, 1);
-      wire.set(payload, 5);
       // No request (including credential headers) before a verified connection.
       check();
       connection.connect(ready.resolve);
@@ -451,13 +492,18 @@ export async function connectGrpc(
       });
       if (stopped) {
         stream.on("error", () => {});
-        stream.close(constants.NGHTTP2_CANCEL);
+        cancelRequest(stream);
         return;
       }
       check();
-      const response = receive(channel, stream, settings, responses);
+      const response = receive(channel, stream, settings, responses, !!source);
       sent = true;
-      stream.end(wire);
+      if (writer) {
+        writer.attach(stream, check, done.reject);
+        if (source) void writer.pump(source);
+      } else {
+        stream.end(wire);
+      }
       const bytes = await response;
       check();
       let output;
@@ -484,8 +530,12 @@ export async function connectGrpc(
       signal?.removeEventListener("abort", abort);
       responses?.controller.signal.removeEventListener("abort", abort);
       active.delete(shutdown);
-      if (stream && !stream.closed && !stream.readableEnded)
-        stream.close(constants.NGHTTP2_CANCEL);
+      if (
+        stream &&
+        !stream.closed &&
+        (!stream.readableEnded || !stream.writableEnded)
+      )
+        cancelRequest(stream);
       if (!active.size && channel.state() === "connecting") {
         connection.abort();
         session = settings.session();
@@ -499,7 +549,7 @@ export async function connectGrpc(
       input: NoInfer<I>,
       options?: CallOptions,
     ) {
-      return call(method, input, options, (frame) => {
+      return call(method, { kind: "unary", input }, options, (frame) => {
         if (!frame) throw new Error("Missing unary response");
         return method.output.decode(frame);
       });
@@ -511,9 +561,45 @@ export async function connectGrpc(
     ) {
       return new Responses<O>(
         settings,
-        (sink) => call(method, input, options, () => {}, sink),
+        (sink) =>
+          call(method, { kind: "server", input }, options, () => {}, sink),
         (bytes) => method.output.decode(bytes),
       );
+    },
+    clientStream<I, O>(
+      method: RpcMethod<I, O, "client">,
+      input: AsyncIterable<NoInfer<I>>,
+      options?: CallOptions,
+    ) {
+      const writer = new RequestWriter<I>(method.input.encode, settings);
+      return writer.finish(
+        call(
+          method,
+          { kind: "client", writer, source: input },
+          options,
+          (frame) => {
+            if (!frame) throw new Error("Missing stream response");
+            return method.output.decode(frame);
+          },
+        ),
+      );
+    },
+    bidi<I, O>(method: RpcMethod<I, O, "bidi">, options?: CallOptions) {
+      const writer = new RequestWriter<I>(method.input.encode, settings);
+      const responses = new Responses<O>(
+        settings,
+        (sink) =>
+          writer.finish(
+            call(method, { kind: "bidi", writer }, options, () => {}, sink),
+          ),
+        (bytes) => method.output.decode(bytes),
+      );
+      return {
+        send: (input: I) => writer.send(input),
+        end: () => writer.end(),
+        responses,
+        cancel: () => responses.controller.abort(),
+      };
     },
     close() {
       if (!closing) {

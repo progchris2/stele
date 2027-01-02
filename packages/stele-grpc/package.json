@@ -13,6 +13,8 @@
     "./client": "./src/client.ts",
     "./examples/inventory": "./examples/inventory.ts",
     "./examples/watch-stock": "./examples/watch-stock.ts",
+    "./examples/count-stock": "./examples/count-stock.ts",
+    "./examples/check-stock": "./examples/check-stock.ts",
     "./examples/reservation": "./examples/reservation.ts"
   },
   "files": [
@@ -34,7 +36,9 @@
   "devDependencies": {
     "@types/bun": "1.4.4",
     "stele-core": "workspace:*",
+    "stele-tcp": "workspace:*",
     "stele-transport": "workspace:*",
+    "stele-udp": "workspace:*",
     "typescript": "^5.9.3"
   },
   "dependencies": {

@@ -20,6 +20,7 @@ export const statuses = [
 export const engines = ["grpc-js", "connect-node"] as const;
 export type Engine = (typeof engines)[number] | "stele";
 export const selectedEngine: Engine = "connect-node";
+export const duplexMessages = 64;
 
 // Expected terminal status, client messages, server calls, committed mutations,
 // server-side cancellation acknowledgements. Each row uses fresh processes.
@@ -108,7 +109,9 @@ export function evaluate(
     ].every((n) => Number.isSafeInteger(n) && n >= 0)
   )
     throw new Error("malformed or missing server");
-  const [, , messages, calls, mutations, cancelled] = scenarios[scenario];
+  const [, , baseline, calls, mutations, cancelled] = scenarios[scenario];
+  const messages =
+    engine === "stele" && scenario === "duplex" ? duplexMessages : baseline;
   const expected = terminal(scenario, engine, direction);
   if (!expected.split("|").includes(client.status)) return "status";
   if (
@@ -133,6 +136,10 @@ export function evaluate(
   )
     return "cancellation";
   if (scenario === "tls" && server.authHeaders !== 1) return "tls";
+  if (engine === "stele" && (scenario === "count" || scenario === "duplex")) {
+    if (server.authHeaders !== calls || !client.initial || !client.trailers)
+      return "metadata";
+  }
   if (scenario === "watch" && engine === "stele") {
     if (server.authHeaders !== 5) return "metadata";
     if (
@@ -195,12 +202,7 @@ export type Entry = Omit<ReturnType<typeof matrix>[number], "engine"> & {
 
 export function steleMatrix(): Entry[] {
   return matrix()
-    .filter(
-      (row) =>
-        row.runtime === "bun" &&
-        row.engine === selectedEngine &&
-        (row.mode === "Reserve" || row.mode === "WatchStock"),
-    )
+    .filter((row) => row.runtime === "bun" && row.engine === selectedEngine)
     .map((row) => ({
       ...row,
       engine: "stele",

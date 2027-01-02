@@ -8,7 +8,7 @@
 ## Unreleased · optional packages
 
 - Core adds `streamOperation` and optional `TransportHost.dispatchStream`. One injection scope covers the whole stream, including cleanup. The private `stele-transport/testing` entry point adds `streamHarness`. Existing unary adapters need no changes.
-- The private `stele-grpc` 0.1.0 package adds native unary and server-streaming gRPC calls. The generated Inventory client can follow stock changes on the same channel as reservations. Stream reads and writes are bounded, and early exit cancels the subscription. Install matching local Core and transport archives. Existing applications need no migration or RPC dependency.
+- The private `stele-grpc` 0.1.0 package supports all four native gRPC call types. The generated Inventory client can reserve stock, watch changes, count a stream of lines and exchange queries and replies concurrently. Closing the send side leaves replies readable. Cancellation stops both directions. Install matching local Core and transport archives. Existing HTTP applications need no migration or RPC dependency.
 - The private `stele-udp` 0.1.0 experiment adds a bounded loopback listener and a typed, one-way Bun client for independent measurements. Existing applications need no migration or TCP dependency.
 - The private `stele-tcp` 0.1.0 experiment adds framed calls and a typed Bun client. Core exposes optional transport admission and network session metrics. Existing adapters need no migration. Use matching local archives from the same checkout.
 - stele-auth 0.1.0 checks Bearer tokens against rotating JWKS and requires expiration. Configure the issuer and audience for your API.

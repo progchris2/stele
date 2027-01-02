@@ -16,7 +16,7 @@ const python = ".venv/bin/python";
 // Resolve Node before `bun --bun` puts its own node shim on Vitest's PATH.
 const node = process.env.STELE_GRPC_NODE ?? "node";
 
-export function fixtures() {
+export function fixtures(target: "lab" | "stele" = "lab") {
   const nodeVersion = execFileSync(
     node,
     ["-p", "process.versions.bun ? '' : process.versions.node"],
@@ -116,6 +116,15 @@ export function fixtures() {
       "ts-proto": version("ts-proto"),
       "protobuf-es": version("@bufbuild/protobuf"),
     };
+    if (target === "stele")
+      execFileSync(
+        process.execPath,
+        [
+          "../../packages/stele-grpc/scripts/install-peer.ts",
+          join(directory, "consumer"),
+        ],
+        { timeout: 120000 },
+      );
     return { directory, dispose, versions };
   } catch (error) {
     dispose();
@@ -168,18 +177,25 @@ function peer(
   role: "client" | "server",
   port?: number,
 ) {
+  const consumer = join(directory, "consumer");
+  const installed = entry.direction === role && entry.engine === "stele";
   const args =
-    entry.direction === role
-      ? [
-          entry.runtime === "node" ? node : "bun",
-          entry.engine === "stele"
-            ? "../../packages/stele-grpc/scripts/interop.ts"
-            : `candidates/${entry.engine}.ts`,
-        ]
-      : [python, "-B", "python/matrix.py"];
+    entry.direction !== role
+      ? [python, "-B", "python/matrix.py"]
+      : installed
+        ? [
+            process.execPath,
+            "--no-install",
+            "packages/stele-grpc/scripts/interop.ts",
+          ]
+        : [
+            entry.runtime === "node" ? node : "bun",
+            `candidates/${entry.engine}.ts`,
+          ];
   const child = spawn(
     [...args, role, entry.scenario, directory, ...(port ? [String(port)] : [])],
     {
+      ...(installed && { cwd: consumer }),
       env: {
         ...process.env,
         PYTHONPATH: "gen/python",

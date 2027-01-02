@@ -161,10 +161,10 @@ Le fichier unique `lab/proto/stele/inventory/v1/inventory.proto` déclare le pac
 
 **Interfaces.** `clientStream(method, binding)` et `bidi(method, binding)` associent les cardinalités `"client"` et `"bidi"`. `client.clientStream<I,O>(method: RpcMethod<I,O,"client">, input: AsyncIterable<NoInfer<I>>, options?: CallOptions): Promise<O>`. `client.bidi<I,O>(method: RpcMethod<I,O,"bidi">, options?: CallOptions)` expose `send(input: I): Promise<void>`, `end(): Promise<void>`, `responses: AsyncIterable<O>` et `cancel(): void`.
 
-- [ ] **1.** Écrire `returns one total after half-close` et `reads replies while input remains open`. Tester zéro entrée, trois lignes dont le total est connu, refus d’une ligne, zéro ou deux réponses illégales à un flux client et annulation pendant une écriture bloquée.
-- [ ] **2.** Lancer les tests du paquet et constater l’absence de ces deux méthodes. Implémenter `CountStock` avec accumulation bornée, sans mémoriser le flux complet. Rejeter les dépassements de `uint64`. Valider exactement une réponse finale.
-- [ ] **3.** Implémenter `CheckStock` avec lecture et écriture indépendantes. Rendre `end()` idempotent et interdire tout nouvel envoi après celui-ci. Une fin d’écriture laisse la lecture ouverte. Une annulation arrête les deux sens. Fermer les itérateurs, libérer les attentes et transmettre un seul statut final.
-- [ ] **4.** Rejouer les deux directions contre Python, avec alternance puis émission simultanée. Vérifier le plafonnement des files et l’absence d’interblocage quand un sens ralentit. Commit `feat(grpc): support client streams and bidirectional calls`.
+- [x] **1.** Écrire `returns one total after half-close` et `reads replies while input remains open`. Tester zéro entrée, trois lignes dont le total est connu, refus d’une ligne, zéro ou deux réponses illégales à un flux client et annulation pendant une écriture bloquée.
+- [x] **2.** Lancer les tests du paquet et constater l’absence de ces deux méthodes. Implémenter `CountStock` avec accumulation bornée, sans mémoriser le flux complet. Rejeter les dépassements de `uint64`. Valider exactement une réponse finale.
+- [x] **3.** Implémenter `CheckStock` avec lecture et écriture indépendantes. Rendre `end()` idempotent et interdire tout nouvel envoi après celui-ci. Une fin d’écriture laisse la lecture ouverte. Une annulation arrête les deux sens. Fermer les itérateurs, libérer les attentes et transmettre un seul statut final.
+- [x] **4.** Rejouer les deux directions contre Python, avec alternance puis émission simultanée. Vérifier le plafonnement des files et l’absence d’interblocage quand un sens ralentit. Commit `feat(grpc): support client streams and bidirectional calls`.
 
 ### Task 9 — 5D, arrêt mixte et qualification finale
 
@@ -172,10 +172,10 @@ Le fichier unique `lab/proto/stele/inventory/v1/inventory.proto` déclare le pac
 
 **Interfaces.** `bun run --cwd experiments/grpc-interop interop --target stele` vérifie les modes livrés. `bun run packages/stele-grpc/scripts/measure.ts` compare les deux processus HTTP.
 
-- [ ] **1.** Écrire `rolls back HTTP TCP UDP and gRPC` et `drains all four RPC modes`. Tester séparément un port occupé à l’ouverture et la perte d’un écouteur déjà actif. Vérifier retrait de disponibilité, réutilisation des ports et isolation des anciens callbacks au redémarrage.
-- [ ] **2.** Lancer `bun --bun vitest run packages/stele-grpc/tests/mixed.test.ts`. Reproduire un arrêt concurrent avec appel unaire, lecteur lent, flux entrant sans fin et duplex actif. Contrôler le refus de nouveaux appels sur canal existant, la fin du travail coopératif et l’annulation à l’échéance. Retenir une dépendance utilisée par un gestionnaire non coopératif jusqu’au second `stop()`.
-- [ ] **3.** Corriger tout défaut mis en évidence dans le cycle de vie, puis rejouer les essais mixtes et la matrice complète avec les archives installées hors monorepo. Exiger les deux directions, les quatre modes, zéro test ignoré et aucune dépendance TCP ou UDP en production. Vérifier qu’un projet HTTP seul conserve ses routes et son graphe de dépendances.
-- [ ] **4.** Exécuter la qualification 5D ci-dessous. Documenter les limites observées, les commandes de génération et l’évolution des contrats. Commit `test(grpc): qualify mixed shutdown and cross-language clients`.
+- [x] **1.** Écrire `rolls back HTTP TCP UDP and gRPC` et `drains all four RPC modes`. Tester séparément un port occupé à l’ouverture et la perte d’un écouteur déjà actif. Vérifier retrait de disponibilité, réutilisation des ports et isolation des anciens callbacks au redémarrage.
+- [x] **2.** Lancer `bun --bun vitest run packages/stele-grpc/tests/mixed.test.ts`. Reproduire un arrêt concurrent avec appel unaire, lecteur lent, flux entrant sans fin et duplex actif. Contrôler le refus de nouveaux appels sur canal existant, la fin du travail coopératif et l’annulation à l’échéance. Retenir une dépendance utilisée par un gestionnaire non coopératif jusqu’au second `stop()`.
+- [x] **3.** Corriger tout défaut mis en évidence dans le cycle de vie, puis rejouer les essais mixtes et la matrice complète avec les archives installées hors monorepo. Exiger les deux directions, les quatre modes, zéro test ignoré et aucune dépendance TCP ou UDP en production. Vérifier qu’un projet HTTP seul conserve ses routes et son graphe de dépendances.
+- [x] **4.** Exécuter la qualification 5D ci-dessous. Documenter les limites observées, les commandes de génération et l’évolution des contrats. Commit `test(grpc): qualify mixed shutdown and cross-language clients`.
 
 ## Qualification avant chaque PR
 

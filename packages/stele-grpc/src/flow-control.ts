@@ -58,9 +58,10 @@ export class Responses<O> implements AsyncIterableIterator<O> {
 
   private interruption() {
     // The network listener is removed at trailers or local queue overflow.
-    // Already buffered frames still belong to the parent until delivery.
+    // Both the local and parent signals own buffered frames until delivery.
     if (this.cancelled) return this.cancelled;
-    if (this.parent?.aborted) return Code.Canceled;
+    if (this.controller.signal.aborted || this.parent?.aborted)
+      return Code.Canceled;
     if (Date.now() >= this.deadline) return Code.DeadlineExceeded;
   }
 

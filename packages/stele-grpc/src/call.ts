@@ -19,7 +19,7 @@ import type { GrpcRoute } from "./method";
 import { metadata, snapshot } from "./metadata";
 import type { GrpcServer } from "./server";
 import { fail, operationStatus } from "./status";
-import { responses, writeFrame } from "./stream";
+import { requestFrames, responses, writeFrame } from "./stream";
 
 // TransportInstance.close() runs after Core has drained its operations. Give
 // the last response a bounded opportunity to cross the HTTP/2 flow-control
@@ -52,6 +52,8 @@ export function reply(
 export class ServerCall {
   private readonly started = Date.now();
   private readonly controller = new AbortController();
+  private inputClosed?: AbortController;
+  private peerHalfClosed = false;
   private readonly sent = Promise.withResolvers<void>();
   private readonly metrics;
   private deadline = Infinity;
@@ -119,7 +121,7 @@ export class ServerCall {
   }
 
   withdraw() {
-    if (!this.admitted || this.route.method.kind === "server")
+    if (!this.admitted || this.route.method.kind !== "unary")
       this.end(Code.Unavailable);
   }
 
@@ -177,7 +179,11 @@ export class ServerCall {
     const { req, res, route } = this;
     const { maxMetadataBytes, authenticate, maxQueuedBytes } =
       this.server.settings;
-    const streaming = route.method.kind === "server";
+    const streaming = route.method.kind !== "unary";
+    const manyInputs =
+      route.method.kind === "client" || route.method.kind === "bidi";
+    const manyOutputs =
+      route.method.kind === "server" || route.method.kind === "bidi";
     const timeoutMs = streaming
       ? this.server.settings.streamTimeoutMs
       : this.server.settings.timeoutMs;
@@ -211,14 +217,15 @@ export class ServerCall {
         ...(principal && !streaming && commandId && { commandId }),
         ...(correlationId && { correlationId }),
       };
-      const bytes = await this.readFrame();
-      this.check();
-      try {
-        route.method.input.validateBinary?.(bytes.subarray(5));
-      } catch {
-        fail(Code.InvalidArgument);
-      }
-      this.check();
+      const validate = (bytes: Uint8Array) => {
+        this.check();
+        try {
+          route.method.input.validateBinary?.(bytes);
+        } catch {
+          fail(Code.InvalidArgument);
+        }
+        this.check();
+      };
       // Supply the already bounded frame instead of creating a second reader.
       const request = universalRequestFromNodeRequest(
         req,
@@ -226,11 +233,27 @@ export class ServerCall {
         null,
         createContextValues().set(key, this),
       );
-      request.body = {
-        async *[Symbol.asyncIterator]() {
-          yield bytes;
-        },
-      };
+      if (manyInputs) {
+        this.inputClosed = new AbortController();
+        request.body = requestFrames(
+          req,
+          AbortSignal.any([signal, this.inputClosed.signal]),
+          this.metrics,
+          this.server.settings,
+          validate,
+          () => {
+            this.peerHalfClosed = true;
+          },
+        );
+      } else {
+        const bytes = await this.readFrame();
+        validate(bytes.subarray(5));
+        request.body = {
+          async *[Symbol.asyncIterator]() {
+            yield bytes;
+          },
+        };
+      }
       request.signal = signal;
       // Our absolute deadline started at HEADERS, including body and authentication.
       request.header.delete("grpc-timeout");
@@ -238,7 +261,10 @@ export class ServerCall {
       let body: Uint8Array | undefined;
       if (response.body)
         for await (const chunk of response.body) {
-          if (!streaming) {
+          if (!manyOutputs) {
+            if (body) fail(Code.Internal);
+            if (streaming && chunk.length > maxQueuedBytes)
+              fail(Code.ResourceExhausted);
             body = chunk;
             continue;
           }
@@ -259,7 +285,7 @@ export class ServerCall {
         }
       this.check();
       const status = response.trailer?.get("grpc-status");
-      if (!status || (!streaming && status === "0" && !body))
+      if (!status || (!manyOutputs && status === "0" && !body))
         fail(Code.Internal);
       // A failure in the binary parser occurs before Core sees the message.
       if (!this.admitted && status === String(Code.Internal))
@@ -286,14 +312,69 @@ export class ServerCall {
   }
 
   stream(message: unknown) {
+    const input = this.admit(message);
+    return this.dispatch({
+      async *[Symbol.asyncIterator]() {
+        yield input;
+      },
+    });
+  }
+
+  private dispatch(input: AsyncIterable<unknown>) {
     return responses(
       this.server.host,
       this.route,
-      this.admit(message),
+      input,
       this.meta,
       () => this.check(),
       (code) => this.end(code),
     );
+  }
+
+  // One dispatch owns all messages, including the empty client stream.
+  duplex(messages: AsyncIterable<unknown>) {
+    this.check();
+    this.admitted = true;
+    const source = messages[Symbol.asyncIterator]();
+    const input: AsyncIterableIterator<unknown> = {
+      [Symbol.asyncIterator]() {
+        return this;
+      },
+      next: async () => {
+        try {
+          const step = await source.next();
+          this.check();
+          if (step.done) return { done: true, value: undefined };
+          return { done: false, value: this.admit(step.value) };
+        } catch (error) {
+          this.end(
+            error instanceof ConnectError && error.code !== Code.Internal
+              ? error.code
+              : Code.InvalidArgument,
+          );
+          throw error;
+        }
+      },
+      return: async () => {
+        this.inputClosed?.abort();
+        await source.return?.();
+        return { done: true, value: undefined };
+      },
+    };
+    return this.dispatch(input);
+  }
+
+  async aggregate(messages: AsyncIterable<unknown>) {
+    let summary;
+    for await (const message of this.duplex(messages)) {
+      if (!this.peerHalfClosed || summary) {
+        this.end(Code.Internal);
+        fail(Code.Internal);
+      }
+      summary = message;
+    }
+    if (!summary) fail(Code.Internal);
+    return summary;
   }
 
   async invoke(message: unknown) {

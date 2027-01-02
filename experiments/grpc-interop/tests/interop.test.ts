@@ -437,7 +437,7 @@ test.each(["grpc-js", "connect-node"] as const)(
 test("requires three Stele trials per direction for each supported RPC", async () => {
   const { steleMatrix } = await import("../scripts/matrix");
   const entries = steleMatrix();
-  expect(entries).toHaveLength(72);
+  expect(entries).toHaveLength(84);
   for (const role of ["client", "server"]) {
     for (const trial of [1, 2, 3]) {
       const group = entries.filter(
@@ -445,7 +445,9 @@ test("requires three Stele trials per direction for each supported RPC", async (
       );
       expect(group.map((row) => row.scenario).sort()).toEqual([
         "cancel-server",
+        "count",
         "deadline",
+        "duplex",
         "expired",
         "loss",
         "oversize",
@@ -460,14 +462,56 @@ test("requires three Stele trials per direction for each supported RPC", async (
       for (const entry of group) {
         expect(entry.engine).toBe("stele");
         expect(entry.runtime).toBe("bun");
-        expect(["Reserve", "WatchStock"]).toContain(entry.mode);
+        expect(["Reserve", "WatchStock", "CountStock", "CheckStock"]).toContain(
+          entry.mode,
+        );
       }
       expect(group.filter((entry) => entry.mode === "WatchStock")).toHaveLength(
         5,
       );
+      expect(group.find((entry) => entry.scenario === "count")?.mode).toBe(
+        "CountStock",
+      );
+      expect(group.find((entry) => entry.scenario === "duplex")?.mode).toBe(
+        "CheckStock",
+      );
     }
   }
   expect(matrix()).toHaveLength(336);
+});
+
+test("requires complete authenticated exchanges in both Stele streaming directions", () => {
+  for (const role of ["client", "server"] as const) {
+    for (const scenario of ["count", "duplex"] as const) {
+      const calls = scenario === "count" ? 2 : 1;
+      const client = {
+        ...partial,
+        status: "OK",
+        messages: scenario === "count" ? 2 : 64,
+      };
+      const server = { ...served, calls, authHeaders: calls };
+      expect(evaluate(scenario, client, server, "stele", role)).toBe("pass");
+      for (const change of [
+        { messages: client.messages - 1 },
+        { trailers: false },
+        { initial: false },
+        { valid: false },
+      ]) {
+        expect(
+          evaluate(scenario, { ...client, ...change }, server, "stele", role),
+        ).not.toBe("pass");
+      }
+      expect(
+        evaluate(
+          scenario,
+          client,
+          { ...server, authHeaders: 0 },
+          "stele",
+          role,
+        ),
+      ).toBe("metadata");
+    }
+  }
 });
 
 test("requires isolated access, cancellation and restart for Stele watch", () => {

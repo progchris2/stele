@@ -3,6 +3,8 @@ export {
   rpcMethod,
   unary,
   serverStream,
+  clientStream,
+  bidi,
   type GrpcRoute,
   type RpcKind,
   type RpcMethod,
