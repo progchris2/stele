@@ -1,4 +1,6 @@
-import { expect, it, onTestFinished } from "vitest";
+import { once } from "node:events";
+import { createServer, type IncomingHttpHeaders } from "node:http2";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { OperationError, type TransportHost } from "stele-core";
 import { connectGrpc } from "stele-grpc/client";
 import { reserve } from "../examples/inventory";
@@ -13,6 +15,7 @@ import {
 import { certificates } from "../../stele-tcp/tests/certificates";
 import {
   defaults,
+  hostname,
   fixture,
   frame,
   grant,
@@ -462,4 +465,166 @@ it("suppresses a level when the parent aborts during response validation", async
     .serverStream(method, query, { signal: parent.signal })
     [Symbol.asyncIterator]();
   await expect(items.next()).rejects.toMatchObject({ status: 1 });
+});
+
+async function bufferedPeer(overflow = false) {
+  const block = frame(watchStock.output.encode(level));
+  const requests: IncomingHttpHeaders[] = [];
+  const server = createServer((req, res) => {
+    req.resume();
+    req.once("end", () => {
+      res.writeHead(200, { "content-type": "application/grpc" });
+      res.addTrailers({ "grpc-status": "0" });
+      if (req.url === reserve.path)
+        return res.end(frame(reserve.output.encode(success)));
+      requests.push(req.headers);
+      res.end(Buffer.concat(overflow ? [block, block, block] : [block, block]));
+    });
+  });
+  server.listen(0, hostname);
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Missing port");
+  const client = await connectGrpc({
+    port: address.port,
+    maxInFlight: 1,
+    maxQueuedMessages: 2,
+  });
+  onTestFinished(async () => {
+    await client.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+  return { client, requests };
+}
+
+it.each([
+  ["trailers", "before"],
+  ["trailers", "during"],
+  ["overflow", "before"],
+  ["overflow", "during"],
+] as const)(
+  "checks parent cancellation after %s %s queued validation",
+  async (end, timing) => {
+    const { client } = await bufferedPeer(end === "overflow");
+    const parent = new AbortController();
+    let decoded = 0;
+    const method = {
+      ...watchStock,
+      output: {
+        ...watchStock.output,
+        decode(bytes: Uint8Array) {
+          decoded++;
+          if (timing === "during") parent.abort();
+          return watchStock.output.decode(bytes);
+        },
+      },
+    };
+    const events = client
+      .serverStream(method, query, { signal: parent.signal })
+      [Symbol.asyncIterator]();
+    // The only network slot must be free while both encoded events await a reader.
+    await vi.waitFor(async () => {
+      expect(await client.unary(reserve, { ...query, quantity: 1 })).toEqual(
+        success,
+      );
+    });
+    if (timing === "before") parent.abort();
+    await expect(events.next()).rejects.toMatchObject({ status: 1 });
+    expect(decoded).toBe(timing === "before" ? 0 : 1);
+    expect((await events.next()).done).toBe(true);
+  },
+);
+
+it("rejects only a concurrent read on a generated subscription", async () => {
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const closed = Promise.withResolvers<void>();
+  const server = streaming(async (call, ctx) => {
+    for await (const _ of call.input) {
+      entered.resolve();
+      await release.promise;
+      await call.send(level);
+      await call.send({ ...level, available: 1 });
+      await waitForAbort(ctx.signal);
+      closed.resolve();
+    }
+  });
+  await server.app.listen();
+  const service = new ReservationClient(() =>
+    connectGrpc({ port: server.ports[0]! }),
+  );
+  onTestFinished(() => service.stop());
+  const events = service.inventory.watchStock(query)[Symbol.asyncIterator]();
+  const first = events.next();
+  try {
+    await entered.promise;
+    await expect(events.next()).rejects.toMatchObject({
+      status: 8,
+      indeterminate: false,
+    });
+    release.resolve();
+    expect((await first).value).toEqual(level);
+    expect((await events.next()).value).toEqual({ ...level, available: 1 });
+  } finally {
+    release.resolve();
+    await events.return!();
+  }
+  await closed.promise;
+  expect((await events.next()).done).toBe(true);
+});
+
+it("keeps correlation and restricts command IDs to authenticated unary operations", async () => {
+  const observed: unknown[] = [];
+  const server = streaming(
+    async (call, ctx) => {
+      for await (const _ of call.input)
+        observed.push([
+          ctx.principal?.subject,
+          ctx.correlationId,
+          ctx.commandId,
+        ]);
+    },
+    { authenticate: async (credential) => grant(credential) },
+  );
+  const peer = await server.open();
+  const fields = {
+    authorization: "alice",
+    "x-correlation-id": "trace",
+    "x-command-id": "operation",
+  };
+  await send(
+    peer,
+    0,
+    { ...fields, ":path": watchStock.path },
+    frame(watchStock.input.encode(query)),
+  );
+  await send(peer, 0, fields);
+  expect(server.calls[0]).toMatchObject({
+    correlationId: "trace",
+    commandId: "operation",
+  });
+  expect(observed).toEqual([["alice", "trace", undefined]]);
+});
+
+it("validates and omits command IDs on outgoing subscriptions", async () => {
+  const { client, requests } = await bufferedPeer();
+  const options = {
+    credential: "alice",
+    correlationId: "trace",
+    commandId: "operation",
+  };
+  await expect(
+    Array.fromAsync(
+      client.serverStream(watchStock, query, { ...options, commandId: "a,b" }),
+    ),
+  ).rejects.toMatchObject({ status: 3, indeterminate: false });
+  expect(
+    await Array.fromAsync(client.serverStream(watchStock, query, options)),
+  ).toEqual([level, level]);
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({
+    authorization: "alice",
+    "x-correlation-id": "trace",
+  });
+  expect(requests[0]!["x-command-id"]).toBeUndefined();
 });

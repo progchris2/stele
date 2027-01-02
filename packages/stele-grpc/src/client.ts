@@ -191,6 +191,7 @@ type Settings = ReturnType<typeof configure>;
 function headers(
   settings: Settings,
   path: string,
+  kind: "unary" | "server",
   options: CallOptions,
   remaining: () => number,
 ) {
@@ -218,6 +219,7 @@ function headers(
       /[^\x20-\x7e]|,/.test(value)
     )
       throw new GrpcError(Code.InvalidArgument, false);
+    if (kind === "server" && name === "x-command-id") continue;
     block[name] = value;
   }
   let bytes = Buffer.byteLength(":methodPOST:path" + path);
@@ -389,7 +391,7 @@ export async function connectGrpc(
     if (active.size >= settings.maxInFlight)
       throw new GrpcError(Code.ResourceExhausted, false);
     const deadline = started + Math.min(cap, timeoutMs);
-    responses?.setDeadline(deadline);
+    responses?.setBudget(deadline, signal);
     const connection = session;
     const { manager: channel } = connection;
     const ready = Promise.withResolvers<boolean>();
@@ -434,7 +436,7 @@ export async function connectGrpc(
       )
         throw new GrpcError(Code.ResourceExhausted, false);
       const path = method.path;
-      const fields = headers(settings, path, options, check);
+      const fields = headers(settings, path, method.kind, options, check);
       const wire = Buffer.allocUnsafe(5 + payload.length);
       wire[0] = 0;
       wire.writeUInt32BE(payload.length, 1);

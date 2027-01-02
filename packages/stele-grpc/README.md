@@ -106,7 +106,10 @@ Call `client.serverStream(method, input, options)` or use the generated
 returned iterable once and read to completion to receive the final status.
 An error after valid events still rejects the next read. Leaving a
 `for await` loop with `break` cancels the subscription. For manual reads,
-use the iterator's `return()` even if a `next()` is pending.
+use the iterator's `return()` even if a `next()` is pending. A concurrent
+`next()` fails with `RESOURCE_EXHAUSTED` while the first read stays active.
+The parent signal applies to queued events through response validation,
+including events buffered before the network call ended.
 
 ## Call from a service
 
@@ -157,10 +160,13 @@ request headers. Plaintext is available only on numeric loopback and
 requires omitting `tls`. There is no plaintext fallback.
 
 Each call accepts a `signal`, `timeoutMs`, `credential`, `correlationId`
-and `commandId`. Only the last three become application metadata, as
-`authorization`, `x-correlation-id` and `x-command-id`. Use a single
-printable ASCII value without commas or surrounding spaces. Only
-authenticated commands pass a command ID to Core. For nested RPCs, pass
+and `commandId`. The client sends credentials and correlation IDs as
+`authorization` and `x-correlation-id`. It validates `commandId` on all
+calls and sends `x-command-id` only for unary calls. The listener passes
+a command ID to Core only for an authenticated unary call. A subscription
+retains its correlation ID even when a peer also supplies a command ID.
+Use a single printable ASCII value without commas or surrounding spaces.
+For nested RPCs, pass
 the parent signal and its remaining budget, for example
 `Math.max(0, ctx.deadlineMs - Date.now())` when a deadline is present.
 The client budget includes validation and TLS. The listener uses the

@@ -339,18 +339,23 @@ export class ReservationClient extends Service {
     );
     void ready.catch(() => {});
     let closed = false;
+    let reading = false;
     const iterator: AsyncIterableIterator<StockLevel> = {
       [Symbol.asyncIterator]() {
         return this;
       },
       async next() {
         if (closed) return { done: true, value: undefined };
+        if (reading) throw new GrpcError(Code.ResourceExhausted, false);
+        reading = true;
         try {
           return await (await ready).next();
         } catch (error) {
           if (closed) return { done: true, value: undefined };
           closed = true;
           throw error;
+        } finally {
+          reading = false;
         }
       },
       async return() {

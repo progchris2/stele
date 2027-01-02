@@ -30,6 +30,7 @@ export class Responses<O> implements AsyncIterableIterator<O> {
   private terminal = false;
   private cancelled?: Code;
   private deadline = Infinity;
+  private parent: AbortSignal | undefined;
   private error?: unknown;
   private stream?: ClientHttp2Stream;
   readonly controller = new AbortController();
@@ -50,8 +51,17 @@ export class Responses<O> implements AsyncIterableIterator<O> {
     return this;
   }
 
-  setDeadline(deadline: number) {
+  setBudget(deadline: number, parent: AbortSignal | undefined) {
     this.deadline = deadline;
+    this.parent = parent;
+  }
+
+  private interruption() {
+    // The network listener is removed at trailers or local queue overflow.
+    // Already buffered frames still belong to the parent until delivery.
+    if (this.cancelled) return this.cancelled;
+    if (this.parent?.aborted) return Code.Canceled;
+    if (Date.now() >= this.deadline) return Code.DeadlineExceeded;
   }
 
   get partial() {
@@ -107,6 +117,7 @@ export class Responses<O> implements AsyncIterableIterator<O> {
   private finish(error?: unknown) {
     if (this.terminal) return;
     delete this.stream;
+    if (!this.queue.length) this.parent = undefined;
     this.terminal = true;
     this.error = error;
     this.reader?.resolve();
@@ -114,6 +125,7 @@ export class Responses<O> implements AsyncIterableIterator<O> {
 
   discard(code: Code) {
     this.cancelled ??= code;
+    this.parent = undefined;
     this.queue.length = 0;
     this.bytes = 0;
     this.frame = Buffer.alloc(5);
@@ -133,18 +145,18 @@ export class Responses<O> implements AsyncIterableIterator<O> {
       this.bytes -= frame.length;
       // Decoding can run user validation synchronously past the timer or
       // trigger cancellation. Recheck before making the value observable.
-      let value;
-      try {
-        if (Date.now() >= this.deadline) throw new Error("Expired stream");
-        value = this.decode(frame.subarray(5));
-        if (!this.cancelled && Date.now() < this.deadline)
-          return { done: false, value };
-      } catch {
-        // Only a public status crosses the client boundary.
+      if (!this.interruption()) {
+        try {
+          const value = this.decode(frame.subarray(5));
+          if (!this.interruption()) {
+            if (this.terminal && !this.queue.length) this.parent = undefined;
+            return { done: false, value };
+          }
+        } catch {
+          // Only a public status crosses the client boundary.
+        }
       }
-      const code =
-        this.cancelled ??
-        (Date.now() >= this.deadline ? Code.DeadlineExceeded : Code.Internal);
+      const code = this.interruption() ?? Code.Internal;
       await this.return();
       throw new GrpcError(code, true);
     }

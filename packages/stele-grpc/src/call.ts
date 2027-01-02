@@ -207,7 +207,8 @@ export class ServerCall {
       this.meta = {
         signal,
         deadlineMs: this.expires,
-        ...(principal && { principal, ...(commandId && { commandId }) }),
+        ...(principal && { principal }),
+        ...(principal && !streaming && commandId && { commandId }),
         ...(correlationId && { correlationId }),
       };
       const bytes = await this.readFrame();
