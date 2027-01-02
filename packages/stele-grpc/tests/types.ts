@@ -1,6 +1,11 @@
-import type { OperationBinding } from "stele-core";
-import { rpcMethod, unary, type RpcMethod } from "stele-grpc";
+import type { OperationBinding, StreamBinding } from "stele-core";
+import { rpcMethod, serverStream, unary, type RpcMethod } from "stele-grpc";
 import { reserve, type Reservation, type Receipt } from "../examples/inventory";
+import {
+  watchStock,
+  type StockQuery,
+  type StockLevel,
+} from "../examples/watch-stock";
 import { Inventory } from "../examples/generated/inventory_pb";
 
 declare const valid: OperationBinding<Reservation, Receipt>;
@@ -24,3 +29,23 @@ declare const narrower: OperationBinding<
 >;
 // @ts-expect-error The decoded request cannot supply a required extra field.
 unary(reserve, narrower);
+
+declare const watch: StreamBinding<StockQuery, StockLevel>;
+declare const narrowQuery: StreamBinding<
+  StockQuery & { tenant: string },
+  StockLevel
+>;
+declare const wrongLevel: StreamBinding<StockQuery, { revision: number }>;
+declare const unaryWatch: OperationBinding<StockQuery, StockLevel>;
+declare const streamingReserve: StreamBinding<Reservation, Receipt>;
+serverStream(watchStock, watch);
+// @ts-expect-error The input cannot provide a required tenant.
+serverStream(watchStock, narrowQuery);
+// @ts-expect-error The output must match the generated domain codec.
+serverStream(watchStock, wrongLevel);
+// @ts-expect-error Streaming bindings cannot be routed as unary, even if the types match.
+unary(reserve, streamingReserve);
+// @ts-expect-error A unary binding cannot handle a stream.
+serverStream(watchStock, unaryWatch);
+// @ts-expect-error The generated Reserve descriptor is unary.
+serverStream(reserve, streamingReserve);

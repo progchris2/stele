@@ -8,6 +8,9 @@ import {
   operation,
   OperationHandler,
   OperationPolicy,
+  StreamHandler,
+  streamOperation,
+  type OperationStream,
   RouteGroup,
   Service,
   type HttpContext,
@@ -16,13 +19,14 @@ import {
   type Router,
 } from "stele-core";
 import { Code, makeAnyClient } from "@connectrpc/connect";
-import { grpc, unary } from "stele-grpc";
+import { grpc, serverStream, unary } from "stele-grpc";
 import {
   connectGrpc,
   GrpcError,
   type CallOptions,
   type GrpcClient,
 } from "stele-grpc/client";
+import { watchStock, type StockQuery, type StockLevel } from "./watch-stock";
 import { Inventory } from "./generated/inventory_pb";
 import { reserve, type Reservation, type Receipt } from "./inventory";
 
@@ -39,7 +43,7 @@ function account(header: string | null) {
 }
 
 class ReserveAccess extends OperationPolicy<Reservation> {
-  permits({ sku }: Reservation, principal?: Principal) {
+  permits({ sku }: StockQuery, principal?: Principal) {
     return (
       sku === "A" &&
       !!principal &&
@@ -54,11 +58,43 @@ class ReserveAccess extends OperationPolicy<Reservation> {
 
 class Stock extends Service {
   private readonly sold = new Set<string>();
+  private readonly watchers = new Set<(tenant: string) => void>();
+
+  // One unit per tenant can change only once. Register before reading the
+  // snapshot so a sale during the first write cannot be missed.
+  async watch(
+    tenant: string,
+    call: OperationStream<StockQuery, StockLevel>,
+    signal: AbortSignal,
+  ) {
+    const changed = Promise.withResolvers<void>();
+    const cancelled = Promise.withResolvers<void>();
+    const notify = (owner: string) => {
+      if (tenant === owner) changed.resolve();
+    };
+    const stop = () => cancelled.resolve();
+    this.watchers.add(notify);
+    signal.addEventListener("abort", stop, { once: true });
+    try {
+      signal.throwIfAborted();
+      if (!this.sold.has(tenant)) {
+        await call.send({ sku: "A", available: 1, revision: 0n });
+        await Promise.race([changed.promise, cancelled.promise]);
+        if (signal.aborted) return;
+      }
+      await call.send({ sku: "A", available: 0, revision: 1n });
+      await cancelled.promise;
+    } finally {
+      this.watchers.delete(notify);
+      signal.removeEventListener("abort", stop);
+    }
+  }
 
   reserve({ tenant }: Principal, { quantity }: Reservation): Receipt {
     // One unit of A per tenant. Check and commit before yielding.
     if (quantity > 1 || this.sold.has(tenant)) return { confirmed: false };
     this.sold.add(tenant);
+    for (const notify of this.watchers) notify(tenant);
     return { confirmed: true, reservationId: crypto.randomUUID() };
   }
 }
@@ -78,6 +114,46 @@ export const reserveOperation = operation({
   parse: reserve.input.parse,
   access: ReserveAccess,
   handler: Reserve,
+});
+
+class Subscriber extends OperationPolicy<void> {
+  async allows(_: void, ctx: OperationContext) {
+    return (
+      !!ctx.principal &&
+      accounts.get(ctx.principal.subject)?.tenant === ctx.principal.tenant
+    );
+  }
+}
+
+class StockAccess extends OperationPolicy<StockQuery> {
+  static readonly inject = [ReserveAccess];
+  constructor(private readonly access: ReserveAccess) {
+    super();
+  }
+  async allows(query: StockQuery, ctx: OperationContext) {
+    return this.access.permits(query, ctx.principal);
+  }
+}
+
+class WatchStock extends StreamHandler<StockQuery, StockLevel> {
+  static readonly inject = [Stock];
+  constructor(private readonly stock: Stock) {
+    super();
+  }
+  async handle(
+    call: OperationStream<StockQuery, StockLevel>,
+    ctx: OperationContext,
+  ) {
+    for await (const _ of call.input)
+      await this.stock.watch(ctx.principal!.tenant, call, ctx.signal);
+  }
+}
+
+export const watchOperation = streamOperation<StockQuery, StockLevel>({
+  name: "watchStock",
+  parse: watchStock.input.parse,
+  access: { open: Subscriber, message: StockAccess },
+  handler: WatchStock,
 });
 
 class Shop extends Controller {
@@ -115,7 +191,10 @@ export function reservationTransport(onBound: (port: number) => void) {
     name: "stock",
     port: 0,
     onBound,
-    routes: [unary(reserve, reserveOperation)],
+    routes: [
+      unary(reserve, reserveOperation),
+      serverStream(watchStock, watchOperation),
+    ],
     async authenticate(credential, signal) {
       signal.throwIfAborted();
       const principal = account(credential);
@@ -141,7 +220,11 @@ const callKeys = new Set(["signal", "timeoutMs", ...metadataKeys]);
 
 // Keep a caller's request, identity and cancellation signal together even if
 // the same objects are reused while the shared channel is still opening.
-function reservationCall(input: Reservation, options: CallOptions) {
+function inventoryCall<I>(
+  parse: (raw: unknown) => I,
+  input: I,
+  options: CallOptions,
+) {
   if (!options || typeof options !== "object" || Array.isArray(options))
     throw new GrpcError(Code.InvalidArgument, false);
   try {
@@ -164,13 +247,13 @@ function reservationCall(input: Reservation, options: CallOptions) {
         throw new TypeError("Invalid call metadata");
       call[key] = value;
     }
-    return { request: reserve.input.parse(input), call };
+    return { request: parse(input), call };
   } catch {
     throw new GrpcError(Code.InvalidArgument, false);
   }
 }
 
-// Build only the unary binding from the generated Inventory descriptor.
+// Bind the supported methods from the generated Inventory descriptor.
 // Each Service owns a channel for a single endpoint and trust configuration.
 export class ReservationClient extends Service {
   private connection?: Promise<GrpcClient>;
@@ -213,31 +296,91 @@ export class ReservationClient extends Service {
     return this.connection;
   }
 
+  private async prepare<I>(
+    parse: (raw: unknown) => I,
+    input: I,
+    options: CallOptions,
+    cancel?: AbortSignal,
+  ) {
+    const started = Date.now();
+    if (this.closing) throw new GrpcError(Code.Unavailable, false);
+    const { request, call } = inventoryCall(parse, input, options);
+    const { signal: parent, timeoutMs = cancel ? 60_000 : 5_000 } = call;
+    if (
+      !Number.isSafeInteger(timeoutMs) ||
+      (parent !== undefined && !(parent instanceof AbortSignal))
+    )
+      throw new GrpcError(Code.InvalidArgument, false);
+    if (cancel)
+      call.signal = parent ? AbortSignal.any([parent, cancel]) : cancel;
+    if (call.signal?.aborted) throw new GrpcError(Code.Canceled, false);
+    const deadline = started + Math.min(timeoutMs, 0x7fff_ffff);
+    if (deadline <= Date.now())
+      throw new GrpcError(Code.DeadlineExceeded, false);
+    const client = await this.acquire(deadline, call.signal);
+    if (this.closing) throw new GrpcError(Code.Unavailable, false);
+    if (call.signal?.aborted) throw new GrpcError(Code.Canceled, false);
+    call.timeoutMs = deadline - Date.now();
+    if (call.timeoutMs <= 0) throw new GrpcError(Code.DeadlineExceeded, false);
+    return { client, request, call };
+  }
+
+  private watch(input: StockQuery, options: CallOptions = {}) {
+    // A generator queues return() behind next(). Abort the opening or the
+    // pending read directly, even when there has been no first message.
+    const cancel = new AbortController();
+    const ready = this.prepare(
+      watchStock.input.parse,
+      input,
+      options,
+      cancel.signal,
+    ).then(({ client, request, call }) =>
+      client.serverStream(watchStock, request, call)[Symbol.asyncIterator](),
+    );
+    void ready.catch(() => {});
+    let closed = false;
+    const iterator: AsyncIterableIterator<StockLevel> = {
+      [Symbol.asyncIterator]() {
+        return this;
+      },
+      async next() {
+        if (closed) return { done: true, value: undefined };
+        try {
+          return await (await ready).next();
+        } catch (error) {
+          if (closed) return { done: true, value: undefined };
+          closed = true;
+          throw error;
+        }
+      },
+      async return() {
+        closed = true;
+        cancel.abort();
+        const active = await ready.catch(() => undefined);
+        await active?.return?.();
+        return { done: true, value: undefined };
+      },
+    };
+    return iterator;
+  }
+
   readonly inventory = makeAnyClient(Inventory, (method) => {
+    if (method === watchStock.descriptor) return this.watch.bind(this);
     if (method !== reserve.descriptor) return null;
     return async (input: Reservation, options: CallOptions = {}) => {
-      const started = Date.now();
-      if (this.closing) throw new GrpcError(Code.Unavailable, false);
-      const { request, call } = reservationCall(input, options);
-      const { signal, timeoutMs = 5000 } = call;
-      if (
-        !Number.isSafeInteger(timeoutMs) ||
-        (signal !== undefined && !(signal instanceof AbortSignal))
-      )
-        throw new GrpcError(Code.InvalidArgument, false);
-      if (signal?.aborted) throw new GrpcError(Code.Canceled, false);
-      const deadline = started + Math.min(timeoutMs, 0x7fff_ffff);
-      if (deadline <= Date.now())
-        throw new GrpcError(Code.DeadlineExceeded, false);
-      const client = await this.acquire(deadline, signal);
-      if (this.closing) throw new GrpcError(Code.Unavailable, false);
-      if (signal?.aborted) throw new GrpcError(Code.Canceled, false);
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) throw new GrpcError(Code.DeadlineExceeded, false);
-      return client.unary(reserve, request, { ...call, timeoutMs: remaining });
+      const { client, request, call } = await this.prepare(
+        reserve.input.parse,
+        input,
+        options,
+      );
+      return client.unary(reserve, request, call);
     };
   }) as {
     reserve(input: Reservation, options?: CallOptions): Promise<Receipt>;
+    watchStock(
+      input: StockQuery,
+      options?: CallOptions,
+    ): AsyncIterable<StockLevel>;
   };
 
   override stop() {

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { connectGrpc, GrpcError } from "stele-grpc/client";
-import type { RpcMethod } from "stele-grpc";
+import { serverStream, unary, type RpcMethod } from "stele-grpc";
+import { watchStock, type StockLevel } from "stele-grpc/examples/watch-stock";
 import {
   reserve,
   type Reservation,
@@ -10,6 +11,8 @@ import {
 } from "stele-grpc/examples/inventory";
 import {
   ReservationClient,
+  reserveOperation,
+  watchOperation,
   reservationDemo,
 } from "stele-grpc/examples/reservation";
 
@@ -26,7 +29,12 @@ for (const name of ["stele-core", "stele-transport", "stele-grpc"]) {
   assert.ok(entry.startsWith(installed + "/"), entry);
   assert.equal(await realpath(Bun.resolveSync(name, grpcRoot)), entry);
 }
-for (const path of ["client", "examples/inventory", "examples/reservation"]) {
+for (const path of [
+  "client",
+  "examples/inventory",
+  "examples/reservation",
+  "examples/watch-stock",
+]) {
   const entry = await realpath(Bun.resolveSync("stele-grpc/" + path, root));
   assert.ok(entry.startsWith(grpcRoot + "/"), entry);
 }
@@ -57,10 +65,42 @@ try {
     const wrong: string = await client.unary(reserve, unit);
     // @ts-expect-error Generated clients are also typed on output.
     const number: number = await inventory.reserve(unit, options);
-    // @ts-expect-error No streaming entry points in this release.
-    await inventory.watchStock({ sku: "A" });
+    const levels: AsyncIterable<StockLevel> = client.serverStream(watchStock, {
+      sku: "A",
+    });
+    // @ts-expect-error A unary method cannot open a subscription.
+    client.serverStream(reserve, unit);
+    // @ts-expect-error The subscription resource is a string.
+    client.serverStream(watchStock, { sku: 42 });
+    // @ts-expect-error The generated client exposes no tenant override.
+    inventory.watchStock({ sku: "A", tenant: "south" });
+    // @ts-expect-error Generated stock levels retain their uint64 revision.
+    const lossy: AsyncIterable<{ revision: number }> = inventory.watchStock({
+      sku: "A",
+    });
+    // @ts-expect-error A generated subscription cannot bind to a unary operation.
+    serverStream(watchStock, reserveOperation);
+    // @ts-expect-error A unary method cannot bind to a streaming operation.
+    unary(reserve, watchOperation);
+    // @ts-expect-error No client streams are exposed.
+    inventory.countStock(levels);
   }
+  assert.equal(serverStream(watchStock, watchOperation).method.kind, "server");
+  const items = inventory
+    .watchStock({ sku: "A" }, { credential: "Bearer bob" })
+    [Symbol.asyncIterator]();
+  assert.deepEqual((await items.next()).value, {
+    sku: "A",
+    available: 1,
+    revision: 0n,
+  });
   const receipt: Receipt = await inventory.reserve(unit, options);
+  assert.deepEqual((await items.next()).value, {
+    sku: "A",
+    available: 0,
+    revision: 1n,
+  });
+  await items.return!();
   assert.ok(receipt.confirmed && receipt.reservationId);
   assert.deepEqual(
     await inventory.reserve(unit, { credential: "Bearer bob" }),

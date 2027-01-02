@@ -12,6 +12,7 @@
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
     "./examples/inventory": "./examples/inventory.ts",
+    "./examples/watch-stock": "./examples/watch-stock.ts",
     "./examples/reservation": "./examples/reservation.ts"
   },
   "files": [

@@ -19,6 +19,7 @@ import type { GrpcRoute } from "./method";
 import { metadata, snapshot } from "./metadata";
 import type { GrpcServer } from "./server";
 import { fail, operationStatus } from "./status";
+import { responses, writeFrame } from "./stream";
 
 // TransportInstance.close() runs after Core has drained its operations. Give
 // the last response a bounded opportunity to cross the HTTP/2 flow-control
@@ -41,13 +42,14 @@ export function reply(
           stream.close(constants.NGHTTP2_NO_ERROR);
       });
     });
-  res.writeHead(200, { "content-type": "application/grpc" });
+  if (!res.headersSent)
+    res.writeHead(200, { "content-type": "application/grpc" });
   res.addTrailers({ "grpc-status": String(status) });
   if (body) res.end(body);
   else res.end();
 }
 
-export class UnaryCall {
+export class ServerCall {
   private readonly started = Date.now();
   private readonly controller = new AbortController();
   private readonly sent = Promise.withResolvers<void>();
@@ -70,11 +72,7 @@ export class UnaryCall {
     this.metrics = server.host.sessionMetrics;
     const finish = () => {
       clearTimeout(this.timer);
-      if (this.outputBytes && this.metrics) {
-        this.metrics.queuedMessages--;
-        this.metrics.queuedBytes -= this.outputBytes;
-      }
-      this.outputBytes = 0;
+      this.written();
       this.sent.resolve();
     };
     const cancel = () => {
@@ -88,6 +86,22 @@ export class UnaryCall {
     res.once("finish", finish);
   }
 
+  private queued(bytes: number) {
+    this.outputBytes = bytes;
+    if (this.metrics) {
+      this.metrics.queuedMessages++;
+      this.metrics.queuedBytes += bytes;
+    }
+  }
+
+  private written() {
+    if (this.outputBytes && this.metrics) {
+      this.metrics.queuedMessages--;
+      this.metrics.queuedBytes -= this.outputBytes;
+    }
+    this.outputBytes = 0;
+  }
+
   private end(status: number, body?: Uint8Array, disconnected = false) {
     if (this.terminal) return;
     this.terminal = true;
@@ -95,19 +109,18 @@ export class UnaryCall {
       if (!this.admitted && this.metrics) this.metrics.rejected++;
       this.controller.abort();
     }
-    if (body) {
-      this.outputBytes = body.byteLength;
-      if (this.metrics) {
-        this.metrics.queuedMessages++;
-        this.metrics.queuedBytes += this.outputBytes;
-      }
+    if (this.outputBytes && !disconnected) {
+      this.cancelWrite();
+      return;
     }
+    if (body) this.queued(body.byteLength);
     if (!disconnected) reply(this.res, status, body);
     if (body && this.closing) this.closeWriter();
   }
 
   withdraw() {
-    if (!this.admitted) this.end(Code.Unavailable);
+    if (!this.admitted || this.route.method.kind === "server")
+      this.end(Code.Unavailable);
   }
 
   closeWriter() {
@@ -159,10 +172,15 @@ export class UnaryCall {
 
   async run(
     handler: ConnectRouter["handlers"][number],
-    key: ContextKey<UnaryCall | undefined>,
+    key: ContextKey<ServerCall | undefined>,
   ) {
     const { req, res, route } = this;
-    const { maxMetadataBytes, timeoutMs, authenticate } = this.server.settings;
+    const { maxMetadataBytes, authenticate, maxQueuedBytes } =
+      this.server.settings;
+    const streaming = route.method.kind === "server";
+    const timeoutMs = streaming
+      ? this.server.settings.streamTimeoutMs
+      : this.server.settings.timeoutMs;
     try {
       this.check();
       if (rejectInvalidNodeRequest(req)) fail(Code.InvalidArgument);
@@ -217,10 +235,31 @@ export class UnaryCall {
       request.header.delete("grpc-timeout");
       const response = await handler(request);
       let body: Uint8Array | undefined;
-      if (response.body) for await (const chunk of response.body) body = chunk;
+      if (response.body)
+        for await (const chunk of response.body) {
+          if (!streaming) {
+            body = chunk;
+            continue;
+          }
+          this.check();
+          if (chunk.length > maxQueuedBytes) {
+            this.end(Code.ResourceExhausted);
+            break;
+          }
+          this.queued(chunk.length);
+          try {
+            await writeFrame(res, chunk, signal);
+          } catch {
+            this.end(Code.Unavailable);
+            break;
+          } finally {
+            this.written();
+          }
+        }
       this.check();
       const status = response.trailer?.get("grpc-status");
-      if (!status || (status === "0" && !body)) fail(Code.Internal);
+      if (!status || (!streaming && status === "0" && !body))
+        fail(Code.Internal);
       // A failure in the binary parser occurs before Core sees the message.
       if (!this.admitted && status === String(Code.Internal))
         fail(Code.InvalidArgument);
@@ -231,8 +270,8 @@ export class UnaryCall {
     await this.sent.promise;
   }
 
-  async invoke(message: unknown) {
-    const { method, binding } = this.route;
+  private admit(message: unknown) {
+    const { method } = this.route;
     this.check();
     let input;
     try {
@@ -242,6 +281,23 @@ export class UnaryCall {
     }
     this.check();
     this.admitted = true;
+    return input;
+  }
+
+  stream(message: unknown) {
+    return responses(
+      this.server.host,
+      this.route,
+      this.admit(message),
+      this.meta,
+      () => this.check(),
+      (code) => this.end(code),
+    );
+  }
+
+  async invoke(message: unknown) {
+    const { method, binding } = this.route;
+    const input = this.admit(message);
     let value;
     try {
       value = await this.server.host.dispatch(binding.name, input, this.meta);
@@ -262,7 +318,10 @@ export class UnaryCall {
   private readFrame() {
     const { req, metrics } = this;
     const { signal } = this.controller;
-    const { maxMessageBytes } = this.server.settings;
+    const { maxMessageBytes, maxQueuedBytes } = this.server.settings;
+    const budget =
+      this.route.method.kind === "server" ? maxQueuedBytes : Infinity;
+    if (budget < 5) fail(Code.ResourceExhausted);
     const result = Promise.withResolvers<Buffer>();
     let bytes = Buffer.alloc(5);
     let offset = 0;
@@ -287,7 +346,8 @@ export class UnaryCall {
         if (offset < 5) return;
         if (bytes[0] !== 0) return reject(Code.Unimplemented);
         const length = bytes.readUInt32BE(1);
-        if (length > maxMessageBytes) return reject(Code.ResourceExhausted);
+        if (length > maxMessageBytes || length + 5 > budget)
+          return reject(Code.ResourceExhausted);
         const frame = Buffer.allocUnsafe(length + 5);
         frame.set(bytes);
         bytes = frame;
