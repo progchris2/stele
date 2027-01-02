@@ -5,6 +5,7 @@ import {
   getOperationSpec,
   OperationHandler,
   OperationPolicy,
+  StreamHandler,
   UpgradeHandshake,
   type OperationBinding,
   type TransportDefinition,
@@ -40,27 +41,36 @@ function snapshotManifest({
   return manifest;
 }
 
+function assertPolicy(policy: unknown, name: string) {
+  if (
+    typeof policy !== "function" ||
+    !(policy.prototype instanceof OperationPolicy)
+  )
+    throw new TypeError(`Invalid access policy for operation "${name}"`);
+  Injection.method(Object.create(policy.prototype), "allows");
+}
+
 function indexOperations(operations: readonly OperationBinding[]) {
   const index = new Map<string, OperationBinding>();
   for (const binding of operations) {
-    const { name, parse, handler, access } = getOperationSpec(binding);
+    const { name, parse, handler, access, stream } = getOperationSpec(binding);
     assertName(name, "operation");
     if (index.has(name)) throw new Error(`Duplicate operation "${name}"`);
     if (typeof parse !== "function")
       throw new TypeError(`Invalid parser for operation "${name}"`);
     if (
       typeof handler !== "function" ||
-      !(handler.prototype instanceof OperationHandler)
+      !(
+        handler.prototype instanceof (stream ? StreamHandler : OperationHandler)
+      )
     )
       throw new TypeError(`Invalid handler for operation "${name}"`);
     Injection.method(Object.create(handler.prototype), "handle");
     if (access !== "public") {
-      if (
-        typeof access !== "function" ||
-        !(access.prototype instanceof OperationPolicy)
-      )
-        throw new TypeError(`Invalid access policy for operation "${name}"`);
-      Injection.method(Object.create(access.prototype), "allows");
+      if (stream) {
+        assertPolicy(access.open, name);
+        assertPolicy(access.message, name);
+      } else assertPolicy(access, name);
     }
     index.set(name, binding);
   }

@@ -19,8 +19,10 @@ decoding the payload.
 cardinality from the generated method. The Stele operation has its own
 name, handler and access policy. For instance, given an operation binding
 named `allocate`, `unary(reserve, allocate)` routes
-`/stele.inventory.v1.Inventory/Reserve` to that binding. Only unary
-routes are supported in this phase.
+`/stele.inventory.v1.Inventory/Reserve` to that binding. Use
+`serverStream(watchStock, watchOperation)` for a single request followed by
+zero or more responses. The binding helpers check the descriptor, codecs
+and operation kind before the listener opens.
 
 ## Regenerate the example
 
@@ -50,9 +52,10 @@ The server checks framing, a one-message limit and access before dispatch.
 By default there are 64 active calls, 65,536 bytes per uncompressed
 message in either direction, 8,192 bytes per metadata block (sum of raw
 header names and values, including transport headers), and 5,000 ms per
-RPC. The matching client and server options are `maxInFlight`,
-`maxMessageBytes`, `maxMetadataBytes` and `timeoutMs`. Admission rejects
-excess work immediately. Compression and streaming are unsupported.
+unary RPC. The matching client and server options are `maxInFlight`,
+`maxMessageBytes`, `maxMetadataBytes` and `timeoutMs`. Unary calls and
+subscriptions share the admission limit. Excess calls fail immediately.
+Compression, client streaming and bidirectional streaming are unsupported.
 
 At shutdown the listener stops admitting work. After Core settles its
 dispatchers, a final response gets up to 25 ms to flush within its existing
@@ -60,6 +63,53 @@ RPC deadline. A blocked writer then resets its stream. Core may time out
 earlier if the application has less shutdown time left. Monitor the
 transport's active sessions, in-flight operations, queued messages and
 queued bytes until cleanup finishes.
+
+## Follow stock changes
+
+The [stock example](examples/watch-stock.ts) uses the same injected stock
+and access rule as the [reservation example](examples/reservation.ts).
+Each tenant starts with one unit of A. A subscription registers before
+taking the snapshot, so a sale during the first write still produces one
+change. The only possible change occupies one notification slot. A new
+subscription gets the current state without replaying earlier events.
+
+Bind `watchStock` with `serverStream` and a Core `streamOperation`. An
+opening policy validates the principal, then a message policy checks the
+single query before the handler receives it. Read `call.input` before
+sending anything. Await each `call.send(level)` and release local subscriptions
+in `finally` when `ctx.signal` aborts. A host running streaming routes needs
+`dispatchStream` at open. Older hosts can still serve unary routes.
+
+Both client and listener use these limits per direction and per stream.
+
+| Option | Default | Scope |
+| --- | ---: | --- |
+| `streamTimeoutMs` | 60,000 ms | Total budget including authentication and blocked writes |
+| `maxQueuedMessages` | 32 | Complete envelopes and the one being assembled |
+| `maxQueuedBytes` | 262,144 | Encoded bytes including each five-byte gRPC prefix |
+
+An explicit `timeoutMs` sets both local budgets unless `streamTimeoutMs`
+overrides it for subscriptions. The remaining call budget and credential
+expiry can shorten the deadline. Delivering an event never resets it.
+
+The server accepts exactly one request and waits for each HTTP/2 write
+before pulling the next event. The client pauses the response while it
+has complete frames waiting for a reader. A declared length over budget or
+a burst that cannot fit fails with `RESOURCE_EXHAUSTED`. A push source
+that cannot pause should throw `new OperationError("overloaded")` at
+its own bound. If a blocked write prevents sending trailers at shutdown
+or expiry, the listener resets that HTTP/2 stream and leaves its neighbours
+open.
+
+Call `client.serverStream(method, input, options)` or use the generated
+`inventory.watchStock` method. The call starts immediately. Consume the
+returned iterable once and read to completion to receive the final status.
+An error after valid events still rejects the next read. Leaving a
+`for await` loop with `break` cancels the subscription. For manual reads,
+use the iterator's `return()` even if a `next()` is pending. A concurrent
+`next()` fails with `RESOURCE_EXHAUSTED` while the first read stays active.
+The parent signal applies to queued events through response validation,
+including events buffered before the network call ended.
 
 ## Call from a service
 
@@ -81,11 +131,18 @@ const service = new ReservationClient(() => connectGrpc({ port }));
 try {
   await app.listen(0);
   const { inventory } = service;
-  const receipt = await inventory.reserve(
-    { sku: "A", quantity: 1 },
-    { credential: "Bearer alice", timeoutMs: 1000 },
+  const updates = inventory.watchStock(
+    { sku: "A" },
+    { credential: "Bearer bob" },
   );
-  if (!receipt.confirmed) throw new Error("Out of stock");
+  for await (const level of updates) {
+    if (level.available === 0) break;
+    const receipt = await inventory.reserve(
+      { sku: "A", quantity: 1 },
+      { credential: "Bearer alice", timeoutMs: 1000 },
+    );
+    if (!receipt.confirmed) throw new Error("Out of stock");
+  }
 } finally {
   await service.stop().finally(() => app.stop());
 }
@@ -103,10 +160,13 @@ request headers. Plaintext is available only on numeric loopback and
 requires omitting `tls`. There is no plaintext fallback.
 
 Each call accepts a `signal`, `timeoutMs`, `credential`, `correlationId`
-and `commandId`. Only the last three become application metadata, as
-`authorization`, `x-correlation-id` and `x-command-id`. Use a single
-printable ASCII value without commas or surrounding spaces. Only
-authenticated commands pass a command ID to Core. For nested RPCs, pass
+and `commandId`. The client sends credentials and correlation IDs as
+`authorization` and `x-correlation-id`. It validates `commandId` on all
+calls and sends `x-command-id` only for unary calls. The listener passes
+a command ID to Core only for an authenticated unary call. A subscription
+retains its correlation ID even when a peer also supplies a command ID.
+Use a single printable ASCII value without commas or surrounding spaces.
+For nested RPCs, pass
 the parent signal and its remaining budget, for example
 `Math.max(0, ctx.deadlineMs - Date.now())` when a deadline is present.
 The client budget includes validation and TLS. The listener uses the
@@ -134,15 +194,21 @@ even when a later call needs a new connection.
 
 ```sh
 bun run packages/stele-grpc/examples/reservation.ts
+bun run packages/stele-grpc/examples/watch-stock.ts
 bun run --cwd packages/stele-grpc test
 bun run packages/stele-grpc/scripts/load.ts
 bun run packages/stele-grpc/scripts/measure.ts
 bun run packages/core/scripts/verify-package.ts
 ```
 
-The example races HTTP and gRPC against one injected stock service.
-The load check exercises ten clients, saturation and shutdown in three
-rounds. The HTTP comparison uses separate processes with and without a
-gRPC listener. The package check installs matching local archives into
-an isolated consumer and verifies both types and a real call. The
-[lab](../../experiments/grpc-interop/README.md) runs grpcio in both roles.
+Each of the three load trials runs 1,000 unary calls across ten clients.
+It then stalls one reader, checks a neighbouring unary call and a healthy
+subscription, leaves that subscription early, saturates admission and stops
+the application. The HTTP comparison uses separate processes with and
+without a gRPC listener. The package check installs matching local archives
+into an isolated consumer and verifies types, a reservation and stock events.
+
+After [setting up the independent Python peer](../../experiments/grpc-interop/README.md),
+run `bun run --cwd experiments/grpc-interop interop --target stele` for
+72 trials. Seven unary and five streaming scenarios each run three times
+with Bun and Python taking turns as the client.

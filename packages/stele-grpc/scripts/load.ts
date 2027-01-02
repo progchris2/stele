@@ -1,21 +1,35 @@
 import assert from "node:assert/strict";
+import { connect, constants } from "node:http2";
 import { Code } from "@connectrpc/connect";
 import {
   Application,
   ConfigService,
   InMemoryLoggerAdapter,
   OperationHandler,
+  StreamHandler,
   operation,
+  streamOperation,
   type OperationContext,
+  type OperationStream,
   type TransportDefinition,
 } from "stele-core";
-import { grpc, unary } from "stele-grpc";
+import { grpc, serverStream, unary } from "stele-grpc";
 import { connectGrpc, GrpcError, type GrpcClient } from "stele-grpc/client";
 import { reserve, type Receipt, type Reservation } from "../examples/inventory";
+import type { StockLevel, StockQuery } from "../examples/watch-stock";
+import { largeSku, largeStock } from "./large-stock";
 
 const clients = 10;
 const rounds = 100;
 class App extends Application {}
+
+async function until(ready: () => boolean, condition: string) {
+  const limit = performance.now() + 3000;
+  while (!ready()) {
+    assert.ok(performance.now() < limit, condition);
+    await Bun.sleep(10);
+  }
+}
 
 async function qualify(trial: number) {
   const full = Promise.withResolvers<void>();
@@ -25,6 +39,51 @@ async function qualify(trial: number) {
   let replays = 0;
   let entered = 0;
   let port = 0;
+  let activeSubscriptions = 0;
+  const subscriptions = new Set<string>();
+  let peakSubscriptions = 0;
+  let stalledAfterMessages = 0;
+  let healthyCancelled = false;
+  let slowCancelled = false;
+
+  class Watch extends StreamHandler<StockQuery, StockLevel> {
+    async handle(
+      call: OperationStream<StockQuery, StockLevel>,
+      ctx: OperationContext,
+    ) {
+      for await (const { sku } of call.input) {
+        if (subscriptions.has(sku)) replays++;
+        subscriptions.add(sku);
+        peakSubscriptions = Math.max(peakSubscriptions, ++activeSubscriptions);
+        const slow = sku === "SLOW";
+        try {
+          for (let i = 0; i < 512; i++) {
+            if (slow) stalledAfterMessages++;
+            await call.send({
+              sku: largeSku,
+              available: 1,
+              revision: BigInt(i),
+            });
+            if (!slow) {
+              const signal = AbortSignal.any([ctx.signal, ctx.draining]);
+              if (!signal.aborted)
+                await new Promise<void>((done) =>
+                  signal.addEventListener("abort", () => done(), {
+                    once: true,
+                  }),
+                );
+              return;
+            }
+          }
+          throw new Error("Unbounded production for a paused reader");
+        } finally {
+          activeSubscriptions--;
+          if (slow) slowCancelled = ctx.signal.aborted;
+          else healthyCancelled = ctx.signal.aborted;
+        }
+      }
+    }
+  }
 
   class Reserve extends OperationHandler<Reservation, Receipt> {
     async handle(
@@ -59,7 +118,18 @@ async function qualify(trial: number) {
     onBound: (bound) => (port = bound),
     maxInFlight: clients,
     authenticate: "public",
-    routes: [unary(reserve, binding)],
+    routes: [
+      unary(reserve, binding),
+      serverStream(
+        largeStock,
+        streamOperation({
+          name: "watch",
+          handler: Watch,
+          parse: largeStock.input.parse,
+          access: "public",
+        }),
+      ),
+    ],
   });
 
   // Sampling between calls would miss short-lived frames. Observe each write
@@ -121,6 +191,64 @@ async function qualify(trial: number) {
     }
     assert.equal(metric("transport_active_sessions"), clients);
 
+    // Deliberately leave a real HTTP/2 stream unread. Production must stop
+    // before exhausting the fixture, without holding up either kind of RPC.
+    const paused = connect("http://127.0.0.1:" + port);
+    try {
+      const request = paused.request({
+        ":method": "POST",
+        ":path": largeStock.path,
+        "content-type": "application/grpc",
+        te: "trailers",
+      });
+      request.pause();
+      const payload = largeStock.input.encode({ sku: "SLOW" });
+      const header = Buffer.alloc(5);
+      header.writeUInt32BE(payload.byteLength, 1);
+      request.end(Buffer.concat([header, payload]));
+      let previous = 0;
+      let changed = performance.now();
+      await until(() => {
+        if (previous !== stalledAfterMessages) {
+          previous = stalledAfterMessages;
+          changed = performance.now();
+        }
+        return (
+          previous > 0 &&
+          performance.now() - changed >= 50 &&
+          metric("transport_queued_bytes") > 0
+        );
+      }, "No backpressure on paused reader");
+      assert.ok(previous < 512);
+      assert.ok(metric("transport_queued_messages") <= 32);
+      assert.ok(metric("transport_queued_bytes") <= 256 * 1024);
+      await call(channels[0]!, "BESIDE-STREAM");
+      let received = 0;
+      for await (const event of channels[0]!.serverStream(
+        largeStock,
+        { sku: "HEALTHY" },
+        { timeoutMs: 2000 },
+      )) {
+        assert.deepEqual(event, { sku: largeSku, available: 1, revision: 0n });
+        received++;
+        break;
+      }
+      assert.equal(received, 1);
+      await until(() => healthyCancelled, "Missing early-exit cancellation");
+      assert.equal(activeSubscriptions, 1);
+      assert.equal(stalledAfterMessages, previous);
+      request.close(constants.NGHTTP2_CANCEL);
+      await until(
+        () =>
+          slowCancelled &&
+          metric("operation_active") === 0 &&
+          metric("transport_queued_bytes") === 0,
+        "Paused reader did not release its subscription",
+      );
+    } finally {
+      paused.destroy();
+    }
+
     // Fill every slot. Only the slow call stays blocked after the refusal.
     const held = channels.map((client, i) => call(client, "HOLD-" + i));
     const completed = Promise.all(held);
@@ -142,7 +270,7 @@ async function qualify(trial: number) {
     const start = performance.now();
     await Promise.all([app.stop(), completed]);
     stopMs = performance.now() - start;
-    pressureSuccesses = held.length + 1;
+    pressureSuccesses = held.length + 2;
   } finally {
     release.resolve();
     draining.resolve();
@@ -164,6 +292,10 @@ async function qualify(trial: number) {
     rssBytes: process.memoryUsage().rss,
     peakQueuedMessages,
     peakQueuedBytes,
+    stalledAfterMessages,
+    subscriptions: subscriptions.size,
+    peakSubscriptions,
+    activeSubscriptions,
     stopMs,
     activeSessions: metric("transport_active_sessions"),
     activeOperations: metric("operation_active"),
@@ -180,6 +312,9 @@ async function qualify(trial: number) {
   assert.ok(peakQueuedBytes > 0 && peakQueuedBytes <= clients * (65_536 + 5));
   assert.equal(report.activeSessions + report.activeOperations, 0);
   assert.equal(report.queuedMessages + report.queuedBytes, 0);
+  assert.equal(peakSubscriptions, 2);
+  assert.equal(subscriptions.size, 2);
+  assert.equal(activeSubscriptions, 0);
   assert.equal(app.hasPendingWork(), false);
 }
 

@@ -45,6 +45,7 @@ export type Observation = {
   tlsFailure?: "unknown-ca" | "wrong-name";
   messages: number;
   acknowledged?: boolean;
+  tenantDenied?: boolean;
   indeterminate?: boolean;
   initial: boolean;
   trailers: boolean;
@@ -57,6 +58,7 @@ export type Server = {
   cancelled: number;
   valid: boolean;
   decoded?: number;
+  restarted?: boolean;
 };
 
 // No remote gRPC status exists for a failed handshake or severed TCP session.
@@ -131,6 +133,14 @@ export function evaluate(
   )
     return "cancellation";
   if (scenario === "tls" && server.authHeaders !== 1) return "tls";
+  if (scenario === "watch" && engine === "stele") {
+    if (server.authHeaders !== 5) return "metadata";
+    if (
+      client.tenantDenied !== true ||
+      (direction === "server" && server.restarted !== true)
+    )
+      return "execution";
+  }
   if (
     (scenario === "unknown-ca" || scenario === "wrong-name") &&
     (client.tlsFailure !== scenario ||
@@ -189,7 +199,7 @@ export function steleMatrix(): Entry[] {
       (row) =>
         row.runtime === "bun" &&
         row.engine === selectedEngine &&
-        row.mode === "Reserve",
+        (row.mode === "Reserve" || row.mode === "WatchStock"),
     )
     .map((row) => ({
       ...row,

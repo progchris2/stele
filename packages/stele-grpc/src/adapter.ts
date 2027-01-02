@@ -27,6 +27,9 @@ export type GrpcOptions = {
   maxMessageBytes?: number;
   maxMetadataBytes?: number;
   timeoutMs?: number;
+  streamTimeoutMs?: number;
+  maxQueuedMessages?: number;
+  maxQueuedBytes?: number;
 };
 
 function configure(options: GrpcOptions) {
@@ -39,13 +42,25 @@ function configure(options: GrpcOptions) {
     maxMessageBytes = 65_536,
     maxMetadataBytes = 8_192,
     timeoutMs = 5_000,
+    streamTimeoutMs = options.timeoutMs ?? 60_000,
+    maxQueuedMessages = 32,
+    maxQueuedBytes = 256 * 1024,
   } = options;
-  const limits = { maxInFlight, maxMessageBytes, maxMetadataBytes, timeoutMs };
+  const limits = {
+    maxInFlight,
+    maxMessageBytes,
+    maxMetadataBytes,
+    timeoutMs,
+    streamTimeoutMs,
+    maxQueuedMessages,
+    maxQueuedBytes,
+  };
   for (const [name, value] of Object.entries(limits)) {
     if (
       !Number.isSafeInteger(value) ||
       value < 1 ||
-      (name === "timeoutMs" && value > 0x7fff_ffff) ||
+      ((name === "timeoutMs" || name === "streamTimeoutMs") &&
+        value > 0x7fff_ffff) ||
       (name === "maxMessageBytes" && value > 0xffff_ffff)
     )
       throw new RangeError(`Invalid gRPC ${name}`);

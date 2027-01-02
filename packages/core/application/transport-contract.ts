@@ -59,16 +59,56 @@ export abstract class OperationHandler<I, O> extends Service {
   abstract handle(input: I, ctx: OperationContext): Promise<O>;
 }
 
+export interface OperationStream<I, O> {
+  readonly input: AsyncIterable<I>;
+  readonly send: (output: O) => Promise<void>;
+}
+
+export abstract class StreamHandler<I, O> extends Service {
+  abstract handle(
+    call: OperationStream<I, O>,
+    ctx: OperationContext,
+  ): Promise<void>;
+}
+
 export abstract class OperationPolicy<I> extends Service {
   abstract allows(input: I, ctx: OperationContext): Promise<boolean>;
 }
 
 export type Access<I> = "public" | Component<OperationPolicy<I>>;
 
+// Methods are bivariant even in strict mode. Check the concrete components
+// as function properties at declaration time, keeping method overrides valid.
+type StreamPolicyComponent<I> = Component<
+  OperationPolicy<I> & {
+    allows: (input: I, ctx: OperationContext) => Promise<boolean>;
+  }
+>;
+
+type StreamHandlerComponent<I, O> = Component<
+  StreamHandler<NoInfer<I>, O> & {
+    handle: (call: OperationStream<I, O>, ctx: OperationContext) => Promise<void>;
+  }
+>;
+
+export type StreamAccess<I> =
+  | "public"
+  | Readonly<{
+      open: StreamPolicyComponent<void>;
+      message: StreamPolicyComponent<I>;
+    }>;
+
 declare const bindingTypes: unique symbol;
 export interface OperationBinding<I = unknown, O = unknown> {
   readonly name: string;
   readonly [bindingTypes]: readonly [I, O];
+}
+
+export interface StreamBinding<
+  I = unknown,
+  O = unknown,
+> extends OperationBinding<I, O> {
+  readonly stream: true;
 }
 
 type OperationSpec<I, O> = {
@@ -78,11 +118,26 @@ type OperationSpec<I, O> = {
   access: Access<I>;
 };
 
+type StreamSpec<I, O> = {
+  name: string;
+  parse(raw: unknown): I;
+  handler: StreamHandlerComponent<I, O>;
+  access: StreamAccess<NoInfer<I>>;
+};
+
+// Each parser is stored with its own consumers. No single input type is
+// safe to pass to every consumer in the registry.
+type StoredStreamSpec = Omit<StreamSpec<never, unknown>, "parse"> & {
+  stream: true;
+  parse(raw: unknown): unknown;
+};
+
 // Only the original binding can recover its declaration inside Core. No
 // callable or runtime symbol crosses the adapter/client boundary.
 const specs = new WeakMap<
   OperationBinding,
-  Readonly<OperationSpec<unknown, unknown>>
+  | Readonly<OperationSpec<unknown, unknown> & { stream: false }>
+  | Readonly<StoredStreamSpec>
 >();
 
 export function operation<I, O>(
@@ -93,6 +148,7 @@ export function operation<I, O>(
   specs.set(
     binding,
     Object.freeze({
+      stream: false,
       name,
       parse: typeof parse === "function" ? parse.bind(spec) : parse,
       handler,
@@ -102,10 +158,37 @@ export function operation<I, O>(
   return binding;
 }
 
+export function streamOperation<I, O>(
+  spec: StreamSpec<I, O>,
+): StreamBinding<I, O> {
+  const { name, parse, handler, access } = spec;
+  const binding = Object.freeze({ name, stream: true }) as StreamBinding<I, O>;
+  specs.set(
+    binding,
+    Object.freeze({
+      stream: true,
+      name,
+      parse: typeof parse === "function" ? parse.bind(spec) : parse,
+      handler,
+      access:
+        access === "public"
+          ? access
+          : Object.freeze({
+              open: access?.open,
+              message: access?.message,
+            }),
+    }),
+  );
+  return binding;
+}
+
 /** @internal Used only while compiling the registry and dispatchers. */
 export function getOperationSpec(binding: OperationBinding) {
   const spec = specs.get(binding);
-  if (!spec) throw new TypeError("Expected a binding created by operation()");
+  if (!spec)
+    throw new TypeError(
+      "Expected a binding created by operation() or streamOperation()",
+    );
   return spec;
 }
 
@@ -132,6 +215,11 @@ export interface TransportHost {
     input: unknown,
     meta?: OperationMeta,
   ): Promise<unknown>;
+  dispatchStream?(
+    operation: string,
+    io: OperationStream<unknown, unknown>,
+    meta?: OperationMeta,
+  ): Promise<void>;
   fatal(error: Error): void;
 }
 

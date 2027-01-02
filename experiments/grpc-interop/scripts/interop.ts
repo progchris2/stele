@@ -62,7 +62,7 @@ try {
       JSON.stringify({
         qualified: ["stele"],
         measured: rows.length,
-        mode: "unary",
+        mode: "unary+server-streaming",
       }),
     );
   } else {

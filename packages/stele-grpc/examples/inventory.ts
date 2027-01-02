@@ -11,10 +11,15 @@ export type Receipt =
   | { confirmed: true; reservationId: string }
   | { confirmed: false; reservationId?: string };
 
-// Each unary Inventory message contains one string and one unsigned scalar.
+// Inventory queries and levels contain one string and optional unsigned scalars.
 // Check tags and lengths before Protobuf-ES can coerce a mismatched field
 // or discard the upper bits of a uint32 varint.
-function inventoryGuard(textField: number, scalarField: number, max: number) {
+export function inventoryGuard(
+  textField: number,
+  scalarField?: number,
+  max = 0xffff_ffff,
+  revision?: number,
+) {
   return (bytes: Uint8Array) => {
     const reader = new BinaryReader(bytes);
     const groups: number[] = [];
@@ -34,6 +39,8 @@ function inventoryGuard(textField: number, scalarField: number, max: number) {
         wire !== WireType.LengthDelimited
       )
         throw new TypeError("Invalid Inventory string field");
+      if (!groups.length && number === revision && wire !== WireType.Varint)
+        throw new TypeError("Invalid Inventory revision field");
       if (!groups.length && number === scalarField) {
         if (wire !== WireType.Varint || uint32() > max)
           throw new RangeError("Invalid Inventory scalar field");

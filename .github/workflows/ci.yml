@@ -73,7 +73,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
-      - name: Exercise Stele unary calls against grpcio
+      - name: Exercise Stele unary calls and server streams against grpcio
         id: stele
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         working-directory: .

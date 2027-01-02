@@ -76,6 +76,10 @@ export class TransportRuntime {
           this.accepting()
             ? dispatcher.dispatch(operation, input, meta)
             : Promise.reject(new OperationError("unavailable")),
+        dispatchStream: (operation, io, meta) =>
+          this.accepting()
+            ? dispatcher.dispatchStream(operation, io, meta)
+            : Promise.reject(new OperationError("unavailable")),
         fatal: (error) => {
           if (this.state === "withdrawn") return;
           this.retire(error);

@@ -15,9 +15,9 @@ import {
 } from "@connectrpc/connect";
 import type { TransportHost, TransportInstance } from "stele-core";
 import type { Settings } from "./adapter";
-import { UnaryCall, reply } from "./call";
+import { ServerCall, reply } from "./call";
 
-const current = createContextKey<UnaryCall | undefined>(undefined);
+const current = createContextKey<ServerCall | undefined>(undefined);
 
 function handlers({ routes, maxMessageBytes }: Settings) {
   const router = createConnectRouter({
@@ -28,10 +28,16 @@ function handlers({ routes, maxMessageBytes }: Settings) {
     readMaxBytes: maxMessageBytes,
     writeMaxBytes: maxMessageBytes,
   });
-  for (const { method } of routes.values())
-    router.rpc(method.descriptor, (input, ctx) =>
-      ctx.values.get(current)!.invoke(input),
-    );
+  for (const { method } of routes.values()) {
+    if (method.kind === "server")
+      router.rpc(method.descriptor, (input, ctx) =>
+        ctx.values.get(current)!.stream(input),
+      );
+    else
+      router.rpc(method.descriptor, (input, ctx) =>
+        ctx.values.get(current)!.invoke(input),
+      );
+  }
   return new Map(
     router.handlers.map((handler) => [handler.requestPath, handler]),
   );
@@ -41,7 +47,7 @@ export class GrpcServer implements TransportInstance {
   private readonly handlers;
   private readonly sessions = new Set<ServerHttp2Session>();
   private readonly handshakes = new Set<Socket>();
-  private readonly pending = new Map<UnaryCall, Promise<void>>();
+  private readonly pending = new Map<ServerCall, Promise<void>>();
   private listener: Http2Server | Http2SecureServer | undefined;
   private withdrawn = false;
   private bound = false;
@@ -65,6 +71,15 @@ export class GrpcServer implements TransportInstance {
 
   async open() {
     const { host } = this;
+    if (
+      typeof host.dispatchStream !== "function" &&
+      Array.from(this.settings.routes.values()).some(
+        ({ method }) => method.kind === "server",
+      )
+    )
+      throw new TypeError(
+        "gRPC server streams require TransportHost.dispatchStream",
+      );
     if (host.mode !== "network" || host.signal.aborted || this.withdrawn)
       return;
     if (typeof host.accepting !== "function")
@@ -167,7 +182,7 @@ export class GrpcServer implements TransportInstance {
       (req.headers["grpc-encoding"] ?? "identity") !== "identity"
     )
       return reject(Code.Unimplemented);
-    const call = new UnaryCall(this, req, res, route);
+    const call = new ServerCall(this, req, res, route);
     // Publish the slot synchronously, before any user code or body reader runs.
     const task = Promise.resolve().then(() => call.run(handler, current));
     this.pending.set(call, task);

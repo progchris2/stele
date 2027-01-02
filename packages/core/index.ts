@@ -10,6 +10,8 @@ export {
   OperationError,
   OperationHandler,
   OperationPolicy,
+  streamOperation,
+  StreamHandler,
   UpgradeHandshake,
 } from "./application/transport-contract";
 export type {
@@ -18,10 +20,13 @@ export type {
   OperationContext,
   OperationErrorCode,
   OperationMeta,
+  OperationStream,
   Peer,
   Principal,
   SessionGrant,
   SessionMetrics,
+  StreamAccess,
+  StreamBinding,
   TransportDefinition,
   TransportHost,
   TransportInstance,

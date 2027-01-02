@@ -3,7 +3,9 @@ import {
   STELE_EXTENSION_API_VERSION,
   type OperationBinding,
   type OperationMeta,
+  type OperationStream,
   type Principal,
+  type StreamBinding,
   type TransportHost,
 } from "stele-core";
 import pkg from "../package.json";
@@ -18,10 +20,16 @@ export type HarnessOptions<I, O> = {
   parseResponse(raw: unknown): NoInfer<O>;
   principal?: Principal;
 };
+export type StreamHarnessOptions<I, O> = Omit<
+  HarnessOptions<I, O>,
+  "operation"
+> & {
+  operation: StreamBinding<I, O>;
+};
 export type Call<I, O> = (input: I, options?: CallOptions) => Promise<O>;
 export type Session<I, O> = { send: Call<I, O>; close(): Promise<void> };
 
-function harness<I, O>(options: HarnessOptions<I, O>) {
+function harness<I, O>(options: HarnessOptions<I, O>, stream = false) {
   const { name, operation, parseResponse, principal } = options;
   const identity =
     principal === undefined
@@ -48,6 +56,12 @@ function harness<I, O>(options: HarnessOptions<I, O>) {
       const generation = Symbol(name);
       return {
         async open() {
+          const bindingStreams =
+            "stream" in operation && operation.stream === true;
+          if (bindingStreams !== stream)
+            throw new TypeError("Stream bindings require a stream harness");
+          if (bindingStreams && typeof host.dispatchStream !== "function")
+            throw new TypeError("Stream harness requires host.dispatchStream");
           if (owner !== undefined)
             throw new Error(`Harness "${name}" already in use`);
           owner = generation;
@@ -66,19 +80,40 @@ function harness<I, O>(options: HarnessOptions<I, O>) {
     },
   });
 
-  const call: Call<I, O> = async (input, meta = {}) => {
-    const host = active;
-    if (!host) throw new OperationError("unavailable");
+  function metadata(meta: CallOptions): OperationMeta {
     const { commandId, correlationId, deadlineMs, signal } = meta;
-    const raw = await host.dispatch(operation.name, input, {
+    return {
       ...(identity !== undefined && { principal: identity }),
       ...(commandId !== undefined && { commandId }),
       ...(correlationId !== undefined && { correlationId }),
       ...(deadlineMs !== undefined && { deadlineMs }),
       ...(signal !== undefined && { signal }),
-    });
+    };
+  }
+
+  const call: Call<I, O> = async (input, meta = {}) => {
+    const host = active;
+    if (!host) throw new OperationError("unavailable");
+    const raw = await host.dispatch(operation.name, input, metadata(meta));
     return parseResponse.call(options, raw);
   };
+
+  async function callStream(io: OperationStream<I, O>, meta: CallOptions = {}) {
+    const host = active;
+    if (!host?.dispatchStream) throw new OperationError("unavailable");
+    await host.dispatchStream(
+      operation.name,
+      {
+        get input() {
+          return io.input;
+        },
+        async send(raw) {
+          await io.send(parseResponse.call(options, raw));
+        },
+      },
+      metadata(meta),
+    );
+  }
 
   function connect(): Session<I, O> {
     if (!active) throw new OperationError("unavailable");
@@ -95,7 +130,12 @@ function harness<I, O>(options: HarnessOptions<I, O>) {
       },
     };
   }
-  return { definition, call, connect };
+  return { definition, call, callStream, connect };
+}
+
+export function streamHarness<I, O>(options: StreamHarnessOptions<I, O>) {
+  const { definition, callStream } = harness(options, true);
+  return { definition, client: { call: callStream } };
 }
 
 export function unaryHarness<I, O>(options: HarnessOptions<I, O>) {

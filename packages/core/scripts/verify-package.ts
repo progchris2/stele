@@ -239,14 +239,33 @@ import {
   Application, Controller, HttpContext, RouteGroup, Router, Service, Module,
   type RouteParams, type Component, type Middleware, type Guard,
 } from "stele-core";
-const classes = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Logger","Metrics","Middleware","Module","Next","OperationError","OperationHandler","OperationPolicy","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","Token","UpgradeHandshake","Validator"] as const;
-const helpers = ["assertCoreCompatibility", "isCompatibleCoreVersion", "bind", "factory", "operation", "value"] as const;
+const classes = ["Application","ConfigService","Controller","Guard","HttpContext","HttpException","InMemoryLoggerAdapter","Logger","Metrics","Middleware","Module","Next","OperationError","OperationHandler","OperationPolicy","PinoLoggerAdapter","Probe","QuotaStore","RouteGroup","Router","Service","ServiceOverride","StreamHandler","Token","UpgradeHandshake","Validator"] as const;
+const helpers = ["assertCoreCompatibility", "isCompatibleCoreVersion", "bind", "factory", "operation", "streamOperation", "value"] as const;
 const exported = [...classes, ...helpers, "STELE_EXTENSION_API_VERSION"];
 if (stele.STELE_EXTENSION_API_VERSION !== 1) throw new Error("Unexpected extension API version");
 if (Object.keys(stele).sort().join() !== exported.sort().join() ||
     !classes.every(name => Function.prototype.toString.call(stele[name]).startsWith("class ")) ||
     !helpers.every(name => typeof stele[name] === "function")) {
   throw new Error("The runtime surface must contain only the reviewed classes, helpers and extension API version");
+}
+class EchoStream extends stele.StreamHandler<string, string> {
+  async handle(call: stele.OperationStream<string, string>) {
+    for await (const text of call.input) await call.send(text);
+  }
+}
+const stream: stele.StreamBinding<string, string> = stele.streamOperation({
+  name: "echo", parse: String, handler: EchoStream, access: "public",
+});
+if (!stream.stream || !Object.isFrozen(stream)) throw new Error("Missing stream binding");
+if (false) {
+  // @ts-expect-error A stream must explicitly declare access.
+  stele.streamOperation({ name: "missing", parse: String, handler: EchoStream });
+  const legacy: stele.TransportHost = {
+    mode: "memory", signal: new AbortController().signal, draining: new AbortController().signal,
+    async dispatch() {}, fatal() {},
+  };
+  // @ts-expect-error Existing hosts can omit stream dispatch.
+  await legacy.dispatchStream("echo", { input: (async function* () {})(), async send() {} });
 }
 const prefix = new stele.Token<string>("prefix");
 const label = new stele.Token<string>("label");
@@ -438,6 +457,10 @@ async function verifyExtensionPackage(
       join(dir, "reservation.ts"),
       readLiteralSnippet(readme, "Reserve a seat in memory"),
     );
+    await writeFile(
+      join(dir, "stream.ts"),
+      readLiteralSnippet(readme, "Test a stream"),
+    );
   }
   if (name === "stele-sse") {
     const readme = run("tar", ["-xOf", archive, "package/README.md"], root, true);
@@ -479,7 +502,10 @@ async function verifyExtensionPackage(
   if (name === "stele-sse" || name === "stele-websocket")
     run("bun", ["run", "typecheck", "-p", "tsconfig.browser.json"], dir);
   run("bun", ["run", "consumer.ts"], dir);
-  if (name === "stele-transport") run("bun", ["run", "reservation.ts"], dir);
+  if (name === "stele-transport") {
+    run("bun", ["run", "reservation.ts"], dir);
+    run("bun", ["run", "stream.ts"], dir);
+  }
   if (name === "stele-orm") {
     const bin = join(dir, "node_modules", ".bin", "stele-orm");
     const env = { ...process.env, DATABASE_URL: "sqlite://./smoke.sqlite" };

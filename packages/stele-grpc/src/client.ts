@@ -7,7 +7,10 @@ import {
 } from "node:tls";
 import { Code } from "@connectrpc/connect";
 import { Http2SessionManager } from "@connectrpc/connect-node";
-import { checkUnary, type RpcMethod } from "./method";
+import { checkMethod, type RpcMethod } from "./method";
+import { GrpcError, Responses } from "./flow-control";
+
+export { GrpcError };
 
 export type GrpcClientOptions = {
   port: number;
@@ -21,6 +24,9 @@ export type GrpcClientOptions = {
   maxMessageBytes?: number;
   maxMetadataBytes?: number;
   timeoutMs?: number;
+  streamTimeoutMs?: number;
+  maxQueuedMessages?: number;
+  maxQueuedBytes?: number;
 };
 
 export type CallOptions = {
@@ -37,18 +43,12 @@ export interface GrpcClient {
     input: NoInfer<I>,
     options?: CallOptions,
   ): Promise<O>;
+  serverStream<I, O>(
+    method: RpcMethod<I, O, "server">,
+    input: NoInfer<I>,
+    options?: CallOptions,
+  ): AsyncIterable<O>;
   close(): Promise<void>;
-}
-
-export class GrpcError extends Error {
-  constructor(
-    readonly status: Code,
-    readonly indeterminate: boolean,
-    readonly tlsFailure?: "unknown-ca" | "wrong-name",
-  ) {
-    super(`gRPC ${Code[status]}`);
-    this.name = "GrpcError";
-  }
 }
 
 function validHost(value: string) {
@@ -58,15 +58,19 @@ function validHost(value: string) {
   );
 }
 
-function configure({
-  port,
-  hostname = "127.0.0.1",
-  tls,
-  maxInFlight = 64,
-  maxMessageBytes = 65536,
-  maxMetadataBytes = 8192,
-  timeoutMs = 5000,
-}: GrpcClientOptions) {
+function configure(options: GrpcClientOptions) {
+  const {
+    port,
+    hostname = "127.0.0.1",
+    tls,
+    maxInFlight = 64,
+    maxMessageBytes = 65536,
+    maxMetadataBytes = 8192,
+    timeoutMs = 5000,
+    streamTimeoutMs = options.timeoutMs ?? 60_000,
+    maxQueuedMessages = 32,
+    maxQueuedBytes = 256 * 1024,
+  } = options;
   const local =
     hostname === "::1" || (isIPv4(hostname) && hostname.startsWith("127."));
   const serverName = tls?.serverName ?? hostname;
@@ -82,10 +86,17 @@ function configure({
         !validHost(serverName) ||
         (tls.rejectUnauthorized !== undefined &&
           tls.rejectUnauthorized !== true))) ||
-    ![maxInFlight, maxMessageBytes, maxMetadataBytes, timeoutMs].every(
-      (n) => Number.isSafeInteger(n) && n > 0,
-    ) ||
+    ![
+      maxInFlight,
+      maxMessageBytes,
+      maxMetadataBytes,
+      timeoutMs,
+      streamTimeoutMs,
+      maxQueuedMessages,
+      maxQueuedBytes,
+    ].every((n) => Number.isSafeInteger(n) && n > 0) ||
     maxMessageBytes > 0xffff_ffff ||
+    streamTimeoutMs > 0x7fff_ffff ||
     timeoutMs > 0x7fff_ffff
   )
     throw new GrpcError(Code.InvalidArgument, false);
@@ -169,6 +180,9 @@ function configure({
     maxMessageBytes,
     maxMetadataBytes,
     timeoutMs,
+    streamTimeoutMs,
+    maxQueuedMessages,
+    maxQueuedBytes,
   };
 }
 
@@ -177,6 +191,7 @@ type Settings = ReturnType<typeof configure>;
 function headers(
   settings: Settings,
   path: string,
+  kind: "unary" | "server",
   options: CallOptions,
   remaining: () => number,
 ) {
@@ -204,6 +219,7 @@ function headers(
       /[^\x20-\x7e]|,/.test(value)
     )
       throw new GrpcError(Code.InvalidArgument, false);
+    if (kind === "server" && name === "x-command-id") continue;
     block[name] = value;
   }
   let bytes = Buffer.byteLength(":methodPOST:path" + path);
@@ -229,17 +245,19 @@ function handshakeError(error: unknown) {
 
 // Wait for the terminal status before converting even a valid-looking receipt.
 // The public session API gives us the original bytes before Protobuf coercion.
-function receive(
+function receive<O>(
   session: Http2SessionManager,
   stream: ClientHttp2Stream,
   settings: Settings,
+  responses?: Responses<O>,
 ) {
-  const result = Promise.withResolvers<Uint8Array>();
+  const result = Promise.withResolvers<Uint8Array | undefined>();
   let status: number | undefined;
   let initial = false;
   let bytes = Buffer.alloc(5);
   let offset = 0;
   let failed = false;
+  let received = false;
   function reject(code: Code, uncertain = true) {
     failed = true;
     result.reject(new GrpcError(code, uncertain));
@@ -279,7 +297,16 @@ function receive(
   stream.on("trailers", (_headers, _flags, raw: string[]) => block(raw, true));
   stream.on("data", (chunk: Buffer) => {
     if (failed) return;
+    received ||= chunk.length > 0;
     session.notifyResponseByteRead(stream);
+    if (responses) {
+      try {
+        responses.push(stream, chunk);
+      } catch (error) {
+        reject(error instanceof GrpcError ? error.status : Code.Internal);
+      }
+      return;
+    }
     let start = 0;
     if (offset < 5) {
       start = Math.min(5 - offset, chunk.length);
@@ -304,13 +331,17 @@ function receive(
     if (status !== 0)
       return reject(
         status,
-        offset > 0 ||
+        received ||
           ![
             Code.InvalidArgument,
             Code.PermissionDenied,
             Code.Unimplemented,
           ].includes(status),
       );
+    if (responses) {
+      if (responses.partial) return reject(Code.Internal);
+      return result.resolve(undefined);
+    }
     if (offset !== bytes.length) return reject(Code.Internal);
     result.resolve(bytes.subarray(5));
   });
@@ -325,11 +356,13 @@ export async function connectGrpc(
   let closing: Promise<void> | undefined;
   const active = new Map<() => void, Promise<unknown>>();
 
-  async function unary<I, O>(
-    method: RpcMethod<I, O, "unary">,
+  async function call<I, O, T>(
+    method: RpcMethod<I, O, "unary" | "server">,
     input: NoInfer<I>,
     options: CallOptions = {},
-  ): Promise<O> {
+    finish: (frame: Uint8Array | undefined) => T,
+    responses?: Responses<O>,
+  ): Promise<T> {
     const started = Date.now();
     if (
       !options ||
@@ -346,7 +379,8 @@ export async function connectGrpc(
       )
     )
       throw new GrpcError(Code.InvalidArgument, false);
-    const { signal, timeoutMs = settings.timeoutMs } = options;
+    const cap = responses ? settings.streamTimeoutMs : settings.timeoutMs;
+    const { signal, timeoutMs = cap } = options;
     if (signal !== undefined && !(signal instanceof AbortSignal))
       throw new GrpcError(Code.InvalidArgument, false);
     if (closing) throw new GrpcError(Code.Unavailable, false);
@@ -356,16 +390,18 @@ export async function connectGrpc(
     if (timeoutMs <= 0) throw new GrpcError(Code.DeadlineExceeded, false);
     if (active.size >= settings.maxInFlight)
       throw new GrpcError(Code.ResourceExhausted, false);
-    const deadline = started + Math.min(settings.timeoutMs, timeoutMs);
+    const deadline = started + Math.min(cap, timeoutMs);
+    responses?.setBudget(deadline, signal);
     const connection = session;
     const { manager: channel } = connection;
     const ready = Promise.withResolvers<boolean>();
-    const done = Promise.withResolvers<O>();
+    const done = Promise.withResolvers<T>();
     let stream: ClientHttp2Stream | undefined;
     let sent = false;
     let stopped = false;
     function cancel(status: Code) {
       stopped = true;
+      responses?.discard(status);
       if (connection.waiting.delete(ready.resolve)) ready.resolve(false);
       done.reject(new GrpcError(status, sent));
     }
@@ -379,6 +415,9 @@ export async function connectGrpc(
     }
     active.set(shutdown, done.promise);
     signal?.addEventListener("abort", abort, { once: true });
+    responses?.controller.signal.addEventListener("abort", abort, {
+      once: true,
+    });
     const timer = setTimeout(
       () => cancel(Code.DeadlineExceeded),
       Math.max(0, deadline - Date.now()),
@@ -386,15 +425,18 @@ export async function connectGrpc(
     async function send() {
       let payload;
       try {
-        checkUnary(method);
+        checkMethod(method, responses ? "server" : "unary");
         payload = method.input.encode(input);
       } catch {
         throw new GrpcError(Code.InvalidArgument, false);
       }
-      if (payload.length > settings.maxMessageBytes)
+      if (
+        payload.length > settings.maxMessageBytes ||
+        (responses && payload.length + 5 > settings.maxQueuedBytes)
+      )
         throw new GrpcError(Code.ResourceExhausted, false);
       const path = method.path;
-      const fields = headers(settings, path, options, check);
+      const fields = headers(settings, path, method.kind, options, check);
       const wire = Buffer.allocUnsafe(5 + payload.length);
       wire[0] = 0;
       wire.writeUInt32BE(payload.length, 1);
@@ -413,14 +455,14 @@ export async function connectGrpc(
         return;
       }
       check();
-      const response = receive(channel, stream, settings);
+      const response = receive(channel, stream, settings, responses);
       sent = true;
       stream.end(wire);
       const bytes = await response;
       check();
       let output;
       try {
-        output = method.output.decode(bytes);
+        output = finish(bytes);
       } catch {
         throw new GrpcError(Code.Internal, true);
       }
@@ -440,6 +482,7 @@ export async function connectGrpc(
       stopped = true;
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
+      responses?.controller.signal.removeEventListener("abort", abort);
       active.delete(shutdown);
       if (stream && !stream.closed && !stream.readableEnded)
         stream.close(constants.NGHTTP2_CANCEL);
@@ -451,7 +494,27 @@ export async function connectGrpc(
   }
 
   return {
-    unary,
+    unary<I, O>(
+      method: RpcMethod<I, O, "unary">,
+      input: NoInfer<I>,
+      options?: CallOptions,
+    ) {
+      return call(method, input, options, (frame) => {
+        if (!frame) throw new Error("Missing unary response");
+        return method.output.decode(frame);
+      });
+    },
+    serverStream<I, O>(
+      method: RpcMethod<I, O, "server">,
+      input: NoInfer<I>,
+      options?: CallOptions,
+    ) {
+      return new Responses<O>(
+        settings,
+        (sink) => call(method, input, options, () => {}, sink),
+        (bytes) => method.output.decode(bytes),
+      );
+    },
     close() {
       if (!closing) {
         closing = Promise.allSettled(active.values()).then(() => {

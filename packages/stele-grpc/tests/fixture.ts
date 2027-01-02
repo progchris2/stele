@@ -11,9 +11,29 @@ import {
   OperationHandler,
   OperationPolicy,
   operation,
+  streamOperation,
+  StreamHandler,
+  type OperationStream,
   type OperationContext,
 } from "stele-core";
-import { grpc, unary, type GrpcOptions } from "stele-grpc";
+import {
+  grpc,
+  unary,
+  serverStream,
+  messageCodec,
+  rpcMethod,
+  type GrpcRoute,
+  type GrpcOptions,
+} from "stele-grpc";
+import {
+  Inventory,
+  StockLevelSchema,
+} from "../examples/generated/inventory_pb";
+import {
+  watchStock,
+  type StockQuery as Query,
+  type StockLevel as Level,
+} from "../examples/watch-stock";
 import { reserve, type Receipt, type Reservation } from "../examples/inventory";
 
 export const hostname = "127.0.0.1";
@@ -112,6 +132,7 @@ export function fixture(
   options: Partial<GrpcOptions> & {
     shutdownTimeoutMs?: number;
     protect?: boolean;
+    extraRoutes?: GrpcRoute[];
     method?: typeof reserve;
   } = {},
   run: (
@@ -119,7 +140,13 @@ export function fixture(
     ctx: OperationContext,
   ) => Promise<Receipt> = async () => success,
 ) {
-  const { shutdownTimeoutMs, protect, method = reserve, ...settings } = options;
+  const {
+    shutdownTimeoutMs,
+    protect,
+    extraRoutes = [],
+    method = reserve,
+    ...settings
+  } = options;
   const ports: number[] = [];
   const calls: OperationContext[] = [];
   const inputs: Reservation[] = [];
@@ -146,7 +173,7 @@ export function fixture(
   );
   const definition = grpc({
     ...defaults,
-    routes: [route],
+    routes: [route, ...extraRoutes],
     onBound: (port) => ports.push(port),
     ...settings,
   });
@@ -175,4 +202,49 @@ export function fixture(
       );
     },
   };
+}
+
+// Deliberately allow large and invalid SKUs on this peer to probe the
+// transport limits and the real watchStock response validator independently.
+export const watch = rpcMethod(
+  Inventory.method.watchStock,
+  watchStock.input,
+  messageCodec(StockLevelSchema, {
+    parse: (raw) => raw as Level,
+    fromMessage: ({ sku, available, revision }) => ({
+      sku,
+      available,
+      revision,
+    }),
+    toMessage: (value) => value,
+  }),
+);
+export const level = {
+  sku: "A",
+  available: 2,
+  revision: 9_007_199_254_740_993n,
+};
+export function streaming(
+  handle: (
+    call: OperationStream<Query, Level>,
+    ctx: OperationContext,
+  ) => Promise<void>,
+  options: Partial<GrpcOptions> = {},
+  method = watch,
+) {
+  class Watch extends StreamHandler<Query, Level> {
+    async handle(call: OperationStream<Query, Level>, ctx: OperationContext) {
+      await handle(call, ctx);
+    }
+  }
+  const route = serverStream(
+    method,
+    streamOperation<Query, Level>({
+      name: "observe",
+      parse: method.input.parse,
+      handler: Watch,
+      access: "public",
+    }),
+  );
+  return fixture({ ...options, extraRoutes: [route] });
 }
