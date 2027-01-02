@@ -20,6 +20,11 @@ import { metadata, snapshot } from "./metadata";
 import type { GrpcServer } from "./server";
 import { fail, operationStatus } from "./status";
 
+// TransportInstance.close() runs after Core has drained its operations. Give
+// the last response a bounded opportunity to cross the HTTP/2 flow-control
+// window, even if the remaining application shutdown budget is not exposed.
+const writeDrainMs = 25;
+
 export function reply(
   res: Http2ServerResponse,
   status: number,
@@ -53,6 +58,7 @@ export class UnaryCall {
   private meta: OperationMeta = {};
   private admitted = false;
   private terminal = false;
+  private closing = false;
   private outputBytes = 0;
 
   constructor(
@@ -67,8 +73,8 @@ export class UnaryCall {
       if (this.outputBytes && this.metrics) {
         this.metrics.queuedMessages--;
         this.metrics.queuedBytes -= this.outputBytes;
-        this.outputBytes = 0;
       }
+      this.outputBytes = 0;
       this.sent.resolve();
     };
     const cancel = () => {
@@ -89,16 +95,34 @@ export class UnaryCall {
       if (!this.admitted && this.metrics) this.metrics.rejected++;
       this.controller.abort();
     }
-    if (body && this.metrics) {
+    if (body) {
       this.outputBytes = body.byteLength;
-      this.metrics.queuedMessages++;
-      this.metrics.queuedBytes += this.outputBytes;
+      if (this.metrics) {
+        this.metrics.queuedMessages++;
+        this.metrics.queuedBytes += this.outputBytes;
+      }
     }
     if (!disconnected) reply(this.res, status, body);
+    if (body && this.closing) this.closeWriter();
   }
 
   withdraw() {
     if (!this.admitted) this.end(Code.Unavailable);
+  }
+
+  closeWriter() {
+    this.closing = true;
+    if (!this.outputBytes || this.expires - Date.now() <= writeDrainMs) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.cancelWrite(), writeDrainMs);
+  }
+
+  private cancelWrite() {
+    if (!this.outputBytes || this.res.stream.closed) return;
+    if (this.metrics) this.metrics.slowClosures++;
+    // NO_ERROR waits for queued DATA on Bun. CANCEL discards it and closes
+    // only this stream. The normal finish/close listeners release the slot.
+    this.res.stream.close(constants.NGHTTP2_CANCEL);
   }
 
   private get expires() {
@@ -121,10 +145,8 @@ export class UnaryCall {
     this.check();
     this.timer = setTimeout(
       () => {
-        if (this.terminal) {
-          if (this.metrics) this.metrics.slowClosures++;
-          this.res.stream.close();
-        } else
+        if (this.terminal) this.cancelWrite();
+        else
           this.end(
             this.expiration < this.deadline
               ? Code.Unauthenticated

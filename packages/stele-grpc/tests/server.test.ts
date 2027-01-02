@@ -430,6 +430,132 @@ it("tracks a backpressured response and clears it on a stream reset", async () =
   expect(server.app.hasPendingWork()).toBe(false);
 });
 
+it.each(["deadline", "shutdown"])(
+  "cancels a stalled write on %s without help from the peer",
+  async (mode) => {
+    const entered = Promise.withResolvers<void>();
+    let attempts = 0;
+    const server = fixture(
+      {
+        maxMessageBytes: 524_288,
+        maxInFlight: 1,
+        timeoutMs: mode === "deadline" ? 180 : 10_000,
+        shutdownTimeoutMs: 600,
+      },
+      async () => {
+        if (++attempts > 1) return success;
+        entered.resolve();
+        return { confirmed: true, reservationId: "A".repeat(262_144) };
+      },
+    );
+    const client = await server.open();
+    const blocked = rpc(client);
+    blocked.stream.pause();
+    blocked.stream.end(frame(request));
+    await entered.promise;
+    await vi.waitFor(() => server.metric("queued_bytes", 262_155));
+    if (mode === "deadline") {
+      await vi.waitFor(() => server.metric("slow_closures_total", 1));
+      await vi.waitFor(() => server.metric("queued_messages", 0));
+      server.metric("queued_bytes", 0);
+      await vi.waitFor(() => expect(blocked.stream.rstCode).toBe(8));
+      await send(client, 0);
+      expect(attempts).toBe(2);
+    }
+    await server.app.stop();
+    server.metric("queued_messages", 0);
+    server.metric("queued_bytes", 0);
+    server.metric("active_sessions", 0);
+    expect(server.app.hasPendingWork()).toBe(false);
+  },
+);
+
+it("keeps a second admitted RPC alive when its neighbor's write expires", async () => {
+  const entered = Promise.withResolvers<OperationContext>();
+  const release = Promise.withResolvers<void>();
+  const server = fixture(
+    { maxMessageBytes: 524_288, maxInFlight: 2 },
+    async (input, ctx) => {
+      if (input.sku === "A")
+        return { confirmed: true, reservationId: "A".repeat(262_144) };
+      entered.resolve(ctx);
+      await release.promise;
+      return success;
+    },
+  );
+  const client = await server.open();
+  const blocked = rpc(client, { "grpc-timeout": "200m" });
+  blocked.stream.pause();
+  blocked.stream.end(frame(request));
+  const healthy = send(client, 0, {}, frame(Buffer.from([10, 1, 66, 16, 1])));
+  try {
+    const ctx = await entered.promise;
+    await vi.waitFor(() => expect(blocked.stream.rstCode).toBe(8));
+    expect(ctx.signal.aborted).toBe(false);
+    server.metric("queued_bytes", 0);
+  } finally {
+    release.resolve();
+  }
+  await healthy;
+  expect(server.calls).toHaveLength(2);
+});
+
+it("cancels a stalled write that starts after withdrawal", async () => {
+  const entered = Promise.withResolvers<OperationContext>();
+  const release = Promise.withResolvers<void>();
+  const server = fixture(
+    {
+      maxMessageBytes: 524_288,
+      timeoutMs: 10_000,
+      shutdownTimeoutMs: 600,
+    },
+    async (_, ctx) => {
+      entered.resolve(ctx);
+      await release.promise;
+      return { confirmed: true, reservationId: "A".repeat(262_144) };
+    },
+  );
+  const client = await server.open();
+  const blocked = rpc(client);
+  blocked.stream.pause();
+  blocked.stream.end(frame(request));
+  const ctx = await entered.promise;
+  const stop = server.app.stop();
+  try {
+    await vi.waitFor(() => expect(ctx.draining.aborted).toBe(true));
+    expect(ctx.signal.aborted).toBe(false);
+  } finally {
+    release.resolve();
+  }
+  await stop;
+  server.metric("queued_messages", 0);
+  server.metric("queued_bytes", 0);
+  server.metric("slow_closures_total", 1);
+  expect(server.app.hasPendingWork()).toBe(false);
+});
+
+it("keeps a healthy full-size reply across withdrawal", async () => {
+  const entered = Promise.withResolvers<OperationContext>();
+  const release = Promise.withResolvers<void>();
+  const server = fixture({}, async (_, ctx) => {
+    entered.resolve(ctx);
+    await release.promise;
+    return { confirmed: true, reservationId: "A".repeat(65_530) };
+  });
+  const reply = send(await server.open(), 0);
+  const ctx = await entered.promise;
+  const stop = server.app.stop();
+  try {
+    await vi.waitFor(() => expect(ctx.draining.aborted).toBe(true));
+  } finally {
+    release.resolve();
+  }
+  expect((await reply).byteLength).toBe(65_541);
+  await stop;
+  server.metric("slow_closures_total", 0);
+  expect(server.app.hasPendingWork()).toBe(false);
+});
+
 it("closes a TCP peer that never starts the TLS handshake", async () => {
   const { key, cert, ca } = certificates();
   let port = 0;

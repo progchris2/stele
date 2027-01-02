@@ -192,6 +192,7 @@ export class GrpcServer implements TransportInstance {
 
   async close() {
     this.withdraw();
+    for (const call of this.pending.keys()) call.closeWriter();
     await Promise.allSettled(this.pending.values());
     for (const session of this.sessions) session.destroy();
     this.checkStopped();
