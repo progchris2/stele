@@ -38,9 +38,11 @@ load and cannot be read as RPC latency.
 
 Both preliminary runs recorded 48 live cancellation acknowledgements,
 24 successful TLS calls carrying a credential and 48 failed handshakes
-with no credential observed at the server. Hosted jobs retain the sanitized
-per-case artifact for 14 days. Keep both sets of aggregate results and any
-failure signatures in this record after review.
+with no credential observed at the server. After successful preparation,
+hosted jobs run the matrix even if Vitest fails and retain the sanitized
+per-case artifact for 14 days even if the matrix fails. Either failure
+fails the job. Keep both sets of aggregate results and any failure signatures
+in this record after review.
 
 ## What was measured
 
@@ -67,8 +69,9 @@ failure signatures in this record after review.
   between 128 ordered 32 KiB values. Production memory bounds remain
   untested.
 - `oversize` calibrates a small request before sending a request larger than
-  65,536 bytes. Only the test sender raises its cap. Require
-  `RESOURCE_EXHAUSTED`, one service invocation and no further decoder
+  65,536 bytes. Only the test sender raises its cap. The server must see
+  both requests (`authHeaders=2`) to rule out local sender rejection.
+  Require `RESOURCE_EXHAUSTED`, one service invocation and no further decoder
   access. The `decoded` counter observes the public request deserializer
   for grpcio and grpc-js. Connect exposes shared binary options. Its public
   read option is accessed once before the calibration handler and copied

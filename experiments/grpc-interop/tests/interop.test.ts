@@ -86,13 +86,27 @@ test("counts application attempts behind a broken connection and rejects credent
       evaluate(scenario, lost, { ...served, calls: 0, decoded: 0 }),
     ).not.toBe("pass");
   }
-  expect(
-    evaluate(
-      "oversize",
-      { ...lost, status: "RESOURCE_EXHAUSTED" },
-      { ...served, calls: 0, decoded: 1 },
-    ),
-  ).not.toBe("pass");
+});
+
+test("requires the oversized request to reach the server after calibration", () => {
+  const client = {
+    ...partial,
+    status: "RESOURCE_EXHAUSTED",
+    messages: 0,
+    initial: false,
+    trailers: false,
+  };
+  const server = { ...served, authHeaders: 2, decoded: 1 };
+  expect(evaluate("oversize", client, server)).toBe("pass");
+  for (const patch of [
+    { authHeaders: 1 }, // Only the calibration request reached the server.
+    { authHeaders: 3 },
+    { calls: 0 },
+    { decoded: 2 },
+  ])
+    expect(evaluate("oversize", client, { ...server, ...patch })).not.toBe(
+      "pass",
+    );
 });
 
 test("requires a live-channel acknowledgement after cancellation or expiry", () => {
@@ -186,7 +200,7 @@ function report(): RecordRow[] {
           calls,
           mutations,
           cancelled,
-          authHeaders: calls,
+          authHeaders: entry.scenario === "oversize" ? 2 : calls,
           decoded: tlsFailure
             ? 0
             : entry.engine === "connect-node" && entry.direction === "server"

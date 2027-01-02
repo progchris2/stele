@@ -47,6 +47,7 @@ jobs:
           .venv/bin/python -m pip install --require-hashes -r python/requirements.lock
           .venv/bin/python -m pip check
       - name: Reproduce generated bindings and verify the reference
+        id: prepare
         run: |
           stage=$(mktemp -d)
           trap 'rm -rf "$stage"' EXIT
@@ -55,15 +56,17 @@ jobs:
           bun run generate
           diff -r "$stage/first" gen
           bun run reference
-          bun run test
           bun run typecheck
           bun run lint
           bun run format:check
           git diff --exit-code
+      - name: Run laboratory tests
+        run: bun run test
       - name: Exercise both runtimes against grpcio
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: bun run interop
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         with:
           name: grpc-interop-${{ matrix.os }}-${{ github.sha }}
           path: experiments/grpc-interop/.tmp/matrix.json

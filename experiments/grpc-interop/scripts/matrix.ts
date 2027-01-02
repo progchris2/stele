@@ -128,6 +128,8 @@ export function evaluate(
   )
     return "tls";
   if (scenario === "oversize") {
+    // Both the calibration and oversized requests must reach the receiver.
+    if (server.authHeaders !== 2) return "metadata";
     // Connect exposes shared codec options, copied by the parser and writer.
     // The other peers count just their instrumented request deserializers.
     const expectedUses =
