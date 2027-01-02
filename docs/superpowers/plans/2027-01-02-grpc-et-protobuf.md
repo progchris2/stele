@@ -101,10 +101,10 @@ Le fichier unique `lab/proto/stele/inventory/v1/inventory.proto` déclare le pac
 
 **Interfaces.** `RpcMethod<I,O,K>` associe le chemin, la cardinalité `K`, les codecs générés et les conversions validées entre Protobuf et objets métier. `K` vaut `"unary"`, `"server"`, `"client"` ou `"bidi"` selon le descripteur. `unary(method: RpcMethod<I,O,"unary">, binding: OperationBinding<I,O>): GrpcRoute`. Exporter les contrats serveur depuis `stele-grpc` et le client depuis `stele-grpc/client` en T5.
 
-- [ ] **1.** Écrire `rejects duplicate paths and mismatched methods before bind` et des tests de types pour entrée, réponse et cardinalité incompatibles. Tester quantité nulle, valeur entière trop grande, identifiant absent sur un refus ou sur une confirmation et message incomplet. Seul le refus peut omettre l’identifiant.
-- [ ] **2.** Lancer `bun --bun vitest run packages/stele-grpc/tests/method.test.ts`. Constater l’absence de déclaration exploitable.
-- [ ] **3.** Installer seulement le moteur retenu. Construire les routes depuis les descripteurs générés. Séparer chemin RPC et nom d’opération. Refuser les doublons ambigus et les conversions avec perte. Tester un deuxième service sans dépendance au stock.
-- [ ] **4.** Rejouer le test, `bun run --cwd packages/stele-grpc typecheck` et la génération depuis un répertoire vide. Exiger zéro différence pour les sources générées suivies. Commit `feat(grpc): bind generated unary methods to Stele operations`.
+- [x] **1.** Écrire `rejects duplicate paths and mismatched methods before bind` et des tests de types pour entrée, réponse et cardinalité incompatibles. Tester quantité nulle, valeur entière trop grande, identifiant absent sur un refus ou sur une confirmation et message incomplet. Seul le refus peut omettre l’identifiant.
+- [x] **2.** Lancer `bun --bun vitest run packages/stele-grpc/tests/method.test.ts`. Constater l’absence de déclaration exploitable.
+- [x] **3.** Installer seulement le moteur retenu. Construire les routes depuis les descripteurs générés. Séparer chemin RPC et nom d’opération. Refuser les doublons ambigus et les conversions avec perte. Tester un deuxième service sans dépendance au stock.
+- [x] **4.** Rejouer le test, `bun run --cwd packages/stele-grpc typecheck` et la génération depuis un répertoire vide. Exiger zéro différence pour les sources générées suivies. Commit `feat(grpc): bind generated unary methods to Stele operations`.
 
 ### Task 4 — 5B, écouteur unaire, identité et erreurs
 
